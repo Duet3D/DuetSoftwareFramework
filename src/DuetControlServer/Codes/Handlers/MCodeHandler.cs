@@ -1344,6 +1344,10 @@ public class MCodeHandler(
         {
             // Resume print
             case 24:
+                // RRF has executed the M24, so the job must follow even if the macro that sent it is aborted right after it, e.g. by M99
+                code.ResetCancellationToken();
+                cancellationToken = code.CancellationToken;
+
                 bool jobPaused;
                 using (await jobProcessor.LockAsync(cancellationToken))
                 {
