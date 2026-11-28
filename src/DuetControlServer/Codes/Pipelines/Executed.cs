@@ -77,11 +77,9 @@ public sealed class Executed : PipelineBase
     {
         if (code.Result is not null)
         {
-            // Update the file position. A code that aborts its own file like M99 gets here with a cancelled token
-            if (!code.CancellationToken.IsCancellationRequested)
-            {
-                await code.UpdateNextFilePositionAsync(code.CancellationToken);
-            }
+            // Update the file position. This must not use the token of the code, because an abort of its file like M99
+            // can cancel that at any time and the code handlers below would then never see an executed code
+            await code.UpdateNextFilePositionAsync(_lifetime.ApplicationStopping);
 
             // Notify code handlers
             switch (code.Type)

@@ -466,7 +466,7 @@ public class JobProcessor : BackgroundService, IAsyncDiagnostics
 
         // Process the file being printed
         Queue<Code> codes = new();
-        long currentFilePosition = 0L;
+        long currentFilePosition = file.Position;
         do
         {
             // Fill up the code buffer

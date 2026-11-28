@@ -1445,6 +1445,10 @@ public class MCodeHandler(
             case 606:
                 if (code.TryGetInt('S', out int sParam) && sParam == 1)
                 {
+                    // RRF has forked the input reader, so the second job must start even if a pause cancels the codes of the job right now
+                    code.ResetCancellationToken();
+                    cancellationToken = code.CancellationToken;
+
                     logger.LogDebug("Requesting full model update after M606 S1");
                     await model.WaitForFullUpdateAsync(cancellationToken);    // This changes inputs[].active, so sync the OM here
                     logger.LogDebug("Requested full model update after M606 S1");
