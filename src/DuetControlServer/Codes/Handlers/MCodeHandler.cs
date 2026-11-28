@@ -181,7 +181,7 @@ public class MCodeHandler(
                     }
 
                     bool itemFound = false;
-                    foreach (string file in Directory.EnumerateFileSystemEntries(physicalDirectory))
+                    foreach (string file in Directory.EnumerateFileSystemEntries(physicalDirectory).Order(StringComparer.Ordinal))
                     {
                         string filename = Path.GetFileName(file);
                         if (maxSize > 0 && result.Length + filename.Length + 3 > maxSize)
@@ -446,6 +446,10 @@ public class MCodeHandler(
 
                     try
                     {
+                        if (!File.Exists(physicalFile))
+                        {
+                            return new Message(MessageType.Error, $"Failed to delete file {file}: file not found");
+                        }
                         File.Delete(physicalFile);
                         return new Message();
                     }
@@ -500,6 +504,12 @@ public class MCodeHandler(
                     }
                     else
                     {
+                        if (code.MinorNumber > 0)
+                        {
+                            // only plain M36 reports the file being printed when no file is given
+                            throw new MissingParameterException('P');
+                        }
+
                         using (await model.AccessReadOnlyAsync(cancellationToken))
                         {
                             if (model.Job.File.FileName != null)

@@ -86,6 +86,13 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
     }
 
     /// <summary>
+    /// Text of the warning for an obsolete object model field, worded like the one from the firmware
+    /// </summary>
+    /// <param name="field">Path of the field as written in the expression</param>
+    /// <returns>Warning text</returns>
+    private static string ObsoleteFieldWarning(string field) => $"obsolete object model field {field} queried";
+
+    /// <summary>
     /// Split a comma-separated expression
     /// </summary>
     /// <param name="expression">Expression to split</param>
@@ -726,17 +733,25 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
                     string filterString = wantsCount ? lastTokenValue[1..].Trim() : lastTokenValue.Trim();
                     if (IsSbcExpression(filterString, false))
                     {
+                        bool isObsolete;
                         using (await model.AccessReadOnlyAsync(cancellationToken))
                         {
-                            if (filter.GetSpecific(filterString, true, out object? sbcField))
+                            if (filter.GetSpecific(filterString, true, out object? sbcField, out isObsolete))
                             {
                                 string subResult = ObjectToString(sbcField, wantsCount, true, code);
                                 result.Append(subResult);
                             }
                             else
                             {
+                                isObsolete = false;
                                 result.Append(lastTokenValue);
                             }
+                        }
+
+                        // The firmware warns about the obsolete fields it evaluates, so do the same for those that are resolved here
+                        if (isObsolete)
+                        {
+                            await model.OutputAsync(MessageType.Warning, ObsoleteFieldWarning(filterString), cancellationToken);
                         }
                     }
                     else
@@ -1071,7 +1086,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         if (!onlySbcFields)
         {
             // Whole-mirror evaluation will be selected by the connection method (it is needed when sending G-codes directly over CAN-FD); off for now
-            Parsing.IExpressionEvaluationContext context = new ExpressionContext(this, () => code.File?.GetIterations(code), (int)(code.LineNumber ?? 0), filter, false);
+            ExpressionContext context = new(this, () => code.File?.GetIterations(code), (int)(code.LineNumber ?? 0), filter, false);
             bool resolvedLocally;
             object? localResult;
             using (await model.AccessReadOnlyAsync(cancellationToken))
@@ -1080,6 +1095,10 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
             if (resolvedLocally)
             {
+                foreach (string obsoleteField in context.ObsoleteFields)
+                {
+                    await model.OutputAsync(MessageType.Warning, ObsoleteFieldWarning(obsoleteField), cancellationToken);
+                }
                 return localResult;
             }
         }
@@ -1135,6 +1154,11 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         /// <inheritdoc/>
         public int LineNumber => lineNumber;
 
+        /// <summary>
+        /// Obsolete object model fields whose values were handed out. They are reported once the model lock has been released
+        /// </summary>
+        public List<string> ObsoleteFields { get; } = [];
+
         /// <inheritdoc/>
         public bool TryResolveIdentifier(string path, bool wantExists, bool wantArrayLength, out object? value)
         {
@@ -1162,7 +1186,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
 
             // findSbcProperty restricts resolution to SBC-only fields unless the operator opts into the whole mirror
-            if (!filter.GetSpecific(path, !evaluateAllObjectModelFields, out object? field))
+            if (!filter.GetSpecific(path, !evaluateAllObjectModelFields, out object? field, out bool isObsolete))
             {
                 return false;
             }
@@ -1174,24 +1198,31 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
                 {
                     case string s:
                         value = s.Length;
-                        return true;
+                        break;
                     case ICollection collection:
                         value = collection.Count;
-                        return true;
+                        break;
                     default:
                         return false;   // not an array or string -> let the firmware handle it
                 }
             }
-
-            // The value is used after the object model read lock is released, so only hand back immutable scalars.
-            // Live collections and model objects are mutated in place by the SPI update task, so they are left to the
-            // locked fallback path to substitute and format
-            if (field is null or bool or char or int or uint or long or ulong or float or double or string or DateTime)
+            else if (field is null or bool or char or int or uint or long or ulong or float or double or string or DateTime)
             {
+                // The value is used after the object model read lock is released, so only hand back immutable scalars.
+                // Live collections and model objects are mutated in place by the SPI update task, so they are left to the
+                // locked fallback path to substitute and format
                 value = field;
-                return true;
             }
-            return false;
+            else
+            {
+                return false;
+            }
+
+            if (isObsolete)
+            {
+                ObsoleteFields.Add(path);
+            }
+            return true;
         }
 
         /// <inheritdoc/>

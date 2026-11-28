@@ -307,6 +307,13 @@ public sealed class Code : DuetAPI.Commands.Code, IConnectionCommand
             await _linkInterface.SetLastCodeResultAsync(this, CancellationToken);
             return true;
         }
+        catch (NotSupportedException) when (Type != CodeType.Keyword)
+        {
+            // Same reply as RRF gives for a code it does not implement
+            Result = new(MessageType.Warning, $"{ToShortString()}: Command is not supported");
+            await _linkInterface.SetLastCodeResultAsync(this, CancellationToken);
+            return true;
+        }
 
         // If the code could not be interpreted internally, post-process it
         if (!Flags.HasFlag(CodeFlags.IsPostProcessed))
