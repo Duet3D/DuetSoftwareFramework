@@ -676,6 +676,9 @@ public class JobProcessor : BackgroundService, IAsyncDiagnostics
                             _resumePending2 = false;
                         }
 
+                        // A pause reported while this task waited has cancelled the token it took when it saw the first pause
+                        cancellationToken = _cancellationTokenSource.Token;
+
                         // Reassign the file being printed unless the print is aborted
                         if (!IsAborted && !IsCancelled)
                         {
