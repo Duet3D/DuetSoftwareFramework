@@ -204,6 +204,12 @@ public class UpdateService : BackgroundService
 
                     // Update object model
                     _keyUpdated = _model.UpdateFromFirmwareJsonReader(_requestedKey, ref reader, offset ?? 0, last, scope);
+
+                    long pausedJobFilePosition = _model.PausedJobFilePosition;
+                    if (pausedJobFilePosition >= 0L && _model.Job.FilePosition != pausedJobFilePosition)
+                    {
+                        _model.Job.FilePosition = pausedJobFilePosition;
+                    }
                 }
                 else
                 {

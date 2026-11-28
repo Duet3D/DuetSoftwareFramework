@@ -200,7 +200,7 @@ public partial class Code
                         state.InDoubleQuotes = true;
                         break;
                     case ';':
-                        result.KeywordArgument = state.GetValue().Trim();
+                        result.KeywordArgument = (result.Keyword == KeywordType.Skip) ? null : state.GetValue().Trim();
                         state.ClearValue();
                         state.InKeywordArgument = false;
                         state.InFinalComment = true;
@@ -617,6 +617,7 @@ public partial class Code
                     {
                         result.Type = CodeType.Keyword;
                         result.Keyword = KeywordType.Skip;
+                        state.InKeywordArgument = true;             // the rest of the line is consumed and dropped, it must not become the next code
                     }
                     else if (!result.HasParameter(state.Letter))
                     {
@@ -774,7 +775,7 @@ public partial class Code
         }
         if (state.InKeywordArgument)
         {
-            result.KeywordArgument = state.GetValue().Trim();
+            result.KeywordArgument = (result.Keyword == KeywordType.Skip) ? null : state.GetValue().Trim();
         }
         if (result.KeywordArgument?.Length > 255)
         {

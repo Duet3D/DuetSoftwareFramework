@@ -1359,20 +1359,26 @@ public sealed class MetaExpressionParser
                 return dt.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
             case object?[] array:
                 {
-                    StringBuilder sb = new("{");
+                    // RRF prints arrays in square brackets with their string and character elements quoted
+                    StringBuilder sb = new("[");
                     for (int i = 0; i < array.Length; i++)
                     {
                         if (i > 0)
                         {
                             sb.Append(',');
                         }
-                        sb.Append(AppendAsString(array[i]));
+                        sb.Append(array[i] switch
+                        {
+                            string s => '"' + s + '"',
+                            char c => $"'{c}'",
+                            _ => AppendAsString(array[i])
+                        });
                         if (sb.Length > MaxStringLength)
                         {
                             throw new CodeParserException("string too long");
                         }
                     }
-                    sb.Append('}');
+                    sb.Append(']');
                     return sb.ToString();
                 }
             default:

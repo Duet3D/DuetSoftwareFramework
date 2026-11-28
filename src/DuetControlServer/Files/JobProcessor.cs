@@ -663,7 +663,22 @@ public class JobProcessor : BackgroundService, IAsyncDiagnostics
                         }
                         else
                         {
-                            await _resume.WaitAsync(_lifetime.ApplicationStopping);
+                            // While the job is paused its position is where this file carries on, which the firmware cannot tell
+                            if (file.Channel == CodeChannel.File)
+                            {
+                                _model.PausedJobFilePosition = newFilePosition;
+                            }
+                            try
+                            {
+                                await _resume.WaitAsync(_lifetime.ApplicationStopping);
+                            }
+                            finally
+                            {
+                                if (file.Channel == CodeChannel.File)
+                                {
+                                    _model.PausedJobFilePosition = -1L;
+                                }
+                            }
                         }
 
                         // Consume the pending resume of this channel in both cases so it cannot trigger a bogus second pause later

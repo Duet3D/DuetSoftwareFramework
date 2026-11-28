@@ -36,6 +36,17 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     public volatile MachineMode CurrentMachineMode;
 
     /// <summary>
+    /// Position in the job file that a paused job carries on from, or -1 if no job is paused.
+    /// The firmware reports the start of the code that paused the job instead, because it does not know where that code ends
+    /// </summary>
+    public long PausedJobFilePosition
+    {
+        get => Interlocked.Read(ref _pausedJobFilePosition);
+        set => Interlocked.Exchange(ref _pausedJobFilePosition, value);
+    }
+    private long _pausedJobFilePosition = -1L;
+
+    /// <summary>
     /// Whether Marlin is being emulated, per input channel, as of the last object model update
     /// </summary>
     private readonly bool[] _emulatingMarlin = new bool[Enum.GetValues<CodeChannel>().Length];

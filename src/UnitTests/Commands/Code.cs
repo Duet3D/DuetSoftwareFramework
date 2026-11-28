@@ -1114,6 +1114,23 @@ public class Code
     }
 
     [Test]
+    public void ParseSkipConsumesLine()
+    {
+        byte[] codeBytes = Encoding.UTF8.GetBytes("skip M117 \"not shown\"\nG28\n");
+        using MemoryStream memoryStream = new(codeBytes);
+        CodeParserBuffer buffer = new(128, true);
+
+        DuetAPI.Commands.Code first = new();
+        Assert.That(DuetAPI.Commands.Code.ParseAsync(memoryStream, first, buffer).AsTask().Result, Is.True);
+        Assert.That(first.Keyword, Is.EqualTo(KeywordType.Skip));
+
+        DuetAPI.Commands.Code second = new();
+        Assert.That(DuetAPI.Commands.Code.ParseAsync(memoryStream, second, buffer).AsTask().Result, Is.True);
+        Assert.That(second.Type, Is.EqualTo(CodeType.GCode));
+        Assert.That(second.MajorNumber, Is.EqualTo(28));
+    }
+
+    [Test]
     public void ParseMinorVersion()
     {
         // The minor version is a single fraction digit (0-9)

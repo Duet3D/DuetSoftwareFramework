@@ -96,8 +96,9 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         StringBuilder parsedExpression = new();
         bool inSingleQuotes = false, inDoubleQuotes = false;
         char lastC = '\0';
-        foreach (char c in expression)
+        for (int i = 0; i < expression.Length; i++)
         {
+            char c = expression[i];
             if (inSingleQuotes)
             {
                 if (lastC != '\'' && c == '\'')
@@ -108,11 +109,20 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
             else if (inDoubleQuotes)
             {
-                if (lastC != '"' && c == '"')
-                {
-                    inDoubleQuotes = false;
-                }
                 parsedExpression.Append(c);
+                if (c == '"')
+                {
+                    if (i + 1 < expression.Length && expression[i + 1] == '"')
+                    {
+                        // two double quotes inside a string stand for one, they do not end it
+                        parsedExpression.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inDoubleQuotes = false;
+                    }
+                }
             }
             else if (c == '\'')
             {
@@ -490,8 +500,14 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
     /// <param name="code">Code requesting the conversion</param>
     /// <returns>Converted object</returns>
     /// <exception cref="CodeParserException">Thrown on invalid request</exception>
-    private string ObjectToString(object? obj, bool wantsCount, bool encodeValues, Code code)
+    private string ObjectToString(object? obj, bool wantsCount, bool encodeValues, Code code, bool isArrayElement = false)
     {
+        // Values to be evaluated again are written as expressions. Anything else is output, where arrays look like RRF prints them
+        // and only their elements are quoted
+        bool quoteValues = encodeValues || isArrayElement;
+        char arrayStart = encodeValues ? '{' : '[';
+        string arrayEnd(int length) => encodeValues ? ((length == 1) ? ",}" : "}") : "]";
+
         static string encodeString(string value)
         {
             return '"' + value.Replace("\"", "\"\"").Replace("'", "''") + '"';
@@ -507,7 +523,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         }
         if (obj is char charValue)
         {
-            return encodeValues ? $"'{charValue}'" : charValue.ToString();
+            return quoteValues ? $"'{charValue}'" : charValue.ToString();
         }
         if (obj is Enum)
         {
@@ -516,7 +532,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             if (jsonValue.StartsWith('"'))
             {
                 string jsonName = jsonValue.Trim('"');
-                return encodeValues ? encodeString(jsonName) : jsonName;
+                return quoteValues ? encodeString(jsonName) : jsonName;
             }
             return jsonValue;
         }
@@ -526,7 +542,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             {
                 return stringValue.Length.ToString();
             }
-            return encodeValues ? encodeString(stringValue) : stringValue;
+            return encodeValues ? encodeString(stringValue) : (isArrayElement ? '"' + stringValue + '"' : stringValue);
         }
         if (obj is DriverId driverId)
         {
@@ -560,44 +576,44 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
             if (list.Count == 0)
             {
-                return "vector(0,0)";
+                return encodeValues ? "vector(0,0)" : "[]";
             }
         }
         if (obj is bool[] boolArray)
         {
-            return '{' + string.Join(',', boolArray.Select(boolValue => boolValue ? "true" : "false")) + (encodeValues && boolArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', boolArray.Select(boolValue => boolValue ? "true" : "false")) + arrayEnd(boolArray.Length);
         }
         if (obj is char[] charArray)
         {
-            return '{' + string.Join(',', charArray.Select(charValue => $"'{charValue}'")) + (encodeValues && charArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', charArray.Select(charValue => $"'{charValue}'")) + arrayEnd(charArray.Length);
         }
         if (obj is string[] stringArray)
         {
-            return '{' + string.Join(',', stringArray.Select(stringValue => encodeString(stringValue))) + (encodeValues && stringArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', stringArray.Select(stringValue => encodeString(stringValue))) + arrayEnd(stringArray.Length);
         }
         if (obj is DriverId[] driverIdArray)
         {
-            return '{' + string.Join(',', driverIdArray.Select(driverIdValue => encodeString(driverIdValue.ToString()))) + (encodeValues && driverIdArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', driverIdArray.Select(driverIdValue => encodeString(driverIdValue.ToString()))) + arrayEnd(driverIdArray.Length);
         }
         if (obj is int[] intArray)
         {
-            return '{' + string.Join(',', intArray.Select(intValue => intValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && intArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', intArray.Select(intValue => intValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(intArray.Length);
         }
         if (obj is uint[] uintArray)
         {
-            return '{' + string.Join(',', uintArray.Select(uintValue => uintValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && uintArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', uintArray.Select(uintValue => uintValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(uintArray.Length);
         }
         if (obj is float[] floatArray)
         {
-            return '{' + string.Join(',', floatArray.Select(floatValue => floatValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && floatArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', floatArray.Select(floatValue => floatValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(floatArray.Length);
         }
         if (obj is long[] longArray)
         {
-            return '{' + string.Join(',', longArray.Select(longValue => longValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && longArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', longArray.Select(longValue => longValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(longArray.Length);
         }
         if (obj is object[] objectArray)
         {
-            string arrayString = '{' + string.Join(',', objectArray.Select(objectValue => ObjectToString(objectValue, false, encodeValues, code))) + (encodeValues && objectArray.Length == 1 ? ",}" : "}");
+            string arrayString = arrayStart + string.Join(',', objectArray.Select(objectValue => ObjectToString(objectValue, false, encodeValues, code, true))) + arrayEnd(objectArray.Length);
             if (arrayString.Length > Parsing.MetaExpressionParser.MaxStringLength)
             {
                 throw new CodeParserException("string too long", code);

@@ -244,8 +244,9 @@ public sealed class Code : DuetAPI.Commands.Code, IConnectionCommand
             Keyword != KeywordType.Set &&
             Keyword != KeywordType.Skip)
         {
-            // Other meta keywords will be handled later
-            throw new InvalidOperationException("Conditional codes must not be executed");
+            // Flow control keywords are resolved by the file reader, so one that gets here did not come from a file
+            Result = new Message(MessageType.Error, $"Bad command: {ToString().Trim()}");
+            return true;
         }
 
         // Check if this code is supposed to be written to a file
