@@ -441,7 +441,7 @@ namespace DuetControlServer.Files
 
             // Process the file being printed
             Queue<Code> codes = new();
-            long currentFilePosition = 0L;
+            long currentFilePosition = file.Position;
             do
             {
                 // Fill up the code buffer
@@ -629,6 +629,10 @@ namespace DuetControlServer.Files
                             {
                                 _resumePending2 = false;
                             }
+
+                            // A pause reported while this task waited has cancelled the token it took when it saw the first pause
+                            cancellationToken = _cancellationTokenSource.Token;
+
                             IsProcessing = !IsAborted && !IsCancelled;
                         }
                         else

@@ -1256,7 +1256,8 @@ namespace DuetControlServer.Codes.Handlers
                 case 24:
                 case 32:
                 case 37:
-                    using (await JobProcessor.LockAsync(code.CancellationToken))
+                    // RRF has executed the code, so the job must follow even if the macro that sent it is aborted right after it, e.g. by M99
+                    using (await JobProcessor.LockAsync(Program.CancellationToken))
                     {
                         // Start sending file instructions to RepRapFirmware or finish the cancellation process
                         JobProcessor.Resume();
@@ -1312,8 +1313,9 @@ namespace DuetControlServer.Codes.Handlers
                 case 606:
                     if (code.TryGetInt('S', out int sParam) && sParam == 1)
                     {
+                        // RRF has forked the input reader, so the second job must start even if a pause cancels the codes of the job right now
                         _logger.Debug("Requesting full model update after M606 S1");
-                        await Updater.WaitForFullUpdate(code.CancellationToken);    // This changes inputs[].active, so sync the OM here
+                        await Updater.WaitForFullUpdate(Program.CancellationToken);     // This changes inputs[].active, so sync the OM here
                         _logger.Debug("Requested full model update after M606 S1");
 
                         Processor.SetFileStreamsForked(true);
