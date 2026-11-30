@@ -163,7 +163,7 @@ namespace UnitTests.Machine
         public void GetFilteredLiveOnlyUnusedInput()
         {
             DcsModel model = CreateModel();
-            model.Inputs.Telnet!.State = DuetAPI.ObjectModel.InputChannelState.Unused;
+            model.Inputs.HTTP!.State = DuetAPI.ObjectModel.InputChannelState.Idle;
             DcsFilter filter = new(model);
             int httpIndex = model.Inputs.IndexOf(model.Inputs.HTTP), telnetIndex = model.Inputs.IndexOf(model.Inputs.Telnet);
 
