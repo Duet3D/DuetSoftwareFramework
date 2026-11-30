@@ -505,6 +505,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
     /// <param name="wantsCount">Whether the count or length is requested</param>
     /// <param name="encodeValues">Whether values are supposed to be encoded for further evaluation</param>
     /// <param name="code">Code requesting the conversion</param>
+    /// <param name="isArrayElement">Whether the object is an element of an array</param>
     /// <returns>Converted object</returns>
     /// <exception cref="CodeParserException">Thrown on invalid request</exception>
     private string ObjectToString(object? obj, bool wantsCount, bool encodeValues, Code code, bool isArrayElement = false)
