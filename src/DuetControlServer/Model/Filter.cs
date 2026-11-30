@@ -331,6 +331,12 @@ public partial class Filter(ObjectModel model)
                     return new Dictionary<string, object?>();
                 }
 
+                // The firmware leaves live-only reports of unused inputs empty as well
+                if (propertyName == "**" && queryFlags is { LiveOnly: true } && partialModel is InputChannel { State: InputChannelState.Unused })
+                {
+                    return new Dictionary<string, object?>();
+                }
+
                 Dictionary<string, object?> result = [];
                 foreach (ModelPropertyDescriptor property in accessor.Descriptor.Properties)
                 {
