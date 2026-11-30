@@ -49,6 +49,10 @@ public class G10G11RetractionTests : BenchFixture
     private static Task<(bool Retracted, float ActualZHop)> ToolStateAsync(Bench bench)
         => bench.Host.ReadModelAsync(model => (model.Tools[0]!.IsRetracted, model.Tools[0]!.Retraction.ActualZHop));
 
+    /// <summary>move.extruders[0].position once it reaches the given value, or its last reading</summary>
+    private static Task<double> ExtruderPositionAsync(Bench bench, double expected)
+        => bench.Host.SettledNumberAsync(model => model.Move.Extruders.Count > 0 ? model.Move.Extruders[0].Position : null, expected);
+
     /// <summary>The user position of Z, once it has settled</summary>
     private static Task<double> UserZAsync(Bench bench)
         => bench.Host.SettledNumberAsync(model => model.Move.Axes[ZAxis].UserPosition);
@@ -229,8 +233,14 @@ public class G10G11RetractionTests : BenchFixture
         });
     }
 
-    /// <summary>A tool with two drives retracts each of them by the full length</summary>
-    /// <remarks>RetractFilament sets every drive of the tool to -length, not a share of it by the mix</remarks>
+    /// <summary>
+    /// A tool with two drives retracts each of them by the full length, at the retraction speed times the number of
+    /// drives
+    /// </summary>
+    /// <remarks>
+    /// RetractFilament sets every drive of the tool to -length, not a share of it by the mix, and the feed rate to
+    /// retractSpeed times Tool::DriveCount
+    /// </remarks>
     [Category("KnownGap")]
     [Test]
     public async Task G10RetractsEveryDriveOfTheTool()
@@ -250,6 +260,7 @@ public class G10G11RetractionTests : BenchFixture
         {
             Assert.That(moves.Extrusion(Machines.EDriver), Is.EqualTo(-EMicrosteps(Length)).Within(1e-2f), "the first drive");
             Assert.That(moves.Extrusion(secondDriver), Is.EqualTo(-EMicrosteps(Length)).Within(1e-2f), "the second drive");
+            Assert.That(MoveCapture.MmPerSecond(moves[0].Header.TopSpeed), Is.EqualTo(Speed * 2).Within(1e-3f), "at the retraction speed times two");
         });
     }
 
@@ -263,6 +274,57 @@ public class G10G11RetractionTests : BenchFixture
 
         IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync("G10");
         Assert.That(moves.Extrusion(Machines.EDriver), Is.EqualTo(-EMicrosteps(Length)).Within(1e-2f));
+    }
+
+    /// <summary>
+    /// The retraction and the unretraction are planned with the extruder's acceleration for both ramps, and without
+    /// pressure advance
+    /// </summary>
+    /// <remarks>
+    /// Regression: g10-firmware-retract and g11-unretract, whose moves carry the M201 E acceleration as acceleration and
+    /// deceleration, and usePressureAdvance clear
+    /// </remarks>
+    [Category("KnownGap")]
+    [TestCase("G10", TestName = "G10 is planned with the extruder acceleration and no pressure advance")]
+    [TestCase("G11", TestName = "G11 is planned with the extruder acceleration and no pressure advance")]
+    public async Task RetractionMovesUseTheExtruderAcceleration(string code)
+    {
+        await using Bench bench = await StartHomedAsync("M207 P0 Z0");
+        if (code == "G11")
+        {
+            await bench.RunMoveAsync("G10");
+        }
+
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync(code);
+        Assert.That(moves, Has.Count.EqualTo(1), "one extruder move");
+        Assert.Multiple(() =>
+        {
+            Assert.That(MoveCapture.MmPerSecondSquared(moves[0].Header.Acceleration), Is.EqualTo(Machines.EAcceleration).Within(1e-2f), "acceleration");
+            Assert.That(MoveCapture.MmPerSecondSquared(moves[0].Header.Deceleration), Is.EqualTo(Machines.EAcceleration).Within(1e-2f), "deceleration");
+            Assert.That(moves[0].Has(ScheduleMoveFlags.UsePressureAdvance), Is.False, "no pressure advance");
+        });
+    }
+
+    /// <summary>
+    /// move.extruders[0].position follows the retraction and the unretraction: down by the length, then up by the length
+    /// and the extra length
+    /// </summary>
+    /// <remarks>Regression: g10-firmware-retract and g11-unretract, which report it going from 0 to -2 and back</remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task G10AndG11MoveTheExtruderPosition()
+    {
+        await using Bench bench = await StartHomedAsync();
+
+        await bench.RunMoveAsync("G10");
+        double retracted = await ExtruderPositionAsync(bench, -Length);
+        await bench.RunMoveAsync("G11");
+        double unretracted = await ExtruderPositionAsync(bench, Extra);
+        Assert.Multiple(() =>
+        {
+            Assert.That(retracted, Is.EqualTo(-Length).Within(1e-3), "after G10");
+            Assert.That(unretracted, Is.EqualTo(Extra).Within(1e-3), "after G11");
+        });
     }
 
     /// <summary>
