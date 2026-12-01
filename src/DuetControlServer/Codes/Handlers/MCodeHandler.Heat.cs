@@ -475,84 +475,85 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// M950 H: create a heater
+    /// M950 H: create, replace, delete, change or report a heater
     /// </summary>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// A heater is a port that is driven and a sensor that is read, and both belong to the same
-    /// board: the board runs the control loop, so it has to read the temperature without going over
-    /// the bus for it
+    /// Heat::ConfigureHeater (Heat.cpp). The heater's board runs it and reads its sensor, so whether
+    /// that board has the sensor is its to say: it warns about a sensor it does not have and keeps
+    /// the heater. Without C, Q changes the frequency (<c>RemoteHeater::SetPwmFrequency</c>) and
+    /// nothing asks the board to report the heater (<c>RemoteHeater::ReportDetails</c>)
     /// </remarks>
     private async ValueTask<Message> HandleCreateHeaterAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        if (!code.TryGetInt('H', out int heaterNumber) || heaterNumber < 0 || heaterNumber >= HeatManager.MaxHeaters)
-        {
-            return new Message(MessageType.Error, $"Heater number must be between 0 and {HeatManager.MaxHeaters - 1}");
-        }
+        int heaterNumber = code.GetInt('H', min: 0, max: HeatManager.MaxHeaters - 1);
 
-        if (!code.TryGetString('C', out string? port))
+        if (IoPorts.TryGetPortName(code, 'C', out string? port))
         {
-            return await ReportHeaterAsync(heaterNumber, cancellationToken);
-        }
-
-        if (!code.TryGetInt('T', out int sensorNumber))
-        {
-            return new Message(MessageType.Error, "Missing sensor number; a heater needs T to say what reads it");
-        }
-
-        byte board;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (!IoPorts.TrySplitPort(port, "Heater port", out board, out _, out string? error))
+            if (IoPorts.IsNoPort(port))
             {
-                return new Message(MessageType.Error, error);
+                return await remoteDevices.DeleteAsync(heatManager, heaterNumber, cancellationToken);
             }
 
-            if (sensorManager.Find(sensorNumber) is not AnalogSensor sensor)
-            {
-                return new Message(MessageType.Error,
-                                   $"Sensor {sensorNumber} is not configured; use M308 before M950 H");
-            }
-
-            // The control loop runs where the port is driven, so a sensor on another board would be
-            // read over the bus at every step of it. RepRapFirmware refuses the same combination
-            byte sensorBoard = SensorManager.GetBoard(sensor);
-            if (sensorBoard != board)
-            {
-                return new Message(MessageType.Error,
-                    $"Heater {heaterNumber} is on board {board} but sensor {sensorNumber} is on board {sensorBoard}; "
-                    + "a heater and the sensor that controls it must be on the same board");
-            }
-
-            Heater heater = heatManager.Create(heaterNumber);
-            heater.Sensor = sensorNumber;
-            heater.Port = port;
-            heater.State = HeaterState.Off;
-            if (code.TryGetFloat('Q', out float frequency))
-            {
-                heater.Frequency = frequency;
-            }
+            int sensorNumber = (int)code.GetUInt('T');
+            int ambientSensorNumber = code.TryGetInt('B', out int ambient) ? ambient : -1;
+            int frequency = TryGetPwmFrequency(code, 'Q', out int requested)
+                            ? Math.Min(requested, Heater.MaxFrequency) : Heater.DefaultFrequency;
+            return await remoteDevices.AssignAsync(heatManager, heaterNumber, port, "Heater port",
+                (claim, token) =>
+                {
+                    CanMessageM950Heater message = default;
+                    message.H = (ushort)claim.Number;
+                    message.Q = (ushort)frequency;
+                    message.T = (ushort)sensorNumber;
+                    message.C = claim.Port;
+                    message.B = (short)ambientSensorNumber;
+                    return heatManager.SendM950Async(claim.Board, message, token);
+                },
+                () =>
+                {
+                    Heater heater = heatManager.Create(heaterNumber);
+                    heater.Sensor = sensorNumber;
+                    heater.AmbientSensor = ambientSensorNumber;
+                    heater.Port = port;
+                    heater.Frequency = frequency;
+                    heater.State = HeaterState.Off;
+                },
+                cancellationToken);
         }
 
-        return await linkInterface.SendCodeRequestAsync<CanMessageM950Heater>(board, code, cancellationToken);
-    }
-
-    /// <summary>
-    /// Report one heater, as M950 H with no C does
-    /// </summary>
-    private async ValueTask<Message> ReportHeaterAsync(int heaterNumber, CancellationToken cancellationToken)
-    {
-        using (await model.AccessReadOnlyAsync(cancellationToken))
+        if (code.HasParameter('T') || code.HasParameter('B'))
         {
-            Heater? heater = heatManager.Find(heaterNumber);
-            return heater is null
-                ? new Message(MessageType.Success, $"Heater {heaterNumber} is not configured")
-                : new Message(MessageType.Success,
-                    string.Create(CultureInfo.InvariantCulture,
-                                  $"Heater {heaterNumber} uses sensor {heater.Sensor}, current temperature {heater.Current:F1}C"));
+            return new Message(MessageType.Error, "Can't change sensor number of existing heater");
         }
+
+        Message missing = new(MessageType.Error, $"Heater {heaterNumber} does not exist");
+        if (TryGetPwmFrequency(code, 'Q', out int newFrequency))
+        {
+            // Limited as a new heater's is, which RepRapFirmware does only on creation (rrf-differences.md)
+            newFrequency = Math.Min(newFrequency, Heater.MaxFrequency);
+            return await remoteDevices.RequestAsync(heatManager, heaterNumber, missing,
+                (claim, token) =>
+                {
+                    CanMessageM950Heater message = default;
+                    message.H = (ushort)claim.Number;
+                    message.Q = (ushort)newFrequency;
+                    return heatManager.SendM950Async(claim.Board, message, token);
+                },
+                heater => heater.Frequency = newFrequency,
+                cancellationToken);
+        }
+
+        return await remoteDevices.RequestAsync(heatManager, heaterNumber, missing,
+            (claim, token) =>
+            {
+                CanMessageM950Heater message = default;
+                message.H = (ushort)claim.Number;
+                return heatManager.SendM950Async(claim.Board, message, token);
+            },
+            apply: null, cancellationToken);
     }
 
     /// <summary>

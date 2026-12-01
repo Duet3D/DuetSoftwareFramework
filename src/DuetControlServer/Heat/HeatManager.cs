@@ -39,7 +39,7 @@ namespace DuetControlServer.Heat;
 /// <param name="timeProvider">Clock the waits for heaters poll on</param>
 /// <param name="logger">Logger</param>
 public sealed class HeatManager(Model.ObjectModel model, LinkInterface linkInterface, Utility.EventLogger eventLogger,
-                                TimeProvider timeProvider, ILogger<HeatManager> logger)
+                                TimeProvider timeProvider, ILogger<HeatManager> logger) : IRemoteDeviceSet<Heater>
 {
     /// <summary>
     /// Highest heater number a machine may have
@@ -118,6 +118,40 @@ public sealed class HeatManager(Model.ObjectModel model, LinkInterface linkInter
         _active[heaterNumber] = false;
         return heater;
     }
+
+    /// <inheritdoc/>
+    /// <remarks>A heater is released by <c>~RemoteHeater</c></remarks>
+    public PortRelease Release => PortRelease.WithTheDevice;
+
+    /// <inheritdoc/>
+    public string? PortOf(Heater heater) => heater.Port;
+
+    /// <summary>
+    /// Take a heater out of the object model
+    /// </summary>
+    /// <param name="heaterNumber">The number</param>
+    /// <remarks>The caller must hold the object model write lock</remarks>
+    public void Remove(int heaterNumber) => model.Heat.Heaters.ClearAt(heaterNumber);
+
+    /// <inheritdoc/>
+    /// <remarks><c>~RemoteHeater</c> sends the heater number and <see cref="IoPorts.NoPortName"/></remarks>
+    public ValueTask<Message> SendReleaseAsync(PortClaim claim, CancellationToken cancellationToken)
+    {
+        CanMessageM950Heater message = default;
+        message.H = (ushort)claim.Number;
+        message.C = IoPorts.NoPortName;
+        return SendM950Async(claim.Board, message, cancellationToken);
+    }
+
+    /// <summary>
+    /// Send a heater's board the M950 that assigns, changes or reports it
+    /// </summary>
+    /// <param name="board">CAN address of the heater's board</param>
+    /// <param name="message">The message, naming the heater</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the board replied</returns>
+    public ValueTask<Message> SendM950Async(byte board, CanMessageM950Heater message, CancellationToken cancellationToken)
+        => new(linkInterface.SendCanRequestAsync(board, in message, cancellationToken));
 
     /// <summary>
     /// Whether M307 has set a heater's model, which giving the heater a function then leaves alone
@@ -287,26 +321,21 @@ public sealed class HeatManager(Model.ObjectModel model, LinkInterface linkInter
     }
 
     /// <summary>
-    /// The board that carries a heater, which is the board carrying the sensor it reads
+    /// The board that carries a heater
     /// </summary>
     /// <param name="heater">The heater</param>
     /// <param name="board">Receives the CAN address</param>
-    /// <returns>True if the heater has a sensor on a board</returns>
-    /// <remarks>
-    /// A heater and its sensor are always on the same board: the board runs the control loop, so it
-    /// has to be able to read the temperature without going over the bus for it. RepRapFirmware
-    /// requires the same and refuses M950 H otherwise
-    /// </remarks>
+    /// <returns>True if the heater is on a board that can drive it</returns>
+    /// <remarks>Read from <c>heat.heaters[].port</c>, as <c>RemoteHeater</c> keeps the board its port named</remarks>
     public bool TryGetBoard(Heater heater, out byte board)
     {
         board = CanId.MasterAddress;
-        AnalogSensor? sensor = model.Sensors.Analog.GetAt(heater.Sensor);
-        if (sensor?.Port is null)
+        if (heater.Port is not string port)
         {
             return false;
         }
 
-        board = IoPorts.RemoveBoardAddress(sensor.Port, out _);
+        board = IoPorts.RemoveBoardAddress(port, out _);
         return !CanAddresses.HasNoHardware(board);
     }
 

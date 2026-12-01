@@ -50,7 +50,6 @@ public class M950HeaterTests : BenchFixture
     /// DSF addition (rrf-differences.md section 3, the object model must recreate the machine)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950CreatesHeaterBoundToSensor()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -97,7 +96,6 @@ public class M950HeaterTests : BenchFixture
     /// <c>{B: -1, C: "out0", H: 3, Q: 250, T: 3}</c> and the same with <c>Q: 100</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950SendsTheBoardTheWholeHeater()
     {
         await using Bench bench = await Bench.With(SensorsAndHeater).KeepingConfigTraffic().StartAsync();
@@ -123,7 +121,6 @@ public class M950HeaterTests : BenchFixture
     /// m950-heater-ambient-sensor records <c>{B: 3, C: "out0", H: 2, Q: 250, T: 2}</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950BSetsTheAmbientSensor()
     {
         await using Bench bench = await Bench.StartAsync(Sensors);
@@ -151,7 +148,6 @@ public class M950HeaterTests : BenchFixture
     /// </remarks>
     [TestCase(100, 100)]
     [TestCase(5000, 1000)]
-    [Category("KnownGap")]
     public async Task M950QSetsTheHeaterFrequency(int requested, int expected)
     {
         await using Bench bench = await Bench.StartAsync(Sensors);
@@ -176,7 +172,6 @@ public class M950HeaterTests : BenchFixture
     /// <c>Error: M950: missing parameter 'T'</c> and no CAN traffic
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950WithoutTIsRefusedAndKeepsTheHeater()
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
@@ -203,7 +198,6 @@ public class M950HeaterTests : BenchFixture
     /// still succeeding; reporting the heater afterwards is <c>Error: Heater 2 does not exist</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950DeletesAHeaterWithCNil()
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
@@ -241,7 +235,6 @@ public class M950HeaterTests : BenchFixture
     /// </summary>
     /// <remarks>Heat::ConfigureHeater calls DeleteObject on the old heater before it creates the new</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950ReplacesAHeaterReleasingTheOldPinFirst()
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
@@ -264,10 +257,9 @@ public class M950HeaterTests : BenchFixture
     /// </summary>
     /// <remarks>
     /// Heat::ConfigureHeater deletes the new heater when ConfigurePortAndSensor fails, and the old one
-    /// was deleted before it
+    /// was deleted before it. Both deletes send the board C"nil" (<c>~RemoteHeater</c>)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ARefusedHeaterPortLeavesNoHeater()
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
@@ -282,6 +274,10 @@ public class M950HeaterTests : BenchFixture
             Assert.That(reply, Reply.IsError("is not free"), "the board's refusal is the result");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Heat.Heaters.ElementAtOrDefault(HeaterNumber)),
                         Is.Null, "and heater 2 is gone: the old one was deleted before the new one was refused");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Heater>().Select(m => m.Message.C),
+                        Is.EqualTo(new[] { "nil", "out6", "nil" }),
+                        "the refused heater is released again, as ~RemoteHeater does for the heater "
+                        + "ConfigureHeater deletes");
         });
     }
 
@@ -294,7 +290,6 @@ public class M950HeaterTests : BenchFixture
     /// Heat::ConfigureHeater keeps a heater whose result Succeeded
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ABoardWarningAboutTheSensorStillCreatesTheHeater()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -320,7 +315,6 @@ public class M950HeaterTests : BenchFixture
     /// as the code's reply
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950AsksTheBoardToReportTheHeater()
     {
         const string report = "Heater 2 pin(s) 1.out0 frequency 250Hz, sensor 2, no ambient sensor";
@@ -347,7 +341,6 @@ public class M950HeaterTests : BenchFixture
     /// <remarks>Heat::ConfigureHeater: <c>Can't change sensor number of existing heater</c></remarks>
     [TestCase("T3")]
     [TestCase("B3")]
-    [Category("KnownGap")]
     public async Task M950RefusesToChangeTheSensorOfAnExistingHeater(string parameter)
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
@@ -370,7 +363,6 @@ public class M950HeaterTests : BenchFixture
     /// </summary>
     /// <remarks>RemoteHeater::SetPwmFrequency sends H and Q</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950QChangesTheFrequencyOfAnExistingHeater()
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
@@ -420,7 +412,6 @@ public class M950HeaterTests : BenchFixture
     /// </summary>
     /// <remarks>Heat::ConfigureHeater reads C with GetReducedString</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950ReducesTheHeaterPortName()
     {
         await using Bench bench = await Bench.StartAsync(Sensors);

@@ -137,8 +137,8 @@ public partial class Heater : ModelObject, IStaticModelObject
     /// </summary>
     /// <remarks>
     /// The output that drives the heating element, which is not the same as the port of the sensor
-    /// that reads it - <see cref="Sensor"/> names that one. Both are needed to recreate the machine:
-    /// the sensor says which board the heater is on, and this says what that board should drive
+    /// that reads it - <see cref="Sensor"/> names that one. The board in front of it is the board that
+    /// runs the heater
     /// </remarks>
     public string? Port
     {
