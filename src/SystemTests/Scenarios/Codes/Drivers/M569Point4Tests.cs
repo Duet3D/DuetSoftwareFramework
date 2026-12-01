@@ -161,6 +161,32 @@ public class M569Point4Tests : BenchFixture
     }
 
     /// <summary>
+    /// A board that answers a driver of a list with a warning stops the rest, and the warning is the code's reply
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp ConfigureDriver breaks out of the loop on any result but ok, a warning included. Duet3Expansion's
+    /// ClosedLoop::ProcessM569Point4 answers only ok or error today, so the warning is made up
+    /// </remarks>
+    [Test]
+    public async Task M569Point4StopsAtTheFirstWarning()
+    {
+        const string warning = "torque mode warning";
+        await using Bench bench = await Bench.With(DriversRig.Config)
+                                             .WithController(canMaster => canMaster.ReportWith<CanMessageM569Point4>(warning, CodeResult.Warning))
+                                             .StartAsync();
+        await bench.ReportClosedLoopAsync(DriversRig.ClosedLoopBoard);
+        await bench.ReportClosedLoopAsync(DriversRig.MainDriverBoard);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.4 P{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)} T0.5");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point4>().Select(sent => sent.Board),
+                        Is.EqualTo(new[] { DriversRig.ClosedLoopBoard }), "the second driver is not asked");
+        });
+    }
+
+    /// <summary>
     /// M569.4 without P is refused before anything reaches the bus
     /// </summary>
     /// <remarks>RRF GCodes3.cpp ConfigureDriver <c>gb.MustSee('P')</c></remarks>
