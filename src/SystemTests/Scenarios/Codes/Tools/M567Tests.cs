@@ -59,6 +59,31 @@ public class M567Tests : BenchFixture
         Assert.That(await bench.Host.ReadModelAsync(model => model.Tools[0]!.Mix.ToArray()), Is.EqualTo(new[] { 1.0f, 0.0f }));
     }
 
+    /// <summary>A negative ratio is refused and changes nothing</summary>
+    /// <remarks>RRF Tool::DefineMix takes a negative ratio; refusing it is a deviation (rrf-differences.md)</remarks>
+    [Test]
+    public async Task M567WithANegativeRatioIsRefused()
+    {
+        await using Bench bench = await Bench.StartAsync(MixConfig);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M567 P0 E0.5:-0.5"), Reply.IsError(CodeErrors.ParameterTooLow('E')));
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Tools[0]!.Mix.ToArray()), Is.EqualTo(new[] { 1.0f, 0.0f }));
+    }
+
+    /// <summary>An extruder-only move of a tool whose ratios are all zero moves no drive and is not an error</summary>
+    /// <remarks>RRF LoadExtrusionAndFeedrateFromGCode skips each drive whose ratio is zero, leaving nothing to move</remarks>
+    [Test]
+    public async Task AnExtruderOnlyMoveWithAZeroMixMovesNothing()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, MixConfig, "T0");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M567 P0 E0:0"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ExecuteCodeAsync("M83"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ExecuteCodeAsync("G1 E10 F300"), Reply.IsNotError);
+        Assert.That(await bench.Host.ExecuteCodeAsync("M400"), Reply.IsEmpty);
+        Assert.That(bench.CanMaster.ScheduledMoves(), Is.Empty);
+    }
+
     /// <summary>M567 sets the tool's mix ratios and the bare form reports them</summary>
     /// <remarks>
     /// The M567 case in GCodes2.cpp: E values go to Tool::DefineMix (Tool.cpp), reported in

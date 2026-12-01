@@ -144,6 +144,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
 - `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity.
+- `M567` refuses a negative mix ratio. RepRapFirmware takes it, which runs that drive backwards and can make an extruder-only move's feed rate zero or negative.
 
 ### 6.2 Replies
 

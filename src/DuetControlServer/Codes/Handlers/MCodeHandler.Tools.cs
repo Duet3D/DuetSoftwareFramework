@@ -277,8 +277,8 @@ internal partial class MCodeHandler
             Tool tool = toolManager.GetSpecifiedOrCurrent(code);
 
             // One ratio per drive of the tool, as RepRapFirmware reads it (GCodes2.cpp case 567,
-            // eCount = tool->DriveCount())
-            if (!code.TryGetFloatArray('E', tool.Extruders.Count, out float[]? ratios) || ratios.Length == 0)
+            // eCount = tool->DriveCount()). A negative ratio is refused (rrf-differences.md)
+            if (!code.TryGetFloatArray('E', tool.Extruders.Count, out float[]? ratios, min: 0.0f) || ratios.Length == 0)
             {
                 StringBuilder report = new();
                 report.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number} mix ratios:");
