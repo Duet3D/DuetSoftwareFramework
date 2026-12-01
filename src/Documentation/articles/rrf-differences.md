@@ -140,6 +140,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - `M569.1` always waits for standstill.
 - `M569.4` sends each driver its own number, where RepRapFirmware sends the first driver's to every board.
 - `M584` reports a step mode reset that a board does not answer as an error.
+- `M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board.
 - An output that its board refuses is not recorded, as a refused heater or fan is not.
 - A fan is created when its board answers with a warning, as a heater is.
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
