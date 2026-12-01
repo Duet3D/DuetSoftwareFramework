@@ -303,14 +303,18 @@ public sealed class Session : IAsyncDisposable
             double started = stack.Recorder.Now;
             try
             {
-                CodeReply? reply = await run(stack, cancellationToken);
-                results[stack.Name] = new StackStepResult(started, stack.Recorder.Now, reply, null);
-            }
-            catch (Exception e) when (e is TimeoutException or InvalidOperationException or ArgumentException or KeyNotFoundException or FormatException)
-            {
-                // The stacks go on: what a step that failed left behind is in the capture
-                await stack.Recorder.CatchUpAsync(cancellationToken);
-                results[stack.Name] = new StackStepResult(started, stack.Recorder.Now, null, e.Message);
+                CodeReply? reply = null;
+                string? error = null;
+                try
+                {
+                    reply = await run(stack, cancellationToken);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // The stacks go on: what a step that failed left behind is in the capture
+                    error = await CatchUpAfterAsync(stack, e, cancellationToken);
+                }
+                results[stack.Name] = new StackStepResult(started, stack.Recorder.Now, reply, error);
             }
             catch (OperationCanceledException)
             {
@@ -335,6 +339,20 @@ public sealed class Session : IAsyncDisposable
             BoardsChanged?.Invoke(stack, await BoardStatesAsync(stack, cancellationToken));
         }
         return record;
+    }
+
+    // Record what a stack did up to its failure, and return why it failed
+    private static async Task<string> CatchUpAfterAsync(SessionStack stack, Exception failure, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await stack.Recorder.CatchUpAsync(cancellationToken);
+            return failure.Message;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return $"{failure.Message} (then catching up failed: {e.Message})";
+        }
     }
 
     private SessionStep Finish(SessionStep record)
