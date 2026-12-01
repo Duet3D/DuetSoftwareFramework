@@ -414,6 +414,134 @@ public class M915Tests : BenchFixture
         });
     }
 
+    /// <summary>A negative H is refused before anything is sent, like <see cref="M915RefusesAValueOutOfRange"/></summary>
+    /// <remarks>
+    /// Move::ConfigureStallDetection reads H with <c>GetUIValue</c>, whose StrToU32 takes no sign: "expected number after 'H'".
+    /// DuetAPI words it as a value that does not convert, so the wording is left out
+    /// </remarks>
+    [Test]
+    public Task M915RefusesANegativeH() => AssertRefusedAsync("H-1");
+
+    /// <summary>
+    /// F is on for any number above 0, and the board is sent the number as it was given
+    /// </summary>
+    /// <remarks>
+    /// Move::ConfigureStallDetection reads F with TryGetBValue, which is <c>GetIValue() &gt; 0</c>, and
+    /// PopulateFromCommand sends it as a <c>UINT8_PARAM</c>. Duet3Expansion's ProcessM915 hands the byte to
+    /// SmartDrivers::SetStallFilter, whose bool takes any value but 0 as on
+    /// </remarks>
+    [TestCase(0, false)]
+    [TestCase(1, true)]
+    [TestCase(2, true)]
+    public async Task M915FIsOnForAnyNumberAbove0(int value, bool filter)
+    {
+        string driver = DriversRig.MainDriver(0);
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config, $"M915 P{driver} F{(filter ? 0 : 1)}");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M915 P{driver} F{value}"), Reply.IsEmpty);
+
+        (_, CanMessageM915 sent) = bench.CanMaster.LastCanMessage<CanMessageM915>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(sent.F, Is.EqualTo(value));
+            Assert.That((await StallAsync(bench, DriversRig.MainDriverBoard, 0)).Filter, Is.EqualTo(filter));
+        });
+    }
+
+    /// <summary>A negative F is refused before anything is sent, like <see cref="M915RefusesANegativeH"/></summary>
+    /// <remarks>
+    /// TryGetBValue takes F-1 as off, but CanInterface::GetSetRemoteDriverStallParameters then reads it for the
+    /// message with PopulateFromCommand's <c>GetUIValue</c>, which throws "expected number after 'F'" before the
+    /// first board is sent anything. The wording is left out, as for H
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public Task M915RefusesANegativeF() => AssertRefusedAsync("F-1");
+
+    /// <summary>Every driver of the main driver board, as many as M915 P takes</summary>
+    private static readonly string SixDrivers = string.Join(':', Enumerable.Range(0, 6).Select(DriversRig.MainDriver));
+
+    /// <summary>P takes as many drivers as RepRapFirmware's array holds</summary>
+    /// <remarks>Move::ConfigureStallDetection reads P into an array of NumDirectDrivers, 6 on the MB6HC</remarks>
+    [Test]
+    public async Task M915PTakesSixDrivers()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M915 P{SixDrivers} S5"), Reply.IsEmpty);
+
+        (byte board, CanMessageM915 sent) = bench.CanMaster.LastCanMessage<CanMessageM915>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That((board, sent.d), Is.EqualTo((DriversRig.MainDriverBoard, (ushort?)0b111111)));
+            Assert.That(await ThresholdsAsync(bench, DriversRig.MainDriverBoard), Is.All.EqualTo(5));
+        });
+    }
+
+    /// <summary>A P list longer than RepRapFirmware's array holds is refused before anything is sent</summary>
+    /// <remarks>StringParser::GetDriverIdArray throws "array too long for parameter 'P'" at the seventh driver</remarks>
+    [Test]
+    public async Task M915RefusesAPListLongerThanSix()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        int[] before = await ThresholdsAsync(bench, DriversRig.MainDriverBoard);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M915 P{SixDrivers}:{DriversRig.ClosedLoopDriver(0)} S5");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.ArrayTooLong('P')));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "nothing reaches either board");
+            Assert.That(await ThresholdsAsync(bench, DriversRig.MainDriverBoard), Is.EqualTo(before));
+        });
+    }
+
+    /// <summary>
+    /// R alone, to drivers on several boards, sends each board R and nothing else, and records the action on every driver
+    /// </summary>
+    /// <remarks>
+    /// CanInterface::GetSetRemoteDriverStallParameters sends each board its bitmap with the letters given, and
+    /// Duet3Expansion's ProcessM915 calls <c>SetOrResetEventOnStall(drivers, rParam != 0)</c> for the ones in it
+    /// </remarks>
+    [Test]
+    public async Task M915RAloneRecordsTheActionOnEveryBoard()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M915 X E0 R0");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M915 X E0 R2"), Reply.IsEmpty);
+
+        var sent = bench.CanMaster.CanMessages<CanMessageM915>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(sent.Select(message => (message.Board, message.Message.d, (StallAction?)message.Message.R)),
+                        Is.EquivalentTo(new (byte, ushort?, StallAction?)[]
+                        {
+                            (DriversRig.MainDriverBoard, 1, StallAction.RaiseEvent),
+                            (DriversRig.ClosedLoopBoard, 1, StallAction.RaiseEvent),
+                        }));
+            Assert.That(sent.Select(message => (message.Message.S, message.Message.F, message.Message.H, message.Message.T)),
+                        Is.All.EqualTo(((sbyte?)null, (byte?)null, (ushort?)null, (ushort?)null)), "and nothing but R");
+            Assert.That((await StallAsync(bench, DriversRig.MainDriverBoard, 0)).RaiseEvent, Is.True);
+            Assert.That((await StallAsync(bench, DriversRig.ClosedLoopBoard, 0)).RaiseEvent, Is.True);
+            Assert.That((await StallAsync(bench, DriversRig.MainDriverBoard, 1)).RaiseEvent, Is.False, "and Y, not named, is left alone");
+        });
+    }
+
+    /// <summary>M915 does not wait for the moves already queued: it is answered while one is held</summary>
+    /// <remarks>GCodes2.cpp case 915 calls Move::ConfigureStallDetection, which takes no movement lock</remarks>
+    [Test]
+    public async Task M915DoesNotWaitForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, $"M915 P{DriversRig.MainDriver(3)} S5");
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, "M915 answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsEmpty);
+        });
+    }
+
     /// <summary>Assert that M915 with the given values is refused, with the given text if there is one, and changes nothing</summary>
     private static async Task AssertRefusedAsync(string values, string? refusal = null)
     {
