@@ -1,7 +1,10 @@
 using System;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
+using DuetControlServer.Motion;
 using NUnit.Framework;
+using SystemTests.Scenarios.Codes.Compensation;
+using SystemTests.Scenarios.Codes.Probes;
 using static System.FormattableString;
 
 namespace SystemTests.Scenarios.Codes.Motion;
@@ -43,6 +46,14 @@ public class G92Tests : BenchFixture
     /// </summary>
     private static Task<double> StepPositionAsync(Bench bench, int axis, double machinePosition)
         => bench.Host.SettledNumberAsync(model => model.Move.Axes[axis].StepPos, machinePosition * Machines.XyStepsPerMm);
+
+    /// <summary>An axis' step position once it has settled at the expected count, or its last reading</summary>
+    private static Task<double> StepsAsync(Bench bench, int axis, double steps)
+        => bench.Host.SettledNumberAsync(model => model.Move.Axes[axis].StepPos, steps);
+
+    /// <summary>Whether an axis counts as homed</summary>
+    private static Task<bool> HomedAsync(Bench bench, int axis)
+        => bench.Host.ReadModelAsync(model => model.Move.Axes[axis].Homed);
 
     /// <summary>move.motionSystems[0].userPosition, empty when there is no motion system</summary>
     private static Task<float[]> MotionSystemPositionAsync(Bench bench)
@@ -468,5 +479,342 @@ public class G92Tests : BenchFixture
 
         Assert.That(bench.CanMaster.ScheduledExtrusion(Machines.EDriver), Is.EqualTo(10 * Machines.EStepsPerMm).Within(1e-2f),
                     "G1 E5 extrudes 5 mm both before and after G92 E0");
+    }
+
+    /// <summary>G92 E values are in the channel's distance units</summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions reads the E parameter with gb.GetDistance(); on the emulation bench "G20" then
+    /// "G92 E1" makes move.motionSystems[0].virtualEPos 25.4
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task G92ETakesTheChannelUnits()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.OneTool);
+
+        await bench.Host.ExecuteCodeAsync("G20");
+        await bench.Host.ExecuteCodeAsync("G92 E1");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.MotionSystems.Count > 0 ? model.Move.MotionSystems[0].VirtualEPos : float.NaN),
+                    Is.EqualTo(25.4f).Within(1e-3f), "G92 E1 in inches makes move.motionSystems[0].virtualEPos 25.4");
+    }
+
+    /// <summary>A parameter with no value is refused and changes nothing</summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions reads the value with gb.GetDistance(), which throws from CheckNumberFound; on the
+    /// emulation bench "G92 X" is an error "expected number after 'X'"
+    /// </remarks>
+    [Test]
+    public async Task G92RefusesAParameterWithoutAValue()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        await bench.Host.ExecuteCodeAsync("G92 X5");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G92 X"), Reply.IsError(CodeErrors.ExpectedNumber('X')), "G92 X is refused");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(5.0f).Within(1e-3f), "move.axes[0].userPosition is unchanged");
+            Assert.That(await MachinePositionAsync(bench, 0, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[0].machinePosition is unchanged");
+        });
+    }
+
+    /// <summary>A letter no axis has is ignored: G92 replies with nothing and changes nothing</summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions looks only at the letters of the visible axes; on the emulation bench "G92 V5"
+    /// on a machine with no V replies with nothing and changes nothing
+    /// </remarks>
+    [Test]
+    public async Task G92IgnoresALetterNoAxisHas()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G92 V5"), Reply.IsEmpty, "G92 V5 replies with nothing");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(0.0f).Within(1e-3f), "move.axes[0].userPosition is unchanged");
+            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(0.0f).Within(1e-3f), "move.axes[1].userPosition is unchanged");
+            Assert.That(await HomedAsync(bench, 0), Is.False, "move.axes[0].homed is unchanged");
+            Assert.That(await HomedAsync(bench, 1), Is.False, "move.axes[1].homed is unchanged");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "G92 V5 puts nothing on the bus");
+        });
+    }
+
+    /// <summary>The M579 scale factor applies: the machine position is the G92 position times the factor</summary>
+    /// <remarks>
+    /// RRF GCodes.cpp ToolOffsetTransform multiplies each coordinate by axisScaleFactors; on the emulation bench, after
+    /// "M579 X2", "G92 X10" makes userPosition 10, machinePosition 20 and stepPos 1600
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task G92AppliesTheAxisScaleFactor()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        await bench.Host.ExecuteCodeAsync("M579 X2");
+
+        await bench.Host.ExecuteCodeAsync("G92 X10");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, 20.0), Is.EqualTo(20.0).Within(1e-3), "move.axes[0].machinePosition is twice it");
+            Assert.That(await StepPositionAsync(bench, 0, 20.0), Is.EqualTo(20 * Machines.XyStepsPerMm), "move.axes[0].stepPos follows");
+            Assert.That(await HomedAsync(bench, 0), Is.True, "move.axes[0].homed");
+        });
+    }
+
+    /// <summary>
+    /// The position G92 sets goes through skew compensation on its way to the motors: the machine position is the G92
+    /// position, and the step position is skewed
+    /// </summary>
+    /// <remarks>
+    /// RRF RawMove.cpp MovementState::SetNewPositionOfOwnedAxes applies Move::AxisAndBedTransform before
+    /// CartesianToMotorSteps; on the emulation bench, after "M556 S100 X1", "G92 X10 Y50" makes X's machinePosition 10
+    /// and its stepPos 840, which is 10 + 50 × 0.01 mm
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G92GoesThroughSkewCompensation()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        await bench.Host.ExecuteCodeAsync("M556 S100 X1");
+
+        await bench.Host.ExecuteCodeAsync("G92 X10 Y50");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 1, 50.0), Is.EqualTo(50.0).Within(1e-3), "move.axes[1].machinePosition");
+            Assert.That(await StepPositionAsync(bench, 0, 10.5), Is.EqualTo(10.5 * Machines.XyStepsPerMm), "move.axes[0].stepPos is skewed by Y");
+            Assert.That(await StepPositionAsync(bench, 1, 50.0), Is.EqualTo(50 * Machines.XyStepsPerMm), "move.axes[1].stepPos");
+        });
+    }
+
+    /// <summary>The board and driver of the U axis <see cref="MappedTool"/> maps X onto</summary>
+    private const byte UBoard = 2, UDriver = 0;
+
+    /// <summary>X, Y and Z on <see cref="Machines.DriverBoard"/> and U on <see cref="UBoard"/>, every axis starting at 0</summary>
+    private static readonly string Xyzu = Invariant($"""
+        M569 P{Expansion.Driver(Machines.DriverBoard, Machines.XDriver)} S1
+        M569 P{Expansion.Driver(Machines.DriverBoard, Machines.YDriver)} S1
+        M569 P{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)} S1
+        M569 P{Expansion.Driver(UBoard, UDriver)} S1
+        M584 X{Expansion.Driver(Machines.DriverBoard, Machines.XDriver)} Y{Expansion.Driver(Machines.DriverBoard, Machines.YDriver)} Z{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)} U{Expansion.Driver(UBoard, UDriver)}
+        M92 X{Machines.XyStepsPerMm} Y{Machines.XyStepsPerMm} Z{Machines.ZStepsPerMm} U{Machines.XyStepsPerMm}
+        M208 X0:{Machines.XyMax} Y0:{Machines.XyMax} Z0:{Machines.ZMax} U0:{Machines.XyMax}
+        M564 H0 S0
+        """);
+
+    /// <summary>Tool 0 mapping X onto U (axis 3), selected</summary>
+    private const string MappedTool = "M563 P0 S\"map\" X3\nT0";
+
+    /// <summary>
+    /// With a tool that maps X onto another axis, G92 X sets that axis: its machine and step positions take the value,
+    /// the axis lettered X keeps its own, and X counts as homed
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes.cpp ToolOffsetTransform takes a mapped axis' coordinate from X, and SetPositions passes only the
+    /// named X to Kinematics::AxesAssumedHomed. On the emulation bench, with "M563 P1 X3" and T1, "G92 X10" makes
+    /// move.axes[3].machinePosition 10 and its stepPos 800, and leaves move.axes[0].machinePosition alone
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task G92SetsTheAxisAToolMapsXOnto()
+    {
+        await using Bench bench = await Bench.StartAsync(Xyzu, MappedTool);
+
+        await bench.Host.ExecuteCodeAsync("G92 X10");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f).Within(1e-3f), "move.axes[0].userPosition is the tool's X");
+            Assert.That(await MachinePositionAsync(bench, 3, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[3].machinePosition takes the value");
+            Assert.That(await StepPositionAsync(bench, 3, 10.0), Is.EqualTo(10 * Machines.XyStepsPerMm), "move.axes[3].stepPos follows");
+            Assert.That(await MachinePositionAsync(bench, 0, 0.0), Is.EqualTo(0.0).Within(1e-3), "the axis lettered X keeps its machine position");
+            Assert.That(await HomedAsync(bench, 0), Is.True, "X, the axis named, counts as homed");
+            Assert.That(await HomedAsync(bench, 3), Is.False, "U is not named, so it does not");
+        });
+    }
+
+    /// <summary>The Z hop of a retracted tool is added to the machine position, as it is to every move</summary>
+    /// <remarks>
+    /// RRF GCodes.cpp ToolOffsetTransform adds Tool::GetActualZHop to Z; on the emulation bench, with "M207 S1 Z0.5"
+    /// and after G10, "G92 Z5" makes userPosition 5, machinePosition 5.5 and stepPos 2200
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task G92AddsTheZHopOfARetractedTool()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, Machines.OneTool, "M207 S1 Z0.5 F600", Machines.Xyze.Homed);
+        await bench.Host.ExecuteCodeAsync("G10");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("G92 Z5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, 5.5), Is.EqualTo(5.5).Within(1e-3), "move.axes[2].machinePosition includes the hop");
+            Assert.That(await StepsAsync(bench, 2, 5.5 * Machines.ZStepsPerMm), Is.EqualTo(5.5 * Machines.ZStepsPerMm), "move.axes[2].stepPos follows");
+        });
+    }
+
+    /// <summary>Babystepping is added to the machine position</summary>
+    /// <remarks>
+    /// RRF GCodes.cpp ToolOffsetTransform adds currentBabyStepOffsets; on the emulation bench, after "M290 S0.2",
+    /// "G92 Z5" makes userPosition 5, machinePosition 5.2 and stepPos 2080
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G92AddsTheBabystep()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M290 S0.2");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("G92 Z5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, 5.2), Is.EqualTo(5.2).Within(1e-3), "move.axes[2].machinePosition includes the babystep");
+            Assert.That(await StepsAsync(bench, 2, 5.2 * Machines.ZStepsPerMm), Is.EqualTo(5.2 * Machines.ZStepsPerMm).Within(0.5),
+                        "move.axes[2].stepPos follows");
+        });
+    }
+
+    /// <summary>On CoreXY, naming one axis homes it alone, though both motors are set</summary>
+    /// <remarks>
+    /// RRF Kinematics::AxesAssumedHomed returns the named axes for Core kinematics; on the emulation bench, after
+    /// "M669 K1", "G92 X5" homes X, leaves Y not homed and sets both motors' stepPos to 400, and "G92 Y5" then homes Y
+    /// and makes them 800 and 0
+    /// </remarks>
+    [Test]
+    public async Task OnCoreXyG92HomesTheAxesItNames()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M669 K1");
+
+        await bench.Host.ExecuteCodeAsync("G92 X5");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await HomedAsync(bench, 0), Is.True, "G92 X5 homes X");
+            Assert.That(await HomedAsync(bench, 1), Is.False, "and not Y");
+            Assert.That(await StepsAsync(bench, 0, 5 * Machines.XyStepsPerMm), Is.EqualTo(5 * Machines.XyStepsPerMm), "move.axes[0].stepPos, X + Y");
+            Assert.That(await StepsAsync(bench, 1, 5 * Machines.XyStepsPerMm), Is.EqualTo(5 * Machines.XyStepsPerMm), "move.axes[1].stepPos, X − Y");
+        });
+
+        await bench.Host.ExecuteCodeAsync("G92 Y5");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await HomedAsync(bench, 1), Is.True, "G92 Y5 homes Y");
+            Assert.That(await StepsAsync(bench, 0, 10 * Machines.XyStepsPerMm), Is.EqualTo(10 * Machines.XyStepsPerMm), "move.axes[0].stepPos, X + Y");
+            Assert.That(await StepsAsync(bench, 1, 0), Is.Zero, "move.axes[1].stepPos, X − Y");
+        });
+    }
+
+    /// <summary>On a delta, G92 homes the towers only when it names X, Y and Z together</summary>
+    /// <remarks>
+    /// RRF LinearDeltaKinematics::AxesAssumedHomed drops X, Y and Z unless all three are named; on the emulation bench,
+    /// after "M665 L300 R150 B120 H350", "G92 X0" homes nothing and "G92 X0 Y0 Z100" homes all three
+    /// </remarks>
+    [Test]
+    public async Task OnADeltaG92HomesOnlyWithXyzTogether()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M665 L300 R150 B120 H350");
+
+        await bench.Host.ExecuteCodeAsync("G92 X0");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await HomedAsync(bench, 0), Is.False, "G92 X0 does not home X");
+            Assert.That(await HomedAsync(bench, 1), Is.False, "nor Y");
+            Assert.That(await HomedAsync(bench, 2), Is.False, "nor Z");
+        });
+
+        await bench.Host.ExecuteCodeAsync("G92 X0 Y0 Z100");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await HomedAsync(bench, 0), Is.True, "G92 X0 Y0 Z100 homes X");
+            Assert.That(await HomedAsync(bench, 1), Is.True, "and Y");
+            Assert.That(await HomedAsync(bench, 2), Is.True, "and Z");
+        });
+    }
+
+    /// <summary>A G92 while simulating leaves the axis not homed once the simulation ends</summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions updates axesHomed only when not simulating, and ChangeSimulationMode puts
+    /// axesVirtuallyHomed, which move.axes[].homed reports, back to axesHomed when it ends; on the emulation bench
+    /// "M37 S1", "G92 Y7", "M37 S0" leaves Y not homed
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G92WhileSimulatingDoesNotHome()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+
+        await bench.Host.ExecuteCodeAsync("M37 S1");
+        await bench.Host.ExecuteCodeAsync("G92 Y7");
+        await bench.Host.ExecuteCodeAsync("M37 S0");
+
+        Assert.That(await HomedAsync(bench, 1), Is.False, "Y is not homed once the simulation has ended");
+    }
+
+    /// <summary>The probe's trigger height (G31 Z)</summary>
+    private const float TriggerHeight = 1.5f;
+
+    /// <summary>
+    /// Start X, Y and Z with a probe and <see cref="XyzSetup.HeightMapCsv"/> on the card, and set Z's datum with a
+    /// G30 the probe triggers
+    /// </summary>
+    private static async Task<Bench> StartProbedAsync()
+    {
+        Bench bench = await Bench.With(Machines.Xyz, Invariant($"{ProbeSetup.ProbeLine} F300\nG31 K0 Z{TriggerHeight} P500"))
+                                 .WithSd(sd => sd.WriteSys("heightmap.csv", XyzSetup.HeightMapCsv))
+                                 .StartAsync();
+        try
+        {
+            await bench.Host.ExecuteCodeAsync("G92 X0 Y0");
+            Task<string> probing = bench.Host.ExecuteCodeAsync("G30");
+            var dive = await ProbeSetup.WaitForArmedMoveAsync(bench.CanMaster, 0, "the probing move arriving armed on the probe");
+            bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
+            ProbeSetup.StopMove(bench.CanMaster, dive);
+            Assert.That(await probing, Reply.IsEmpty, "G30 sets Z's datum by probing");
+            return bench;
+        }
+        catch
+        {
+            await bench.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// G92 naming Z replaces the datum the probe set, so loading a height map afterwards warns that the datum was not
+    /// determined by probing
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions clears zDatumSetByProbing when Z is named, and GCodes6.cpp LoadHeightMap, which
+    /// M375 and G29 S1 both call, warns when it is clear and a probe is configured
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task G92NamingZReplacesTheProbedDatum()
+    {
+        await using Bench bench = await StartProbedAsync();
+
+        await bench.Host.ExecuteCodeAsync("G92 Z10");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M375"), Reply.IsWarning("Z=0 datum was not determined by probing"),
+                    "M375 warns that the datum did not come from the probe");
+    }
+
+    /// <summary>G92 not naming Z keeps the datum the probe set, so loading a height map afterwards does not warn</summary>
+    /// <remarks>RRF GCodes3.cpp SetPositions clears zDatumSetByProbing only when Z is named</remarks>
+    [Test]
+    public async Task G92NotNamingZKeepsTheProbedDatum()
+    {
+        await using Bench bench = await StartProbedAsync();
+
+        await bench.Host.ExecuteCodeAsync("G92 X10");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M375"), Reply.IsSuccess(), "M375 loads the map without a warning");
     }
 }
