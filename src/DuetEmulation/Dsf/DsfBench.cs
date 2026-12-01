@@ -103,6 +103,8 @@ public sealed class DsfBench : Bench
             Volatile.Write(ref s_running, 0);
             throw;
         }
+        using CancellationTokenSource stopStarting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        Task<DcsHost>? starting = null;
         try
         {
             await system.ExecuteAsync(system.Main, $"{bench._lockstep.SbcBridge} ListenForSbc {Emulator.MonitorSyntax.Quote(socketPath)}", cancellationToken);
@@ -113,8 +115,8 @@ public sealed class DsfBench : Bench
             // Starting DuetControlServer connects to the controller, which takes emulated time, so the
             // lockstep runs while it starts. It starts on the thread pool, where the lockstep sees it
             // work and sees it wait for the controller.
-            Task<DcsHost> starting = Task.Run(() => DcsHost.StartAsync(system.WorkDirectory, socketDirectory, socketPath, sdCard,
-                                                                       bench._lockstep.Clock, cancellationToken), cancellationToken);
+            starting = Task.Run(() => DcsHost.StartAsync(system.WorkDirectory, socketDirectory, socketPath, sdCard,
+                                                         bench._lockstep.Clock, stopStarting.Token), stopStarting.Token);
             while (!starting.IsCompleted)
             {
                 await bench._lockstep.RunForAsync(system.Quantum, cancellationToken);
@@ -125,6 +127,13 @@ public sealed class DsfBench : Bench
         }
         catch
         {
+            if (bench._dcs is null && starting is not null)
+            {
+                // DuetControlServer may still be starting, and would run on after the bench without this
+                await stopStarting.CancelAsync();
+                await bench.RunClockUntilAsync(starting);
+                bench._dcs = starting.IsCompletedSuccessfully ? starting.Result : null;
+            }
             await bench.DisposeAsync();
             throw;
         }
@@ -177,6 +186,24 @@ public sealed class DsfBench : Bench
     /// <inheritdoc/>
     public override Task QuiesceAsync(CancellationToken cancellationToken = default) => _lockstep.CatchUpAsync(cancellationToken);
 
+    /// <summary>
+    /// Let DuetControlServer run until <paramref name="task"/> is done once the emulation no longer runs, as it
+    /// shuts down: shutting down is not part of what a test observes, so DuetRealtimeCore goes back to real
+    /// time and DuetControlServer's clock is moved on in real time
+    /// </summary>
+    private async Task RunClockUntilAsync(Task task)
+    {
+        SbcLockstep.Release();
+        while (!task.IsCompleted)
+        {
+            _lockstep.Clock.AdvanceTo(_lockstep.Clock.Now + ShutdownTick);
+            while (_lockstep.Clock.FireNextDue())
+            {
+            }
+            await Task.WhenAny(task, Task.Delay(ShutdownTick));
+        }
+    }
+
     /// <inheritdoc/>
     public override async ValueTask DisposeAsync()
     {
@@ -184,18 +211,8 @@ public sealed class DsfBench : Bench
         {
             if (_dcs is not null)
             {
-                // Shutting down is not part of what a test observes, so DuetRealtimeCore goes back to
-                // real time and DuetControlServer's clock is moved on in real time while it stops
-                SbcLockstep.Release();
                 Task stopping = _dcs.DisposeAsync().AsTask();
-                while (!stopping.IsCompleted)
-                {
-                    _lockstep.Clock.AdvanceTo(_lockstep.Clock.Now + ShutdownTick);
-                    while (_lockstep.Clock.FireNextDue())
-                    {
-                    }
-                    await Task.WhenAny(stopping, Task.Delay(ShutdownTick));
-                }
+                await RunClockUntilAsync(stopping);
                 await stopping;
             }
         }
