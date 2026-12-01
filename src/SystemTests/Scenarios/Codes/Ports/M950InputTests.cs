@@ -262,6 +262,36 @@ public class M950InputTests : BenchFixture
         });
     }
 
+    /// <summary>The threshold of the analog probe the scenarios set with G31 P</summary>
+    private const int AnalogThreshold = 500;
+
+    /// <summary>
+    /// A virtual input follows an analog probe's reading across its threshold, and the threshold as G31
+    /// moves it
+    /// </summary>
+    /// <remarks>
+    /// GpInputPort::GetState reads ZProbe::Stopped live, which compares the probe's latest reading
+    /// with its threshold (targetAdcValue, set by G31 P). An analog probe's reading comes in the
+    /// board's status reports
+    /// </remarks>
+    [Test]
+    public async Task AVirtualInputFollowsAnAnalogProbesReadingAndThreshold()
+    {
+        await using Bench bench = await Bench.StartAsync(
+            $"M558 K0 P1 C\"{Expansion.GpioIn(Machines.DriverBoard, 3)}\" F300 H5\nG31 K0 P{AnalogThreshold}\nM950 J{InputNumber} C\"probe0\"");
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[InputNumber]!.Value), Is.Zero,
+                    "the probe reads below its threshold");
+
+        bench.CanMaster.InjectBoardStatus(Machines.DriverBoard, analogReadings: [(RemoteProbes.HandleFor(0), AnalogThreshold + 100)]);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.Probes[0]!.Value[0], AnalogThreshold + 100, "sensors.probes[0].value[0]");
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[InputNumber]!.Value), Is.EqualTo(1),
+                    "a reading above the threshold makes the input active");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"G31 K0 P{AnalogThreshold + 200}"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[InputNumber]!.Value), Is.Zero,
+                    "raising the threshold above the reading makes it inactive again");
+    }
+
     /// <summary>A name that starts like a virtual input's and does not end like one is refused</summary>
     /// <remarks>GpInputPort::Configure checks the probe number against MaxZProbes and the extruder and suffix of a filament monitor</remarks>
     [TestCase("probe9", "Invalid Z probe input name")]

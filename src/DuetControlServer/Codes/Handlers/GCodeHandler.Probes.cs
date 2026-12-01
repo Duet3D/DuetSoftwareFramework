@@ -2,6 +2,7 @@ using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Link;
 using DuetControlServer.Motion;
+using DuetControlServer.Ports;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -83,6 +84,7 @@ internal sealed partial class GCodeHandler
             if (code.TryGetInt('P', out int threshold))
             {
                 probe.Threshold = threshold;
+                GpInputManager.FollowProbe(model, probeNumber);
                 seen = true;
 
                 // The board compares against the threshold it was last given, so one it has not been

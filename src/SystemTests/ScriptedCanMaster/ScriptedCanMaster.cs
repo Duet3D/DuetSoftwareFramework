@@ -630,15 +630,18 @@ internal sealed class ScriptedCanMaster : IDisposable
     /// <param name="hasAccelerometer">Whether the board claims an accelerometer</param>
     /// <param name="hasClosedLoop">Whether the board claims closed loop support</param>
     /// <param name="hasInductiveSensor">Whether the board claims an inductive sensor</param>
+    /// <param name="analogReadings">Readings of the analog inputs the board watches, such as an analog Z probe's</param>
     /// <remarks>
     /// The readings are packed in a fixed order and only the present ones take a slot, so which of
     /// the three are passed decides where the others land. Getting that wrong is the bug the
-    /// scenarios about a board with no 12V rail exist to catch
+    /// scenarios about a board with no 12V rail exist to catch. The analog readings follow the last
+    /// of them
     /// </remarks>
     public void InjectBoardStatus(byte srcAddress, int neverUsedRam = 0,
                                   float? vIn = null, float? v12 = null, float? mcuTemp = null,
                                   bool hasAccelerometer = false, bool hasClosedLoop = false,
-                                  bool hasInductiveSensor = false)
+                                  bool hasInductiveSensor = false,
+                                  (RemoteInputHandle Handle, int Reading)[]? analogReadings = null)
     {
         CanMessageBoardStatusV1 status = default;
         status.Clear();
@@ -661,9 +664,19 @@ internal sealed class ScriptedCanMaster : IDisposable
         status.HasVin = vIn.HasValue;
         status.HasV12 = v12.HasValue;
         status.HasMcuTemp = mcuTemp.HasValue;
+        status.NumAnalogHandles = (byte)(analogReadings?.Length ?? 0);
 
         byte[] payload = new byte[status.GetActualDataLength()];
-        CanMessageSerializer.Serialize(in status, payload);
+        int offset = (int)status.GetAnalogHandlesOffset();
+        CanMessageSerializer.Serialize(in status, payload.AsSpan(0, offset));
+        foreach ((RemoteInputHandle handle, int reading) in analogReadings ?? [])
+        {
+            AnalogHandleDataV1 data = default;
+            data.Handle = handle;
+            data.Reading = reading;
+            MemoryMarshal.Write(payload.AsSpan(offset), in data);
+            offset += Marshal.SizeOf<AnalogHandleDataV1>();
+        }
         InjectCanResponse(LinkInterface.UnsolicitedTxToken,
                           (ushort)CanMessageType.BoardStatusReportV1,
                           srcAddress, payload);

@@ -3,6 +3,7 @@ using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Link;
 using DuetControlServer.Motion;
+using DuetControlServer.Ports;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -154,6 +155,7 @@ internal partial class MCodeHandler
                 // asked for, so a rejected port leaves a probe that says what it is watching
                 monitorPort = WatchableProbePort(probe!);
                 monitorsAfter = InputMonitors.Of(probe, probeNumber);
+                GpInputManager.FollowProbe(model, probeNumber);
             }
             else
             {

@@ -454,13 +454,26 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
                 : null;
             if (probe is not null)
             {
-                while (probe.Value.Count < 1)
-                {
-                    probe.Value.Add(0);
-                }
-                probe.Value[0] = data.Reading;
+                SetProbeReading(data.Handle.Major, probe, data.Reading);
             }
         }
+    }
+
+    /// <summary>
+    /// Record a probe's reading, and bring the general-purpose inputs that follow the probe into step with it
+    /// </summary>
+    /// <param name="probeNumber">The probe</param>
+    /// <param name="probe">Its object model entry</param>
+    /// <param name="reading">The reading</param>
+    /// <remarks>The caller must hold the object model write lock</remarks>
+    private void SetProbeReading(int probeNumber, Probe probe, int reading)
+    {
+        while (probe.Value.Count < 1)
+        {
+            probe.Value.Add(0);
+        }
+        probe.Value[0] = reading;
+        Ports.GpInputManager.FollowProbe(model, probeNumber);
     }
 
     /// <summary>
@@ -875,12 +888,7 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
                 : null;
             if (probe is not null)
             {
-                while (probe.Value.Count < 1)
-                {
-                    probe.Value.Add(0);
-                }
-                probe.Value[0] = active ? Motion.RemoteProbes.MaxReading : 0;
-                Ports.GpInputManager.FollowProbe(model, handle.Major);
+                SetProbeReading(handle.Major, probe, active ? Motion.RemoteProbes.MaxReading : 0);
             }
         }
     }
