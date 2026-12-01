@@ -128,9 +128,10 @@ def session_scenario(boards: list[str], stack: str | None, config: list[str], na
         address, _, board_type = board.partition('=')
         if not address.strip().isdigit() or not board_type.strip():
             raise ValueError(f'"{board}" is not a board: give ADDRESS=TYPE, such as 1=EXP3HC')
-        if address.strip() in by_address:
-            raise ValueError(f'two boards at address {address.strip()}')
-        by_address[str(int(address))] = board_type.strip()
+        key = str(int(address))
+        if key in by_address:
+            raise ValueError(f'two boards at address {key}')
+        by_address[key] = board_type.strip()
     scenario: dict[str, object] = {'name': name or 'session', 'boards': by_address}
     if stack:
         scenario['stacks'] = [stack]

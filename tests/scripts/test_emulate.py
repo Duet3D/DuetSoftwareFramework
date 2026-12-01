@@ -110,6 +110,7 @@ class SessionCommandsTest(TestCase):
             ['start', '--board', 'EXP3HC'],
             ['start', '--board', 'x=EXP3HC'],
             ['start', '--board', '1=EXP3HC', '--board', '1=TOOL1RR'],
+            ['start', '--board', '1=EXP3HC', '--board', '01=TOOL1RR'],
         ]
         for argv in cases:
             with self.subTest(argv=argv), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
