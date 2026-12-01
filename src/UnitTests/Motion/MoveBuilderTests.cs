@@ -386,6 +386,25 @@ public class MoveBuilderTests
         Assert.That(built!.Header.MaxAcceleration, Is.EqualTo(200.0f / clockSquared).Within(1e-14f));
     }
 
+    [TestCase(true, 200.0f)]
+    [TestCase(false, 1000.0f)]
+    public void PressureAdvanceCapsTheExtrudersAcceleration(bool usePressureAdvance, float expectedMmPerSecSquared)
+    {
+        // RRF DDA::InitStandardMove caps the extruder at jerk / k0 = 1 mm/s / 0.05 s = 20 mm/s², and it moves a
+        // tenth as far as X, so the move accelerates at 200 mm/s² rather than X's 1000
+        Move machine = CartesianMachine();
+        machine.Extruders[0].Jerk = 60.0f;
+        machine.Extruders[0].PressAdv.K0 = 0.05f;
+        MoveBuilder builder = NewBuilder(machine);
+
+        RawMove move = LinearMove(1, 10.0f, 0.0f, 0.0f);
+        move.Coords[NumDrives - 1] = 1.0f;
+        move.UsePressureAdvance = usePressureAdvance;
+        (_, Submission? built) = Build(builder, move);
+
+        Assert.That(built!.Header.MaxAcceleration, Is.EqualTo(expectedMmPerSecSquared / (StepClockRate * StepClockRate)).Within(1e-12f));
+    }
+
     [Test]
     public void AnEndstopMoveIsIsolated()
     {
