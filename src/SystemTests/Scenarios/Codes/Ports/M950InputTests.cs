@@ -354,4 +354,52 @@ public class M950InputTests : BenchFixture
                         Is.EqualTo(Expansion.GpioIn(Machines.DriverBoard, 4)));
         });
     }
+
+    /// <summary>
+    /// A board that answers M950 J with a warning still watches the pin, so the input is created and
+    /// the warning passed on
+    /// </summary>
+    /// <remarks>
+    /// GpInputPort::Configure binds the board only when CreateHandle returns ok; DSF keeps the input,
+    /// as a heater is kept (rrf-differences.md section 6.1)
+    /// </remarks>
+    [Test]
+    public async Task ABoardWarningStillCreatesTheInput()
+    {
+        const string warning = "Pin io2.in has no pull-up";
+        await using Bench bench = await Bench.StartAsync();
+        bench.CanMaster.ReportWith<CanMessageCreateInputMonitorV1>(warning, CodeResult.Warning);
+
+        string reply = await bench.Host.ExecuteCodeAsync(InputConfig);
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn.ElementAtOrDefault(InputNumber)?.Port),
+                        Is.EqualTo(InputPort), "sensors.gpIn[1] is created");
+        });
+    }
+
+    /// <summary>
+    /// A board that will not stop watching the old pin is a warning, and the input still moves to its new pin
+    /// </summary>
+    /// <remarks>
+    /// GpInputPort::Configure reports a failed CanInterface::DeleteHandle as a separate message, an
+    /// error if the board said error, and goes on; DSF adds it to the reply as a warning, as it does
+    /// for an output (rrf-differences.md section 6.1)
+    /// </remarks>
+    [Test]
+    public async Task ABoardRefusingToReleaseTheOldPinIsAWarning()
+    {
+        const string refusal = "Handle not found";
+        await using Bench bench = await Bench.StartAsync(InputConfig);
+        bench.CanMaster.ReportWith<CanMessageChangeInputMonitorV1>(refusal, CodeResult.Error);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 J{InputNumber} C\"{Expansion.GpioIn(Machines.DriverBoard, 4)}\"");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsWarning(refusal));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[InputNumber]!.Port),
+                        Is.EqualTo(Expansion.GpioIn(Machines.DriverBoard, 4)), "sensors.gpIn[1] is on its new pin");
+        });
+    }
 }

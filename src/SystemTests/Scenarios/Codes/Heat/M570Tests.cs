@@ -172,7 +172,7 @@ public class M570Tests : BenchFixture
     /// <summary>Settings the heater's board refuses are not recorded</summary>
     /// <remarks>
     /// RepRapFirmware keeps the new values even when the board refuses them; DSF keeps the object
-    /// model and the board consistent (docs/devel/WRITING_SYSTEM_TESTS.md, the error path)
+    /// model and the board consistent (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     public async Task ARefusedFaultDetectionChangeIsNotRecorded()

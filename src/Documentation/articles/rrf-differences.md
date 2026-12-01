@@ -145,6 +145,9 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - `M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board.
 - An output that its board refuses is not recorded, as a refused heater or fan is not.
 - A fan is created when its board answers with a warning, as a heater is.
+- A general-purpose input is created when its board answers `M950 J` with a warning, as a heater is.
+- A board that will not release the old pin of a general-purpose input adds a warning to the reply, as one that will not release an output's pin does. RepRapFirmware reports an error from that board as a separate error message.
+- A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them.
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
