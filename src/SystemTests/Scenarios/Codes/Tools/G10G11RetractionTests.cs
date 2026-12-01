@@ -50,6 +50,10 @@ public class G10G11RetractionTests : BenchFixture
     /// <summary>Every code of both spellings, with the code that retracts the tool first for those that unretract</summary>
     private static readonly TestCaseData[] EveryCode = [new("G10", null), new("M103", null), new("G11", "G10"), new("M101", "M103")];
 
+    /// <summary>The retract and unretract code aliases with M18 Z, which un-homes Z alone, and M18, which un-homes every axis</summary>
+    private static readonly TestCaseData[] CodeAliasesAndUnhoming =
+        [new("G10", "G11", "M18 Z"), new("M103", "M101", "M18 Z"), new("G10", "G11", "M18"), new("M103", "M101", "M18")];
+
     /// <summary>The extrusion, in microsteps, that a length of filament takes on <see cref="Machines.EDriver"/></summary>
     private static float EMicrosteps(float mm) => mm * Machines.EStepsPerMm;
 
@@ -71,6 +75,10 @@ public class G10G11RetractionTests : BenchFixture
     /// <summary>The user position of Z, once it has settled</summary>
     private static Task<double> UserZAsync(Bench bench)
         => bench.Host.SettledNumberAsync(model => model.Move.Axes[ZAxis].UserPosition);
+
+    /// <summary>The machine position of Z once it reaches the given value, or its last reading</summary>
+    private static Task<double> MachineZAsync(Bench bench, double expected)
+        => bench.Host.SettledNumberAsync(model => model.Move.Axes[ZAxis].MachinePosition, expected);
 
     /// <summary>Run job.gcode and wait until it has ended</summary>
     private static async Task RunJobAsync(Bench bench)
@@ -158,6 +166,36 @@ public class G10G11RetractionTests : BenchFixture
         {
             Assert.That(moves.Steps(Machines.ZDriver), Is.EqualTo(ZSteps(headroom)), "Z rises only to the limit");
             Assert.That(actualZHop, Is.EqualTo(headroom).Within(1e-4f), "tools[0].retraction.actualZHop is the hop that fitted");
+        });
+    }
+
+    /// <summary>
+    /// With Z already at its limit there is no room to hop: the retraction is made alone, no hop is recorded, and the
+    /// unretraction then leaves Z where it is
+    /// </summary>
+    /// <remarks>
+    /// doingFirmwareRetraction returns to the normal state without a move when the hop that fits is not positive; the
+    /// tool is still retracted, and with actualZHop zero RetractFilament queues no unhop
+    /// </remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task NoHopIsMadeWithZAtItsLimit(string retract, string unretract)
+    {
+        await using Bench bench = await StartHomedAsync();
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 Z{Machines.ZMax}"));
+
+        IReadOnlyList<ScheduledMove> retraction = await bench.RunMoveAsync(retract);
+        (bool retracted, float actualZHop) = await ToolStateAsync(bench);
+        IReadOnlyList<ScheduledMove> unretraction = await bench.RunMoveAsync(unretract);
+        Assert.Multiple(() =>
+        {
+            Assert.That(retraction, Has.Count.EqualTo(1), $"{retract} makes the retraction alone");
+            Assert.That(retraction.Extrusion(Machines.EDriver), Is.EqualTo(-EMicrosteps(Length)).Within(1e-2f), "by the retraction length");
+            Assert.That(retracted, Is.True, "tools[0].isRetracted");
+            Assert.That(actualZHop, Is.Zero, "tools[0].retraction.actualZHop records no hop");
+            Assert.That(unretraction, Has.Count.EqualTo(1), $"{unretract} makes the unretraction alone");
+            Assert.That(unretraction.Steps(Machines.ZDriver), Is.Zero, "Z does not move");
+            Assert.That(unretraction.Extrusion(Machines.EDriver), Is.EqualTo(EMicrosteps(Length + Extra)).Within(1e-2f), "by length + extra");
         });
     }
 
@@ -308,6 +346,71 @@ public class G10G11RetractionTests : BenchFixture
             Assert.That(MoveCapture.MmPerSecondSquared(moves[0].Header.Deceleration), Is.EqualTo(Machines.EAcceleration).Within(1e-2f), "deceleration");
             Assert.That(moves[0].Has(ScheduleMoveFlags.UsePressureAdvance), Is.False, "no pressure advance");
         });
+    }
+
+    /// <summary>The hop and the unhop are made at the Z axis's maximum speed</summary>
+    /// <remarks>
+    /// RetractFilament and doingFirmwareRetraction ask for ImpossiblyHighFeedRate and rely on DDA::InitStandardMove to cap
+    /// it at the M203 limits. The hop here is long enough for Z to reach that speed
+    /// </remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task TheHopIsMadeAtTheZSpeedLimit(string retract, string unretract)
+    {
+        const float hop = 2.0f;
+        await using Bench bench = await StartHomedAsync(Invariant($"M207 P0 Z{hop}"));
+
+        IReadOnlyList<ScheduledMove> retraction = await bench.RunMoveAsync(retract);
+        IReadOnlyList<ScheduledMove> unretraction = await bench.RunMoveAsync(unretract);
+        Assert.Multiple(() =>
+        {
+            Assert.That(retraction, Has.Count.EqualTo(2), "a retraction, then a hop");
+            Assert.That(unretraction, Has.Count.EqualTo(2), "an unhop, then an unretraction");
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(MoveCapture.MmPerSecond(retraction[1].Header.TopSpeed), Is.EqualTo(Machines.ZSpeed / 60).Within(1e-2f), "the hop");
+            Assert.That(MoveCapture.MmPerSecond(unretraction[0].Header.TopSpeed), Is.EqualTo(Machines.ZSpeed / 60).Within(1e-2f), "the unhop");
+        });
+    }
+
+    /// <summary>A retraction and an unretraction asked to go faster than the extruder's maximum speed are made at that maximum</summary>
+    /// <remarks>DDA::InitStandardMove caps the requested speed at the M203 limits of every drive that moves</remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task RetractionIsCappedAtTheExtruderSpeedLimit(string retract, string unretract)
+    {
+        const float limit = UnretractSpeed / 2; // mm/s, below both retraction speeds
+        await using Bench bench = await StartHomedAsync("M207 P0 Z0", Invariant($"M203 E{limit * 60}"));
+
+        IReadOnlyList<ScheduledMove> retraction = await bench.RunMoveAsync(retract);
+        IReadOnlyList<ScheduledMove> unretraction = await bench.RunMoveAsync(unretract);
+        Assert.Multiple(() =>
+        {
+            Assert.That(retraction, Has.Count.EqualTo(1), "one retraction");
+            Assert.That(unretraction, Has.Count.EqualTo(1), "one unretraction");
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(MoveCapture.MmPerSecond(retraction[0].Header.TopSpeed), Is.EqualTo(limit).Within(1e-3f), "the retraction");
+            Assert.That(MoveCapture.MmPerSecond(unretraction[0].Header.TopSpeed), Is.EqualTo(limit).Within(1e-3f), "the unretraction");
+        });
+    }
+
+    /// <summary>Retracting and unretracting leave the feed rate alone, so a G1 without F after them moves at the F before</summary>
+    /// <remarks>RetractFilament sets the feed rate of its own moves in ms.raw, not the input's modal feed rate</remarks>
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task RetractionLeavesTheFeedRateAlone(string retract, string unretract)
+    {
+        const float feedRate = 20.0f; // mm/s, neither retraction speed
+        await using Bench bench = await StartHomedAsync();
+        await bench.RunMoveAsync(Invariant($"G1 X10 F{feedRate * 60}"));
+        await bench.RunMoveAsync(retract);
+        await bench.RunMoveAsync(unretract);
+
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync("G1 X20");
+        Assert.That(moves, Has.Count.EqualTo(1), "one move");
+        Assert.That(MoveCapture.MmPerSecond(moves[0].Header.TopSpeed), Is.EqualTo(feedRate).Within(1e-3f), "at the F given before the retraction");
     }
 
     /// <summary>Retracting and unretracting reply nothing</summary>
@@ -507,20 +610,21 @@ public class G10G11RetractionTests : BenchFixture
     }
 
     /// <summary>
-    /// When Z loses its homing between a retraction and an unretraction, the hop is dropped: the unretraction only
-    /// unretracts and Z stays raised
+    /// When Z loses its homing between a retraction and an unretraction, alone or with every other axis, the hop is
+    /// dropped: the unretraction only unretracts and Z stays raised
     /// </summary>
     /// <remarks>
-    /// GCodes::SetAxisNotHomed calls Tool::CheckZHopsValid, which zeroes actualZHop for a tool whose Z axis is no longer
-    /// homed. This is intended: moving Z to undo a hop on an axis whose position is no longer known could crash it
+    /// GCodes::SetAxisNotHomed (M18 Z) and GCodes::SetAllAxesNotHomed (M18) call Tool::CheckZHopsValid, which zeroes
+    /// actualZHop for a tool whose Z axis is no longer homed. This is intended: moving Z to undo a hop on an axis whose
+    /// position is no longer known could crash it
     /// </remarks>
     [Category("KnownGap")]
-    [TestCaseSource(nameof(CodeAliases))]
-    public async Task UnretractionDropsTheHopWhenZLostItsHoming(string retract, string unretract)
+    [TestCaseSource(nameof(CodeAliasesAndUnhoming))]
+    public async Task UnretractionDropsTheHopWhenZLostItsHoming(string retract, string unretract, string unhome)
     {
         await using Bench bench = await StartHomedAsync();
         await bench.RunMoveAsync(retract);
-        await bench.Host.ExecuteCodeAsync("M18 Z");
+        await bench.Host.ExecuteCodeAsync(unhome);
         (_, float hopAfterUnhoming) = await ToolStateAsync(bench);
 
         IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync(unretract);
@@ -529,6 +633,68 @@ public class G10G11RetractionTests : BenchFixture
             Assert.That(hopAfterUnhoming, Is.Zero, "tools[0].retraction.actualZHop is cleared when Z is no longer homed");
             Assert.That(moves.Steps(Machines.ZDriver), Is.Zero, $"{unretract} does not move Z");
             Assert.That(moves.Extrusion(Machines.EDriver), Is.EqualTo(EMicrosteps(Length + Extra)).Within(1e-2f), "but still unretracts");
+        });
+    }
+
+    #endregion
+
+    #region Moves while retracted
+
+    /// <summary>
+    /// A travel move while retracted stays at the hop height: it moves X alone, the machine position keeps the hop and
+    /// the user position leaves it out
+    /// </summary>
+    /// <remarks>GCodes::ToolOffsetTransform adds the tool's actualZHop to every Z axis of the tool</remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task TravelWhileRetractedStaysAtTheHopHeight(string retract, string unretract)
+    {
+        const float travel = 10.0f;
+        await using Bench bench = await StartHomedAsync();
+        await bench.RunMoveAsync(retract);
+
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync(Invariant($"G1 X{travel} F6000"));
+        double machineZ = await MachineZAsync(bench, Hop);
+        double userZ = await UserZAsync(bench);
+        IReadOnlyList<ScheduledMove> unretraction = await bench.RunMoveAsync(unretract);
+        Assert.That(moves, Has.Count.EqualTo(1), "one travel move");
+        Assert.Multiple(() =>
+        {
+            AssertOnly(moves[0], Machines.XDriver, "the travel moves X alone");
+            Assert.That(One(moves[0]).Steps(Machines.XDriver), Is.EqualTo((int)(travel * Machines.XyStepsPerMm)), "by the distance asked");
+            Assert.That(machineZ, Is.EqualTo(Hop).Within(1e-3), "move.axes[2].machinePosition keeps the hop");
+            Assert.That(userZ, Is.Zero.Within(1e-3), "move.axes[2].userPosition leaves it out");
+            Assert.That(unretraction.Steps(Machines.ZDriver), Is.EqualTo(-ZSteps(Hop)), $"{unretract} then comes down by the hop");
+        });
+    }
+
+    /// <summary>
+    /// A Z move while retracted goes to the height asked plus the hop, and the unretraction then lowers Z by the hop to
+    /// the height asked
+    /// </summary>
+    /// <remarks>GCodes::ToolOffsetTransform adds actualZHop to the target, so Z moves by the distance asked and keeps the hop</remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task ZMoveWhileRetractedKeepsTheHop(string retract, string unretract)
+    {
+        const float height = 5.0f;
+        await using Bench bench = await StartHomedAsync();
+        await bench.RunMoveAsync(retract);
+
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync(Invariant($"G1 Z{height} F600"));
+        double machineZ = await MachineZAsync(bench, height + Hop);
+        double userZ = await UserZAsync(bench);
+        (_, float actualZHop) = await ToolStateAsync(bench);
+        IReadOnlyList<ScheduledMove> unretraction = await bench.RunMoveAsync(unretract);
+        double machineZAfter = await MachineZAsync(bench, height);
+        Assert.Multiple(() =>
+        {
+            Assert.That(moves.Steps(Machines.ZDriver), Is.EqualTo(ZSteps(height)), "Z moves by the distance asked");
+            Assert.That(machineZ, Is.EqualTo(height + Hop).Within(1e-3), "move.axes[2].machinePosition is the height plus the hop");
+            Assert.That(userZ, Is.EqualTo(height).Within(1e-3), "move.axes[2].userPosition is the height asked");
+            Assert.That(actualZHop, Is.EqualTo(Hop).Within(1e-4f), "tools[0].retraction.actualZHop is unchanged");
+            Assert.That(unretraction.Steps(Machines.ZDriver), Is.EqualTo(-ZSteps(Hop)), $"{unretract} comes down by the hop");
+            Assert.That(machineZAfter, Is.EqualTo(height).Within(1e-3), "to the height asked");
         });
     }
 
@@ -601,6 +767,101 @@ public class G10G11RetractionTests : BenchFixture
             Assert.That(cancelled, Is.Empty, "nothing moves for the cancelled object");
             Assert.That(retracted, Is.False, "and the tool is not retracted");
             Assert.That(next.Extrusion(Machines.EDriver), Is.EqualTo(-EMicrosteps(Length)).Within(1e-2f), "the next object retracts");
+        });
+    }
+
+    /// <summary>
+    /// An unretraction does nothing for an object that has been cancelled, so the tool stays retracted and hopped until
+    /// the next object unretracts it
+    /// </summary>
+    /// <remarks>RetractFilament returns at once when MovementState::IsCurrentObjectCancelled</remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task UnretractingForACancelledObjectDoesNothing(string retract, string unretract)
+    {
+        await using Bench bench = await StartHomedAsync();
+        await bench.Host.ExecuteCodeAsync("M486 S0");
+        await bench.RunMoveAsync(retract);
+        await bench.Host.ExecuteCodeAsync("M486 S1");
+        await bench.Host.ExecuteCodeAsync("M486 C");
+
+        IReadOnlyList<ScheduledMove> cancelled = await bench.RunMoveAsync(unretract);
+        (bool Retracted, float ActualZHop) stateWhileCancelled = await ToolStateAsync(bench);
+        await bench.Host.ExecuteCodeAsync("M486 S2");
+        IReadOnlyList<ScheduledMove> next = await bench.RunMoveAsync(unretract);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cancelled, Is.Empty, "nothing moves for the cancelled object");
+            Assert.That(stateWhileCancelled, Is.EqualTo((true, Hop)), "and the tool stays retracted and hopped");
+            Assert.That(next.Steps(Machines.ZDriver), Is.EqualTo(-ZSteps(Hop)), "the next object unhops");
+            Assert.That(next.Extrusion(Machines.EDriver), Is.EqualTo(EMicrosteps(Length + Extra)).Within(1e-2f), "and unretracts");
+        });
+    }
+
+    /// <summary>
+    /// A pause while retracted keeps the retraction: the restore point is the user position without the hop, the tool
+    /// stays retracted and hopped while paused, and the unretraction after the resume undoes both
+    /// </summary>
+    /// <remarks>Neither DoSynchronousPause nor the resume touches the tool's retraction</remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(CodeAliases))]
+    public async Task APauseWhileRetractedKeepsTheRetraction(string retract, string unretract)
+    {
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, Retraction, JobMacros.Instrumented, Machines.Xyze.Homed)
+                                             .WithSd(sd => sd.WriteGCode("job.gcode", $"{retract}\nM226\n{unretract}\n"))
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Paused);
+        (bool retracted, float actualZHop) = await ToolStateAsync(bench);
+        double restoreZ = await bench.Host.ReadModelAsync(model =>
+            model.Move.MotionSystems[0].RestorePoints[1].Coords is { Count: > ZAxis } coords ? coords[ZAxis] : double.NaN);
+        await bench.Host.ExecuteCodeAsync("M24");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(retracted, Is.True, "tools[0].isRetracted while paused");
+            Assert.That(actualZHop, Is.EqualTo(Hop).Within(1e-4f), "tools[0].retraction.actualZHop while paused");
+            Assert.That(restoreZ, Is.Zero.Within(1e-3), "the restore point's Z is the user position, without the hop");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.Zero, $"{unretract} undoes the hop made before the pause");
+            Assert.That(bench.CanMaster.ScheduledExtrusion(Machines.EDriver), Is.EqualTo(EMicrosteps(Extra)).Within(1e-2f), "one retraction and one unretraction");
+            Assert.That(await ToolStateAsync(bench), Is.EqualTo((false, 0.0f)), "the tool ends unretracted");
+        });
+    }
+
+    /// <summary>
+    /// A pause asked for while the retraction moves does not stop between the retraction and its hop: the hop is made
+    /// before the machine pauses, and the resume does not retract again
+    /// </summary>
+    /// <remarks>
+    /// RetractFilament holds the movement lock until doingFirmwareRetraction has queued the hop, so DoAsynchronousPause
+    /// cannot start before then, and both moves have canPauseAfter clear, so DDARing::PauseMoves runs them out. The
+    /// retraction is slowed to RRF's MinRetractSpeed so that the pause arrives while it moves
+    /// </remarks>
+    [Category("KnownGap")]
+    [TestCaseSource(nameof(RetractAliases))]
+    public async Task APauseDuringTheRetractionWaitsForTheHop(string retract)
+    {
+        const float slowSpeed = 1.0f, travel = 10.0f; // mm/s, mm
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, Retraction, Invariant($"M207 P0 F{slowSpeed * 60}"),
+                                                   JobMacros.Instrumented, Machines.Xyze.Homed)
+                                             .WithSd(sd => sd.WriteGCode("job.gcode", Invariant($"{retract}\nG1 X{travel} F6000\n")))
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.CanMaster.WaitForSbcPacketAsync(SbcRequest.ScheduleMove);
+        await bench.Host.ExecuteCodeAsync("M25");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Paused);
+        int zStepsWhilePaused = bench.CanMaster.ScheduledSteps(Machines.ZDriver);
+        (bool Retracted, float ActualZHop) stateWhilePaused = await ToolStateAsync(bench);
+        await bench.Host.ExecuteCodeAsync("M24");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle);
+        Assert.Multiple(() =>
+        {
+            Assert.That(zStepsWhilePaused, Is.EqualTo(ZSteps(Hop)), "Z had hopped before the machine paused");
+            Assert.That(stateWhilePaused, Is.EqualTo((true, Hop)), "the tool is retracted and hopped while paused");
+            Assert.That(bench.CanMaster.ScheduledExtrusion(Machines.EDriver), Is.EqualTo(-EMicrosteps(Length)).Within(1e-2f), "the resume does not retract again");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo((int)(travel * Machines.XyStepsPerMm)), "and the travel after it completes");
         });
     }
 
