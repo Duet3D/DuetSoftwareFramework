@@ -134,7 +134,7 @@ scripts/emulate.py om move.axes                  # the object model at a key, on
 scripts/emulate.py capture --text                # everything recorded so far
 scripts/emulate.py differences                   # how the stacks differ so far
 scripts/emulate.py save                          # save the captures and their differences
-scripts/emulate.py export homing.yaml --skip 4   # save the session as a scenario, without step 4
+scripts/emulate.py export src/DuetEmulation/Scenarios/homing.yaml --skip 4   # save the session as a scenario, without step 4
 scripts/emulate.py restart --replay              # boot the boards afresh and run the steps again
 scripts/emulate.py stop
 ```
@@ -165,7 +165,7 @@ Only this machine's pages and scripts may use it, so that a page on another site
 | `POST /api/save` | Save the captures and their differences, answering where |
 | `GET /api/boards` | The session's expansion boards with their ports, and what their drivers and outputs have done |
 | `GET /api/board-types` | The expansion boards a session can have |
-| `POST /api/scenario` | The session as a scenario: `steps` to keep and `toConfig` to move to `config.g`, by number; with `path`, saved there (`overwrite` to replace a file) |
+| `POST /api/scenario` | The session as a scenario: `steps` to keep and `toConfig` to move to `config.g`, by number; with `path`, a YAML file under `src/DuetEmulation/Scenarios` given from the repository's root, saved there (`overwrite` to replace a file) |
 | `GET /api/scenarios` | The scenario files under `Scenarios`; `GET /api/scenarios/file?path=...` reads one |
 | `GET /api/runs` | The saved runs under `build/emulation`; `GET /api/runs/{kind}/{name}` gives one's captures, lined up when it has two |
 

@@ -28,7 +28,7 @@ A session boots the boards once and runs steps one at a time, on both stacks sid
     scripts/emulate.py capture --text                           everything recorded so far
     scripts/emulate.py differences                              how the stacks differ so far
     scripts/emulate.py save                                     save the captures
-    scripts/emulate.py export homing.yaml --skip 4              save the session as a scenario, without step 4
+    scripts/emulate.py export src/DuetEmulation/Scenarios/homing.yaml --skip 4    save the session as a scenario, without step 4
     scripts/emulate.py restart --replay                         boot the boards afresh and run the steps again
     scripts/emulate.py stop                                     end the session
 
@@ -152,7 +152,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands.add_parser('differences', help='how the stacks differ so far')
     commands.add_parser('save', help='save the captures and their differences')
     export = commands.add_parser('export', help='the session as a scenario: printed, or saved in the repository')
-    export.add_argument('path', nargs='?', help='where to save it, from the repository\'s root (default: print it)')
+    export.add_argument('path', nargs='?', help='where to save it, a YAML file under src/DuetEmulation/Scenarios given from the repository\'s root (default: print it)')
     export.add_argument('--name', help='the scenario\'s name (default: the session\'s)')
     export.add_argument('--description', help='what it does, written as the comment it starts with')
     export.add_argument('--skip', type=step_numbers, default=[], metavar='N,...', help='steps to leave out')

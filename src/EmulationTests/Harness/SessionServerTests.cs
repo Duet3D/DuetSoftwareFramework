@@ -170,6 +170,26 @@ public class SessionServerTests
         }
     }
 
+    [Test]
+    public async Task AYamlFileOutsideTheScenariosIsNotAScenario()
+    {
+        string relative = "build/emulation/session-server-tests/not-a-scenario.yaml";
+        string file = Path.Combine(RepositoryPaths.Root, relative);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await File.WriteAllTextAsync(file, "name: not-a-scenario\n");
+        try
+        {
+            using HttpResponseMessage response = await _client.GetAsync($"api/scenarios/file?path={Uri.EscapeDataString(relative)}");
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+                        $"only src/DuetEmulation/Scenarios is read or written as scenarios; it answered {await response.Content.ReadAsStringAsync()}");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     // What fetch(url, {method: 'POST', mode: 'no-cors', body}) sends from a page on another site
     private Task<HttpResponseMessage> PostFromOtherSiteAsync(string path, string body) => PostAsync(path, body, "text/plain", OtherSite);
 

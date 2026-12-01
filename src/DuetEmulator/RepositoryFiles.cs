@@ -38,7 +38,7 @@ internal static class RepositoryFiles
             .Select(Read)];
 
     /// <summary>A scenario file, by its path from the repository's root</summary>
-    /// <exception cref="ArgumentException">The path is outside the repository or not a scenario file</exception>
+    /// <exception cref="ArgumentException">The path is outside <see cref="ScenariosDirectory"/> or not a scenario file</exception>
     /// <exception cref="FileNotFoundException">There is no such file</exception>
     public static ScenarioFile Scenario(string path)
     {
@@ -48,7 +48,7 @@ internal static class RepositoryFiles
 
     /// <summary>
     /// The full path of a scenario file given by its path from the repository's root, which must stay
-    /// in the repository and name a YAML file
+    /// in <see cref="ScenariosDirectory"/>, so that saving one cannot replace any other file, and name a YAML file
     /// </summary>
     /// <exception cref="ArgumentException">It does not</exception>
     public static string ScenarioPath(string path)
@@ -57,11 +57,11 @@ internal static class RepositoryFiles
         {
             throw new ArgumentException($"\"{path}\" is not a path from the repository's root");
         }
-        string root = Path.GetFullPath(RepositoryPaths.Root);
-        string full = Path.GetFullPath(Path.Combine(root, path));
-        if (!full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        string scenarios = Path.GetFullPath(ScenariosDirectory);
+        string full = Path.GetFullPath(Path.Combine(RepositoryPaths.Root, path));
+        if (!full.StartsWith(scenarios + Path.DirectorySeparatorChar, StringComparison.Ordinal))
         {
-            throw new ArgumentException($"{path} is outside the repository");
+            throw new ArgumentException($"{path} is not in {RelativePath(scenarios)}");
         }
         if (!IsScenarioFile(full))
         {
