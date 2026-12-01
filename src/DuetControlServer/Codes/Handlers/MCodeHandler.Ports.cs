@@ -36,6 +36,29 @@ internal partial class MCodeHandler
     /// <summary>Seconds in a microsecond, for turning a pulse width into a duty cycle</summary>
     private const float MicrosecondsToSeconds = 1.0e-6f;
 
+    /// <summary>Lowest and highest PWM frequency a port can be given (in Hz)</summary>
+    /// <remarks>RepRapFirmware's <c>GCodeBuffer::GetPwmFrequency</c>, which constrains to the range of a <c>PwmFrequency</c></remarks>
+    private const uint MinPwmFrequency = 1, MaxPwmFrequency = ushort.MaxValue;
+
+    /// <summary>
+    /// Read a PWM frequency, clamped to the range a port can be given rather than refused
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <param name="letter">Letter of the frequency</param>
+    /// <param name="frequency">Receives the frequency in Hz</param>
+    /// <returns>True if the code carries the letter</returns>
+    /// <remarks>RepRapFirmware's <c>GCodeBuffer::GetPwmFrequency</c></remarks>
+    private static bool TryGetPwmFrequency(Commands.Code code, char letter, out int frequency)
+    {
+        if (!code.TryGetUInt(letter, out uint value))
+        {
+            frequency = 0;
+            return false;
+        }
+        frequency = (int)Math.Clamp(value, MinPwmFrequency, MaxPwmFrequency);
+        return true;
+    }
+
     /// <summary>
     /// M950 P or S: create a general-purpose output or a servo
     /// </summary>

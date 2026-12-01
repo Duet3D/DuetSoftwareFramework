@@ -428,7 +428,6 @@ public class M950FanTests : BenchFixture
     /// fan that held the number was deleted before it
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ARefusedFanPortLeavesNoFan()
     {
         await using Bench bench = await Bench.StartAsync(Fan0Config);
@@ -437,11 +436,90 @@ public class M950FanTests : BenchFixture
             : (CodeResult.Ok, string.Empty));
 
         string reply = await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 6)}\"");
+        var sent = bench.CanMaster.CanMessages<CanMessageM950Fan>();
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(reply, Reply.IsError("is not free"), "the board's refusal is the result");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]), Is.Null,
                         "and fans[0] is empty: the old fan was deleted and the new one refused");
+            Assert.That(sent.Select(m => m.Message.C), Is.EqualTo(new[] { "nil", "out6", "nil" }),
+                        "the old fan is released, the new one claimed and, refused, released again: "
+                        + "~RemoteFan sends C\"nil\" for the fan ConfigureFanPort deletes after a refusal");
+            Assert.That(sent.Select(m => m.Board), Is.All.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.Select(m => m.Message.F), Is.All.EqualTo(0));
+        });
+    }
+
+    /// <summary>
+    /// M950 F with a new port releases the old pin before it claims the new one
+    /// </summary>
+    /// <remarks>
+    /// FansManager::ConfigureFanPort deletes the fan that held the number before it creates the new
+    /// one, and <c>~RemoteFan</c> sends the board C"nil"
+    /// </remarks>
+    [Test]
+    public async Task M950ReplacesAFanReleasingTheOldPinFirst()
+    {
+        await using Bench bench = await Bench.StartAsync(Fan0Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
+        var sent = bench.CanMaster.CanMessages<CanMessageM950Fan>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(sent.Select(m => m.Message.C), Is.EqualTo(new[] { "nil", "out4" }),
+                        "the old pin is released before the new one is claimed");
+            Assert.That(sent[1].Message.Q, Is.EqualTo(250),
+                        "and the new fan starts from the defaults rather than from the old fan's Q500 "
+                        + "(DefaultFanPwmFreq, CANlib RRF3Common.h)");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]!.Port),
+                        Is.EqualTo(Expansion.Out(Machines.DriverBoard, 4)), "fans[0].port is the new port");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]!.Frequency), Is.EqualTo(250),
+                        "and fans[0].frequency the default");
+        });
+    }
+
+    /// <summary>
+    /// A board that creates the fan with a warning has created it, and the warning is the reply
+    /// </summary>
+    /// <remarks>
+    /// FansManager::ConfigureFanPort keeps the fan only on ok, where ConfigureHeater keeps a heater on
+    /// any success; DSF keeps both (rrf-differences.md section 6.1)
+    /// </remarks>
+    [Test]
+    public async Task ABoardWarningStillCreatesTheFan()
+    {
+        const string warning = "Fan tacho pin is not interrupt capable";
+        await using Bench bench = await Bench.StartAsync();
+        bench.CanMaster.ReportWith<CanMessageM950Fan>(warning, CodeResult.Warning);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 3)}+io1.in\"");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]?.Port),
+                        Is.EqualTo($"{Expansion.Out(Machines.DriverBoard, 3)}+io1.in"), "and fans[0] is created");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Fan>(), Has.Count.EqualTo(1),
+                        "with nothing released");
+        });
+    }
+
+    /// <summary>
+    /// An empty port name is refused before the fan that holds the number is touched
+    /// </summary>
+    /// <remarks>FansManager::ConfigureFanPort reads C with GetReducedString, which refuses an empty string</remarks>
+    [Test]
+    public async Task M950RefusesAnEmptyFanPortName()
+    {
+        await using Bench bench = await Bench.StartAsync(Fan0Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M950 F0 C\"\"");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError("expected a non-empty string"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]?.Port),
+                        Is.EqualTo(Expansion.Out(Machines.DriverBoard, 3)), "fans[0] keeps its port");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Fan>(), Is.Empty, "and no board is told anything");
         });
     }
 
@@ -450,7 +528,6 @@ public class M950FanTests : BenchFixture
     /// </summary>
     /// <remarks>RemoteFan::SetFanParameters updates its copy only when the board's reply Succeeded</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ARefusedFanFrequencyChangeIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync(Fan0Config);
@@ -473,7 +550,6 @@ public class M950FanTests : BenchFixture
     /// <remarks>FansManager::ConfigureFanPort reads Q with GetPwmFrequency, which constrains it to 1..65535</remarks>
     [TestCase(0, 1)]
     [TestCase(100000, 65535)]
-    [Category("KnownGap")]
     public async Task M950ClampsTheFanFrequency(int requested, int expected)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -494,7 +570,6 @@ public class M950FanTests : BenchFixture
     /// </summary>
     /// <remarks>FansManager::ConfigureFanPort reads C with GetReducedString</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950ReducesTheFanPortName()
     {
         await using Bench bench = await Bench.StartAsync();

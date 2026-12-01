@@ -70,6 +70,7 @@ internal partial class MCodeHandler(
     FilePathResolver filePathResolver,
     LinkInterface linkInterface,
     Link.Expansion.ExpansionBoardManager expansionBoardManager,
+    RemoteDevices remoteDevices,
     Link.Expansion.ClosedLoopDataCollector closedLoopDataCollector,
     Model.ObjectModel model,
     MQTT mqtt,
