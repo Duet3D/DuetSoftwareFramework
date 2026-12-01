@@ -98,17 +98,18 @@ public class M92Tests : BenchFixture
     }
 
     /// <summary>
-    /// A value refused part-way through leaves the drives read before it stored, and tells no board
+    /// A value refused part-way through leaves the drives read before it stored, and tells their boards
     /// </summary>
     /// <remarks>
     /// RepRapFirmware stores each drive as it reads it and collects the drives to forward, sending
     /// the one remote update after the whole line has been read (GCodes2.cpp case 92, where
-    /// UpdateRemoteStepsPerMmAndMicrostepping is reached only past the loop). <c>M92 X200 Y0</c>
-    /// therefore leaves X at 200 in the object model with the boards still stepping it at 80, which
-    /// is the firmware's own outcome rather than a choice made here
+    /// UpdateRemoteStepsPerMmAndMicrostepping is reached only past the loop), so <c>M92 X200 Y0</c>
+    /// leaves X at 200 in its model with the board still stepping it at 80. DSF keeps X too and sends
+    /// it, because the object model and the boards have to agree (docs/devel/WRITING_SYSTEM_TESTS.md,
+    /// the state RRF leaves on the error path)
     /// </remarks>
     [Test]
-    public async Task M92KeepsWhatItReadWhenAValueIsRefused()
+    public async Task M92KeepsAndSendsWhatItReadWhenAValueIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
 
@@ -122,8 +123,13 @@ public class M92Tests : BenchFixture
                         "and Y keeps what it had, because its value was never usable");
         });
 
-        Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>(), Is.Empty,
-                    "the boards are told once the whole line has been read, so a refusal on it sends nothing "
-                    + "(RRF GCodes2.cpp case 92 reaches UpdateRemoteStepsPerMmAndMicrostepping only after the loop)");
+        var sent = bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sent.Select(message => (message.Board, message.Message.DriversToUpdate)),
+                        Is.EqualTo(new[] { (DriversRig.MainDriverBoard, (ushort)0b1) }),
+                        "X's board is told, so that it steps X as the object model says");
+            Assert.That(sent.Single().Message.Values[0].GetStepsPerUnit(), Is.EqualTo(200.0f).Within(1e-3));
+        });
     }
 }

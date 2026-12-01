@@ -302,20 +302,23 @@ public class M350Tests : BenchFixture
     }
 
     /// <summary>
-    /// A value that cannot be read makes the line an error and tells no board, but the drives read
-    /// before it keep their new microstepping
+    /// A value that cannot be read makes the line an error, but the drives read before it keep their
+    /// new microstepping, and their boards are told it
     /// </summary>
     /// <remarks>
     /// RRF GCodes2.cpp case 350 stores each axis as it reads it and sends the one remote update after
-    /// the line, so a throw part-way leaves X changed. Y-1 fails GetUIValue, an E list longer than
-    /// there are extruders fails GetIntArray's CheckArrayLength ("array too long"), and with no
-    /// extruders any E value is too long
+    /// the line, so a throw part-way leaves X changed in its model and unchanged on its board. DSF keeps
+    /// X too and sends it, because the object model and the boards have to agree (docs/devel/WRITING_SYSTEM_TESTS.md,
+    /// the state RRF leaves on the error path). Y-1 fails GetUIValue, an E list longer than there are
+    /// extruders fails GetIntArray's CheckArrayLength ("array too long"), and with no extruders any E
+    /// value is too long
     /// </remarks>
     [TestCaseSource(nameof(RefusedLines))]
-    public async Task M350KeepsWhatItReadWhenAValueIsRefused(string config, string code)
+    public async Task M350KeepsAndSendsWhatItReadWhenAValueIsRefused(string config, string code)
     {
         await using Bench bench = await Bench.StartAsync(config);
         float xSteps = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].StepsPerMm);
+        DriverId xDriver = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].Drivers.Single());
 
         string reply = await bench.Host.ExecuteCodeAsync(code);
         Assert.Multiple(async () =>
@@ -325,8 +328,12 @@ public class M350Tests : BenchFixture
                         "X was read before the refusal, so it stands");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].StepsPerMm), Is.EqualTo(xSteps * 2).Within(1e-3));
             Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[1].Microstepping.Value), Is.EqualTo(16));
-            Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>(), Is.Empty,
-                        "the boards are told only once the whole line has been read");
+            var sent = bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>();
+            Assert.That(sent.Select(message => (message.Board, message.Message.DriversToUpdate)),
+                        Is.EqualTo(new[] { ((byte)xDriver.Board, (ushort)(1 << xDriver.Port)) }),
+                        "and X's board is told, so that it steps X as the object model says");
+            Assert.That(sent.Select(message => (message.Message.Values[0].GetStepsPerUnit(), message.Message.Values[0].GetMicrostepping() & 0x03FF)),
+                        Is.EqualTo(new[] { (xSteps * 2, 32) }));
         });
     }
 

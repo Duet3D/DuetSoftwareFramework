@@ -245,7 +245,6 @@ public class M906Tests : BenchFixture
     [TestCase("M906 X600 Y-5", 600, 800, 0.3f, TestName = "M906 X600 Y-5 keeps X")]
     [TestCase("M906 X600 E700:700", 600, 800, 0.3f, TestName = "M906 X600 E700:700 keeps X")]
     [TestCase("M906 X600 E700 I40 T0", 600, 700, 0.4f, TestName = "M906 X600 E700 I40 T0 keeps X, E and I")]
-    [Category("KnownGap")]
     public async Task M906RefusedPartWayKeepsAndSendsWhatItApplied(string code, int x, int e, float idleFactor)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

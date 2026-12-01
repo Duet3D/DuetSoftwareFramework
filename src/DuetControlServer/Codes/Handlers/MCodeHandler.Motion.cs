@@ -110,66 +110,50 @@ internal partial class MCodeHandler
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
-    private async ValueTask<Message> HandleStepsPerMmAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleStepsPerMmAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        // S is the microstepping the given values are quoted at, which lets a configuration be
-        // written against one microstepping and used at another
-        code.TryGetUInt('S', out uint quotedAtMicrostepping);
-
         List<RemoteDrivers.DriverValue<(float, int, bool)>> toUpdate = [];
-        bool seen = false;
-        string? report = null;
-
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        return ApplyThenSendAsync(async () =>
         {
-            Move move = model.Move;
+            // S is the microstepping the given values are quoted at, which lets a configuration be
+            // written against one microstepping and used at another
+            code.TryGetUInt('S', out uint quotedAtMicrostepping);
+            bool seen = false;
 
-            foreach (Axis axis in move.Axes)
+            using (await model.AccessReadWriteAsync(cancellationToken))
             {
-                // Steps per millimetre is what every later move is planned against, so zero is
-                // refused rather than stored (RRF GCodes2.cpp case 92, GetPositiveFValue). The
-                // refusal leaves the code where it stands, with the axes read before it stored and
-                // the boards not told: the firmware stores each drive as it reads it and sends the
-                // remote update only once the whole line has been read
-                if (code.HasParameter(axis.Letter))
+                Move move = model.Move;
+
+                foreach (Axis axis in move.Axes)
                 {
-                    axis.StepsPerMm = ScaleForMicrostepping(code.GetPositiveFloat(axis.Letter),
-                                                            quotedAtMicrostepping, axis.Microstepping.Value);
-                    AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
+                    // Steps per millimetre is what every later move is planned against, so zero is
+                    // refused rather than stored (RRF GCodes2.cpp case 92, GetPositiveFValue)
+                    if (code.HasParameter(axis.Letter))
+                    {
+                        axis.StepsPerMm = ScaleForMicrostepping(code.GetPositiveFloat(axis.Letter),
+                                                                quotedAtMicrostepping, axis.Microstepping.Value);
+                        AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
+                        seen = true;
+                    }
+                }
+
+                if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.01f))
+                {
+                    for (int i = 0; i < extruderValues.Length; i++)
+                    {
+                        Extruder extruder = move.Extruders[i];
+                        extruder.StepsPerMm = ScaleForMicrostepping(extruderValues[i], quotedAtMicrostepping, extruder.Microstepping.Value);
+                        AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
+                    }
                     seen = true;
                 }
+
+                return seen ? null : new Message(MessageType.Success,
+                    ReportPerDrive(move, "Steps/mm: ",
+                                   axis => axis.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture),
+                                   extruder => extruder.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture)));
             }
-
-            if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.01f))
-            {
-                for (int i = 0; i < extruderValues.Length; i++)
-                {
-                    Extruder extruder = move.Extruders[i];
-                    extruder.StepsPerMm = ScaleForMicrostepping(extruderValues[i], quotedAtMicrostepping, extruder.Microstepping.Value);
-                    AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
-                }
-                seen = true;
-            }
-
-            if (!seen)
-            {
-                report = ReportPerDrive(move, "Steps/mm: ",
-                                        axis => axis.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture),
-                                        extruder => extruder.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture));
-            }
-        }
-
-        if (!seen)
-        {
-            return new Message(MessageType.Success, report!);
-        }
-
-        if (!await planner.ReconfigureAsync(cancellationToken))
-        {
-            return MotionConfigRejected;
-        }
-
-        return await UpdateRemoteDriversAsync(toUpdate, cancellationToken);
+        }, token => UpdateRemoteDriversAsync(toUpdate, token), reconfigure: true, cancellationToken);
     }
 
     /// <summary>
@@ -529,76 +513,64 @@ internal partial class MCodeHandler
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
-    private async ValueTask<Message> HandleMicrosteppingAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleMicrosteppingAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        bool interpolate = code.GetInt('I', defaultValue: 0) > 0;
         List<RemoteDrivers.DriverValue<(float, int, bool)>> toUpdate = [];
-        bool seen = false;
-        string? report = null;
-
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        return ApplyThenSendAsync(async () =>
         {
-            Move move = model.Move;
+            bool interpolate = code.GetInt('I', defaultValue: 0) > 0;
+            bool seen = false;
 
-            foreach (Axis axis in move.Axes)
+            using (await model.AccessReadWriteAsync(cancellationToken))
             {
-                if (code.TryGetInt(axis.Letter, out int microstepping, min: 1))
+                Move move = model.Move;
+
+                foreach (Axis axis in move.Axes)
                 {
-                    uint previousMicrostepping = (uint)axis.Microstepping.Value;
-                    axis.Microstepping.Value = microstepping;
-                    axis.Microstepping.Interpolated = interpolate;
+                    if (code.TryGetInt(axis.Letter, out int microstepping, min: 1))
+                    {
+                        uint previousMicrostepping = (uint)axis.Microstepping.Value;
+                        axis.Microstepping.Value = microstepping;
+                        axis.Microstepping.Interpolated = interpolate;
 
-                    // Re-quote the steps per mm at the new microstepping so the axis stays calibrated
-                    axis.StepsPerMm = ScaleForMicrostepping(axis.StepsPerMm, previousMicrostepping, microstepping);
+                        // Re-quote the steps per mm at the new microstepping so the axis stays calibrated
+                        axis.StepsPerMm = ScaleForMicrostepping(axis.StepsPerMm, previousMicrostepping, microstepping);
 
-                    // The position in microsteps no longer means what it did, and nothing has been
-                    // measured since, so the axis is no longer known to be where it says it is
-                    axis.Homed = false;
+                        // The position in microsteps no longer means what it did, and nothing has been
+                        // measured since, so the axis is no longer known to be where it says it is
+                        axis.Homed = false;
 
-                    AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
-                    seen = true;
+                        AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
+                        seen = true;
+                    }
                 }
-            }
 
-            int eCount = move.Extruders.Count;
-            // One value applies to every extruder, as RepRapFirmware reads it (GCodes2.cpp case 350,
-            // eCount = numExtruders with padding)
-            if (code.TryGetIntArray('E', eCount, out int[]? extruderValues, pad: true, min: 1))
-            {
-                for (int i = 0; i < eCount; i++)
+                int eCount = move.Extruders.Count;
+                // One value applies to every extruder, as RepRapFirmware reads it (GCodes2.cpp case 350,
+                // eCount = numExtruders with padding)
+                if (code.TryGetIntArray('E', eCount, out int[]? extruderValues, pad: true, min: 1))
                 {
-                    int microstepping = extruderValues[i];
+                    for (int i = 0; i < eCount; i++)
+                    {
+                        int microstepping = extruderValues[i];
 
-                    Extruder extruder = move.Extruders[i];
-                    uint previousMicrostepping = (uint)extruder.Microstepping.Value;
-                    extruder.Microstepping.Value = microstepping;
-                    extruder.Microstepping.Interpolated = interpolate;
-                    extruder.StepsPerMm = ScaleForMicrostepping(extruder.StepsPerMm, previousMicrostepping, microstepping);
-                    AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
-                    seen = true;
+                        Extruder extruder = move.Extruders[i];
+                        uint previousMicrostepping = (uint)extruder.Microstepping.Value;
+                        extruder.Microstepping.Value = microstepping;
+                        extruder.Microstepping.Interpolated = interpolate;
+                        extruder.StepsPerMm = ScaleForMicrostepping(extruder.StepsPerMm, previousMicrostepping, microstepping);
+                        AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
+                        seen = true;
+                    }
                 }
+
+                return seen ? null : new Message(MessageType.Success,
+                    ReportPerDrive(move, "Microstepping - ",
+                                   axis => Describe(axis.Microstepping),
+                                   extruder => Describe(extruder.Microstepping),
+                                   axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":"));
             }
-
-            if (!seen)
-            {
-                report = ReportPerDrive(move, "Microstepping - ",
-                                        axis => Describe(axis.Microstepping),
-                                        extruder => Describe(extruder.Microstepping),
-                                        axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":");
-            }
-        }
-
-        if (!seen)
-        {
-            return new Message(MessageType.Success, report!);
-        }
-
-        if (!await planner.ReconfigureAsync(cancellationToken))
-        {
-            return MotionConfigRejected;
-        }
-
-        return await UpdateRemoteDriversAsync(toUpdate, cancellationToken);
+        }, token => UpdateRemoteDriversAsync(toUpdate, token), reconfigure: true, cancellationToken);
     }
 
     /// <summary>
@@ -793,101 +765,97 @@ internal partial class MCodeHandler
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
-    private async ValueTask<Message> HandleMotorCurrentsAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleMotorCurrentsAsync(Commands.Code code, CancellationToken cancellationToken)
     {
         // One entry per drive the code names, because that is what one message carries: RepRapFirmware
         // sets the current a drive at a time (Move2.cpp Move::SetMotorCurrent, called once per axis or
         // extruder) and each call sends its own request for that drive's drivers
         List<List<RemoteDrivers.DriverValue<float>>> perDrive = [];
-        bool seen = false;
-        string? report = null;
-
         int which = code.MajorNumber ?? 906;
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        return ApplyThenSendAsync(async () =>
         {
-            Move move = model.Move;
-
-            foreach (Axis axis in move.Axes)
+            bool seen = false;
+            using (await model.AccessReadWriteAsync(cancellationToken))
             {
-                if (code.TryGetFloat(axis.Letter, out float value, min: 0.0f))
-                {
-                    SetCurrent(axis, which, value);
-                    perDrive.Add([.. axis.Drivers.Select(
-                        driver => new RemoteDrivers.DriverValue<float>(driver, CurrentToSend(axis, which)))]);
-                    seen = true;
-                }
-            }
+                Move move = model.Move;
 
-            if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.0f))
-            {
-                for (int i = 0; i < extruderValues.Length; i++)
+                foreach (Axis axis in move.Axes)
                 {
-                    Extruder extruder = move.Extruders[i];
-                    SetCurrent(extruder, which, extruderValues[i]);
-                    if (extruder.Driver is not null)
+                    if (code.TryGetFloat(axis.Letter, out float value, min: 0.0f))
                     {
-                        perDrive.Add([new RemoteDrivers.DriverValue<float>(extruder.Driver, CurrentToSend(extruder, which))]);
+                        SetCurrent(axis, which, value);
+                        perDrive.Add([.. axis.Drivers.Select(
+                            driver => new RemoteDrivers.DriverValue<float>(driver, CurrentToSend(axis, which)))]);
+                        seen = true;
                     }
                 }
-                seen = true;
-            }
 
-            if (which == 906)
-            {
-                if (code.TryGetFloat('I', out float idleFactor, min: 0.0f, max: 100.0f))
+                if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.0f))
                 {
-                    // TODO send the idle current to drivers in the idle state
-                    move.Idle.Factor = idleFactor / 100.0f;
+                    for (int i = 0; i < extruderValues.Length; i++)
+                    {
+                        Extruder extruder = move.Extruders[i];
+                        SetCurrent(extruder, which, extruderValues[i]);
+                        if (extruder.Driver is not null)
+                        {
+                            perDrive.Add([new RemoteDrivers.DriverValue<float>(extruder.Driver, CurrentToSend(extruder, which))]);
+                        }
+                    }
                     seen = true;
                 }
-                // Zero would disable the motors the moment the machine stops, so the time-out is read
-                // the same way the current is (RRF GCodes2.cpp case 906, GetPositiveFValue). The
-                // refusal leaves the code where it stands, before the currents read ahead of it have
-                // been sent: this side collects them under the object model lock and sends once it
-                // is released, where the firmware sends each as it reads it
-                if (code.HasParameter('T'))
-                {
-                    move.Idle.Timeout = code.GetPositiveFloat('T');
-                    seen = true;
-                }
-            }
 
-            if (!seen)
-            {
+                if (which == 906)
+                {
+                    if (code.TryGetFloat('I', out float idleFactor, min: 0.0f, max: 100.0f))
+                    {
+                        // TODO send the idle current to drivers in the idle state
+                        move.Idle.Factor = idleFactor / 100.0f;
+                        seen = true;
+                    }
+                    // Zero would disable the motors the moment the machine stops, so the time-out is read
+                    // the same way the current is (RRF GCodes2.cpp case 906, GetPositiveFValue)
+                    if (code.HasParameter('T'))
+                    {
+                        move.Idle.Timeout = code.GetPositiveFloat('T');
+                        seen = true;
+                    }
+                }
+
+                if (seen)
+                {
+                    return null;
+                }
+
                 string prefix = which switch
                 {
                     913 => "Motor current % of normal - ",
                     917 => "Motor standstill current % of normal - ",
                     _ => "Motor current (mA) - "
                 };
-                report = ReportPerDrive(move, prefix,
-                                        axis => CurrentOf(axis, which).ToString(CultureInfo.InvariantCulture),
-                                        extruder => CurrentOf(extruder, which).ToString(CultureInfo.InvariantCulture),
-                                        axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":");
+                string report = ReportPerDrive(move, prefix,
+                                               axis => CurrentOf(axis, which).ToString(CultureInfo.InvariantCulture),
+                                               extruder => CurrentOf(extruder, which).ToString(CultureInfo.InvariantCulture),
+                                               axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":");
                 if (which == 906)
                 {
                     report += string.Format(CultureInfo.InvariantCulture, ", idle factor {0}%, timeout {1:F1} sec",
                                             (int)(move.Idle.Factor * 100.0f), move.Idle.Timeout);
                 }
+                return new Message(MessageType.Success, report);
             }
-        }
-
-        if (!seen)
+        }, async token =>
         {
-            return new Message(MessageType.Success, report!);
-        }
-
-        // The standstill percentage is its own setting on the driver; the other two both end up as
-        // the current the driver should run at
-        // TODO we could probably reduce the number of CAN messages sent by removing this for loop
-        List<Message> replies = [];
-        foreach (List<RemoteDrivers.DriverValue<float>> drive in perDrive.Where(drive => drive.Count > 0))
-        {
-            replies.Add((which == 917
-                ? await RemoteDrivers.SetStandstillCurrentFactorAsync(linkInterface, drive, cancellationToken)
-                : await RemoteDrivers.SetMotorCurrentsAsync(linkInterface, drive, cancellationToken)).ToMessage());
-        }
-        return replies.ToMessage();
+            // The standstill percentage is its own setting on the driver; the other two both end up as
+            // the current the driver should run at
+            List<Message> replies = [];
+            foreach (List<RemoteDrivers.DriverValue<float>> drive in perDrive.Where(drive => drive.Count > 0))
+            {
+                replies.Add((which == 917
+                    ? await RemoteDrivers.SetStandstillCurrentFactorAsync(linkInterface, drive, token)
+                    : await RemoteDrivers.SetMotorCurrentsAsync(linkInterface, drive, token)).ToMessage());
+            }
+            return replies.ToMessage();
+        }, reconfigure: false, cancellationToken);
     }
 
     /// <summary>
@@ -3218,6 +3186,55 @@ internal partial class MCodeHandler
             toUpdate.Add(new RemoteDrivers.DriverValue<(float, int, bool)>(
                 driver, (stepsPerMm, microstepping.Value, microstepping.Interpolated)));
         }
+    }
+
+    /// <summary>
+    /// Run a code that writes per-driver settings into the object model, then bring the planner and the
+    /// boards up to what it wrote, whether it ran to the end or was refused part way
+    /// </summary>
+    /// <param name="apply">Reads the code and writes the model. Returns the code's reply if it wrote
+    /// nothing, such as a report or a refusal, or null once it has written what the boards are to be sent</param>
+    /// <param name="send">Sends the boards what <paramref name="apply"/> wrote, and says what they made of it</param>
+    /// <param name="reconfigure">Whether the planner holds the settings too, and has to be told of them first</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The result</returns>
+    /// <remarks>
+    /// RepRapFirmware applies each drive as it reads it, so a value refused late in the line leaves the
+    /// drives before it applied. Those stand here too, and are sent like the rest, so that the object
+    /// model, the planner and the boards agree; the refusal is passed on afterwards, carrying anything
+    /// the boards said
+    /// </remarks>
+    private async ValueTask<Message> ApplyThenSendAsync(Func<ValueTask<Message?>> apply, Func<CancellationToken, ValueTask<Message>> send,
+                                                        bool reconfigure, CancellationToken cancellationToken)
+    {
+        Message? reply;
+        try
+        {
+            reply = await apply();
+        }
+        catch (Exception e) when (e is GCodeException or MissingParameterException or InvalidParameterTypeException)
+        {
+            if (reconfigure)
+            {
+                await planner.ReconfigureAsync(CancellationToken.None);
+            }
+            Message sent = await send(CancellationToken.None);
+            if (!string.IsNullOrWhiteSpace(sent.Content))
+            {
+                throw new GCodeException(e.Message + "\n" + sent.Content, (e as GCodeException)?.Column ?? CodeParameter.NoColumn);
+            }
+            throw;
+        }
+
+        if (reply is not null)
+        {
+            return reply;
+        }
+        if (reconfigure && !await planner.ReconfigureAsync(cancellationToken))
+        {
+            return MotionConfigRejected;
+        }
+        return await send(cancellationToken);
     }
 
     /// <summary>
