@@ -559,7 +559,6 @@ public class M915Tests : BenchFixture
         bench.CanMaster.InjectAnnounce(DriversRig.MainDriverBoard, "EXP3HC", "3.7.0", "2026-09-08", numDrivers: drivers);
         await bench.Host.WaitForModelAsync(model => model.FindBoard(DriversRig.MainDriverBoard)?.MaxMotors, drivers,
                                            $"driver count of board {DriversRig.MainDriverBoard}");
-        bench.CanMaster.ClearCapture();
 
         string reply = await bench.Host.ExecuteCodeAsync($"M915 P{DriversRig.MainDriver(drivers)} S5");
 
