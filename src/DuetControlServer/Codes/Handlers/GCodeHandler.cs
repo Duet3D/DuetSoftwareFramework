@@ -294,6 +294,9 @@ internal sealed partial class GCodeHandler(
         SegmentedMove segments = default;
         List<int> armedAxes = [];
         int submitted = 0;
+        // Where the virtual extruder position was before the move was built, which a move that never reaches the ring
+        // leaves it at
+        float virtualExtruderPositionBefore = 0.0f;
         // Where a stop dropping this move would send the job back to. A code read from the job file
         // names its own position; a code a macro the job invoked is running names the invocation,
         // because that is the only position in the job file that means anything
@@ -374,7 +377,7 @@ internal sealed partial class GCodeHandler(
                             // ring is too full to take the next one. Rebuilding would apply a relative
                             // move a second time, and cannot be done at all once a segment has gone out
                             float[] positionBeforeMove = ArrayPool<float>.Shared.Rent(MotionLimits.MaxAxes);
-                            float virtualExtruderPositionBefore = state.LatestVirtualExtruderPosition;
+                            virtualExtruderPositionBefore = state.LatestVirtualExtruderPosition;
                             try
                             {
                                 state.CurrentUserPosition.CopyTo(positionBeforeMove, 0);
@@ -559,6 +562,11 @@ internal sealed partial class GCodeHandler(
                         // submission that ended early leaves it describing segments the machine will
                         // never make - and the next move built anywhere would start from them
                         moveInterpreter.SyncInterpreterToMachine();
+                    }
+                    if (submitted == 0)
+                    {
+                        // As RRF's abandonMove puts back moveStartVirtualExtruderPosition
+                        state.LatestVirtualExtruderPosition = virtualExtruderPositionBefore;
                     }
                 }
             }
