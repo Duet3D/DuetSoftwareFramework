@@ -130,7 +130,7 @@ public class M3M4M5Tests : BenchFixture
     private static int ReversePort => DuetControlServer.Spindles.SpindleManager.PortNumberFor(0, 2);
 
     /// <summary>Spindle 0 with a PWM, on/off and direction port, running 1000 to 11000 RPM</summary>
-    private static string ThreePortSpindle(int type) => $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5+out6\" L1000:11000 T{type}\nM453";
+    private static string ThreePortSpindle(int type) => $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+{Expansion.LocalOut(5)}+{Expansion.LocalOut(6)}\" L1000:11000 T{type}\nM453";
 
     /// <summary>The outputs the spindle's boards were told to write, in order, as (port, value)</summary>
     private static (int Port, float Value)[] Writes(Bench bench)

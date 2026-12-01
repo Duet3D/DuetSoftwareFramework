@@ -265,7 +265,7 @@ public class M950FanTests : BenchFixture
     [Test]
     public async Task M950CreatesAFanWithATachoInput()
     {
-        await using Bench bench = await Bench.With($"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 3)}+^io1.in\" Q100 K4")
+        await using Bench bench = await Bench.With($"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 3)}+^{Expansion.LocalGpioIn(1)}\" Q100 K4")
                                              .KeepingConfigTraffic()
                                              .StartAsync();
 
@@ -493,12 +493,12 @@ public class M950FanTests : BenchFixture
         await using Bench bench = await Bench.StartAsync();
         bench.CanMaster.ReportWith<CanMessageM950Fan>(warning, CodeResult.Warning);
 
-        string reply = await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 3)}+io1.in\"");
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 3)}+{Expansion.LocalGpioIn(1)}\"");
         await Assert.MultipleAsync(async () =>
         {
             Assert.That(reply, Reply.IsWarning(warning));
             Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]?.Port),
-                        Is.EqualTo($"{Expansion.Out(Machines.DriverBoard, 3)}+io1.in"), "and fans[0] is created");
+                        Is.EqualTo($"{Expansion.Out(Machines.DriverBoard, 3)}+{Expansion.LocalGpioIn(1)}"), "and fans[0] is created");
             Assert.That(bench.CanMaster.CanMessages<CanMessageM950Fan>(), Has.Count.EqualTo(1),
                         "with nothing released");
         });
@@ -580,7 +580,7 @@ public class M950FanTests : BenchFixture
         {
             Assert.That(sent.C, Is.EqualTo("out3+io1.in"), "the board is sent the reduced names");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]!.Port),
-                        Is.EqualTo($"{Expansion.Out(Machines.DriverBoard, 3)}+io1.in"), "and fans[0].port records them");
+                        Is.EqualTo($"{Expansion.Out(Machines.DriverBoard, 3)}+{Expansion.LocalGpioIn(1)}"), "and fans[0].port records them");
         });
     }
 

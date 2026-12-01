@@ -130,7 +130,7 @@ public class M950SpindleTests : BenchFixture
     {
         await using Bench bench = await Bench.StartAsync();
 
-        await bench.Host.ExecuteCodeAsync($"M950 R1 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5+!out6\"");
+        await bench.Host.ExecuteCodeAsync($"M950 R1 C\"{Expansion.Out(Machines.DriverBoard, 4)}+{Expansion.LocalOut(5)}+!{Expansion.LocalOut(6)}\"");
         var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
         Assert.Multiple(async () =>
         {
@@ -192,7 +192,7 @@ public class M950SpindleTests : BenchFixture
     public async Task M950TSetsTheSpindleType()
     {
         string pwm = Expansion.Out(Machines.DriverBoard, 4);
-        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{pwm}+out5+out6\" T1");
+        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{pwm}+{Expansion.LocalOut(5)}+{Expansion.LocalOut(6)}\" T1");
 
         string report = (await bench.Host.ExecuteCodeAsync("M950 R0")).Trim();
         Assert.Multiple(async () =>
@@ -243,7 +243,7 @@ public class M950SpindleTests : BenchFixture
             ? (CodeResult.Error, "Pin 1.out5 is not free")
             : (CodeResult.Ok, string.Empty));
 
-        string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5\"");
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+{Expansion.LocalOut(5)}\"");
         var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
         await Assert.MultipleAsync(async () =>
         {
@@ -269,7 +269,7 @@ public class M950SpindleTests : BenchFixture
     [Test]
     public async Task M950RNilReleasesTheSpindlesPorts()
     {
-        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5\"");
+        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+{Expansion.LocalOut(5)}\"");
 
         string reply = await bench.Host.ExecuteCodeAsync("M950 R0 C\"nil\"");
         var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
@@ -314,7 +314,7 @@ public class M950SpindleTests : BenchFixture
     public async Task NewPortsReplaceTheOldOnesAndKeepTheSettings()
     {
         await using Bench bench = await Bench.StartAsync(
-            $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5\" Q100 L1000:12000");
+            $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+{Expansion.LocalOut(5)}\" Q100 L1000:12000");
 
         string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 7)}\"");
         var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
