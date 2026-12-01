@@ -247,7 +247,6 @@ public class M584Tests : BenchFixture
     /// point. RRF RestorePoint.cpp sizes <c>coords</c> by <c>GetVisibleAxes()</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584PHidesAxes()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -339,7 +338,6 @@ public class M584Tests : BenchFixture
     /// (<see cref="M584ResizesTheKinematicsMatrices"/>)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584CreatesAnAxisWithTheDefaultsADriveStartsWith()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -913,6 +911,76 @@ public class M584Tests : BenchFixture
             Assert.That(bench.Host.ReadModelAsync(model => model.Move.Axes[2].Drivers.Count).Result, Is.EqualTo(2));
             Assert.That(axisU.Drivers[0], Is.EqualTo(new DuetAPI.Utility.DriverId(Machines.DriverBoard, UDriver)));
             Assert.That(axisU.Drivers[1], Is.EqualTo(new DuetAPI.Utility.DriverId(Machines.DriverBoard, SecondUDriver)));
+        });
+    }
+
+    /// <summary>
+    /// One code can swap the drivers of two axes, since the mapping it is judged by is the one it leaves
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping checks only that each driver exists, so the swap is applied axis by
+    /// axis and both drivers are sent their new axis' settings in one request
+    /// </remarks>
+    [Test]
+    public async Task M584SwapsTheDriversOfTwoAxes()
+    {
+        const float xStepsPerMm = 123.0f;
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config, $"M92 X{xStepsPerMm}");
+        float yStepsPerMm = await bench.Host.ReadModelAsync(model => model.Move.Axes[1].StepsPerMm);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M584 X{DriversRig.MainDriver(1)} Y{DriversRig.MainDriver(0)}"), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Take(2).Select(axis => axis.Drivers.Single()).ToArray()),
+                        Is.EqualTo(new[] { new DriverId(DriversRig.MainDriverBoard, 1), new DriverId(DriversRig.MainDriverBoard, 0) }));
+            Assert.That(bench.CanMaster.CanMessages().Select(message => (message.Board, message.Type)), Is.EqualTo(new[] { (DriversRig.MainDriverBoard, CanMessageType.SetStepsPerMmAndMicrostepping) }));
+            CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping sent = bench.CanMaster.LastCanMessage<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>().Message;
+            Assert.That((sent.DriversToUpdate, Values(sent)), Is.EqualTo(((ushort)0b11, new[] { (yStepsPerMm, X16Interpolated), (xStepsPerMm, X16Interpolated) })),
+                        "driver 0 now carries Y's settings and driver 1 X's");
+        });
+    }
+
+    /// <summary>
+    /// An axis and an extruder naming the same driver in one code is refused, and nothing of the code is applied
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping applies both and leaves the driver on two drives; DSF refuses a driver
+    /// another drive uses (rrf-differences.md section 3.1)
+    /// </remarks>
+    [Test]
+    public async Task M584RefusesAnAxisAndAnExtruderOnOneDriver()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M584 U{DriversRig.MainDriver(3)} E{DriversRig.MainDriver(3)}");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError($"Driver {DriversRig.MainDriver(3)} is already used"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.EqualTo(3), "no axis is created");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders.Select(extruder => extruder.Driver).ToArray()),
+                        Is.EqualTo(new[] { new DriverId(DriversRig.ClosedLoopBoard, 0) }), "and the extruder keeps its driver");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// R and S alone map nothing, so the code is a report and creates nothing
+    /// </summary>
+    /// <remarks>RRF GCodes3.cpp DoDriveMapping sets <c>seen</c> only for an axis letter, E or P, and reports otherwise</remarks>
+    [TestCase("R1")]
+    [TestCase("S1")]
+    [TestCase("R0 S0")]
+    public async Task M584WithOnlyRAndSReports(string flags)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M584 {flags}");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsSuccess($"Driver assignments: X{DriversRig.MainDriver(0)} Y{DriversRig.MainDriver(1)} Z{DriversRig.MainDriver(2)} E{DriversRig.ClosedLoopDriver(0)}, 3 axes visible"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Select(axis => (axis.Letter, axis.Rotational, axis.ContinuousRotation)).ToArray()),
+                        Is.EqualTo(new[] { ('X', false, false), ('Y', false, false), ('Z', false, false) }), "no axis is created or changed");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
         });
     }
 }
