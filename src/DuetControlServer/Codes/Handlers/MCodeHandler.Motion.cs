@@ -1260,8 +1260,8 @@ internal partial class MCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <remarks>
     /// Duet3Expansion ClosedLoop::ProcessM569Point1: T replaces the encoder, which is built from this
-    /// code's C, S and Y alone, and a negative B restores the automatic deadband. H is no longer
-    /// carried, so it is not recorded either
+    /// code's C, S and Y alone, and a negative B restores the automatic deadband. H is not part of
+    /// the message, so it is not recorded
     /// </remarks>
     private async ValueTask RecordClosedLoopConfigAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
     {
