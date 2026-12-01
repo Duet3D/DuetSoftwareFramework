@@ -187,11 +187,16 @@ namespace DuetControlServer.Codes.Pipelines
         /// <param name="code">Code to enqueue</param>
         public void WriteCode(Code code)
         {
+            // The code must be queued under the same lock as the busy flag, else the processor task may clear the flag
+            // in between because it finds the queue still empty, and a flush returns before the code has been processed.
+            // If the queue is full, it is not empty either, so the flag stays set while waiting for space outside the lock.
+            bool written;
             lock (this)
             {
                 Busy = true;
+                written = PendingCodes.Writer.TryWrite(code);
             }
-            if (!PendingCodes.Writer.TryWrite(code))
+            if (!written)
             {
                 _pipeline.Processor.Logger.Error("Pipeline failed to store code immediately so waiting synchronously for it to be added");
                 PendingCodes.Writer.WriteAsync(code, Program.CancellationToken).AsTask().Wait();
@@ -205,9 +210,16 @@ namespace DuetControlServer.Codes.Pipelines
         /// <returns>Asynchronous task</returns>
         public ValueTask WriteCodeAsync(Code code)
         {
+            // The code must be queued under the same lock as the busy flag, else the processor task may clear the flag
+            // in between because it finds the queue still empty, and a flush returns before the code has been processed.
+            // If the queue is full, it is not empty either, so the flag stays set while waiting for space outside the lock.
             lock (this)
             {
                 Busy = true;
+                if (PendingCodes.Writer.TryWrite(code))
+                {
+                    return ValueTask.CompletedTask;
+                }
             }
             return PendingCodes.Writer.WriteAsync(code, Program.CancellationToken);
         }
