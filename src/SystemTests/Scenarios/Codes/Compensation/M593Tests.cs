@@ -181,6 +181,40 @@ public class M593Tests : BenchFixture
         });
     }
 
+    /// <summary>The EI shapers, the damping they take at most and the impulses they send at 40.5Hz from a damping of 0.5</summary>
+    private static readonly object[] EiShapersAboveTheirDamping =
+    [
+        new object[] { "ei2", 0.3f, new[] { 0.56140f, 0.28897f, 0.10581f, 0.04382f }, new uint[] { 0, 14225, 24180, 31988 } },
+        new object[] { "ei3", 0.2f, new[] { 0.38613f, 0.29499f, 0.17723f, 0.09322f, 0.04844f }, new uint[] { 0, 14220, 24606, 33678, 43001 } },
+    ];
+
+    /// <summary>
+    /// Switching to an EI shaper without S brings a damping above what the shaper takes down to its
+    /// limit, which is what is sent and recorded
+    /// </summary>
+    /// <remarks>
+    /// RRF AxisShaper::Configure limits S only when it is given, and clamps newZeta to MaxZetaEI2 or
+    /// MaxZetaEI3 inside those cases, after the damped period has been worked out from the damping as it
+    /// was, then stores the clamped value
+    /// </remarks>
+    [TestCaseSource(nameof(EiShapersAboveTheirDamping))]
+    public async Task M593LimitsTheDampingOfAnEiShaperGivenNoS(string type, float limit, float[] amplitudes, uint[] delays)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        await AnnounceBoardsAsync(bench);
+        Assert.That(await bench.Host.ExecuteCodeAsync("M593 P\"zvd\" F40.5 S0.5"), Reply.IsEmpty);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M593 P\"{type}\""), Reply.IsEmpty);
+        CanMessageSetInputShapingV1 sent = bench.CanMaster.LastCanMessage<CanMessageSetInputShapingV1>().Message;
+        Assert.Multiple(async () =>
+        {
+            Assert.That(Enumerable.Range(0, sent.NumImpulses).Select(i => sent.Impulses[i].Coefficient), Is.EqualTo(amplitudes).Within(1e-4));
+            Assert.That(Enumerable.Range(0, sent.NumImpulses).Select(i => sent.Impulses[i].ImpulseDelay), Is.EqualTo(delays));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Damping), Is.EqualTo(limit));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Amplitudes.ToArray()), Is.EqualTo(amplitudes).Within(1e-4));
+        });
+    }
+
     /// <summary>The shaping a machine starts with: none, a single unit impulse, 40Hz and a damping of 0.05</summary>
     /// <remarks>RRF AxisShaper constructor, DefaultFrequency and DefaultDamping</remarks>
     [Test]

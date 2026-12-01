@@ -2207,10 +2207,10 @@ internal partial class MCodeHandler
                 }
             }
 
-            (amplitudes, delays) = InputShaper.Impulses(type, frequency, damping, customAmplitudes, customDelays);
+            (amplitudes, delays, float tookDamping) = InputShaper.Impulses(type, frequency, damping, customAmplitudes, customDelays);
             shaping.Type = type;
             shaping.Frequency = frequency;
-            shaping.Damping = damping;
+            shaping.Damping = tookDamping;
             shaping.Amplitudes.Clear();
             shaping.Delays.Clear();
             for (int i = 0; i < amplitudes.Length; i++)

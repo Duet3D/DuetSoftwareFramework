@@ -45,15 +45,21 @@ internal static class InputShaper
     /// <param name="customAmplitudes">For a custom shaper, the amplitudes of all but the last impulse</param>
     /// <param name="customDelays">For a custom shaper, the delays of all but the first impulse in step
     /// clocks, or null to space them half a damped period apart</param>
-    /// <returns>The amplitude of each impulse, which add up to 1, and its delay in step clocks</returns>
-    public static (float[] Amplitudes, uint[] Delays) Impulses(InputShapingType type, float frequency, float damping,
+    /// <returns>The amplitude of each impulse, which add up to 1, its delay in step clocks, and the damping
+    /// the shaper took, which is no more than <see cref="MaxDamping"/></returns>
+    /// <remarks>
+    /// As RepRapFirmware does, the damped period comes from the damping as given and the coefficients from
+    /// the damping limited to what the shaper takes
+    /// </remarks>
+    public static (float[] Amplitudes, uint[] Delays, float Damping) Impulses(InputShapingType type, float frequency, float damping,
                                                                float[]? customAmplitudes = null, uint[]? customDelays = null)
     {
         float sqrtOneMinusZetaSquared = MathF.Sqrt(1.0f - damping * damping);
         float dampedFrequency = frequency * sqrtOneMinusZetaSquared;
         uint dampedPeriod = (uint)MathF.Round(MotionLimits.StepClockRate / dampedFrequency, MidpointRounding.ToEven);
         float k = MathF.Exp(-damping * MathF.PI / sqrtOneMinusZetaSquared);
-        float zetaSquared = damping * damping, zetaCubed = zetaSquared * damping;
+        float zeta = MathF.Min(damping, MaxDamping(type));
+        float zetaSquared = zeta * zeta, zetaCubed = zetaSquared * zeta;
 
         float[] amplitudes;
         uint[] delays;
@@ -114,36 +120,36 @@ internal static class InputShaper
             case InputShapingType.EI2:
                 amplitudes =
                 [
-                    0.16054f + 0.76699f * damping + 2.26560f * zetaSquared - 1.22750f * zetaCubed,
-                    0.33911f + 0.45081f * damping - 2.58080f * zetaSquared + 1.73650f * zetaCubed,
-                    0.34089f - 0.61533f * damping - 0.68765f * zetaSquared + 0.42261f * zetaCubed,
+                    0.16054f + 0.76699f * zeta + 2.26560f * zetaSquared - 1.22750f * zetaCubed,
+                    0.33911f + 0.45081f * zeta - 2.58080f * zetaSquared + 1.73650f * zetaCubed,
+                    0.34089f - 0.61533f * zeta - 0.68765f * zetaSquared + 0.42261f * zetaCubed,
                     0.0f
                 ];
                 delays =
                 [
                     0,
-                    Clocks(0.49890f + 0.16270f * damping - 0.54262f * zetaSquared + 6.16180f * zetaCubed, dampedPeriod),
-                    Clocks(0.99748f + 0.18382f * damping - 1.58270f * zetaSquared + 8.17120f * zetaCubed, dampedPeriod),
-                    Clocks(1.49920f - 0.09297f * damping - 0.28338f * zetaSquared + 1.85710f * zetaCubed, dampedPeriod)
+                    Clocks(0.49890f + 0.16270f * zeta - 0.54262f * zetaSquared + 6.16180f * zetaCubed, dampedPeriod),
+                    Clocks(0.99748f + 0.18382f * zeta - 1.58270f * zetaSquared + 8.17120f * zetaCubed, dampedPeriod),
+                    Clocks(1.49920f - 0.09297f * zeta - 0.28338f * zetaSquared + 1.85710f * zetaCubed, dampedPeriod)
                 ];
                 break;
 
             case InputShapingType.EI3:
                 amplitudes =
                 [
-                    0.11275f + 0.76632f * damping + 3.29160f * zetaSquared - 1.44380f * zetaCubed,
-                    0.23698f + 0.61164f * damping - 2.57850f * zetaSquared + 4.85220f * zetaCubed,
-                    0.30008f - 0.19062f * damping - 2.14560f * zetaSquared + 0.13744f * zetaCubed,
-                    0.23775f - 0.73297f * damping + 0.46885f * zetaSquared - 2.08650f * zetaCubed,
+                    0.11275f + 0.76632f * zeta + 3.29160f * zetaSquared - 1.44380f * zetaCubed,
+                    0.23698f + 0.61164f * zeta - 2.57850f * zetaSquared + 4.85220f * zetaCubed,
+                    0.30008f - 0.19062f * zeta - 2.14560f * zetaSquared + 0.13744f * zetaCubed,
+                    0.23775f - 0.73297f * zeta + 0.46885f * zetaSquared - 2.08650f * zetaCubed,
                     0.0f
                 ];
                 delays =
                 [
                     0,
-                    Clocks(0.49974f + 0.23834f * damping + 0.44559f * zetaSquared + 12.4720f * zetaCubed, dampedPeriod),
-                    Clocks(0.99849f + 0.29808f * damping - 2.36460f * zetaSquared + 23.3990f * zetaCubed, dampedPeriod),
-                    Clocks(1.49870f + 0.10306f * damping - 2.01390f * zetaSquared + 17.0320f * zetaCubed, dampedPeriod),
-                    Clocks(1.99960f - 0.28231f * damping + 0.61536f * zetaSquared + 5.40450f * zetaCubed, dampedPeriod)
+                    Clocks(0.49974f + 0.23834f * zeta + 0.44559f * zetaSquared + 12.4720f * zetaCubed, dampedPeriod),
+                    Clocks(0.99849f + 0.29808f * zeta - 2.36460f * zetaSquared + 23.3990f * zetaCubed, dampedPeriod),
+                    Clocks(1.49870f + 0.10306f * zeta - 2.01390f * zetaSquared + 17.0320f * zetaCubed, dampedPeriod),
+                    Clocks(1.99960f - 0.28231f * zeta + 0.61536f * zetaSquared + 5.40450f * zetaCubed, dampedPeriod)
                 ];
                 break;
 
@@ -160,7 +166,7 @@ internal static class InputShaper
             total += amplitudes[i];
         }
         amplitudes[^1] = 1.0f - total;
-        return (amplitudes, delays);
+        return (amplitudes, delays, zeta);
 
         static uint Clocks(float periods, uint dampedPeriod) => (uint)MathF.Round(periods * dampedPeriod, MidpointRounding.ToEven);
     }
