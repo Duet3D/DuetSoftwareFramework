@@ -14,17 +14,26 @@ namespace DuetControlServer.Codes.Handlers;
 /// <see cref="ToolManager"/> sequences them
 /// </remarks>
 /// <param name="toolManager">The tools the machine has, and which one is selected</param>
+/// <param name="planner">Holds the restore points T R selects from</param>
+/// <param name="jobController">Says whether a code is part of a simulation</param>
 /// <param name="model">Object model</param>
-internal sealed class TCodeHandler(ToolManager toolManager, Model.ObjectModel model) : ICodeHandler
+internal sealed class TCodeHandler(ToolManager toolManager, Motion.MovePlanner planner, Files.Job.JobController jobController,
+                                   Model.ObjectModel model) : ICodeHandler
 {
     /// <inheritdoc />
     /// <remarks>
-    /// No table: every T code is handled the same way, so there is no number to key on. A bare
-    /// <c>T</c> reports the selected tool; anything else is a tool change, whose macros must not
-    /// run while a queued move still uses the old tool's transform
+    /// No table: every T code is handled the same way, so there is no number to key on. A T that names
+    /// no tool reports the selected one; anything else is a tool change, whose macros must not run
+    /// while a queued move still uses the old tool's transform
     /// </remarks>
     public CodeClass? Classify(DuetAPI.Commands.Code code)
-        => code.MajorNumber is null ? CodeClass.Immediate : CodeClass.FlushAndStandstill;
+        => NamesATool(code) ? CodeClass.FlushAndStandstill : CodeClass.Immediate;
+
+    /// <summary>
+    /// Whether a T-code names a tool to change to: by its number, by a T parameter or by a restore point
+    /// </summary>
+    private static bool NamesATool(DuetAPI.Commands.Code code)
+        => code.MajorNumber is not null || code.HasParameter('T') || code.HasParameter('R');
 
     /// <summary>
     /// Process a T-code that should be interpreted by the control server
@@ -34,8 +43,10 @@ internal sealed class TCodeHandler(ToolManager toolManager, Model.ObjectModel mo
     /// <returns>Result of the code if the code completed, else null</returns>
     /// <remarks>
     /// <para>
-    /// The tool number is the code's major number, so <c>T1</c> selects tool 1 and <c>T-1</c> selects
-    /// none. A bare <c>T</c> reports which tool is selected rather than changing anything.
+    /// RepRapFirmware's <c>GCodes::HandleTcode</c>. The tool is the code's number, so <c>T1</c> selects tool 1 and
+    /// <c>T-1</c> none; else its T parameter, which is how <c>T{expression}</c> arrives; else the tool restore point R
+    /// recorded, so <c>T R1</c> selects the tool a pause recorded. A T with none of these reports which tool is selected.
+    /// A tool that does not exist is not an error: the current tool is put down and none is selected.
     /// </para>
     /// <para>
     /// P is a bitmap of which macros to run, as in RepRapFirmware: <c>T1 P0</c> changes the selection
@@ -45,7 +56,25 @@ internal sealed class TCodeHandler(ToolManager toolManager, Model.ObjectModel mo
     /// </remarks>
     public async ValueTask<Message> ProcessAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        if (code.MajorNumber is null)
+        // TODO RRF ignores T while M502 runs config.g (runningM502), which needs M502
+        int toolNumber;
+        if (code.MajorNumber is int number)
+        {
+            toolNumber = number;
+        }
+        else if (code.TryGetInt('T', out int fromParameter))
+        {
+            toolNumber = fromParameter;
+        }
+        else if (code.HasParameter('R'))
+        {
+            uint restorePoint = code.GetUInt('R', max: Motion.RestorePoint.NumVisible - 1);
+            using (planner.Lock())
+            {
+                toolNumber = planner.State.RestorePoints[restorePoint].ToolNumber;
+            }
+        }
+        else
         {
             return await ReportSelectedToolAsync(cancellationToken);
         }
@@ -53,10 +82,8 @@ internal sealed class TCodeHandler(ToolManager toolManager, Model.ObjectModel mo
         ToolChangeParameters parameters = code.TryGetInt('P', out int flags)
             ? (ToolChangeParameters)flags
             : ToolChangeParameters.All;
-
-        int toolNumber = code.MajorNumber.Value;
-        return await toolManager.SelectAsync(code.Channel, toolNumber < 0 ? ToolManager.NoTool : toolNumber,
-                                                      parameters, code, cancellationToken);
+        bool simulating = code.IsFromFileChannel && jobController.State.IsSimulating;
+        return await toolManager.ChangeToolAsync(code.Channel, toolNumber, parameters, simulating, code, cancellationToken);
     }
 
     /// <summary>

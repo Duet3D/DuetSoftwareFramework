@@ -150,7 +150,7 @@ internal partial class MCodeHandler
         }
 
         // Deleted before CreateAsync validates the definition, so a definition it refuses leaves no tool
-        await toolManager.DeleteAsync(code.Channel, toolNumber, cancellationToken);
+        await toolManager.DeleteAsync(toolNumber, cancellationToken);
         if (!IsToolDeletion(definition) && await toolManager.CreateAsync(definition, cancellationToken) is string refusal)
         {
             return new Message(MessageType.Error, refusal);
