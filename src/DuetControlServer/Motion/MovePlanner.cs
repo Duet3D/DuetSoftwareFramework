@@ -160,6 +160,17 @@ internal sealed class MovePlanner(
         }
     }
 
+    /// <summary>
+    /// What M37 S set the moves to be
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>GCodes::simulationMode</c> and <c>Move::Simulate</c>.
+    /// TODO the moves of every channel are to be timed rather than made while this is not Off, as are the dwells, and
+    /// M37 S0 is to put the position and tool back (RRF EndSimulation); until then the mode is only recorded and
+    /// reported. Read and written under <see cref="Lock"/>
+    /// </remarks>
+    public SimulationMode SimulationMode { get; set; }
+
     /// <summary>Where the last move left the machine, and the state that carries between moves</summary>
     public MoveBuilder Builder { get; }  = new(MotionParameters.CreateDefault());
 

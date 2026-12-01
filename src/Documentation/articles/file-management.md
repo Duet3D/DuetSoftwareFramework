@@ -124,6 +124,8 @@ The startup files `config.g`, `config-override.g` (`M501`) and `dsf-config.g`, a
 
 While a file is being simulated, `M98`, `M99`, `M120` and `M121` still run, so the simulation takes the same path through the file and its macros.
 
+`M37` with no parameters reports whether a simulation is running. `M37 S` sets the simulation mode as RepRapFirmware numbers it (0 off, 1 debug, 2 normal, 3 partial) and saves the position and tool when a simulation starts. DSF does not time moves instead of making them yet, so the mode is only recorded and reported, and the move and other times it reports are 0.
+
 For `config.g`, DCS injects synthetic codes (machine name, date/time) so the configuration reflects the host environment.
 
 ### config-override.g

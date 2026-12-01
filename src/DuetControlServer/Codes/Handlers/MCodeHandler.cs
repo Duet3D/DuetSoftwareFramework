@@ -1020,16 +1020,36 @@ internal partial class MCodeHandler(
     }
 
     /// <summary>
-    /// M37: select a file to simulate
+    /// M37: simulate a file, or set or report the simulation mode
     /// </summary>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result, or null to let the code carry on</returns>
+    /// <remarks>RepRapFirmware's GCodes2.cpp case 37: P names a file to simulate, else S sets the mode, else it is reported</remarks>
     private async ValueTask<Message> HandleSimulateFileAsync(Commands.Code code, CancellationToken cancellationToken)
     {
+        if (!code.HasParameter('P') && !code.HasParameter('S'))
+        {
+            bool simulating;
+            using (planner.Lock())
+            {
+                simulating = planner.SimulationMode != Motion.SimulationMode.Off;
+            }
+            simulating |= jobController.State.IsSimulating;
+
+            // TODO the move time and the other time are what a simulation has accumulated, which DSF does not time yet
+            return new Message(MessageType.Success,
+                               FormattableString.Invariant($"Simulation mode: {(simulating ? "on" : "off")}, move time: {0.0f:F1} sec, other time: {0.0f:F1} sec"));
+        }
+
         if (await codeProcessor.FlushAsync(code, syncFileStreams: true, cancellationToken: cancellationToken))
         {
-            if (code.Channel != CodeChannel.File2 && code.HasParameter('P'))
+            if (!code.HasParameter('P'))
+            {
+                return await ChangeSimulationModeAsync(code, code.GetEnum<Motion.SimulationMode>('S'), cancellationToken);
+            }
+
+            if (code.Channel != CodeChannel.File2)
             {
                 string fileName = code.GetString('P');
                 string physicalFile = await filePathResolver.ToPhysicalAsync(fileName, FileDirectory.GCodes, cancellationToken);
@@ -1060,6 +1080,45 @@ internal partial class MCodeHandler(
             return new Message();
         }
         throw new OperationCanceledException();
+    }
+
+    /// <summary>
+    /// M37 S: change the simulation mode
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <param name="mode">The mode to change to</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The result</returns>
+    /// <remarks>
+    /// RepRapFirmware's <c>GCodes::ChangeSimulationMode</c>, which waits for the machine to stop before changing it and
+    /// saves where the machine is when a simulation starts
+    /// </remarks>
+    private async ValueTask<Message> ChangeSimulationModeAsync(Commands.Code code, Motion.SimulationMode mode, CancellationToken cancellationToken)
+    {
+        Motion.SimulationMode current;
+        using (planner.Lock())
+        {
+            current = planner.SimulationMode;
+        }
+        if (mode == current)
+        {
+            return new Message();
+        }
+
+        if (!await codeProcessor.WaitForStandstillAsync(code.Channel, cancellationToken))
+        {
+            throw new OperationCanceledException();
+        }
+        if (current == Motion.SimulationMode.Off)
+        {
+            // TODO RRF also pretends every visible axis is homed while simulating (axesVirtuallyHomed)
+            await SaveSimulationRestorePointAsync(code, cancellationToken);
+        }
+        using (planner.Lock())
+        {
+            planner.SimulationMode = mode;
+        }
+        return new Message();
     }
 
     /// <summary>

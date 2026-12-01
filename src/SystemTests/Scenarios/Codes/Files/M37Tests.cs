@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI;
 using DuetAPI.ObjectModel;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using static SystemTests.Scenarios.Codes.Files.FileSetup;
 
@@ -100,7 +101,6 @@ public class M37Tests : BenchFixture
     /// the machine report "simulating": RepRap.cpp <c>GetStatusIndex</c> needs a file being printed
     /// as well
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task M37ReportsAndChangesTheSimulationMode()
     {
@@ -121,5 +121,32 @@ public class M37Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("M37 S0");
         Assert.That(await bench.Host.ExecuteCodeAsync("M37"), Reply.IsSuccess("Simulation mode: off"),
                     "M37 S0 turns simulation off again (GCodes3.cpp ChangeSimulationMode)");
+    }
+
+    /// <summary>
+    /// Starting a simulation with M37 S saves where the machine is and the selected tool in the simulation restore
+    /// point, which no client sees
+    /// </summary>
+    /// <remarks>GCodes3.cpp <c>ChangeSimulationMode</c> calls <c>SavePosition(SimulationRestorePointNumber)</c>, past the visible points</remarks>
+    [Test]
+    public async Task M37SSavesTheSimulationRestorePoint()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.Xye.Homed, "M563 P0 S\"Zero\"", "T0");
+        await bench.Host.ExecuteCodeAsync("G1 X12 F6000");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M37 S2"), Reply.IsEmpty);
+        DuetControlServer.Motion.RestorePoint point = bench.Host.Services.GetRequiredService<DuetControlServer.Motion.MovePlanner>().State.RestorePoints[DuetControlServer.Motion.RestorePoint.SimulationNumber];
+        Assert.That((point.Coords[0], point.ToolNumber), Is.EqualTo((12.0f, 0)));
+    }
+
+    /// <summary>An M37 S past the simulation modes is refused</summary>
+    /// <remarks>GCodes2.cpp case 37 reads S with GetLimitedUIValue up to SimulationMode::highest</remarks>
+    [Test]
+    public async Task M37SPastTheModesIsRefused()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M37 S4"), Reply.IsError(CodeErrors.InvalidEnumValue<DuetControlServer.Motion.SimulationMode>('S')));
+        Assert.That(await bench.Host.ExecuteCodeAsync("M37"), Reply.IsSuccess("Simulation mode: off"));
     }
 }
