@@ -506,7 +506,8 @@ public class G10G11RetractionTests : BenchFixture
 
     /// <summary>G10 with an axis letter, S or R, and no P, is not a retraction</summary>
     /// <remarks>
-    /// GCodes2.cpp case 10: any of P, R, S or a visible axis letter makes it SetOrReportOffsets on the current tool
+    /// GCodes2.cpp case 10: any of P, R, S or a visible axis letter makes it SetOrReportOffsets on the current tool.
+    /// DSF refuses R and S, which only M568 sets (rrf-differences.md)
     /// </remarks>
     [TestCase("G10 X1", TestName = "G10 with an axis letter is not a retraction")]
     [TestCase("G10 S0", TestName = "G10 with S is not a retraction")]

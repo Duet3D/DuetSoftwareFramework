@@ -106,6 +106,25 @@ internal sealed class AxisIndices
     public int IndexOf(char letter) => IndexOf(Letters, letter);
 
     /// <summary>
+    /// How many axes are visible, which M584 P makes the first that many
+    /// </summary>
+    /// <param name="move">The move model</param>
+    /// <returns>RepRapFirmware's <c>numVisibleAxes</c></returns>
+    /// <remarks>The caller must hold the object model lock</remarks>
+    public static int VisibleCount(Move move)
+    {
+        int count = 0;
+        foreach (Axis axis in move.Axes)
+        {
+            if (axis.Visible)
+            {
+                count++;
+            }
+        }
+        return Math.Min(count, MotionLimits.MaxAxes);
+    }
+
+    /// <summary>
     /// Which axis of the object model carries a letter
     /// </summary>
     /// <param name="move">The move model</param>

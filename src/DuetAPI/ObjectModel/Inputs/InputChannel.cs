@@ -62,12 +62,19 @@ public partial class InputChannel : ModelObject, IStaticModelObject
     /// <summary>
     /// Whether relative extrusion is being used
     /// </summary>
+    /// <remarks>Extrusion starts out absolute, as in RepRapFirmware</remarks>
     public bool DrivesRelative
     {
         get => _drivesRelative;
         set => SetPropertyValue(ref _drivesRelative, value);
     }
-    private bool _drivesRelative = true;
+    private bool _drivesRelative;
+
+    /// <summary>
+    /// Feed rate a channel starts with, in mm/min
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>DefaultFeedRate</c></remarks>
+    public const float DefaultFeedRate = 3000.0F;
 
     /// <summary>
     /// Current feedrate as passed by the last G0/G1 F... command
@@ -75,15 +82,14 @@ public partial class InputChannel : ModelObject, IStaticModelObject
     /// <remarks>
     /// The raw value, so it is per minute and in whichever unit <see cref="DistanceUnit"/> selects.
     /// It is kept unconverted because whether G20 applies to it depends on the axes of the move it
-    /// ends up being used for, which is not known when the F is read. RepRapFirmware's
-    /// <c>DefaultFeedRate</c> of 3000 mm/min is the same 50 mm/s this used to default to
+    /// ends up being used for, which is not known when the F is read
     /// </remarks>
     public float FeedRate
     {
         get => _feedRate;
         set => SetPropertyValue(ref _feedRate, value);
     }
-    private float _feedRate = 3000.0F;
+    private float _feedRate = DefaultFeedRate;
 
     /// <summary>
     /// Whether a macro file is being processed

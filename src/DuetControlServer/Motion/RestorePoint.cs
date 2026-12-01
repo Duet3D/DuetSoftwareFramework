@@ -63,7 +63,7 @@ internal sealed class RestorePoint
     /// <summary>
     /// Feed rate of the move being executed, as <c>inputs[].feedRate</c> held it
     /// </summary>
-    public float FeedRate { get; set; }
+    public float FeedRate { get; set; } = DuetAPI.ObjectModel.InputChannel.DefaultFeedRate;
 
     /// <summary>
     /// Virtual extruder position at the start of the move

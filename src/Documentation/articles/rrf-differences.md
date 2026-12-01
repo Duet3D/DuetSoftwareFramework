@@ -84,6 +84,8 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 - `config-override.g` (`M501`) and `dsf-config.g` keep the interpreter state they finish with, as `config.g` does.
 - `G10 L2` and `G10 L20` take a rotary axis' origin in degrees under `G20`.
+- `G10 P` and `G10 L1` take a linear axis' tool offset in inches under `G20`, as `G10 L2` takes a workplace origin. RepRapFirmware takes tool offsets in mm whatever `G20` says.
+- `G10` does not set tool temperatures, which RepRapFirmware deprecates in favour of `M568`. A `G10` with `R` or `S` is refused and changes nothing, and `G10 P` reports the offsets only.
 - A faulted heater on an expansion board blocks extrusion.
 
 ### 5.1 There are no default axes, so X, Y and Z are found by letter
@@ -142,6 +144,8 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
+- `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity.
+- `M567` refuses a negative mix ratio. RepRapFirmware takes it, which runs that drive backwards and can make an extruder-only move's feed rate zero or negative.
 
 ### 6.2 Replies
 

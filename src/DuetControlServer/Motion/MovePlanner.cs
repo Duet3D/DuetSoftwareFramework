@@ -160,6 +160,18 @@ internal sealed class MovePlanner(
         }
     }
 
+    /// <summary>
+    /// What M37 S set the moves to be
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>GCodes::simulationMode</c> and <c>Move::Simulate</c>.
+    /// TODO the moves of every channel are to be timed rather than made while this is not Off, everything
+    /// <c>JobController.IsSimulating</c> gates is to be gated by it too, and M37 S0 is to put the position and tool
+    /// back (RRF EndSimulation); until then the mode is only recorded and reported. Read and written under
+    /// <see cref="Lock"/>
+    /// </remarks>
+    public SimulationMode SimulationMode { get; set; }
+
     /// <summary>Where the last move left the machine, and the state that carries between moves</summary>
     public MoveBuilder Builder { get; }  = new(MotionParameters.CreateDefault());
 
@@ -196,9 +208,16 @@ internal sealed class MovePlanner(
     /// </param>
     /// <returns>True if the engine accepted it</returns>
     /// <remarks>
+    /// <para>
     /// Only safe while nothing is in flight: steps per mm changing under a queued move would make the
     /// endpoints it was planned against mean something different from what the drives will do. The
-    /// caller is responsible for having drained the ring first
+    /// caller is responsible for having drained the ring first.
+    /// </para>
+    /// <para>
+    /// This is also where what the object model sizes by the axes follows them, because it runs at
+    /// start-up and after every code that creates or hides an axis: the restore points
+    /// (<see cref="PublishRestorePoints"/>) carry one coordinate per visible axis
+    /// </para>
     /// </remarks>
     public async ValueTask<bool> ReconfigureAsync(CancellationToken cancellationToken = default,
                                                  bool adoptGeometryFromObjectModel = false)
@@ -207,8 +226,7 @@ internal sealed class MovePlanner(
         byte[] configBuffer = new byte[MachineConfig.SerializedLength];
         int length;
 
-        using (adoptGeometryFromObjectModel ? await model.AccessReadWriteAsync(cancellationToken)
-                                            : await model.AccessReadOnlyAsync(cancellationToken))
+        using (await model.AccessReadWriteAsync(cancellationToken))
         {
             if (adoptGeometryFromObjectModel)
             {
@@ -228,6 +246,11 @@ internal sealed class MovePlanner(
 
             parameters = MotionParameters.FromObjectModel(model.Move, Geometry);
             length = parameters.Config.Serialize(configBuffer);
+
+            using (_lock.EnterScope())
+            {
+                PublishRestorePoints();
+            }
         }
 
         // A driver claimed by two drives is a configuration fault with no visible symptom until an
@@ -597,10 +620,16 @@ internal sealed class MovePlanner(
             axisConfig.StepPos = Builder.EndPoints[axis];
         }
 
-        // TODO move.extruders[].position and move.motionSystems[].virtualEPos need the extrusion
-        // totals RepRapFirmware keeps - rawExtruderTotal and latestVirtualExtruderPosition - which
-        // ApplyExtrusion does not track yet. Publishing the endpoints here would report filament
-        // consumed in microsteps of one drive rather than the mm of filament a client expects
+        // move.virtualEPos is the deprecated copy, which RepRapFirmware still reports
+        model.GetOrCreateMotionSystem().VirtualEPos = State.LatestVirtualExtruderPosition;
+#pragma warning disable CS0618
+        model.Move.VirtualEPos = State.LatestVirtualExtruderPosition;
+#pragma warning restore CS0618
+
+        // TODO move.extruders[].position and rawPosition need the extrusion totals RepRapFirmware
+        // keeps - rawExtruderTotalByDrive - which ApplyExtrusion does not track yet. Publishing the
+        // endpoints here would report filament consumed in microsteps of one drive rather than the mm
+        // of filament a client expects
     }
 
     /// <summary>
@@ -615,12 +644,15 @@ internal sealed class MovePlanner(
     /// <para>
     /// Called after a point changes rather than on a timer, because they change rarely - a pause, a
     /// tool change, a G60 - and a projection that is rebuilt when nothing moved is patch traffic for
-    /// no reader. Both locks have to be held on entry, as for <see cref="PublishCommittedPosition"/>
+    /// no reader. <see cref="ReconfigureAsync"/> calls it too, so that the points exist from start-up
+    /// and follow the axes. Both locks have to be held on entry, as for
+    /// <see cref="PublishCommittedPosition"/>
     /// </para>
     /// </remarks>
     public void PublishRestorePoints()
     {
-        int numAxes = Parameters.SharedAxisCount(model.Move);
+        // One coordinate per visible axis, as RepRapFirmware's RestorePoint sizes coords by GetVisibleAxes()
+        int numAxes = AxisIndices.VisibleCount(model.Move);
 
         // state.restorePoints is deprecated in favour of the per-motion-system copy, and is written
         // anyway because RepRapFirmware writes both and a client still reading the old one would
@@ -631,11 +663,7 @@ internal sealed class MovePlanner(
         {
             model.State.RestorePoints.Add(new DuetAPI.ObjectModel.RestorePoint());
         }
-        if (model.Move.MotionSystems.Count == 0)
-        {
-            model.Move.MotionSystems.Add(new DuetAPI.ObjectModel.MotionSystem());
-        }
-        DuetAPI.ObjectModel.MotionSystem motionSystem = model.Move.MotionSystems[0];
+        DuetAPI.ObjectModel.MotionSystem motionSystem = model.GetOrCreateMotionSystem();
         while (motionSystem.RestorePoints.Count < RestorePoint.NumVisible)
         {
             motionSystem.RestorePoints.Add(new DuetAPI.ObjectModel.RestorePoint());
@@ -662,6 +690,10 @@ internal sealed class MovePlanner(
     /// </remarks>
     private static void Project(RestorePoint from, DuetAPI.ObjectModel.RestorePoint to, int numAxes)
     {
+        while (to.Coords.Count > numAxes)
+        {
+            to.Coords.RemoveAt(to.Coords.Count - 1);
+        }
         while (to.Coords.Count < numAxes)
         {
             to.Coords.Add(0.0f);

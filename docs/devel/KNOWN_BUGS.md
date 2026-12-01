@@ -14,6 +14,9 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 ### A deferred code stalls the moves behind it
 - [ ] Found on hardware as a stutter whenever a deferred command is sent, with `Underruns [0, 96]` on the ring to go with it. A deferred code's handler runs on its channel's `ProcessInternally` stage, and the channel submits no further moves while it runs, so the ring drains. The `Movement delay` in the same report is the scheduling horizon and is constant; it is not this.
 
+### Simulation mode
+- [ ] `M37 S1` to `S3` only record and report the mode: moves, dwells, tool changes and the codes a simulated file skips still act on the machine, `M37 S0` does not put the position and tool back, and the move and other times `M37` reports are 0. `M37Tests.AMoveWhileM37SIsSimulatingIsNotMade`.
+
 ### Object Model
 - [ ] `om-default-boards` records `1`; DSF reports `true`.
 - [ ] Nothing sets `state.thisInput`, so `inputs[state.thisInput]` is an error.

@@ -617,7 +617,9 @@ internal partial class MCodeHandler
 
         if (wait && noToolSelected)
         {
-            Message selected = await toolManager.SelectAsync(code.Channel, toolNumber, Tools.ToolChangeParameters.All, code, cancellationToken);
+            // M109 is skipped in a simulated job, so this is never a simulated tool change
+            Message selected = await toolManager.ChangeToolAsync(code.Channel, toolNumber, Tools.ToolChangeParameters.All,
+                                                                 simulating: false, code, cancellationToken);
             if (!selected.Succeeded())
             {
                 return selected;

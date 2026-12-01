@@ -29,6 +29,22 @@ public class MotionEngineFailureTests : BenchFixture
         Assert.That(reply, Reply.IsError("Move could not be planned"));
     }
 
+    /// <summary>A refused move leaves the virtual extruder position where it was, so the next absolute E is measured from there</summary>
+    /// <remarks>RRF's abandonMove puts latestVirtualExtruderPosition back to moveStartVirtualExtruderPosition</remarks>
+    [Test]
+    public async Task ARefusedMoveLeavesTheVirtualExtruderPosition()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, Machines.OneTool);
+        MovePlanner planner = bench.Host.Services.GetRequiredService<MovePlanner>();
+        planner.ReportEngineFailed();
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G1 X10 E5 F6000"), Reply.IsError("Move could not be planned"));
+        using (planner.Lock())
+        {
+            Assert.That(planner.State.LatestVirtualExtruderPosition, Is.Zero);
+        }
+    }
+
     [Test]
     public async Task WaitingForTheMachineToStopDoesNotHangOnAFailedEngine()
     {
