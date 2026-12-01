@@ -1214,8 +1214,7 @@ internal sealed class MoveInterpreter(
             raw.Coords[MotionParameters.ExtruderToDrive(extruder)] =
                 raw.ApplyM220M221 ? movement * extruderConfig.Factor : movement;
 
-            // TODO track rawExtruderTotal and the virtual extruder position, which is what print
-            // progress and move.motionSystems[].virtualEPos report
+            // TODO track rawExtruderTotal, which is what print progress reports
         }
 
         // A total mix above 1 is several drives feeding at once, as a dual drive extruder does, so an

@@ -165,9 +165,10 @@ internal sealed class MovePlanner(
     /// </summary>
     /// <remarks>
     /// RepRapFirmware's <c>GCodes::simulationMode</c> and <c>Move::Simulate</c>.
-    /// TODO the moves of every channel are to be timed rather than made while this is not Off, as are the dwells, and
-    /// M37 S0 is to put the position and tool back (RRF EndSimulation); until then the mode is only recorded and
-    /// reported. Read and written under <see cref="Lock"/>
+    /// TODO the moves of every channel are to be timed rather than made while this is not Off, everything
+    /// <c>JobController.IsSimulating</c> gates is to be gated by it too, and M37 S0 is to put the position and tool
+    /// back (RRF EndSimulation); until then the mode is only recorded and reported. Read and written under
+    /// <see cref="Lock"/>
     /// </remarks>
     public SimulationMode SimulationMode { get; set; }
 

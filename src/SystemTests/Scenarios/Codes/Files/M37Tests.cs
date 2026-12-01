@@ -139,6 +139,21 @@ public class M37Tests : BenchFixture
         Assert.That((point.Coords[0], point.ToolNumber), Is.EqualTo((12.0f, 0)));
     }
 
+    /// <summary>A move made while M37 S has turned simulation on is not made</summary>
+    /// <remarks>
+    /// DDARing::Spin and PrepareMoves complete a move without stepping it whenever the simulation mode is not off, so
+    /// no move reaches the expansion boards
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task AMoveWhileM37SIsSimulatingIsNotMade()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.Xye.Homed);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M37 S2"), Reply.IsEmpty);
+        Assert.That(await bench.RunMoveAsync("G1 X10 F6000"), Is.Empty);
+    }
+
     /// <summary>An M37 S past the simulation modes is refused</summary>
     /// <remarks>GCodes2.cpp case 37 reads S with GetLimitedUIValue up to SimulationMode::highest</remarks>
     [Test]
