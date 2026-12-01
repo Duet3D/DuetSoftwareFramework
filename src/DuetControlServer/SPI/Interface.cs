@@ -1765,7 +1765,10 @@ namespace DuetControlServer.SPI
                     channel.Invalidate();
                 }
             }
-            _bytesReserved = _bufferSpace = 0;
+
+            // RRF keeps its buffered codes across an emergency stop and only reports its buffer space again when that changes,
+            // so the last reported space stays valid. Forgetting it would block every code if nothing is left to change it
+            _bytesReserved = 0;
 
             // Resolve pending expression evaluation and variable requests
             lock (_evaluateExpressionRequests)
@@ -1792,8 +1795,9 @@ namespace DuetControlServer.SPI
         /// </summary>
         private static void Invalidate()
         {
-            // Invalidate codes and code-relevant requests
+            // Invalidate codes and code-relevant requests. RRF starts over and reports its buffer space again
             InvalidateCodes();
+            _bufferSpace = 0;
 
             // Resolve pending object model requests
             lock (_pendingModelQueries)
