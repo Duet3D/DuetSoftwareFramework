@@ -128,6 +128,76 @@ public class M569Point6Tests : BenchFixture
     }
 
     /// <summary>
+    /// A board that stops answering while its manoeuvre is being polled makes the code an error saying it did not answer
+    /// </summary>
+    /// <remarks>RRF ConfigureRemoteDriver case 6 ends the poll with whatever CanMessageGenericConstructor::SendAndGetResponse returns, a timeout included</remarks>
+    [Test]
+    public async Task M569Point6ReportsABoardThatStopsAnsweringDuringThePoll()
+    {
+        int requests = 0;
+        await using Bench bench = await Bench.With(DriversRig.Config)
+                                             .WithController(canMaster => canMaster.OnCanMessage((ushort)CanMessageType.M569P6,
+                (fake, header, _) =>
+                {
+                    if (Interlocked.Increment(ref requests) == 1)
+                    {
+                        fake.InjectStandardReply(header, CodeResult.NotFinished);
+                    }
+                })).StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.6 P{DriversRig.ClosedLoopDriver(0)} V1");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.CanResponseTimeout(DriversRig.ClosedLoopBoard, CanMessageType.M569P6)));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point6>(), Has.Count.EqualTo(2), "the poll ends with the request that was not answered");
+        });
+    }
+
+    /// <summary>An emergency stop while a manoeuvre is being polled ends the code and the poll with it</summary>
+    /// <remarks>RRF GCodes2.cpp case 112 resets the firmware, which leaves nothing to repeat the status request</remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task M569Point6PollEndsWithAnEmergencyStop()
+    {
+        await using Bench bench = await Bench.With(DriversRig.Config)
+                                             .WithController(canMaster => canMaster.ReportWith<CanMessageM569Point6>(string.Empty, CodeResult.NotFinished))
+                                             .StartAsync();
+
+        Task<string> tuning = bench.Host.ExecuteCodeAsync($"M569.6 P{DriversRig.ClosedLoopDriver(0)} V1");
+        await bench.CanMaster.WaitUntilAsync(() => bench.CanMaster.CanMessages<CanMessageM569Point6>().Count >= 3, what: "the poll under way");
+        await bench.Host.ExecuteCodeAsync("M112", CodeChannel.Daemon);
+
+        bool ended = await Task.WhenAny(tuning, Task.Delay(TimeSpan.FromSeconds(2))) == tuning;
+        int polled = bench.CanMaster.CanMessages<CanMessageM569Point6>().Count;
+        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        Assert.Multiple(() =>
+        {
+            Assert.That(ended, Is.True, "M569.6 ends");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point6>(), Has.Count.EqualTo(polled), "and the board is asked no more");
+        });
+    }
+
+    /// <summary>
+    /// Only the first driver of a list is tuned
+    /// </summary>
+    /// <remarks>RRF GCodes3.cpp ConfigureDriver stops after the first driver for every sub-code but .3, .4 and .8</remarks>
+    [Test]
+    public async Task M569Point6TunesOnlyTheFirstDriverOfAList()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        await bench.Host.ExecuteCodeAsync($"M569.6 P{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)} V1");
+
+        IReadOnlyList<(byte Board, CanMessageM569Point6 Message)> sent = bench.CanMaster.CanMessages<CanMessageM569Point6>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(sent, Has.Count.EqualTo(1));
+            Assert.That(sent[0].Board, Is.EqualTo(DriversRig.ClosedLoopBoard));
+            Assert.That(sent[0].Message.P, Is.EqualTo(0));
+        });
+    }
+
+    /// <summary>
     /// M569.6 without P is refused before anything reaches the bus
     /// </summary>
     /// <remarks>RRF GCodes3.cpp ConfigureDriver <c>gb.MustSee('P')</c></remarks>
