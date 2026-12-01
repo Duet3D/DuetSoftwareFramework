@@ -228,6 +228,20 @@ public class CanMessages
     }
 
     [Test]
+    public void ARequestDeclinedAsNotSupportedSaysSoInRepRapFirmwaresWords()
+    {
+        // GCodes::HandleResult turns errorNotSupported and warningNotSupported into "Command is not
+        // supported", which is all a board that declines a message without text has said
+        Assert.Multiple(() =>
+        {
+            Assert.That(Reply(CodeResult.ErrorNotSupported, "").ToMessage().Content, Is.EqualTo("Command is not supported"));
+            Assert.That(Reply(CodeResult.ErrorNotSupported, "").ToMessage().Type, Is.EqualTo(MessageType.Error));
+            Assert.That(Reply(CodeResult.WarningNotSupported, "").ToMessage().Content, Is.EqualTo("Command is not supported"));
+            Assert.That(Reply(CodeResult.WarningNotSupported, "").ToMessage().Type, Is.EqualTo(MessageType.Warning));
+        });
+    }
+
+    [Test]
     public void AWarningKeepsItsTextAndIsNotAFailure()
     {
         CanResponse response = Reply(CodeResult.WarningNotSupported, "M569.7 is not supported");

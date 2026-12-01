@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using DuetAPI.Commands;
+using DuetAPI.Utility;
 using DuetControlServer.Link.Protocol.Shared;
 
 namespace DuetControlServer.Link.Protocol.CanMessages;
@@ -90,6 +91,16 @@ public interface ICanGenericMessage<TSelf> : ICanMessage<TSelf> where TSelf : st
     /// A value does not fit the parameter it was given for, or the message would overflow.
     /// </exception>
     void FromCode(Code code);
+
+    /// <summary>
+    /// Address the message to one driver of its board, in place of the one a command named.
+    /// </summary>
+    /// <param name="letter">Letter of the table's driver parameter.</param>
+    /// <param name="driver">The driver, whose local number is what the board reads.</param>
+    /// <remarks>
+    /// For a command whose list of drivers is sent one message per driver.
+    /// </remarks>
+    void SetLocalDriver(char letter, DriverId driver);
 
     /// <summary>Take every parameter back out of the message, leaving it as newly constructed.</summary>
     void Clear();

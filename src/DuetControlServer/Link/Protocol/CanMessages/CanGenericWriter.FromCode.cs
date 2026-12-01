@@ -88,7 +88,9 @@ public static partial class CanGenericWriter
 
             case CanParamType.LocalDriver:
             {
-                DriverId driver = (DriverId?)parameter ?? throw new CanGenericParamException($"parameter '{letter}' is not a driver ID");
+                // A list gives its first driver, as GCodeBuffer::GetDriverId reads it in PopulateFromCommand
+                DriverId driver = ((DriverId[]?)parameter is [DriverId first, ..]) ? first
+                    : throw new CanGenericParamException($"parameter '{letter}' is not a driver ID");
                 SetDriverId(ref message, table, letter, (byte)driver.Port);
                 break;
             }

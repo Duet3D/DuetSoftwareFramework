@@ -112,6 +112,23 @@ public class CanGenericFromCodeTests
     }
 
     [Test]
+    public void TakesTheFirstDriverOfAListAndCanBeReaddressedToAnother()
+    {
+        // GCodeBuffer::GetDriverId in PopulateFromCommand reads the first driver of P; a code that sends
+        // one message per driver of its list readdresses each
+        CanMessageM569Point4 message = default;
+        message.FromCode(new Code("M569.4 P2.0:1.3 T0.5"));
+        Assert.That(message.P, Is.EqualTo(0));
+
+        message.SetLocalDriver('P', new DuetAPI.Utility.DriverId(1, 3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(message.P, Is.EqualTo(3));
+            Assert.That(message.T, Is.EqualTo(0.5f), "and the rest of the message is unchanged");
+        });
+    }
+
+    [Test]
     public void PacksArrayParameters()
     {
         ImmutableArray<CanParamDescriptor> table = CanGenericTables.M569Params;
