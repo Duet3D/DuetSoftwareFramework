@@ -509,6 +509,29 @@ public class M569Tests : BenchFixture
     }
 
     /// <summary>
+    /// A driver after the first that could never be configured does not stop the first being configured
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp ConfigureDriver leaves its loop after the first driver, so it never looks at
+    /// the rest of the list; a driver on board 0 there is not refused
+    /// </remarks>
+    [Test]
+    public async Task M569IgnoresTheDriversAfterTheFirst()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.MainDriverBoard;
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 3)}:0.1 S0");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569>().Select(sent => (sent.Board, sent.Message.P)),
+                        Is.EqualTo(new (byte, byte?)[] { (board, 3) }), "one message, for the first driver");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![3].Config.Direction), Is.False);
+        });
+    }
+
+    /// <summary>
     /// M569 D selects the driver mode, and the mode is recorded so the machine can be rebuilt from
     /// the object model
     /// </summary>

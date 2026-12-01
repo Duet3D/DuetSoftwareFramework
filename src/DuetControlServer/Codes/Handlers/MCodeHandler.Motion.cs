@@ -1017,11 +1017,12 @@ internal partial class MCodeHandler
         // as there are visible axes; there are no default axes here, so as many as there can be
         // (rrf-differences.md section 5.1)
         code.MustSee('P');
-        TryGetDriverList(code, 'P', Motion.Native.MotionLimits.MaxAxes, out DriverId[]? drivers);
+        code.TryGetDriverIdArray('P', Motion.Native.MotionLimits.MaxAxes, out DriverId[]? drivers);
 
         if (code.MinorNumber == ClosedLoopDataSubCommand)
         {
-            return await closedLoopDataCollector.StartAsync(drivers![0], code, linkInterface, cancellationToken);
+            CheckDriverIsAddressable(drivers![0]);
+            return await closedLoopDataCollector.StartAsync(drivers[0], code, linkInterface, cancellationToken);
         }
 
         List<Message> replies = [];
@@ -1056,6 +1057,8 @@ internal partial class MCodeHandler
     /// <remarks>RRF CanInterface::ConfigureRemoteDriver</remarks>
     private async ValueTask<Message> ConfigureDriverAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
     {
+        CheckDriverIsAddressable(driver);
+
         Message reply;
         switch (code.MinorNumber)
         {
@@ -1137,8 +1140,6 @@ internal partial class MCodeHandler
     /// </remarks>
     private async ValueTask<Message> TuneDriverAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
     {
-        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
-
         CanMessageM569Point6 message = default;
         message.FromCode(code);
         message.SetLocalDriver('P', driver);
