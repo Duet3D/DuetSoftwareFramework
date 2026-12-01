@@ -1101,6 +1101,8 @@ internal partial class MCodeHandler
                 {
                     if (model.FindBoard((byte)driver.Board)?.ClosedLoop is null)
                     {
+                        // TODO with Hangprinter kinematics, set an ODrive's torque from its entry of T over the
+                        // second CAN bus (RRF CanInterface::ConfigureRemoteDriver case 4, HangprinterKinematics::SetODrive3TorqueMode)
                         return new Message(MessageType.Error, "not supported by this driver");
                     }
                 }
@@ -1124,7 +1126,9 @@ internal partial class MCodeHandler
                 return reply;
 
             default:
-                // M569.3 and M569.8 need ODrives on a second CAN bus, and M569.9 is the STM32 port's
+                // TODO with Hangprinter kinematics, M569.3 reads an ODrive's encoder and M569.8 its axis force over the
+                // second CAN bus (RRF CanInterface::ConfigureRemoteDriver cases 3 and 8, HangprinterKinematics::ReadODrive3Encoder
+                // and ReadODrive3AxisForce). M569.9 is the STM32 port's
                 return new Message(MessageType.Error, "Command is not supported");
         }
     }
