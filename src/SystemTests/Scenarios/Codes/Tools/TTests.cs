@@ -549,7 +549,8 @@ public class TTests : BenchFixture
         {
             Assert.That(await host.GlobalTextAsync("log"), Is.EqualTo("tpre0;tpost0;"), "tpre0 ran on past its error, then tpost0 ran");
             Assert.That(await host.ReadModelAsync(model => model.State.CurrentTool), Is.EqualTo(0), "tool 0 is selected");
-            Assert.That(await host.WaitForMessageAsync(MessageType.Error, "99"), Is.Not.Empty, "the failing code's error is reported");
+            Assert.That(await host.WaitForMessageAsync(MessageType.Error, "Invalid tool number"), Is.Not.Empty,
+                        "the failing code's error is reported (RRF GetSpecifiedOrCurrentTool)");
         });
     }
 

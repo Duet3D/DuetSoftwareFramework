@@ -15,7 +15,7 @@ namespace DuetControlServer.Codes.Handlers;
 /// </remarks>
 /// <param name="toolManager">The tools the machine has, and which one is selected</param>
 /// <param name="model">Object model</param>
-public sealed class TCodeHandler(ToolManager toolManager, Model.ObjectModel model) : ICodeHandler
+internal sealed class TCodeHandler(ToolManager toolManager, Model.ObjectModel model) : ICodeHandler
 {
     /// <inheritdoc />
     /// <remarks>

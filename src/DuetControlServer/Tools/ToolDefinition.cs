@@ -93,3 +93,15 @@ public enum ToolHeaterState
     /// <summary>Switch the heaters to their active temperatures</summary>
     Active = 2
 }
+
+/// <summary>
+/// The code setting or reporting a tool's settings, numbered as RepRapFirmware's <c>GCodes::SetOrReportOffsets</c> is told it
+/// </summary>
+internal enum ToolSettingsCode
+{
+    /// <summary>G10 P or G10 L1: offsets and temperatures</summary>
+    G10 = 10,
+
+    /// <summary>M568: temperatures, spindle speed and heater state</summary>
+    M568 = 568
+}

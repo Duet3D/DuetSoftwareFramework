@@ -22,7 +22,6 @@ public class G10Tests : BenchFixture
     /// GCodes::SetOrReportOffsets with code 10 (GCodes.cpp): each seen axis letter goes to
     /// Tool::SetOffset, reported in tools[].offsets
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G10SetsToolOffsets()
     {
@@ -45,12 +44,53 @@ public class G10Tests : BenchFixture
         });
     }
 
+    /// <summary>G10 P with nothing to set reports the offsets of the visible axes and then the temperatures of each heater</summary>
+    /// <remarks>
+    /// GCodes::SetOrReportOffsets (GCodes.cpp). Regression g10-tool-offsets-and-temperatures answers "Tool 0: offsets
+    /// X-2.500 Y3.250 Z0.750, active/standby temperature(s) 180.0/140.0"
+    /// </remarks>
+    [Test]
+    public async Task G10ReportsTheOffsetsAndTemperatures()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, HeaterToolConfig);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 L1 P0 X-2.5 Y3.25 Z0.75"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 P0 R140 S205"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 P0 S180"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 P0"),
+                    Reply.IsSuccess("Tool 0: offsets X-2.500 Y3.250 Z0.750, active/standby temperature(s) 180.0/140.0"));
+    }
+
+    /// <summary>Without P, G10 with an axis letter, R or S addresses the selected tool</summary>
+    /// <remarks>
+    /// GCodes2.cpp case 10 treats P, R, S or a visible axis letter as setting a tool, and SetOrReportOffsets takes the
+    /// tool from GetSpecifiedOrCurrentTool. The wiki's G10 says the tool number defaults to the current tool for L1
+    /// </remarks>
+    [Test]
+    public async Task G10WithoutPAddressesTheSelectedTool()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, HeaterToolConfig, "T0");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 X3 S190"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => (model.Tools[0]!.Offsets[0], model.Tools[0]!.Active[0])), Is.EqualTo((3.0f, 190.0f)));
+    }
+
+    /// <summary>Without P and with no tool selected, G10 with an axis letter has no tool to address</summary>
+    /// <remarks>GCodes::GetSpecifiedOrCurrentTool throws "No tool number given and no current tool"</remarks>
+    [Test]
+    public async Task G10WithoutPOrASelectedToolIsRefused()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, HeaterToolConfig);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 X3"), Reply.IsError("No tool number given and no current tool"));
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Tools[0]!.Offsets[0]), Is.Zero);
+    }
+
     /// <summary>G10 with P/R/S sets the tool's temperatures, exactly as M568 does</summary>
     /// <remarks>
     /// GCodes::SetOrReportOffsets with code 10 (GCodes.cpp): S and R share the temperature path
     /// with M568, so tools[].active/standby and the heater setpoints follow
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G10SetsToolTemperatures()
     {

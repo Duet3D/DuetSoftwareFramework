@@ -84,6 +84,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 - `config-override.g` (`M501`) and `dsf-config.g` keep the interpreter state they finish with, as `config.g` does.
 - `G10 L2` and `G10 L20` take a rotary axis' origin in degrees under `G20`.
+- `G10 P` and `G10 L1` take a linear axis' tool offset in inches under `G20`, as `G10 L2` takes a workplace origin. RepRapFirmware takes tool offsets in mm whatever `G20` says.
 - A faulted heater on an expansion board blocks extrusion.
 
 ### 5.1 There are no default axes, so X, Y and Z are found by letter

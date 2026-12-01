@@ -67,7 +67,7 @@ public class M568Tests : BenchFixture
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsSuccess("Tool 0"), "bare M568 reports the tool (RRF SetOrReportOffsets)");
-            Assert.That(reply, Reply.IsSuccess("Tool 0 is Off, active temperatures: 210.0, standby temperatures: 180.0"), "bare M568 reports the model temperatures (RRF SetOrReportOffsets)");
+            Assert.That(reply, Reply.IsSuccess("Tool 0: active/standby temperature(s) 210.0/180.0"), "bare M568 reports the model temperatures (RRF SetOrReportOffsets)");
         });
     }
 
@@ -505,7 +505,7 @@ public class M568Tests : BenchFixture
             Assert.That(spindle.State, Is.EqualTo(SpindleState.Stopped), "spindles[0] stays stopped");
             Assert.That(GpioWrites(bench), Is.Empty, "the spindle's port is not driven");
         });
-        Assert.That(await bench.Host.ExecuteCodeAsync("M568 P0"), Reply.IsSuccess("6000"), "the report shows the tool's spindle RPM");
+        Assert.That(await bench.Host.ExecuteCodeAsync("M568 P0"), Reply.IsSuccess("Tool 0: spindle 0@6000rpm"), "the report shows the tool's spindle RPM");
 
         Assert.That(await bench.Host.ExecuteCodeAsync("M568 P0 F0"), Reply.IsEmpty, "F0 is accepted");
         spindle = await ReadSpindleAsync(bench);

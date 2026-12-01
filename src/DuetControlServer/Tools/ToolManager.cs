@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
@@ -36,9 +38,14 @@ namespace DuetControlServer.Tools;
 /// <param name="heatManager">Brings a tool's heaters to its active or standby temperatures</param>
 /// <param name="spindleManager">Drives a tool's spindle</param>
 /// <param name="eventLogger">Writes out what a heater said when a tool changed its state</param>
+/// <param name="planner">Holds the restore points and the position a tool change moves the user position of</param>
+/// <param name="moveInterpreter">Brings the user position into step with a new tool's offsets and axis map</param>
+/// <param name="codeProcessor">Waits for the moves of each tool change macro to finish</param>
 /// <param name="logger">Logger</param>
-public sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner, Heat.HeatManager heatManager,
-                                Spindles.SpindleManager spindleManager, Utility.EventLogger eventLogger, ILogger<ToolManager> logger)
+internal sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner, Heat.HeatManager heatManager,
+                                  Spindles.SpindleManager spindleManager, Utility.EventLogger eventLogger,
+                                  Motion.MovePlanner planner, Motion.MoveInterpreter moveInterpreter,
+                                  Codes.CodeProcessor codeProcessor, ILogger<ToolManager> logger)
 {
     /// <summary>
     /// Highest tool number a machine may have
@@ -575,6 +582,197 @@ public sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner
         return reply.Succeeded()
             ? await spindleManager.SetConfiguredRpmAsync(spindleNumber, 0, updateCurrentRpm: false, cancellationToken)
             : reply;
+    }
+
+    /// <summary>
+    /// Set or report a tool's offsets, temperatures, spindle speed and heater state, as G10 and M568 do
+    /// </summary>
+    /// <param name="code">The code, whose P names the tool, or the current tool without it</param>
+    /// <param name="which">Which of the two codes it is, which decides what it may set and what it reports</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The report, or an error if a setting was refused</returns>
+    /// <remarks>
+    /// <para>
+    /// RepRapFirmware's <c>GCodes::SetOrReportOffsets</c>. Only G10 sets offsets, from the visible axis letters, and
+    /// only M568 sets the spindle speed (F) and the heater state (A); both set the standby (R) and active (S)
+    /// temperatures, one per heater of the tool, a single value standing for all of them. With none of these it reports.
+    /// </para>
+    /// <para>
+    /// Every parameter is read before anything is set, so a code refused while reading changes nothing. The offsets
+    /// move what the selected tool's position is called, not the machine. The caller must not hold the object model lock
+    /// </para>
+    /// </remarks>
+    public async ValueTask<Message> SetOrReportSettingsAsync(Commands.Code code, ToolSettingsCode which, CancellationToken cancellationToken)
+    {
+        int toolNumber;
+        float[]? active = null, standby = null;
+        uint? spindleRpm = null;
+        ToolHeaterState? heaterState = null;
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            Tool tool = GetSpecifiedOrCurrent(code);
+            toolNumber = tool.Number;
+
+            List<(int Axis, float Offset)> offsets = [];
+            if (which == ToolSettingsCode.G10)
+            {
+                float unitScale = Motion.MoveInterpreter.UnitScale(model.Inputs[code.Channel]);
+                for (int axis = 0; axis < Motion.AxisIndices.VisibleCount(model.Move); axis++)
+                {
+                    Axis axisConfig = model.Move.Axes[axis];
+                    if (code.TryGetFloat(axisConfig.Letter, out float offset))
+                    {
+                        // An offset follows G20 as a workplace origin does (rrf-differences.md)
+                        offsets.Add((axis, axisConfig.Rotational ? offset : offset * unitScale));
+                    }
+                }
+            }
+
+            bool seen = offsets.Count > 0;
+            int hCount = tool.Heaters.Count;
+            if (hCount > 0)
+            {
+                seen |= code.TryGetFloatArray('R', hCount, out standby, pad: true);
+                seen |= code.TryGetFloatArray('S', hCount, out active, pad: true);
+            }
+            if (which == ToolSettingsCode.M568)
+            {
+                if (tool.Spindle > -1 && code.TryGetUInt('F', out uint rpm))
+                {
+                    spindleRpm = rpm;
+                    seen = true;
+                }
+                if (code.TryGetEnum('A', out ToolHeaterState requested))
+                {
+                    heaterState = requested;
+                    seen = true;
+                }
+            }
+
+            if (!seen)
+            {
+                return new Message(MessageType.Success, DescribeSettings(tool, which));
+            }
+
+            if (offsets.Count > 0)
+            {
+                SetOffsets(tool, offsets, fromConfigOverride: code.Flags.HasFlag(DuetAPI.Commands.CodeFlags.IsFromConfigOverride));
+            }
+        }
+
+        // TODO RRF also writes the command to the event log at LogInfo level once it has changed a setting
+        for (int index = 0; standby is not null && index < standby.Length; index++)
+        {
+            Message reply = await SetToolHeaterTemperatureAsync(toolNumber, index, standby[index], false, cancellationToken);
+            if (!reply.Succeeded())
+            {
+                return reply;
+            }
+        }
+        for (int index = 0; active is not null && index < active.Length; index++)
+        {
+            Message reply = await SetToolHeaterTemperatureAsync(toolNumber, index, active[index], true, cancellationToken);
+            if (!reply.Succeeded())
+            {
+                return reply;
+            }
+        }
+
+        if (spindleRpm is uint rpmToSet)
+        {
+            Message reply = await SetSpindleRpmAsync(toolNumber, (int)Math.Min(rpmToSet, int.MaxValue), cancellationToken);
+            if (!reply.Succeeded())
+            {
+                return reply;
+            }
+        }
+
+        // A sets the heaters, not the tool's state
+        switch (heaterState)
+        {
+            case ToolHeaterState.Off:
+                await HeatersToOffAsync(toolNumber, cancellationToken);
+                break;
+            case ToolHeaterState.Standby:
+                await HeatersToActiveOrStandbyAsync(toolNumber, false, cancellationToken);
+                break;
+            case ToolHeaterState.Active:
+                await HeatersToActiveOrStandbyAsync(toolNumber, true, cancellationToken);
+                break;
+        }
+        return new Message();
+    }
+
+    /// <summary>
+    /// Set some of a tool's offsets, and bring the user position into step if it is the selected tool
+    /// </summary>
+    /// <param name="tool">The tool</param>
+    /// <param name="offsets">Each axis and its offset, in mm or degrees</param>
+    /// <param name="fromConfigOverride">Whether config-override.g set them, which M500 then has to write back</param>
+    /// <remarks>
+    /// RepRapFirmware's <c>Tool::SetOffset</c>, then <c>ToolOffsetInverseTransform</c>: the machine has not moved, so it
+    /// is what its position is called that follows. The caller must hold the object model write lock
+    /// </remarks>
+    private void SetOffsets(Tool tool, IEnumerable<(int Axis, float Offset)> offsets, bool fromConfigOverride)
+    {
+        using (planner.Lock())
+        {
+            while (tool.Offsets.Count < model.Move.Axes.Count)
+            {
+                tool.Offsets.Add(0.0f);
+            }
+            foreach ((int axis, float offset) in offsets)
+            {
+                tool.Offsets[axis] = offset;
+                if (fromConfigOverride)
+                {
+                    tool.OffsetsProbed |= 1 << axis;
+                }
+            }
+
+            if (model.State.CurrentTool == tool.Number)
+            {
+                moveInterpreter.SyncInterpreterToCoords();
+                planner.PublishCommittedPosition();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Report a tool's settings, as G10 P and M568 P with nothing else do
+    /// </summary>
+    /// <remarks>RepRapFirmware's report from <c>GCodes::SetOrReportOffsets</c>. The caller must hold the object model lock</remarks>
+    private string DescribeSettings(Tool tool, ToolSettingsCode which)
+    {
+        StringBuilder builder = new();
+        builder.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number}");
+        char separator = ':';
+        if (which == ToolSettingsCode.G10)
+        {
+            builder.Append(": offsets");
+            for (int axis = 0; axis < Motion.AxisIndices.VisibleCount(model.Move); axis++)
+            {
+                float offset = (axis < tool.Offsets.Count) ? tool.Offsets[axis] : 0.0f;
+                builder.Append(CultureInfo.InvariantCulture, $" {model.Move.Axes[axis].Letter}{offset:F3}");
+            }
+            separator = ',';
+        }
+        if (tool.Heaters.Count > 0)
+        {
+            builder.Append(CultureInfo.InvariantCulture, $"{separator} active/standby temperature(s)");
+            separator = ',';
+            for (int heater = 0; heater < tool.Heaters.Count; heater++)
+            {
+                float activeTemperature = (heater < tool.Active.Count) ? tool.Active[heater] : 0.0f;
+                float standbyTemperature = (heater < tool.Standby.Count) ? tool.Standby[heater] : 0.0f;
+                builder.Append(CultureInfo.InvariantCulture, $" {activeTemperature:F1}/{standbyTemperature:F1}");
+            }
+        }
+        if (which == ToolSettingsCode.M568 && tool.Spindle > -1)
+        {
+            builder.Append(CultureInfo.InvariantCulture, $"{separator} spindle {tool.Spindle}@{tool.SpindleRpm}rpm");
+        }
+        return builder.ToString();
     }
 
     /// <summary>

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI;
@@ -641,7 +640,7 @@ internal sealed class MovePlanner(
     public void PublishRestorePoints()
     {
         // One coordinate per visible axis, as RepRapFirmware's RestorePoint sizes coords by GetVisibleAxes()
-        int numAxes = Math.Min(model.Move.Axes.Count(axis => axis.Visible), MotionLimits.MaxAxes);
+        int numAxes = AxisIndices.VisibleCount(model.Move);
 
         // state.restorePoints is deprecated in favour of the per-motion-system copy, and is written
         // anyway because RepRapFirmware writes both and a client still reading the old one would

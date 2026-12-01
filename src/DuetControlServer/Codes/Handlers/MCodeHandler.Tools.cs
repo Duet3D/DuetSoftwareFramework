@@ -170,7 +170,7 @@ internal partial class MCodeHandler
     /// </remarks>
     private ToolDefinition ReadToolDefinition(Commands.Code code, int toolNumber)
     {
-        int numVisibleAxes = model.Move.Axes.Count(axis => axis.Visible);
+        int numVisibleAxes = AxisIndices.VisibleCount(model.Move);
         int[] ReadAxisMap(char letter)
         {
             if (code.TryGetUIntArray(letter, numVisibleAxes, out uint[]? axes))
@@ -315,112 +315,6 @@ internal partial class MCodeHandler
     /// cannot make: a tool carries what it should be at when it is in use and what it should idle at,
     /// and selecting or deselecting it is what applies one or the other
     /// </remarks>
-    private async ValueTask<Message> HandleToolSettingsAsync(Commands.Code code, CancellationToken cancellationToken)
-    {
-        int toolNumber;
-        float[]? active = null, standby = null;
-        uint? spindleRpm = null;
-        ToolHeaterState? heaterState = null;
-        using (await model.AccessReadOnlyAsync(cancellationToken))
-        {
-            Tool tool = toolManager.GetSpecifiedOrCurrent(code);
-            toolNumber = tool.Number;
-
-            bool seen = false;
-            int hCount = tool.Heaters.Count;
-            if (hCount > 0)
-            {
-                // One temperature per heater of the tool, and a single value stands for all of them
-                // (RRF GCodes.cpp SetOrReportOffsets, hCount = tool->HeaterCount())
-                seen |= code.TryGetFloatArray('R', hCount, out standby, pad: true);
-                seen |= code.TryGetFloatArray('S', hCount, out active, pad: true);
-            }
-            if (tool.Spindle > -1 && code.TryGetUInt('F', out uint rpm))
-            {
-                spindleRpm = rpm;
-                seen = true;
-            }
-            if (code.TryGetEnum('A', out ToolHeaterState requested))
-            {
-                heaterState = requested;
-                seen = true;
-            }
-
-            if (!seen)
-            {
-                return ReportToolSettings(tool);
-            }
-        }
-
-        for (int index = 0; standby is not null && index < standby.Length; index++)
-        {
-            Message reply = await toolManager.SetToolHeaterTemperatureAsync(toolNumber, index, standby[index], false, cancellationToken);
-            if (!reply.Succeeded())
-            {
-                return reply;
-            }
-        }
-        for (int index = 0; active is not null && index < active.Length; index++)
-        {
-            Message reply = await toolManager.SetToolHeaterTemperatureAsync(toolNumber, index, active[index], true, cancellationToken);
-            if (!reply.Succeeded())
-            {
-                return reply;
-            }
-        }
-
-        if (spindleRpm is uint rpmToSet)
-        {
-            Message reply = await toolManager.SetSpindleRpmAsync(toolNumber, (int)Math.Min(rpmToSet, int.MaxValue), cancellationToken);
-            if (!reply.Succeeded())
-            {
-                return reply;
-            }
-        }
-
-        // A sets the heaters, not the tool's state (RRF GCodes.cpp SetOrReportOffsets)
-        switch (heaterState)
-        {
-            case ToolHeaterState.Off:
-                await toolManager.HeatersToOffAsync(toolNumber, cancellationToken);
-                break;
-            case ToolHeaterState.Standby:
-                await toolManager.HeatersToActiveOrStandbyAsync(toolNumber, false, cancellationToken);
-                break;
-            case ToolHeaterState.Active:
-                await toolManager.HeatersToActiveOrStandbyAsync(toolNumber, true, cancellationToken);
-                break;
-        }
-        return new Message();
-    }
-
-    /// <summary>
-    /// Report a tool's settings, as M568 with only P does
-    /// </summary>
-    private static Message ReportToolSettings(Tool tool)
-    {
-        StringBuilder builder = new();
-        builder.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number} is {tool.State}");
-        if (tool.Active.Count > 0)
-        {
-            builder.Append(", active temperatures:");
-            foreach (float temperature in tool.Active)
-            {
-                builder.Append(CultureInfo.InvariantCulture, $" {temperature:F1}");
-            }
-        }
-        if (tool.Standby.Count > 0)
-        {
-            builder.Append(", standby temperatures:");
-            foreach (float temperature in tool.Standby)
-            {
-                builder.Append(CultureInfo.InvariantCulture, $" {temperature:F1}");
-            }
-        }
-        if (tool.Spindle > -1)
-        {
-            builder.Append(CultureInfo.InvariantCulture, $", spindle {tool.Spindle}@{tool.SpindleRpm}rpm");
-        }
-        return new Message(MessageType.Success, builder.ToString());
-    }
+    private ValueTask<Message> HandleToolSettingsAsync(Commands.Code code, CancellationToken cancellationToken)
+        => toolManager.SetOrReportSettingsAsync(code, ToolSettingsCode.M568, cancellationToken);
 }
