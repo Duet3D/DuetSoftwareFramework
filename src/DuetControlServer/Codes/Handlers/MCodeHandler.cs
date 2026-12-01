@@ -561,9 +561,10 @@ public class MCodeHandler(
             case 38:
                 if (await codeProcessor.FlushAsync(code, cancellationToken: cancellationToken))
                 {
-                    string file = code.GetUnprecedentedString(), physicalFile = await filePathResolver.ToPhysicalAsync(file, cancellationToken: cancellationToken);
+                    string file = code.GetUnprecedentedString();
                     try
                     {
+                        string physicalFile = await filePathResolver.ToPhysicalAsync(file, cancellationToken: cancellationToken);
                         await using FileStream stream = new(physicalFile, FileMode.Open, FileAccess.Read, FileShare.Read, settings.Value.FileBufferSize);
                         uint checksum = await CRC32.CalculateAsync(stream, settings.Value.FileBufferSize, cancellationToken);
                         return new Message(MessageType.Success, checksum.ToString("x8"));
