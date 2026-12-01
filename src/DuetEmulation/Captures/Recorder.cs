@@ -20,8 +20,8 @@ namespace DuetEmulation.Captures;
 /// <remarks>
 /// The object model is compared with its last snapshot whenever the recorder catches up, which is
 /// after each code finishes, each wait and each input it drives; a change is stamped with the time it
-/// was seen. After a code, that is one <see cref="Bench.LiveRefreshInterval"/> after it finished, so
-/// that a change it made to a live value has been reported
+/// was seen. After a code, that is once the stack has refreshed its live values
+/// (<see cref="Bench.RefreshLiveValuesAsync"/>), so that a change it made to one is seen with it
 /// </remarks>
 public sealed class Recorder
 {
@@ -270,7 +270,7 @@ public sealed class Recorder
             // What the code sent and switched while it ran, its reply, then what it changed once the live values have refreshed
             recorder.Capture.Add(recorder.TraceEvents());
             recorder.Capture.Add([new CodeReplied(replied, pending.Code, Severity(reply.Severity), reply.Text)]);
-            await recorder.Bench.WaitAsync(recorder.Bench.LiveRefreshInterval, cancellationToken);
+            await recorder.Bench.RefreshLiveValuesAsync(cancellationToken);
             recorder.Capture.Add(recorder.TraceEvents());
             recorder.Capture.Add(await recorder.ObjectModelEventsAsync(cancellationToken));
             return reply;

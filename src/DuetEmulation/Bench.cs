@@ -224,11 +224,11 @@ public abstract class Bench : IAsyncDisposable
     public abstract Task WaitAsync(TimeSpan time, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// How often the stack refreshes the object model values it reports live, such as
-    /// move.axes[].machinePosition: a change a code makes to one is reported up to this long after the
-    /// code has finished
+    /// Let the stack bring the object model values it reports live, such as move.axes[].machinePosition,
+    /// up to date after a code, so that a change the code made to one is seen with it. A stack whose
+    /// model takes emulated time to read has done so by the time it is read
     /// </summary>
-    public abstract TimeSpan LiveRefreshInterval { get; }
+    public virtual Task RefreshLiveValuesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <summary>
     /// Let the stack finish what it is doing without letting emulated time pass, so that what a test
