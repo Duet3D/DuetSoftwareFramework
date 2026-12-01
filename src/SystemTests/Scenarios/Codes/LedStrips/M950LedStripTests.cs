@@ -170,6 +170,41 @@ public class M950LedStripTests : BenchFixture
     }
 
     /// <summary>
+    /// M950 E Q on an existing strip changes its frequency on its board, and ledStrips[].frequency follows
+    /// once the board has taken it
+    /// </summary>
+    /// <remarks>
+    /// LedStripManager::CreateStrip passes Q to the existing strip, and Duet3Expansion's
+    /// LocalLedStrip::CommonConfigure takes it whether or not C is given
+    /// </remarks>
+    [Test]
+    public async Task M950EChangesTheFrequencyOfAnExistingStrip()
+    {
+        const uint newFrequency = 2000000;
+        await using Bench bench = await Bench.StartAsync(NeoPixelConfig);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 E0 Q{newFrequency}");
+        (_, CanMessageM950Led sent) = bench.CanMaster.LastCanMessage<CanMessageM950Led>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(sent.Q, Is.EqualTo(newFrequency), "the board is sent the new frequency");
+            Assert.That(sent.C, Is.Null, "and the pin is left alone");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.LedStrips[0]!.Frequency), Is.EqualTo(newFrequency),
+                        "ledStrips[0].frequency is what the board now drives the strip at");
+        });
+
+        bench.CanMaster.ReportWith<CanMessageM950Led>("Frequency out of range", CodeResult.Error);
+        string refused = await bench.Host.ExecuteCodeAsync("M950 E0 Q1");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(refused, Reply.IsError("Frequency out of range"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.LedStrips[0]!.Frequency), Is.EqualTo(newFrequency),
+                        "a refused frequency is not recorded");
+        });
+    }
+
+    /// <summary>
     /// A strip that does not exist cannot be reported or reconfigured
     /// </summary>
     /// <remarks>LedStripManager::CreateStrip: <c>LED strip 2 does not exist</c></remarks>

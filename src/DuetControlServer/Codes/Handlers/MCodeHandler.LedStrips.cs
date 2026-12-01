@@ -26,6 +26,7 @@ internal partial class MCodeHandler
     {
         int stripNumber = (int)code.GetUInt('E', max: LedStripManager.MaxLedStrips - 1);
         LedStripColorOrder? colorOrder = TryGetColorOrder(code);
+        uint? frequency = code.TryGetUInt('Q', out uint hz) ? hz : null;
 
         if (!code.HasParameter('C') && !code.HasParameter('T') && !code.HasParameter('U'))
         {
@@ -41,6 +42,7 @@ internal partial class MCodeHandler
                 strip =>
                 {
                     strip.ColorOrder = colorOrder ?? strip.ColorOrder;
+                    strip.Frequency = frequency ?? strip.Frequency;
                     strip.StopMovement = (extra & LedStripManager.UsesDma) == 0;
                 },
                 cancellationToken);
@@ -50,7 +52,6 @@ internal partial class MCodeHandler
         code.MustSee('C');
         IoPorts.TryGetPortName(code, 'C', out string? port);
         uint maxLeds = code.TryGetUInt('U', out uint leds) ? leds : LedStrip.DefaultMaxLeds;
-        uint? frequency = code.TryGetUInt('Q', out uint hz) ? hz : null;
 
         byte dma = 0;
         PortClaim created = default;
