@@ -646,32 +646,93 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// M105: report the temperatures
+    /// M105: report the temperatures of the tools, beds and chambers
     /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>GCodes::GenerateTemperatureReport</c>, which is believed to be what Marlin hosts and
+    /// OctoPrint parse: the current tool as <c>T:</c>, then each tool as <c>Tn:</c>, each with the current and
+    /// target temperature of every heater it has, then the bed and chamber slots up to the first empty one
+    /// </remarks>
     private async ValueTask<Message> ReportTemperaturesAsync(CancellationToken cancellationToken)
     {
         StringBuilder builder = new();
         using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            // RepRapFirmware leads with the bed so that a host parsing the line finds it where it
-            // has always been, then lists the heaters in order
-            if (heatManager.FirstBedHeater() is Heater bed)
+            AppendToolTemperatures(builder, toolManager.Current, includeNumber: false);
+            foreach (Tool? tool in model.Tools)
             {
-                builder.Append(CultureInfo.InvariantCulture, $"B:{bed.Current:F1} /{bed.Active:F1}");
+                AppendToolTemperatures(builder, tool, includeNumber: true);
             }
-
-            for (int heaterNumber = 0; heaterNumber < model.Heat.Heaters.Count; heaterNumber++)
-            {
-                if (model.Heat.Heaters[heaterNumber] is Heater heater)
-                {
-                    builder.Append(CultureInfo.InvariantCulture,
-                                   $" T{heaterNumber}:{heater.Current:F1} /{heater.Active:F1}");
-                }
-            }
+            AppendSlotTemperatures(builder, chamber: false);
+            AppendSlotTemperatures(builder, chamber: true);
         }
-        return builder.Length == 0
-            ? new Message(MessageType.Success, "No heaters are configured")
-            : new Message(MessageType.Success, builder.ToString().TrimStart());
+        return new Message(MessageType.Success, builder.ToString());
+    }
+
+    /// <summary>
+    /// Add a tool's heaters to the M105 report
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>GCodes::ReportToolTemperatures</c>. The caller must hold the object model lock</remarks>
+    private void AppendToolTemperatures(StringBuilder builder, Tool? tool, bool includeNumber)
+    {
+        if (tool is null || tool.Heaters.Count == 0)
+        {
+            return;
+        }
+
+        if (builder.Length != 0)
+        {
+            builder.Append(' ');
+        }
+        builder.Append(includeNumber ? $"T{tool.Number}" : "T");
+        char separator = ':';
+        foreach (int heaterNumber in tool.Heaters)
+        {
+            AppendHeaterTemperatures(builder, separator, heaterNumber);
+            separator = ' ';
+        }
+    }
+
+    /// <summary>
+    /// Add the first heater of each bed or chamber slot to the M105 report, up to the first slot that has none
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>GCodes::GenerateTemperatureReport</c>. The caller must hold the object model lock</remarks>
+    private void AppendSlotTemperatures(StringBuilder builder, bool chamber)
+    {
+        char letter = chamber ? 'C' : 'B';
+        int slots = chamber ? HeatManager.MaxChamberHeaters : HeatManager.MaxBedHeaters;
+        for (int slot = 0; slot < slots && heatManager.BedOrChamberHeaters(chamber, slot) is [int heaterNumber, ..]; slot++)
+        {
+            if (slot == 0)
+            {
+                builder.Append(builder.Length != 0 ? " " : string.Empty).Append(letter);
+            }
+            else
+            {
+                builder.Append(CultureInfo.InvariantCulture, $" {letter}{slot}");
+            }
+            AppendHeaterTemperatures(builder, ':', heaterNumber);
+        }
+    }
+
+    /// <summary>
+    /// Add a heater's current and target temperature to the M105 report
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>Heat::GetHeaterTemperature</c>, absolute zero for a heater that does not exist, and
+    /// <c>Heat::GetTargetTemperature</c>, the temperature of the state the heater is in and 0 when it is off
+    /// </remarks>
+    private void AppendHeaterTemperatures(StringBuilder builder, char separator, int heaterNumber)
+    {
+        Heater? heater = heatManager.Find(heaterNumber);
+        float current = heater?.Current ?? HeatManager.AbsoluteZero;
+        float target = heater?.State switch
+        {
+            HeaterState.Active => heater.Active,
+            HeaterState.Standby => heater.Standby,
+            _ => 0.0f
+        };
+        builder.Append(CultureInfo.InvariantCulture, $"{separator}{current:F1} /{target:F1}");
     }
 
     /// <summary>
