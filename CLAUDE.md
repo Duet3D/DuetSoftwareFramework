@@ -70,6 +70,8 @@ Always run tests with `scripts/test.py`, never `dotnet test`, including a single
 
 Single unit test: `scripts/test.py unit --filter "FullyQualifiedName~ClassName.MethodName"`.
 
+Read `docs/devel/WRITING_SYSTEM_TESTS.md` before writing system scenarios, especially for a port from RRF: it says what must match RRF and what need not.
+
 System tests host the real DuetControlServer in-process (`src/SystemTests/Host/DcsTestHost.cs`) with the real `libduet_realtime_core.so`, talking over a socket transport to a scripted controller (`src/SystemTests/ScriptedCanMaster`) that records the link traffic. Scenarios under `src/SystemTests/Scenarios` drive G-code and assert on the object model and the captured packets.
 
 - A code's scenarios go in `Scenarios/Codes/<Subsystem>/<Code>Tests.cs`, one fixture per code or family of codes documented together (`M140M141Tests`), tagged `[GCode("M140", "M141")]`; what is not one code's goes in `Scenarios/Behaviour/<Area>`. `scripts/test.py system --code M140` runs every scenario tagged with a code.

@@ -248,6 +248,8 @@ scripts/test.py system --help
 
 ### Writing system scenarios
 
+[docs/devel/WRITING_SYSTEM_TESTS.md](docs/devel/WRITING_SYSTEM_TESTS.md) explains what a scenario should assert, and what has to match RepRapFirmware when porting a code.
+
 The scenarios in `src/SystemTests/Scenarios` are laid out so that the scenarios of a code are easy to find:
 
 - `Codes/<Subsystem>/` holds one fixture per code or family of codes documented together, named after them: `Codes/Heat/M140M141Tests.cs`, `Codes/Drivers/M569Tests.cs`, `Codes/Tools/TTests.cs`. The subsystem folders follow the handler partials in `src/DuetControlServer/Codes/Handlers`.
