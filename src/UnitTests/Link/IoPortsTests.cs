@@ -1,3 +1,5 @@
+using DuetAPI;
+using DuetAPI.Commands;
 using DuetControlServer.Link;
 using DuetControlServer.Link.Protocol.Shared;
 using NUnit.Framework;
@@ -130,5 +132,31 @@ public class IoPortsTests
     public void AnythingThatNamesAPinIsNotADelete(string port)
     {
         Assert.That(IoPorts.IsNoPort(port), Is.False);
+    }
+
+    [TestCase("M950 F0 C\"1.OUT_3\"", "1.out3")]
+    [TestCase("M950 F0 C\"1.out3+^IO1.In\"", "1.out3+^io1.in", TestName = "EveryPortOfAPairIsReduced")]
+    [TestCase("M950 F0 C\"!1.io 2-in\"", "!1.io2in", TestName = "SpacesAndHyphensDoNotCount")]
+    [TestCase("M950 F0 C\"NIL\"", "nil")]
+    public void APortNameIsReducedAsItIsRead(string code, string expected)
+    {
+        // GCodeBuffer::GetReducedString, which every M950 form reads its port with
+        Assert.That(IoPorts.TryGetPortName(new Code(code), 'C', out string? port), Is.True);
+        Assert.That(port, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void APortNameThatIsNotGivenIsNotRead()
+    {
+        Assert.That(IoPorts.TryGetPortName(new Code("M950 F0 Q100"), 'C', out string? port), Is.False);
+        Assert.That(port, Is.Null);
+    }
+
+    [Test]
+    public void AnEmptyPortNameIsRefused()
+    {
+        // GetQuotedString with allowEmpty false. Refused while reading, before any device is touched
+        GCodeException? refusal = Assert.Throws<GCodeException>(() => IoPorts.TryGetPortName(new Code("M950 F0 C\"\""), 'C', out _));
+        Assert.That(refusal!.Message, Is.EqualTo("expected a non-empty string"));
     }
 }

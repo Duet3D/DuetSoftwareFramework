@@ -18,7 +18,8 @@ public static partial class ServiceCollectionExtensions
     /// </remarks>
     /// <param name="services">Service collection</param>
     /// <returns>Service collection</returns>
-    public static IServiceCollection AddLink(this IServiceCollection services) => services;
+    public static IServiceCollection AddLink(this IServiceCollection services)
+        => services.AddSingleton<RemoteDevices>();
 
     /// <summary>
     /// Add the link transport to the service collection

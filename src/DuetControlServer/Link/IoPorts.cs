@@ -47,6 +47,35 @@ public static class IoPorts
     }
 
     /// <summary>
+    /// Read a port name from a code, reduced as RepRapFirmware reads one
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <param name="letter">Letter the port name is given by</param>
+    /// <param name="port">Receives the reduced name, or null if the code does not carry the letter</param>
+    /// <returns>True if the code carries the letter</returns>
+    /// <exception cref="DuetAPI.GCodeException">The name is empty</exception>
+    /// <remarks>
+    /// <c>GCodeBuffer::GetReducedString</c>: case, '-', '_' and spaces do not count, so
+    /// <c>1.OUT_3</c> is <c>1.out3</c>, and the reduced form is what is recorded and sent. An empty
+    /// name is refused before anything is changed, as <c>GetQuotedString</c> refuses it before the name is reduced
+    /// </remarks>
+    public static bool TryGetPortName(DuetAPI.Commands.Code code, char letter, [NotNullWhen(true)] out string? port)
+    {
+        if (!code.TryGetString(letter, out string? written))
+        {
+            port = null;
+            return false;
+        }
+
+        if (written.Length == 0)
+        {
+            throw new DuetAPI.GCodeException("expected a non-empty string");
+        }
+        port = DuetAPI.Utility.ReducedString.Reduce(written);
+        return true;
+    }
+
+    /// <summary>
     /// Take the board address off a port name, and say which board it named
     /// </summary>
     /// <param name="portName">Port name as the operator wrote it</param>
