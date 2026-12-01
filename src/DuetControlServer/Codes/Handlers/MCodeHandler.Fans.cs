@@ -96,8 +96,7 @@ internal partial class MCodeHandler
             return new Message(MessageType.Error, "SD card attached to Duet is not supported in SBC mode");
         }
 
-        // TODO E creates a LED strip, with M950LedParams
-        return new Message(MessageType.Warning, "M950 E is not ported yet");
+        return await HandleCreateLedStripAsync(code, cancellationToken);
     }
 
     /// <summary>

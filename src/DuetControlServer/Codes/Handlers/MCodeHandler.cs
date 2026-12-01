@@ -87,6 +87,7 @@ internal partial class MCodeHandler(
     Fans.FanManager fanManager,
     Ports.GpioManager gpioManager,
     Ports.GpInputManager gpInputManager,
+    LedStrips.LedStripManager ledStripManager,
     Spindles.SpindleManager spindleManager,
     Heat.HeatManager heatManager,
     Heat.ColdExtrusionInterlock coldExtrusion,

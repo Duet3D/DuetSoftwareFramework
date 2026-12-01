@@ -31,7 +31,6 @@ public class M950LedStripTests : BenchFixture
     /// type NeoPixel_RGB
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950ECreatesANeoPixelStrip()
     {
         await using Bench bench = await Bench.With(NeoPixelConfig).KeepingConfigTraffic().StartAsync();
@@ -71,7 +70,6 @@ public class M950LedStripTests : BenchFixture
     /// DotStar, with <c>ledStrips[0]</c> null
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950ECreatesADotStarStrip()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -97,7 +95,6 @@ public class M950LedStripTests : BenchFixture
     /// </summary>
     /// <remarks>DefaultLedStripType and DefaultMaxLedsPerStrip (RRF3Common.h), and the LedStripBase constructor</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950EAppliesTheDefaults()
     {
         await using Bench bench = await Bench.StartAsync(
@@ -120,7 +117,6 @@ public class M950LedStripTests : BenchFixture
     /// </summary>
     /// <remarks><c>~RemoteLedStrip</c> sends E and C"nil" and ignores the reply</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950EDeletesAStripWithCNil()
     {
         await using Bench bench = await Bench.StartAsync(NeoPixelConfig);
@@ -146,7 +142,6 @@ public class M950LedStripTests : BenchFixture
     /// </summary>
     /// <remarks>LedStripManager::CreateStrip calls Configure with no pin name, and RemoteLedStrip passes the code on</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950EChangesTheColourOrderOfAnExistingStrip()
     {
         await using Bench bench = await Bench.StartAsync(NeoPixelConfig);
@@ -179,7 +174,6 @@ public class M950LedStripTests : BenchFixture
     /// </summary>
     /// <remarks>LedStripManager::CreateStrip: <c>LED strip 2 does not exist</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950ERefusesAStripThatDoesNotExist()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -196,7 +190,6 @@ public class M950LedStripTests : BenchFixture
     /// M950 E with no C and no strip asks the board to report it and answers with what it says
     /// </summary>
     [Test]
-    [Category("KnownGap")]
     public async Task M950EAsksTheBoardToReportAStrip()
     {
         const string report = "Strip 0 is NeoPixel_RGB on pin 1.io5.out";
@@ -215,8 +208,8 @@ public class M950LedStripTests : BenchFixture
     }
 
     /// <summary>A board that refuses the strip leaves no strip</summary>
+    /// <remarks>LedStripManager::CreateStrip keeps the new strip only when Configure succeeded</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ARefusedStripLeavesNoStrip()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -227,6 +220,8 @@ public class M950LedStripTests : BenchFixture
         {
             Assert.That(reply, Reply.IsError("Unsupported LED strip type"));
             Assert.That(await bench.Host.ReadModelAsync(model => model.LedStrips.ElementAtOrDefault(0)), Is.Null);
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Led>().Select(m => m.Message.C), Is.EqualTo(new[] { "io5.out", "nil" }),
+                        "the refused strip is released again, as ~RemoteLedStrip does for the strip CreateStrip deletes");
         });
     }
 
@@ -246,7 +241,6 @@ public class M950LedStripTests : BenchFixture
     /// <c>GetLimitedUIValue('T', 3)</c> and <c>MustSee('C')</c> once T or U says a strip is being created
     /// </remarks>
     [TestCaseSource(nameof(BadParameters))]
-    [Category("KnownGap")]
     public async Task M950ERefusesBadParameters(string parameters)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -256,6 +250,30 @@ public class M950LedStripTests : BenchFixture
         {
             Assert.That(reply, Reply.IsError());
             Assert.That(bench.CanMaster.CanMessages<CanMessageM950Led>(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// M950 E with a new port releases the old strip on its board before the new one is created, and the
+    /// port name is reduced
+    /// </summary>
+    /// <remarks>LedStripManager::CreateStrip deletes the old strip first, and reads C with GetReducedString</remarks>
+    [Test]
+    public async Task M950EReplacesAStripReleasingTheOldOneFirst()
+    {
+        await using Bench bench = await Bench.StartAsync(NeoPixelConfig);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 E0 C\"{Machines.DriverBoard}.IO_6.Out\" T2");
+        var sent = bench.CanMaster.CanMessages<CanMessageM950Led>();
+        LedStrip? strip = await bench.Host.ReadModelAsync(model => model.LedStrips[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(sent.Select(m => m.Message.C), Is.EqualTo(new[] { "nil", "io6.out" }));
+            Assert.That(strip?.Pin, Is.EqualTo("io6.out"), "ledStrips[0].pin is the reduced name");
+            Assert.That(strip?.Type, Is.EqualTo(LedStripType.NeoPixel_RGBW));
+            Assert.That(strip?.MaxLeds, Is.EqualTo(LedStrip.DefaultMaxLeds), "and the new strip starts from the defaults");
+            Assert.That(strip?.Frequency, Is.Null);
         });
     }
 }
