@@ -115,7 +115,6 @@ public sealed class Session : IAsyncDisposable
     private readonly Lock _stepsLock = new();
     private readonly List<SessionStep> _steps = [];
     private readonly Scenario _scenario;
-    private volatile bool _configHeld = true;
 
     /// <summary>
     /// What the session is: its name, stacks, boards, config.g and files, which a restart boots, and its
@@ -132,8 +131,11 @@ public sealed class Session : IAsyncDisposable
         }
     }
 
-    /// <summary>Whether config.g is still held at its start, so that the steps run now come before it</summary>
-    public bool ConfigHeld => _configHeld;
+    /// <summary>
+    /// Whether config.g is still held at its start on every stack, so that the steps run now come before it.
+    /// A config.g step that failed before letting config.g carry on leaves it held, to be run again
+    /// </summary>
+    public bool ConfigHeld => Stacks.All(s => s.Recorder.Bench.ConfigHeld);
 
     /// <summary>Where its files go</summary>
     public string Directory { get; }
@@ -241,7 +243,7 @@ public sealed class Session : IAsyncDisposable
             List<SessionStep> results = [];
             foreach (ScenarioStep step in list)
             {
-                SessionStep result = await RunOneAsync(_configHeld ? StepKind.BeforeConfig : StepKind.Step, step,
+                SessionStep result = await RunOneAsync(ConfigHeld ? StepKind.BeforeConfig : StepKind.Step, step,
                                                        (stack, token) => stack.Steps.RunAsync(step, token), linked.Token);
                 results.Add(result);
                 if (result.State == StepState.Failed)
@@ -262,18 +264,18 @@ public sealed class Session : IAsyncDisposable
     /// own; the steps run after it come after config.g
     /// </summary>
     /// <returns>What config.g did</returns>
-    /// <exception cref="InvalidOperationException">config.g has already run</exception>
+    /// <exception cref="InvalidOperationException">config.g has already run on a stack</exception>
     public async Task<SessionStep> RunConfigAsync(CancellationToken cancellationToken = default)
     {
         using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _ending.Token);
         await _benches.WaitAsync(linked.Token);
         try
         {
-            if (!_configHeld)
+            string[] released = [.. Stacks.Where(s => !s.Recorder.Bench.ConfigHeld).Select(s => s.Name)];
+            if (released.Length > 0)
             {
-                throw new InvalidOperationException("config.g has already run");
+                throw new InvalidOperationException($"config.g has already run on {string.Join(" and ", released)}");
             }
-            _configHeld = false;
             return await RunOneAsync(StepKind.Config, null, async (stack, token) =>
             {
                 await stack.Recorder.RunConfigAsync(cancellationToken: token);

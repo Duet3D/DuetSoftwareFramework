@@ -176,10 +176,10 @@ internal sealed class SessionHub(string outputRoot) : IAsyncDisposable
     {
         Session session = Session;
         List<SessionStep> steps = [await RunAsync(token => session.RunConfigAsync(token), cancellationToken)];
-        IReadOnlyList<ScenarioStep> after = Interlocked.Exchange(ref _afterConfig, []);
-        if (steps[0].State == StepState.Done && after.Count > 0)
+        // A config.g that failed keeps the steps after it for when it runs again
+        if (steps[0].State == StepState.Done)
         {
-            steps.AddRange(await RunAsync(after, cancellationToken));
+            steps.AddRange(await RunAsync(Interlocked.Exchange(ref _afterConfig, []), cancellationToken));
         }
         return steps;
     }
