@@ -95,12 +95,11 @@ public sealed class EmulatedTimeProvider : TimeProvider
             {
                 return false;
             }
-            _due.Remove(timer);
+            Unschedule(timer);
             if (timer.PeriodTicks > 0)
             {
                 timer.DueTicks += timer.PeriodTicks;
-                timer.Sequence = _nextSequence++;
-                _due.Add(timer);
+                Schedule(timer);
             }
         }
         ThreadPool.UnsafeQueueUserWorkItem(t => t.Callback(t.State), timer, preferLocal: false);
@@ -115,15 +114,33 @@ public sealed class EmulatedTimeProvider : TimeProvider
             {
                 return false;
             }
-            _due.Remove(timer);
+            Unschedule(timer);
             if (dueTime != Timeout.InfiniteTimeSpan)
             {
                 timer.DueTicks = _nowTicks + Math.Max(0, dueTime.Ticks);
                 timer.PeriodTicks = period == Timeout.InfiniteTimeSpan ? 0 : Math.Max(0, period.Ticks);
-                timer.Sequence = _nextSequence++;
-                _due.Add(timer);
+                Schedule(timer);
             }
             return true;
+        }
+    }
+
+    // Called with _lock held
+    private void Schedule(EmulatedTimer timer)
+    {
+        timer.Sequence = _nextSequence++;
+        _due.Add(timer);
+        timer.Scheduled = true;
+    }
+
+    // Called with _lock held. A timer that is not in _due must not be looked up there: DueOrder would match
+    // another timer with the same due time and sequence
+    private void Unschedule(EmulatedTimer timer)
+    {
+        if (timer.Scheduled)
+        {
+            _due.Remove(timer);
+            timer.Scheduled = false;
         }
     }
 
@@ -132,7 +149,7 @@ public sealed class EmulatedTimeProvider : TimeProvider
         lock (_lock)
         {
             timer.Disposed = true;
-            _due.Remove(timer);
+            Unschedule(timer);
         }
     }
 
@@ -144,6 +161,7 @@ public sealed class EmulatedTimeProvider : TimeProvider
         public long PeriodTicks { get; set; }
         public long Sequence { get; set; }
         public bool Disposed { get; set; }
+        public bool Scheduled { get; set; }
 
         public bool Change(TimeSpan dueTime, TimeSpan period) => provider.Change(this, dueTime, period);
 

@@ -87,6 +87,22 @@ public class EmulatedTimeProviderTests
         Assert.That(clock.FireNextDue(), Is.False);
     }
 
+    [Test]
+    public async Task SettingUpATimerLeavesAnotherDueAtTheSameTimeSet()
+    {
+        EmulatedTimeProvider clock = new();
+        ConcurrentQueue<string> fired = new();
+        using ITimer first = clock.CreateTimer(_ => fired.Enqueue("first"), null, TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+        using ITimer unset = clock.CreateTimer(_ => fired.Enqueue("unset"), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        unset.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        unset.Dispose();
+
+        Assert.That(clock.NextDue, Is.EqualTo(TimeSpan.Zero));
+        Assert.That(clock.FireNextDue(), Is.True);
+        await WaitForCount(fired, 1);
+        Assert.That(fired, Is.EqualTo(new[] { "first" }));
+    }
+
     private static async Task WaitForCount<T>(ConcurrentQueue<T> queue, int count)
     {
         for (int i = 0; i < 500 && queue.Count < count; i++)
