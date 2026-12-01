@@ -6,6 +6,19 @@
 public partial class ToolRetraction : ModelObject, IStaticModelObject
 {
     /// <summary>
+    /// Z hop applied by the last retraction and not yet undone (in mm)
+    /// </summary>
+    /// <remarks>
+    /// Less than <see cref="ZHop"/> where the axis limit capped it, and zero once G11 undoes it or the hop is dropped
+    /// </remarks>
+    public float ActualZHop
+    {
+        get => _actualZHop;
+        set => SetPropertyValue(ref _actualZHop, value);
+    }
+    private float _actualZHop;
+
+    /// <summary>
     /// Amount of additional filament to extrude when undoing a retraction (in mm)
     /// </summary>
     public float ExtraRestart
