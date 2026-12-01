@@ -52,6 +52,8 @@ public class RemoteDevicesTests
 
         public ValueTask<Message> SendReleaseAsync(PortClaim claim, CancellationToken cancellationToken)
         {
+            // As a CAN request does, a cancelled one is never sent
+            cancellationToken.ThrowIfCancellationRequested();
             Sent.Add($"{claim.Board}:{claim.Number} release");
             return ValueTask.FromResult(ReleaseReply(claim));
         }
@@ -65,11 +67,28 @@ public class RemoteDevicesTests
             };
     }
 
-    private static RemoteDevices NewFlow()
+    private static RemoteDevices NewFlow() => NewFlow(out _);
+
+    private static RemoteDevices NewFlow(out DcsModel model)
     {
         IOptions<Settings> settings = Options.Create(new Settings());
-        DcsModel model = new(new TestLifetime(), NullLogger<DcsModel>.Instance, settings, TimeProvider.System);
+        model = new(new TestLifetime(), NullLogger<DcsModel>.Instance, settings, TimeProvider.System);
         return new RemoteDevices(model, NullLogger<RemoteDevices>.Instance);
+    }
+
+    /// <summary>
+    /// Cancel a token while the object model is read locked for a moment, so that whatever next waits
+    /// for the write lock has to wait, as it does while the rest of the machine is reading the model
+    /// </summary>
+    private static async Task CancelWhileTheModelIsBusyAsync(DcsModel model, CancellationTokenSource cts)
+    {
+        IDisposable reading = await model.AccessReadOnlyAsync(CancellationToken.None);
+        cts.Cancel();
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(50);
+            reading.Dispose();
+        });
     }
 
     private static Message Accept(PortClaim _) => new();
@@ -300,6 +319,104 @@ public class RemoteDevicesTests
         {
             Assert.That(reply, Is.SameAs(missing));
             Assert.That(devices.Sent, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ACancelledClaimReleasesThePortsTheBoardsMayHold()
+    {
+        // Cancelled while out5's board is being asked: out4 is held, and out5 may be
+        Devices devices = new(PortRelease.BeforeReassigning, portsPerDevice: 2);
+        using CancellationTokenSource cts = new();
+        bool recorded = false;
+
+        Assert.ThrowsAsync<OperationCanceledException>(async () => await NewFlow().AssignAsync(devices, 1, "3.out4+out5", "Spindle port",
+            (claim, token) =>
+            {
+                if (claim.Port == "out5")
+                {
+                    cts.Cancel();
+                    token.ThrowIfCancellationRequested();
+                }
+                return devices.Claim(Accept)(claim, token);
+            },
+            () => recorded = true, cts.Token));
+        Assert.Multiple(() =>
+        {
+            Assert.That(devices.Sent, Is.EqualTo(new[] { "3:10 out4", "3:10 release", "3:11 release" }));
+            Assert.That(recorded, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task ADeviceEveryBoardAcceptedIsRecordedEvenIfTheCodeIsCancelled()
+    {
+        Devices devices = new(PortRelease.WithTheDevice);
+        using CancellationTokenSource cts = new();
+        bool recorded = false;
+
+        RemoteDevices flow = NewFlow(out DcsModel model);
+
+        Message reply = await flow.AssignAsync(devices, 1, "3.out4", "Fan port",
+            async (claim, token) =>
+            {
+                Message accepted = await devices.Claim(Accept)(claim, token);
+                await CancelWhileTheModelIsBusyAsync(model, cts);
+                return accepted;
+            },
+            () => recorded = true, cts.Token);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Type, Is.EqualTo(MessageType.Success));
+            Assert.That(recorded, Is.True, "the board holds the port, so the object model must say so");
+            Assert.That(devices.Sent, Is.EqualTo(new[] { "3:10 out4" }));
+        });
+    }
+
+    [Test]
+    public async Task ADeleteReleasesEveryPortEvenIfTheCodeIsCancelled()
+    {
+        using CancellationTokenSource cts = new();
+        Devices devices = new(PortRelease.WithTheDevice, portsPerDevice: 2)
+        {
+            ReleaseReply = _ =>
+            {
+                cts.Cancel();
+                return new Message();
+            }
+        };
+        devices.Held[1] = new Device("3.out4+out5");
+
+        await NewFlow().DeleteAsync(devices, 1, cts.Token);
+        Assert.Multiple(() =>
+        {
+            Assert.That(devices.Held, Is.Empty);
+            Assert.That(devices.Sent, Is.EqualTo(new[] { "3:10 release", "3:11 release" }),
+                        "the device has left the object model, so nothing else would release out5");
+        });
+    }
+
+    [Test]
+    public async Task AChangeTheBoardAcceptedIsRecordedEvenIfTheCodeIsCancelled()
+    {
+        Devices devices = new(PortRelease.WithTheDevice);
+        devices.Held[0] = new Device("3.out4") { Setting = 1 };
+        using CancellationTokenSource cts = new();
+
+        RemoteDevices flow = NewFlow(out DcsModel model);
+
+        Message reply = await flow.RequestAsync(devices, 0, new Message(MessageType.Error, "Device 0 not found"),
+            async (claim, token) =>
+            {
+                Message accepted = await devices.Claim(Accept)(claim, token);
+                await CancelWhileTheModelIsBusyAsync(model, cts);
+                return accepted;
+            },
+            device => device.Setting = 2, cts.Token);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Type, Is.EqualTo(MessageType.Success));
+            Assert.That(devices.Held[0].Setting, Is.EqualTo(2), "the board has the change, so the object model must too");
         });
     }
 }

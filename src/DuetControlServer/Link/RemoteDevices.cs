@@ -135,7 +135,8 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
     /// <returns>Empty, or a warning for each port a board would not release</returns>
     /// <remarks>
     /// The device leaves the object model whatever its boards say. A board that cannot be reached or
-    /// has already forgotten the port must not keep a device alive here
+    /// has already forgotten the port must not keep a device alive here. Once the device is out of
+    /// the object model every port is released, even if the code is cancelled
     /// </remarks>
     public async ValueTask<Message> DeleteAsync<TDevice>(IRemoteDeviceSet<TDevice> devices, int number,
                                                          CancellationToken cancellationToken) where TDevice : class
@@ -150,7 +151,7 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
             claims = ClaimsOf(devices, number, device);
             devices.Remove(number);
         }
-        return await ReleaseAsync(devices, claims, claims.Count, cancellationToken);
+        return await ReleaseAsync(devices, claims, claims.Count);
     }
 
     /// <summary>
@@ -168,7 +169,9 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
     /// The parameters of the code are read before this is called, so that a bad value refuses it with
     /// the old device still whole. A port a board refuses stops the rest, and the ports already
     /// claimed for the device are released again. A claim that throws is a refusal too, and the
-    /// exception is passed on once the ports are released
+    /// exception is passed on once the ports are released. A claim that is cancelled may have reached
+    /// its board, so its port is released as well. Once every board has accepted, the device is
+    /// recorded even if the code is cancelled, because the boards hold its ports
     /// </remarks>
     public async ValueTask<Message> AssignAsync<TDevice>(IRemoteDeviceSet<TDevice> devices, int number, string port,
                                                          string description, PortRequest claimAsync, Action record,
@@ -195,21 +198,26 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
             {
                 reply = await claimAsync(claims[index], cancellationToken);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (OperationCanceledException)
             {
-                await ReleaseAsync(devices, claims, held, cancellationToken);
+                await ReleaseAsync(devices, claims, index + 1);
+                throw;
+            }
+            catch
+            {
+                await ReleaseAsync(devices, claims, held);
                 throw;
             }
 
             replies.Add(reply);
             if (!reply.Succeeded())
             {
-                await ReleaseAsync(devices, claims, held, cancellationToken);
+                await ReleaseAsync(devices, claims, held);
                 return replies.ToMessage();
             }
         }
 
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        using (await model.AccessReadWriteAsync())
         {
             record();
         }
@@ -228,7 +236,8 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
     /// <returns>What the board said</returns>
     /// <remarks>
     /// The change is recorded only when the board accepted it, so the object model keeps what the
-    /// board still has (<c>RemoteFan::SetFanParameters</c>, <c>GpOutputPort::Configure</c>)
+    /// board still has (<c>RemoteFan::SetFanParameters</c>, <c>GpOutputPort::Configure</c>), and then
+    /// even if the code is cancelled
     /// </remarks>
     public async ValueTask<Message> RequestAsync<TDevice>(IRemoteDeviceSet<TDevice> devices, int number, Message missing,
                                                           PortRequest requestAsync, Action<TDevice>? apply,
@@ -249,7 +258,7 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
         Message reply = await requestAsync(claim, cancellationToken);
         if (apply is not null && reply.Succeeded())
         {
-            using (await model.AccessReadWriteAsync(cancellationToken))
+            using (await model.AccessReadWriteAsync())
             {
                 if (ReferenceEquals(devices.Find(number), device))
                 {
@@ -282,10 +291,13 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
     /// <param name="devices">The kind of device</param>
     /// <param name="claims">The ports</param>
     /// <param name="count">How many of them to release</param>
-    /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Empty, or a warning for each port a board would not release if this kind reports them</returns>
+    /// <remarks>
+    /// Not cancellable: the ports are no longer in the object model, so a port left out here would
+    /// stay held on its board with nothing to release it
+    /// </remarks>
     private async ValueTask<Message> ReleaseAsync<TDevice>(IRemoteDeviceSet<TDevice> devices, IReadOnlyList<PortClaim> claims,
-                                                           int count, CancellationToken cancellationToken)
+                                                           int count)
         where TDevice : class
     {
         List<Message> refusals = [];
@@ -295,9 +307,9 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
             Message reply;
             try
             {
-                reply = await devices.SendReleaseAsync(claim, cancellationToken);
+                reply = await devices.SendReleaseAsync(claim, CancellationToken.None);
             }
-            catch (Exception e) when (e is not OperationCanceledException)
+            catch (Exception e)
             {
                 reply = new Message(MessageType.Error, e.Message);
             }
