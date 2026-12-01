@@ -602,20 +602,17 @@ internal partial class MCodeHandler
     /// rejected whole and leaves the previous mapping in place. A letter given without drivers gives
     /// up the ones it had, which is the only way to free a driver for another drive to use
     /// </remarks>
-    private async ValueTask<Message> HandleDriveMappingAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleDriveMappingAsync(Commands.Code code, CancellationToken cancellationToken)
     {
         List<RemoteDrivers.DriverValue<(float, int, bool)>> toUpdate = [];
         List<Message> replies = [];
-        bool seen = false;
-        bool mappingChanged = false;
-
-        // R says how a newly created axis wraps and S whether it counts as rotational. Both apply
-        // only to axes this code creates; an existing axis keeps the type it was given
-        bool seenWrapType = code.TryGetInt('R', out int wrapType);
-        bool seenRotational = code.TryGetInt('S', out int rotational);
-
-        try
+        return ApplyThenSendAsync(async () =>
         {
+            // R says how a newly created axis wraps and S whether it counts as rotational. Both apply
+            // only to axes this code creates, and both are read before anything is mapped
+            AxisWrapType? wrapType = code.TryGetEnum('R', out AxisWrapType r) ? r : null;
+            bool? rotational = code.TryGetInt('S', out int s, min: 0, max: 1) ? s == 1 : null;
+
             using (await model.AccessReadWriteAsync(cancellationToken))
             {
                 Move move = model.Move;
@@ -648,7 +645,19 @@ internal partial class MCodeHandler
                         CheckIsValidDriver(driver);
                     }
                 }
-                seen = axisMapping.Count > 0 || extruderDrivers is not null;
+                bool seen = axisMapping.Count > 0 || extruderDrivers is not null;
+
+                // RepRapFirmware ignores an axis past MaxAxes and drops an extruder to make room for a
+                // new axis; refusing either leaves the machine as it was (rrf-differences.md section 3.1)
+                int numAxes = move.Axes.Count + axisMapping.Count(mapping => !move.Axes.Any(axis => axis.Letter == mapping.Letter));
+                if (numAxes > Motion.Native.MotionLimits.MaxAxes)
+                {
+                    return new Message(MessageType.Error, "Too many axes");
+                }
+                if (numAxes + (extruderDrivers?.Length ?? move.Extruders.Count) > Motion.Native.MotionLimits.MaxAxesPlusExtruders)
+                {
+                    return new Message(MessageType.Error, "Too many axes and extruders");
+                }
 
                 string? conflict = FindDriverConflict(move, axisMapping, extruderDrivers);
                 if (conflict is not null)
@@ -656,22 +665,50 @@ internal partial class MCodeHandler
                     return new Message(MessageType.Error, conflict);
                 }
 
-                // From here on the mapping is being written, so the planner has to follow it even if
-                // the code goes on to fail
-                mappingChanged = seen;
+                // A phase stepping drive goes back to step/direction on the drivers it has before it
+                // is given new ones, else the old drivers stay phase stepping with nothing driving
+                // them (RRF GCodes3.cpp DoDriveMapping). What a board says about it is reported, but
+                // does not stop the mapping
+                foreach ((char letter, _) in axisMapping)
+                {
+                    if (move.Axes.FirstOrDefault(axis => axis.Letter == letter) is { PhaseStep: true } axis)
+                    {
+                        replies.Add(await SetStepModeAsync(axis, axis.Drivers, StepMode.StepDir, cancellationToken));
+                    }
+                }
+                if (extruderDrivers is not null)
+                {
+                    for (int i = 0; i < extruderDrivers.Length && i < move.Extruders.Count; i++)
+                    {
+                        if (move.Extruders[i] is { PhaseStep: true, Driver: DriverId driver } extruder)
+                        {
+                            replies.Add(await SetStepModeAsync(extruder, [driver], StepMode.StepDir, cancellationToken));
+                        }
+                    }
+                }
 
-                // The axes are created before any driver is reset, so that what the object model sizes
-                // by the axes follows them even if a reset then fails
-                int numAxes = move.Axes.Count;
+                // A new axis makes every axis visible, unless P says otherwise below
+                bool createdAxis = false;
                 foreach ((char letter, _) in axisMapping)
                 {
                     if (!move.Axes.Any(a => a.Letter == letter))
                     {
-                        move.Axes.Add(CreateAxis(letter, seenWrapType ? wrapType : null, seenRotational ? rotational == 1 : null));
+                        move.Axes.Add(CreateAxis(letter, wrapType, rotational));
+                        createdAxis = true;
                     }
                 }
-                if (move.Axes.Count != numAxes)
+                if (createdAxis)
                 {
+                    foreach (Axis axis in move.Axes)
+                    {
+                        axis.Visible = true;
+                    }
+
+                    // sensors.endstops is indexed by axis, with null for an axis M574 has not configured
+                    while (model.Sensors.Endstops.Count < move.Axes.Count)
+                    {
+                        model.Sensors.Endstops.Add(null);
+                    }
                     KinematicsConfigurator.WriteTo(planner.Geometry, move);
                 }
 
@@ -684,9 +721,6 @@ internal partial class MCodeHandler
                         axis.Drivers.Add(driver);
                     }
                     AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
-
-                    // Reset the new drivers
-                    replies.Add(await SetStepModeAsync(axis, axis.Drivers, StepMode.StepDir, cancellationToken));
                 }
 
                 if (extruderDrivers is not null)
@@ -704,55 +738,59 @@ internal partial class MCodeHandler
                     for (int i = 0; i < extruderDrivers.Length; i++)
                     {
                         Extruder extruder = move.Extruders[i];
-
                         extruder.Driver = extruderDrivers[i];
                         AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
-                
-                        replies.Add(await SetStepModeAsync(extruder, [extruder.Driver], StepMode.StepDir, cancellationToken));
                     }
+                    // TODO warn about filament monitors left on a drive that is no longer an extruder
+                    // (FilamentMonitor::CheckDriveAssignments) once filament monitors are supported
                 }
 
+                // A P out of range is refused without undoing the mapping, which RepRapFirmware has
+                // applied by the time it reads P
                 if (code.TryGetInt('P', out int visibleAxes))
                 {
                     seen = true;
-                    if (visibleAxes < 0 || visibleAxes > move.Axes.Count)
+                    if (visibleAxes < MinVisibleAxes || visibleAxes > move.Axes.Count)
                     {
-                        throw new GCodeException("Invalid number of visible axes");
+                        replies.Add(new Message(MessageType.Error, "Invalid number of visible axes"));
                     }
-                    bool visibilityChanged = false;
-                    for (int i = 0; i < move.Axes.Count; i++)
+                    else
                     {
-                        visibilityChanged |= move.Axes[i].Visible != i < visibleAxes;
-                        move.Axes[i].Visible = i < visibleAxes;
-                    }
-                    if (visibilityChanged)
-                    {
-                        KinematicsConfigurator.WriteTo(planner.Geometry, move);
+                        bool visibilityChanged = false;
+                        for (int i = 0; i < move.Axes.Count; i++)
+                        {
+                            visibilityChanged |= move.Axes[i].Visible != i < visibleAxes;
+                            move.Axes[i].Visible = i < visibleAxes;
+                        }
+                        if (visibilityChanged)
+                        {
+                            KinematicsConfigurator.WriteTo(planner.Geometry, move);
+                        }
                     }
                 }
 
-                if (!seen)
-                {
-                    return new Message(MessageType.Success, ReportDriveMapping(move));
-                }
+                return seen ? null : new Message(MessageType.Success, ReportDriveMapping(move));
             }
-        }
-        catch when (mappingChanged)
+        }, async token =>
         {
-            // A code that fails after writing the mapping - a P out of range or without a value, a
-            // cancelled step mode reset - still leaves the axes and drivers it wrote, which the
-            // planner has to follow
-            await planner.ReconfigureAsync(CancellationToken.None);
-            throw;
-        }
+            replies.Add(await UpdateRemoteDriversAsync(toUpdate, token));
+            return replies.ToMessage();
+        }, reconfigure: true, cancellationToken);
+    }
 
-        if (!await planner.ReconfigureAsync(cancellationToken))
-        {
-            return MotionConfigRejected;
-        }
+    /// <summary>Fewest axes M584 P may leave visible (RRF Configuration.h MinVisibleAxes)</summary>
+    private const int MinVisibleAxes = 2;
 
-        replies.Add(await UpdateRemoteDriversAsync(toUpdate, cancellationToken));
-        return replies.ToMessage();
+    /// <summary>
+    /// How an axis that M584 creates wraps, which is its R parameter
+    /// </summary>
+    private enum AxisWrapType
+    {
+        /// <summary>A linear axis, or a rotary one that does not wrap</summary>
+        NoWrap = 0,
+
+        /// <summary>A rotary axis whose position wraps at 360 degrees</summary>
+        WrapAt360 = 1
     }
 
     /// <summary>
@@ -2896,11 +2934,11 @@ internal partial class MCodeHandler
     /// <param name="wrapType">Wrap type from the R parameter, or null if it was not given</param>
     /// <param name="rotational">Whether it is rotational per the S parameter, or null if it was not given</param>
     /// <returns>The new axis</returns>
-    private static Axis CreateAxis(char letter, int? wrapType, bool? rotational)
+    private static Axis CreateAxis(char letter, AxisWrapType? wrapType, bool? rotational)
     {
         // A through D default to rotating, because that is what they conventionally are; every other
         // letter defaults to translating
-        bool continuous = wrapType.HasValue ? wrapType.Value == 1 : letter is >= 'A' and <= 'D';
+        bool continuous = wrapType.HasValue ? wrapType.Value == AxisWrapType.WrapAt360 : letter is >= 'A' and <= 'D';
 
         Axis axis = new()
         {

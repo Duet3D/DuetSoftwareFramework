@@ -53,7 +53,6 @@ public class M584Tests : BenchFixture
     /// every remapped driver (commit 97d45a32c, "caused CAN timeouts on boards without M970 support")
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584MapsAxesAndSendsTheirSettingsToTheNewDrivers()
     {
         const float xStepsPerMm = 123.0f;
@@ -92,7 +91,6 @@ public class M584Tests : BenchFixture
     /// sets numExtruders to the length of the list
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584MapsTheExtrudersAndTheirCountFollowsTheList()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -141,7 +139,6 @@ public class M584Tests : BenchFixture
     /// Y is remapped as well but was not phase stepping, so it is sent no reset
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584ResetsAPhaseSteppingDriveOnItsOldDrivers()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -284,7 +281,6 @@ public class M584Tests : BenchFixture
     [TestCase(0)]
     [TestCase(1)]
     [TestCase(4)]
-    [Category("KnownGap")]
     public async Task M584RefusesAVisibleAxisCountOutOfRange(int visible)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 P2");
@@ -308,7 +304,6 @@ public class M584Tests : BenchFixture
     /// which drivers carry the axes, whatever happened to P
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584WithARefusedPStillSendsTheMappingToTheBoards()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -458,7 +453,6 @@ public class M584Tests : BenchFixture
     [TestCase("R-1")]
     [TestCase("S2")]
     [TestCase("S-1")]
-    [Category("KnownGap")]
     public async Task M584RefusesAnROrSOutOfRange(string flag)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -497,7 +491,6 @@ public class M584Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF GCodes3.cpp DoDriveMapping, new axis branch: <c>numVisibleAxes = numTotalAxes</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584CreatingAnAxisMakesEveryAxisVisible()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 P2");
@@ -600,7 +593,6 @@ public class M584Tests : BenchFixture
     /// and M350 then reach both
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584GivesAnAxisTwoDrivers()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -675,7 +667,6 @@ public class M584Tests : BenchFixture
     /// single quote character", and RRF GCodes.h AllowedAxisLetters includes g, m and t on Duet 3
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584CreatesLowerCaseAxes()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -703,7 +694,6 @@ public class M584Tests : BenchFixture
     /// refuses a list of too many drivers (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584RefusesMoreAxesThanTheMachineCanHave()
     {
         const int maxAxes = 30, maxDrives = 32;
@@ -778,7 +768,6 @@ public class M584Tests : BenchFixture
     /// that follows reaches every axis and times out on board 99 again
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584AcceptsADriverOnABoardThatIsNotOnTheBus()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)
