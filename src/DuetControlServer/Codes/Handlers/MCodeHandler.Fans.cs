@@ -86,9 +86,15 @@ internal partial class MCodeHandler
             return await HandleCreateSpindleAsync(code, cancellationToken);
         }
 
-        // TODO J creates a general-purpose input and D a LED strip. sensors.gpIn[] is the home for
+        if (code.HasParameter('D'))
+        {
+            // Platform::ConfigurePort refuses the MB6HC's second SD slot when an SBC is attached, as one always is
+            return new Message(MessageType.Error, "SD card attached to Duet is not supported in SBC mode");
+        }
+
+        // TODO J creates a general-purpose input and E a LED strip. sensors.gpIn[] is the home for
         // the first and CanMessageCreateInputMonitorV1 the message; M950LedParams is the second
-        return new Message(MessageType.Warning, "M950 J and D are not ported yet");
+        return new Message(MessageType.Warning, "M950 J and E are not ported yet");
     }
 
     /// <summary>

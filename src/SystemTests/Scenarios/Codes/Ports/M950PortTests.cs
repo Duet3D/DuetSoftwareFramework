@@ -161,7 +161,6 @@ public class M950PortTests : BenchFixture
     /// recorded on a standalone board, where the slot is created
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950DIsRefusedOnAnSbc()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -178,7 +177,6 @@ public class M950PortTests : BenchFixture
     /// reference m950-gpio-output records <c>{C: "nil", P: 0}</c> answered with success and nothing else
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950DeletesAnOutputWithCNil()
     {
         await using Bench bench = await Bench.StartAsync($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\" Q500");
@@ -204,7 +202,6 @@ public class M950PortTests : BenchFixture
     /// </summary>
     /// <remarks>GpOutputPort::Configure, "Remove any existing assignment"</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950MovesAnOutputReleasingTheOldPinFirst()
     {
         await using Bench bench = await Bench.StartAsync($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
@@ -231,7 +228,6 @@ public class M950PortTests : BenchFixture
     /// is not recorded (rrf-differences.md)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task APortThatIsInUseIsRefusedAndNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync($"M950 P4 C\"{Expansion.Out(Machines.DriverBoard, 6)}\"");
@@ -248,6 +244,8 @@ public class M950PortTests : BenchFixture
                         "and state.gpOut[5] is empty");
             Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[4]?.Port),
                         Is.EqualTo(Expansion.Out(Machines.DriverBoard, 6)), "while output 4 keeps the pin");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Gpio>().Select(m => m.Message.C), Is.EqualTo(new[] { "out6" }),
+                        "and nothing is released: output 5 had no pin before, and the board never gave it this one");
         });
     }
 
@@ -256,7 +254,6 @@ public class M950PortTests : BenchFixture
     /// </summary>
     /// <remarks>GpOutputPort::Configure reports the failed release as a warning message and carries on</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task AFailedReleaseIsAWarning()
     {
         await using Bench bench = await Bench.StartAsync($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
@@ -281,7 +278,6 @@ public class M950PortTests : BenchFixture
     /// board's <c>GPIO/servo port 3 pin 3.out5 frequency 500Hz</c> as the reply
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950AsksTheBoardToReportAnOutput()
     {
         const string report = "GPIO/servo port 3 pin 1.out5 frequency 500Hz";
@@ -306,7 +302,6 @@ public class M950PortTests : BenchFixture
     /// </summary>
     /// <remarks>GpOutputPort::Configure, the local branch: <c>GPIO/servo port 7</c> and IoPort's <c>has no pin</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task AnOutputWithNoPinIsReportedAsSuch()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -324,7 +319,6 @@ public class M950PortTests : BenchFixture
     /// </summary>
     /// <remarks>GpOutputPort::Configure, the frequency-only form on a local port, which answers ok</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950QForAnOutputWithNoPinChangesNothing()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -343,7 +337,6 @@ public class M950PortTests : BenchFixture
     /// </summary>
     /// <remarks>GpOutputPort::Configure sets the frequency only when the board's reply Succeeded</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ARefusedOutputFrequencyChangeIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
@@ -382,7 +375,6 @@ public class M950PortTests : BenchFixture
     /// drives differently and which is needed to create it again
     /// </summary>
     [Test]
-    [Category("KnownGap")]
     public async Task TheObjectModelRecordsWhetherAnOutputIsAServo()
     {
         await using Bench bench = await Bench.StartAsync(

@@ -26,7 +26,7 @@ namespace DuetControlServer.Ports;
 /// </remarks>
 /// <param name="model">Object model</param>
 /// <param name="linkInterface">Link interface, for the CAN messages a port is driven with</param>
-public sealed class GpioManager(Model.ObjectModel model, LinkInterface linkInterface)
+public sealed class GpioManager(Model.ObjectModel model, LinkInterface linkInterface) : IRemoteDeviceSet<GpOutputPort>
 {
     /// <summary>
     /// Highest general-purpose output number a machine may have
@@ -64,6 +64,58 @@ public sealed class GpioManager(Model.ObjectModel model, LinkInterface linkInter
 
         board = IoPorts.RemoveBoardAddress(name, out _);
         return !CanAddresses.HasNoHardware(board);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>An output is released before it is reassigned (<c>GpOutputPort::Configure</c>)</remarks>
+    public PortRelease Release => PortRelease.BeforeReassigning;
+
+    /// <summary>
+    /// Find an output by number
+    /// </summary>
+    /// <param name="portNumber">The number</param>
+    /// <returns>The output, or null if there is none</returns>
+    /// <remarks>The caller must hold the object model lock</remarks>
+    public GpOutputPort? Find(int portNumber) => portNumber >= 0 ? model.State.GpOut.GetAt(portNumber) : null;
+
+    /// <inheritdoc/>
+    public string? PortOf(GpOutputPort port) => port.Port;
+
+    /// <summary>
+    /// Take an output out of the object model
+    /// </summary>
+    /// <param name="portNumber">The number</param>
+    /// <remarks>The caller must hold the object model write lock</remarks>
+    public void Remove(int portNumber) => model.State.GpOut.ClearAt(portNumber);
+
+    /// <inheritdoc/>
+    /// <remarks><c>GpOutputPort::Configure</c> sends the port number and <see cref="IoPorts.NoPortName"/></remarks>
+    public ValueTask<Message> SendReleaseAsync(PortClaim claim, CancellationToken cancellationToken)
+        => SendM950Async(claim, IoPorts.NoPortName, frequency: null, isServo: null, cancellationToken);
+
+    /// <summary>
+    /// Send a board the M950 that assigns, changes or reports one of its outputs
+    /// </summary>
+    /// <param name="claim">The output's port on its board, under the number the board knows it by</param>
+    /// <param name="port">Port to assign, or null to leave the board's assignment alone</param>
+    /// <param name="frequency">PWM frequency in Hz, or null not to change it</param>
+    /// <param name="isServo">Whether the port is driven as a servo, or null not to say</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the board replied</returns>
+    /// <remarks>
+    /// <c>GpOutputPort::Configure</c> sends P, Q, S and C to assign a port, P and Q to change its
+    /// frequency and P alone to report it. The board reads P as the port number and S as the servo
+    /// flag, so an <c>M950 S</c> cannot be passed through as written
+    /// </remarks>
+    public ValueTask<Message> SendM950Async(PortClaim claim, string? port, int? frequency, bool? isServo,
+                                            CancellationToken cancellationToken)
+    {
+        CanMessageM950Gpio message = default;
+        message.P = (ushort)claim.Number;
+        message.Q = (ushort?)frequency;
+        message.S = isServo is bool servo ? (byte)(servo ? 1 : 0) : null;
+        message.C = port;
+        return new(linkInterface.SendCanRequestAsync(claim.Board, in message, cancellationToken));
     }
 
     /// <summary>
