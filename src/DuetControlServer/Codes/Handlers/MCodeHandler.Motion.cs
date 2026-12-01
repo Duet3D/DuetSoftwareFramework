@@ -1998,28 +1998,38 @@ internal partial class MCodeHandler
     /// <returns>The result</returns>
     private async ValueTask<Message> HandlePressureAdvanceAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        if (!code.TryGetFloatArray('S', ExtruderPressureAdvance.CoefficientCount, out float[]? given, min: 0.0f))
+        if (!code.TryGetFloatArray('S', ExtruderPressureAdvance.CoefficientCount, out float[]? given))
         {
+            // Every extruder whatever D says, as ExtruderShaper::AppendParameters writes each
             using (await model.AccessReadOnlyAsync(cancellationToken))
             {
-                StringBuilder report = new("Pressure advance ");
-                string separator = string.Empty;
+                StringBuilder report = new("Extruder pressure advance");
+                char separator = ':';
                 foreach (Extruder extruder in model.Move.Extruders)
                 {
-                    report.Append(separator).Append(extruder.PressAdv.K0.ToString("F3", CultureInfo.InvariantCulture));
-                    separator = ":";
+                    ExtruderPressureAdvance pa = extruder.PressAdv;
+                    report.Append(separator).Append(' ').Append(pa.D is float d
+                        ? string.Format(CultureInfo.InvariantCulture, "({0:F3} {1:F3} {2:F2})", pa.K0, pa.K1, d)
+                        : pa.K0.ToString("F3", CultureInfo.InvariantCulture));
+                    separator = ',';
                 }
-                return new Message(MessageType.Success, report.Append(" sec").ToString());
+                return new Message(MessageType.Success, report.ToString());
             }
         }
 
-        // S may carry a second coefficient, which applies above the extrusion speed named by L
-        float k0 = given[0], k1 = given.Length > 1 ? given[1] : given[0];
+        if (given.Any(k => k < 0.0f))
+        {
+            return new Message(MessageType.Error, "pressure advance values must be non-negative");
+        }
 
-        float? dk = null;
+        // A second coefficient applies above the extrusion speed L names; one value is single-slope,
+        // with the distance infinite, and L is not read (Move::ConfigurePressureAdvance)
+        float k0 = given[0], k1 = given.Length > 1 ? given[1] : given[0];
+        float dk = float.PositiveInfinity;
         if (given.Length > 1)
         {
-            dk = code.GetFloat('L', min: 0.0f, errorString: _ => "a second pressure advance coefficient needs a non-negative L parameter");
+            code.MustSee('L');
+            dk = code.GetFloat('L', min: 0.0f);
         }
 
         // The coefficient still goes to the boards, which apply it to the moves already in their own
@@ -2028,21 +2038,26 @@ internal partial class MCodeHandler
         // carry the value they were built with, so once the push is gone the Barrier class this code
         // is declared with can become Ordered
         // TODO revisit when pressure advance no longer has to be pushed to the drivers
+        ShortPressureAdvanceParameters sent = new();
+        sent.K[0] = (Half)k0;
+        sent.K[1] = (Half)k1;
+        sent.Dk = (Half)dk;
 
-        static void UpdateExtruder(Extruder e, ShortPressureAdvanceParameters p, List<RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>> toUpdate)
+        // The model holds the values as given rather than at the half precision the message carries.
+        // A first coefficient of zero turns pressure advance off whatever the rest say, so the distance
+        // reads as infinite, as ExtruderShaper::SetParameters makes it
+        void UpdateExtruder(Extruder e, List<RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>> toUpdate)
         {
-            if (e.Driver is null)
-            {
-                return;
-            }
-
 #pragma warning disable CS0618
-            e.PressureAdvance = (float)p.K[0];
+            e.PressureAdvance = k0;
 #pragma warning restore
-            e.PressAdv.K0 = (float)p.K[0];
-            e.PressAdv.K1 = (float)p.K[1];
-            e.PressAdv.D = (float)p.Dk;
-            toUpdate.Add(new RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>(e.Driver, p));
+            e.PressAdv.K0 = k0;
+            e.PressAdv.K1 = k1;
+            e.PressAdv.D = (k0 == 0.0f || float.IsInfinity(dk)) ? null : dk;
+            if (e.Driver is not null)
+            {
+                toUpdate.Add(new RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>(e.Driver, sent));
+            }
         }
 
         // The coefficient rides on each move built from here on, so the moves already queued keep the
@@ -2050,24 +2065,19 @@ internal partial class MCodeHandler
         List<RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>> toUpdate = [];
         Message result = await UpdateMoveTuningAsync(move =>
         {
-            ShortPressureAdvanceParameters p = new();
-            p.K[0] = (Half)k0;
-            p.K[1] = (Half)k1;
-            p.Dk = (Half)(dk ?? 0.0);
-
-            // D names the extruders to change; without it every extruder is set
+            // D names the extruders to change; without it the selected tool's are set
             if (code.TryGetIntArray('D', Motion.Native.MotionLimits.MaxExtruders, out int[]? selected, min: 0, max: move.Extruders.Count - 1))
             {
                 foreach (int extruder in selected)
                 {
-                    UpdateExtruder(move.Extruders[extruder], p, toUpdate);
+                    UpdateExtruder(move.Extruders[extruder], toUpdate);
                 }
             }
             else if (toolManager.Current is Tool ct)
             {
                 foreach (int extruder in ct.Extruders)
                 {
-                    UpdateExtruder(move.Extruders[extruder], p, toUpdate);
+                    UpdateExtruder(move.Extruders[extruder], toUpdate);
                 }
             }
             else

@@ -30,7 +30,6 @@ public class M572Tests : BenchFixture
     /// model reports as null
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572SetsPressureAdvance()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
@@ -80,7 +79,6 @@ public class M572Tests : BenchFixture
     /// ExtruderShaper::AppendParameters for each extruder
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572SendsBothFormsToTheExtrudersBoardAndReportsThem()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders, "M572 D0:1 S0");
@@ -131,7 +129,6 @@ public class M572Tests : BenchFixture
     /// SetRemoteDriverValues sends one message per board. The order the boards are told in does not matter
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572SendsOneMessagePerBoard()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config,
@@ -162,7 +159,6 @@ public class M572Tests : BenchFixture
     /// <c>M572 S0.1</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572WithoutDSetsTheSelectedToolsExtruders()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders, "M563 P0 D0:1");
@@ -226,7 +222,6 @@ public class M572Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF Move::ConfigurePressureAdvance reads L only when S has two values</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572IgnoresLWithASingleValue()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -253,7 +248,6 @@ public class M572Tests : BenchFixture
     /// (ShortPressureAdvanceParameters(params)) and the board's own SetParameters does the same
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572WithAZeroFirstCoefficientIsSingleSlope()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -285,7 +279,6 @@ public class M572Tests : BenchFixture
     /// SetRemoteDriverValues carries on to the next board
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572ReportsABoardThatRefusesIt()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders);
@@ -311,7 +304,6 @@ public class M572Tests : BenchFixture
     /// <summary>A bare M572 on a machine with no extruders reports the heading alone</summary>
     /// <remarks>RRF Move::ConfigurePressureAdvance appends one ": value" or ", value" per extruder</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572ReportsAMachineWithNoExtruders()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 E");
