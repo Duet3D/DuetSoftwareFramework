@@ -983,4 +983,35 @@ public class M584Tests : BenchFixture
             Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
         });
     }
+
+    /// <summary>
+    /// An extruder that a shorter E list deletes is created again from the defaults by a longer one
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping only changes numExtruders, so an extruder brought back has the settings it
+    /// had. DSF deletes the extruder with its settings (rrf-differences.md section 5.1)
+    /// </remarks>
+    [Test]
+    public async Task M584RecreatesADeletedExtruderFromTheDefaults()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config,
+            $"M584 E{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)}", "M92 E420:500", "M201 E250:2000", "M572 D1 S0.05");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M584 E{DriversRig.ClosedLoopDriver(0)}"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders.Count), Is.EqualTo(1));
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M584 E{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)}"), Reply.IsEmpty);
+        Extruder recreated = await bench.Host.ReadModelAsync(model => model.Move.Extruders[1]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(recreated.Driver, Is.EqualTo(new DriverId(DriversRig.MainDriverBoard, 3)));
+            Assert.That(recreated.StepsPerMm, Is.EqualTo(Extruder.DefaultStepsPerMm), "the steps per mm M92 gave it are gone");
+            Assert.That(recreated.Acceleration, Is.EqualTo(Extruder.DefaultAcceleration), "and so is the acceleration M201 gave it");
+            Assert.That(recreated.PressAdv.K0, Is.Zero, "and the pressure advance M572 gave it");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>()
+                             .Single(sent => sent.Board == DriversRig.MainDriverBoard).Message.Values[0].GetStepsPerUnit(),
+                        Is.EqualTo(Extruder.DefaultStepsPerMm), "and its driver is told the default steps per mm");
+        });
+    }
 }
