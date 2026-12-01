@@ -138,6 +138,23 @@ public static class IoPorts
     }
 
     /// <summary>
+    /// Put a board address in front of a port name as the board knows it
+    /// </summary>
+    /// <param name="board">CAN address of the board</param>
+    /// <param name="localPort">Port name as that board knows it, modifiers included</param>
+    /// <returns>The port name as the operator would write it</returns>
+    /// <remarks>The inverse of <see cref="RemoveBoardAddress"/>: the modifiers stay in front of the address</remarks>
+    public static string AddBoardAddress(byte board, string localPort)
+    {
+        int prefix = 0;
+        while (prefix < localPort.Length && localPort[prefix] is '!' or '^' or '*')
+        {
+            prefix++;
+        }
+        return string.Concat(localPort.AsSpan(0, prefix), $"{board}.", localPort.AsSpan(prefix));
+    }
+
+    /// <summary>
     /// Split a port name into the board that carries it and the port on that board
     /// </summary>
     /// <param name="port">Port name, such as "1.io1.in"</param>

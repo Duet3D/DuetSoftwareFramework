@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using DuetControlServer.Heat;
 using DuetControlServer.Link.Protocol.CanMessages;
@@ -29,7 +30,6 @@ public class M3M4M5Tests : BenchFixture
     /// change propagates the RPM to spindles[].current (Spindle::SetState and Spindle::SetRpm),
     /// and M5 zeroes current while active keeps the configured value
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task SpindleControlCodesDriveSpindleState()
     {
@@ -78,7 +78,6 @@ public class M3M4M5Tests : BenchFixture
     /// for the current tool, which sets tools[].spindleRpm and the spindle's configured RPM; M568 F
     /// goes through the same Tool::SetSpindleRpm (GCodes::SetOrReportOffsets code 568)
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task SpindleToolSelectionAndRpm()
     {
@@ -119,5 +118,88 @@ public class M3M4M5Tests : BenchFixture
             Assert.That(await host.ReadModelAsync(model => model.Spindles[0]!.Current), Is.EqualTo(0), "a stopped spindle's current RPM is 0 (RRF Spindle::SetRpm)");
             Assert.That(await host.ReadModelAsync(model => model.Tools[0]!.SpindleRpm), Is.EqualTo(3000), "the tool keeps its RPM for the next selection (RRF Tool::Standby)");
         });
+    }
+
+    /// <summary>A spindle with all three ports, numbered as M950 R creates them</summary>
+    private static int PwmPort => DuetControlServer.Spindles.SpindleManager.PortNumberFor(0, 0);
+
+    /// <summary>The on/off (or forward) output of spindle 0</summary>
+    private static int OnOffPort => DuetControlServer.Spindles.SpindleManager.PortNumberFor(0, 1);
+
+    /// <summary>The direction (or reverse) output of spindle 0</summary>
+    private static int ReversePort => DuetControlServer.Spindles.SpindleManager.PortNumberFor(0, 2);
+
+    /// <summary>Spindle 0 with a PWM, on/off and direction port, running 1000 to 11000 RPM</summary>
+    private static string ThreePortSpindle(int type) => $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5+out6\" L1000:11000 T{type}\nM453";
+
+    /// <summary>The outputs the spindle's boards were told to write, in order, as (port, value)</summary>
+    private static (int Port, float Value)[] Writes(Bench bench)
+        => [.. bench.CanMaster.CanMessages<CanMessageWriteGpio>().Select(m => ((int)m.Message.PortNumber, m.Message.Pwm))];
+
+    /// <summary>
+    /// Forward sets the direction first, then the speed, then turns the spindle on; reverse sets the
+    /// direction output; stopping turns the spindle off before anything else and leaves the idle PWM
+    /// </summary>
+    /// <remarks>
+    /// Spindle::SetRpm: the PWM is the RPM's place in the L range mapped onto the K range, here
+    /// (6000 - 1000) / (11000 - 1000) = 0.5
+    /// </remarks>
+    [Test]
+    public async Task AnEnableDirectionSpindleWritesItsPortsInOrder()
+    {
+        await using Bench bench = await Bench.StartAsync(ThreePortSpindle(0));
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M3 P0 S6000"), Reply.IsEmpty);
+        Assert.That(Writes(bench), Is.EqualTo(new (int, float)[] { (ReversePort, 0.0f), (PwmPort, 0.5f), (OnOffPort, 1.0f) }));
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync("M4 P0"), Reply.IsEmpty, "M4 without S runs at the configured speed");
+        Assert.That(Writes(bench), Is.EqualTo(new (int, float)[] { (ReversePort, 1.0f), (PwmPort, 0.5f), (OnOffPort, 1.0f) }));
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync("M5 P0"), Reply.IsEmpty);
+        Assert.That(Writes(bench), Is.EqualTo(new (int, float)[] { (OnOffPort, 0.0f), (ReversePort, 0.0f), (PwmPort, 0.0f) }));
+    }
+
+    /// <summary>A forward/reverse spindle turns its forward output off to run in reverse</summary>
+    /// <remarks>Spindle::SetRpm: <c>onOffPort.WriteDigital(type != SpindleType::fwdRev)</c> in reverse</remarks>
+    [Test]
+    public async Task AForwardReverseSpindleRunsInReverseOnItsReverseOutput()
+    {
+        await using Bench bench = await Bench.StartAsync(ThreePortSpindle(1));
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M4 P0 S6000"), Reply.IsEmpty);
+        Assert.That(Writes(bench), Is.EqualTo(new (int, float)[] { (ReversePort, 1.0f), (PwmPort, 0.5f), (OnOffPort, 0.0f) }));
+    }
+
+    /// <summary>A speed outside the spindle's range turns it at the nearest end of the range, and is kept as asked</summary>
+    /// <remarks>Spindle::SetConfiguredRpm keeps the RPM, and Spindle::SetRpm constrains what it turns at</remarks>
+    [Test]
+    public async Task ASpeedOutsideTheRangeIsLimitedToIt()
+    {
+        await using Bench bench = await Bench.StartAsync(ThreePortSpindle(0));
+
+        await bench.Host.ExecuteCodeAsync("M3 P0 S20000");
+        Spindle? spindle = await bench.Host.ReadModelAsync(model => model.Spindles[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(spindle!.Active, Is.EqualTo(20000), "spindles[0].active is what was asked for");
+            Assert.That(spindle!.Current, Is.EqualTo(11000), "and spindles[0].current the top of the range");
+            Assert.That(Writes(bench), Does.Contain((PwmPort, 1.0f)), "at full PWM");
+        });
+    }
+
+    /// <summary>A spindle number past MaxSpindles is refused</summary>
+    /// <remarks>GCodes2.cpp cases 3, 4 and 5: <c>GetLimitedUIValue('P', MaxSpindles)</c></remarks>
+    [TestCase("M3")]
+    [TestCase("M4")]
+    [TestCase("M5")]
+    public async Task ASpindleNumberPastTheLimitIsRefused(string code)
+    {
+        await using Bench bench = await Bench.StartAsync(SpindleCncConfig);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"{code} P{DuetControlServer.Spindles.SpindleManager.MaxSpindles} S1000"),
+                    Reply.IsError(CodeErrors.ParameterTooHigh('P')));
+        Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
     }
 }

@@ -159,4 +159,15 @@ public class IoPortsTests
         GCodeException? refusal = Assert.Throws<GCodeException>(() => IoPorts.TryGetPortName(new Code("M950 F0 C\"\""), 'C', out _));
         Assert.That(refusal!.Message, Is.EqualTo("expected a non-empty string"));
     }
+
+    [TestCase((byte)1, "out3", "1.out3")]
+    [TestCase((byte)3, "!out6", "!3.out6", TestName = "TheModifiersGoInFrontOfTheAddress")]
+    [TestCase((byte)121, "^!io1.in", "^!121.io1.in")]
+    public void AnAddressPutBackInFrontReadsAsTheSamePort(byte board, string local, string expected)
+    {
+        string port = IoPorts.AddBoardAddress(board, local);
+        Assert.That(port, Is.EqualTo(expected));
+        Assert.That(IoPorts.RemoveBoardAddress(port, out string again), Is.EqualTo(board));
+        Assert.That(again, Is.EqualTo(local));
+    }
 }

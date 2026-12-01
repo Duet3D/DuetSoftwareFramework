@@ -26,7 +26,6 @@ public class M950SpindleTests : BenchFixture
     /// (Configuration.h); the reported fields are Spindle's object model table
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950CreatesSpindleWithDefaultsAndLimits()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -94,7 +93,6 @@ public class M950SpindleTests : BenchFixture
     /// Its ports are on the main board there; here every port is on an expansion board
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950RConfiguresAndReportsASpindle()
     {
         string pwmPort = Expansion.Out(Machines.DriverBoard, 4);
@@ -128,7 +126,6 @@ public class M950SpindleTests : BenchFixture
     /// every M950 that takes several ports, and a third port makes the spindle reversible
     /// </summary>
     [Test]
-    [Category("KnownGap")]
     public async Task TheFirstPortsBoardAppliesToTheOthers()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -157,7 +154,6 @@ public class M950SpindleTests : BenchFixture
     [TestCase("K0.2:0.9", 0.2f, 0.9f, 0.0f)]
     [TestCase("K0.2:0.9:0.1", 0.2f, 0.9f, 0.1f)]
     [TestCase("K-1:2", 0.0f, 1.0f, 0.0f)]
-    [Category("KnownGap")]
     public async Task M950KSetsThePwmRange(string k, float minPwm, float maxPwm, float idlePwm)
     {
         await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
@@ -175,7 +171,6 @@ public class M950SpindleTests : BenchFixture
     /// <summary>L with one value sets the maximum RPM and puts the minimum back to its default</summary>
     /// <remarks>Spindle::Configure: <c>minRpm = DefaultMinSpindleRpm; maxRpm = rpm[0]</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950LWithOneValueSetsTheMaximum()
     {
         await using Bench bench = await Bench.StartAsync(
@@ -194,7 +189,6 @@ public class M950SpindleTests : BenchFixture
     /// </summary>
     /// <remarks>Spindle::Configure: <c>GetLimitedUIValue('T', 2)</c>, and the report's "forward" and "reverse"</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950TSetsTheSpindleType()
     {
         string pwm = Expansion.Out(Machines.DriverBoard, 4);
@@ -242,7 +236,6 @@ public class M950SpindleTests : BenchFixture
     /// </summary>
     /// <remarks>IoPort::AssignPorts claims all of the ports or none of them</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ARefusedSpindlePortReleasesTheOthers()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -274,7 +267,6 @@ public class M950SpindleTests : BenchFixture
     /// spindles[0] reports frequency 0, min 60 and max 10000
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950RNilReleasesTheSpindlesPorts()
     {
         await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5\"");
@@ -288,6 +280,75 @@ public class M950SpindleTests : BenchFixture
             Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Port), Is.Null, "spindles[0].port is empty");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.State), Is.EqualTo(SpindleState.Stopped));
             Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut.Count(port => port is not null)), Is.Zero);
+        });
+    }
+
+    /// <summary>A later port that names a board other than the first port's is refused before anything is claimed</summary>
+    /// <remarks>
+    /// RepRapFirmware requires every spindle port on the main board; here they are on the board the
+    /// first port names (rrf-differences.md section 1)
+    /// </remarks>
+    [Test]
+    public async Task ASpindlePortOnAnotherBoardIsRefused()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(
+            $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+{Expansion.Out(DriversRig.ClosedLoopBoard, 5)}\"");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError($"is not on board {Machines.DriverBoard}"));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Gpio>(), Is.Empty);
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles.ElementAtOrDefault(0)), Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// New ports release the old ones first, and the spindle keeps the settings it had
+    /// </summary>
+    /// <remarks>
+    /// Spindle::Configure with C alone: IoPort::AssignPorts releases the old ports, and nothing else of
+    /// the spindle changes. The PWM output keeps the frequency Q gave it (PwmPort)
+    /// </remarks>
+    [Test]
+    public async Task NewPortsReplaceTheOldOnesAndKeepTheSettings()
+    {
+        await using Bench bench = await Bench.StartAsync(
+            $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+out5\" Q100 L1000:12000");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 7)}\"");
+        var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
+        Spindle? spindle = await bench.Host.ReadModelAsync(model => model.Spindles[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(sent.Select(m => m.Message.C), Is.EqualTo(new[] { "nil", "nil", "out7" }),
+                        "both old ports are released before the new one is claimed");
+            Assert.That(sent[2].Message.Q, Is.EqualTo(100), "at the frequency the spindle was given");
+            Assert.That(spindle?.Port, Is.EqualTo(Expansion.Out(Machines.DriverBoard, 7)));
+            Assert.That(spindle?.Min, Is.EqualTo(1000), "spindles[0].min is kept");
+            Assert.That(spindle?.Max, Is.EqualTo(12000), "and spindles[0].max");
+            Assert.That(spindle?.Frequency, Is.EqualTo(100), "and spindles[0].frequency");
+        });
+    }
+
+    /// <summary>Q without C changes the frequency of the spindle's PWM output on its board</summary>
+    /// <remarks>Spindle::Configure: <c>pwmPort.SetFrequency(frequency)</c></remarks>
+    [Test]
+    public async Task M950QChangesThePwmFrequency()
+    {
+        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M950 R0 Q200"), Reply.IsEmpty);
+        (byte board, CanMessageM950Gpio sent) = bench.CanMaster.LastCanMessage<CanMessageM950Gpio>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.P, Is.EqualTo(SpindleManager.PortNumberFor(0, 0)), "the PWM output");
+            Assert.That(sent.Q, Is.EqualTo(200));
+            Assert.That(sent.C, Is.Null, "keeps its pin");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Frequency), Is.EqualTo(200));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M950 R0"), Reply.IsSuccess("frequency 200Hz"));
         });
     }
 }
