@@ -63,11 +63,11 @@ internal sealed class JobSequences(
     /// Feed rate the head is moved back at when a job resumes, in mm/s
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's <c>DefaultFeedRate</c> of 3000 mm/min. The job may have paused during a very
-    /// slow move and the way back is not a printing move, so the paused feed rate is the wrong one to
-    /// travel at - it is restored afterwards, once the head is back
+    /// RepRapFirmware's <c>DefaultFeedRate</c>. The job may have paused during a very slow move and
+    /// the way back is not a printing move, so the paused feed rate is the wrong one to travel at -
+    /// it is restored afterwards, once the head is back
     /// </remarks>
-    private const float ResumeFeedRateMmPerSec = 3000.0f / 60.0f;
+    private const float ResumeFeedRateMmPerSec = InputChannel.DefaultFeedRate / MoveInterpreter.SecondsPerMinute;
 
     #region Selecting a file
 
