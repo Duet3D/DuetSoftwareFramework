@@ -6,6 +6,7 @@ using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -528,6 +529,18 @@ public class Code
             Assert.That((float)code.Parameters[3], Is.EqualTo(3).Within(0.0001));
             Assert.That(code.Parameters[4].Letter, Is.EqualTo('B'));
             Assert.That((float)code.Parameters[4], Is.EqualTo(4).Within(0.0001));
+        }
+    }
+
+    [Test]
+    public void AQuotedCodeLetterIsALowerCaseAxis()
+    {
+        // RepRapFirmware's StringParser::FindParameters: a G, M or T preceded by ' does not start a new code
+        foreach (DuetAPI.Commands.Code code in Parse("M584 'A1.3 'G1.4 'm1.5 'T1.6"))
+        {
+            Assert.That(code.MajorNumber, Is.EqualTo(584));
+            Assert.That(code.Parameters.Select(parameter => (parameter.Letter, (DriverId)parameter)),
+                        Is.EqualTo(new[] { ('a', new DriverId(1, 3)), ('g', new DriverId(1, 4)), ('m', new DriverId(1, 5)), ('t', new DriverId(1, 6)) }));
         }
     }
 
