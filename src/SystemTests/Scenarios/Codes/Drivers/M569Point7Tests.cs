@@ -135,6 +135,20 @@ public class M569Point7Tests : BenchFixture
         });
     }
 
+    /// <summary>M569.7 does not wait for the machine to stop</summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 7 sends the code at once</remarks>
+    [Test]
+    public async Task M569Point7DoesNotWaitForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(
+            timeline, $"M569.7 P{DriversRig.ClosedLoopDriver(0)} C\"{Expansion.Out(DriversRig.ClosedLoopBoard, 0)}\" S20");
+        Assert.That(answered, Is.True, "M569.7 answers without waiting for the X move");
+        Assert.That(reply, Reply.IsEmpty);
+    }
+
     /// <summary>
     /// A delay longer than the message can carry is sent as the longest it can, and that is what the board takes
     /// </summary>

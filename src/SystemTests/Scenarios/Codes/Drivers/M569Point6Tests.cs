@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using DuetAPI;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
@@ -106,6 +108,22 @@ public class M569Point6Tests : BenchFixture
             Assert.That(sent.V, Is.EqualTo(64));
             Assert.That(sent.S, Is.EqualTo(10.0f), "S is the speed in full steps per second");
             Assert.That(sent.A, Is.EqualTo(1000.0f), "A is the acceleration in full steps per second squared");
+        });
+    }
+
+    /// <summary>M569.6 waits for the machine to stop before the manoeuvre starts</summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 6 waits for standstill before it sends the tuning command</remarks>
+    [Test]
+    public async Task M569Point6WaitsForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, _) = await bench.RunWhileAMoveIsQueuedAsync(timeline, $"M569.6 P{DriversRig.ClosedLoopDriver(0)} V1");
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.False, "M569.6 waits for the X move, the timeline being frozen");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point6>(), Has.Count.EqualTo(1), "and starts the manoeuvre once the machine has stopped");
         });
     }
 

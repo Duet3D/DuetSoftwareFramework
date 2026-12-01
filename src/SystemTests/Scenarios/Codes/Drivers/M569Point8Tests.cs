@@ -37,6 +37,22 @@ public class M569Point8Tests : BenchFixture
         });
     }
 
+    /// <summary>M569.8 is declined without waiting for the moves already queued</summary>
+    /// <remarks>RRF GCodes3.cpp ConfigureDriver and CanInterface::ConfigureRemoteDriver case 8 take no movement lock</remarks>
+    [Test]
+    public async Task M569Point8DoesNotWaitForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, Forms[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, "M569.8 answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsError(CodeErrors.NotSupported));
+        });
+    }
+
     /// <summary>
     /// M569.8 without P is refused as every M569 sub-code is, before it is declined
     /// </summary>

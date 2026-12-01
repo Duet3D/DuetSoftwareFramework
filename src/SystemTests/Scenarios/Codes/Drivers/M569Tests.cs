@@ -687,4 +687,58 @@ public class M569Tests : BenchFixture
             Assert.That(config.Direction, Is.True, "and so is the direction S came with");
         });
     }
+
+    /// <summary>The forms of M569 that change what a moving motor does, on a driver no axis moves</summary>
+    private static readonly string[] FormsThatWait =
+    [
+        $"M569 P{DriversRig.MainDriver(3)} D3",
+        $"M569 P{DriversRig.MainDriver(3)} R0",
+        $"M569 P{DriversRig.MainDriver(3)} S0",
+        $"M569 P{DriversRig.MainDriver(3)} V100",
+    ];
+
+    /// <summary>The forms of M569 without D, R, S or V, on a driver no axis moves</summary>
+    private static readonly string[] FormsThatDoNotWait =
+    [
+        $"M569 P{DriversRig.MainDriver(3)}",
+        $"M569 P{DriversRig.MainDriver(3)} F4",
+        $"M569 P{DriversRig.MainDriver(3)} B2",
+        $"M569 P{DriversRig.MainDriver(3)} H200",
+        $"M569 P{DriversRig.MainDriver(3)} Y5:0",
+        $"M569 P{DriversRig.MainDriver(3)} T3",
+        $"M569 P{DriversRig.MainDriver(3)} C65860",
+        $"M569 P{DriversRig.MainDriver(3)} U16",
+    ];
+
+    /// <summary>M569 with D, R, S or V waits for the moves already queued before it reaches the board</summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 0 calls LockAllMovementSystemsAndWaitForStandstill when it sees any of "DRSV"</remarks>
+    [TestCaseSource(nameof(FormsThatWait))]
+    public async Task M569WaitsForStandstill(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.False, $"{code} waits for the X move, the timeline being frozen");
+            Assert.That(reply, Reply.IsEmpty);
+        });
+    }
+
+    /// <summary>M569 without D, R, S or V, a report included, does not wait for the moves already queued</summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 0 sends anything else straight away</remarks>
+    [TestCaseSource(nameof(FormsThatDoNotWait))]
+    public async Task M569WithoutDRSOrVDoesNotWaitForStandstill(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, $"{code} answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsEmpty);
+        });
+    }
 }

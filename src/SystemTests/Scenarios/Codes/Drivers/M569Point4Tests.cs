@@ -132,6 +132,35 @@ public class M569Point4Tests : BenchFixture
     }
 
     /// <summary>
+    /// M569.4 does not wait for the moves already queued, so a board asked while its motor moves answers for itself,
+    /// and its refusal is passed on
+    /// </summary>
+    /// <remarks>
+    /// RRF CanInterface::ConfigureRemoteDriver case 4 takes no movement lock, and Duet3Expansion's
+    /// ClosedLoop::ProcessM569Point4 refuses with "cannot enter torque mode while moving"
+    /// </remarks>
+    [Test]
+    public async Task M569Point4DoesNotWaitForStandstill()
+    {
+        const string refusal = "cannot enter torque mode while moving";
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config)
+                                             .WithController(canMaster => canMaster.ReportWith<CanMessageM569Point4>(refusal, CodeResult.Error))
+                                             .SteppedBy(timeline)
+                                             .StartAsync();
+        await bench.ReportClosedLoopAsync(DriversRig.MainDriverBoard);
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, $"M569.4 P{DriversRig.MainDriver(0)} T0.5");
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, "M569.4 answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsError(refusal));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point4>().Select(sent => (sent.Board, sent.Message.P)),
+                        Is.EqualTo(new (byte, byte?)[] { (DriversRig.MainDriverBoard, 0) }), "X's driver was asked");
+        });
+    }
+
+    /// <summary>
     /// M569.4 without P is refused before anything reaches the bus
     /// </summary>
     /// <remarks>RRF GCodes3.cpp ConfigureDriver <c>gb.MustSee('P')</c></remarks>

@@ -139,7 +139,6 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A stack overflow is the error reply of the code that caused it. RepRapFirmware reports a message and replies OK.
 - `M558` and `G30` carry on when a probe's board answers with a warning, and pass it on.
 - `G30 S-2` and `G30 S-3` change nothing when the probe does not trigger.
-- `M569.1` always waits for standstill.
 - `M569.4` sends each driver its own number, where RepRapFirmware sends the first driver's to every board.
 - `M584` reports a step mode reset that a board does not answer as an error.
 - `M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board.

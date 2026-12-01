@@ -257,6 +257,47 @@ public class M569Point1Tests : BenchFixture
     }
 
     /// <summary>
+    /// A code that changes the encoder, the PID terms, the thresholds or the holding current waits for the machine to stop
+    /// </summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 1 waits for standstill when it sees any of C, D, E, H, I, R, S, T or V</remarks>
+    [TestCase("C1000")]
+    [TestCase("D0.02")]
+    [TestCase("E1.5:3.0")]
+    [TestCase("H10")]
+    [TestCase("I0.05")]
+    [TestCase("R80")]
+    [TestCase("S200")]
+    [TestCase("T2")]
+    [TestCase("V500")]
+    public async Task M569Point1WaitsForStandstill(string parameter)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, _) = await bench.RunWhileAMoveIsQueuedAsync(timeline, $"M569.1 P{DriversRig.ClosedLoopDriver(0)} {parameter}");
+        Assert.That(answered, Is.False, $"{parameter} waits for the X move, the timeline being frozen");
+    }
+
+    /// <summary>
+    /// A report, and a code that sets only the acceleration feedforward, the torque constant, the deadband or the
+    /// magnetic encoder type, does not wait for the machine to stop
+    /// </summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 1 sends these at once</remarks>
+    [TestCase("")]
+    [TestCase("A100")]
+    [TestCase("B0.5")]
+    [TestCase("Q0.75")]
+    [TestCase("Y\"as5047d\"")]
+    public async Task M569Point1DoesNotWaitForStandstill(string parameter)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, _) = await bench.RunWhileAMoveIsQueuedAsync(timeline, $"M569.1 P{DriversRig.ClosedLoopDriver(0)} {parameter}");
+        Assert.That(answered, Is.True, $"\"{parameter}\" answers without waiting for the X move");
+    }
+
+    /// <summary>
     /// M569.1 without P is refused before anything reaches the bus
     /// </summary>
     /// <remarks><c>error-missing-parameters-drivers-m569.yaml</c> (RRF GCodes3.cpp ConfigureDriver <c>gb.MustSee('P')</c>)</remarks>

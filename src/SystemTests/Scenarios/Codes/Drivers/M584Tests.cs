@@ -984,6 +984,26 @@ public class M584Tests : BenchFixture
         });
     }
 
+    /// <summary>The codes M584 may be, each of which waits for the machine to stop</summary>
+    private static readonly string[] EveryForm = ["M584", $"M584 U{Expansion.Driver(Machines.DriverBoard, UDriver)}", "M584 P2"];
+
+    /// <summary>
+    /// M584 waits for the moves already queued to finish, even when it only reports
+    /// </summary>
+    /// <remarks>RRF GCodes2.cpp case 584 calls LockAllMovementSystemsAndWaitForStandstill before DoDriveMapping, whatever the parameters</remarks>
+    [TestCaseSource(nameof(EveryForm))]
+    public async Task M584WaitsForStandstill(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xye).SteppedBy(timeline).StartAsync();
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.False, $"{code} waits for the X move, the timeline being frozen");
+            Assert.That(reply, Reply.IsNotError);
+        });
+    }
+
     /// <summary>
     /// An extruder that a shorter E list deletes is created again from the defaults by a longer one
     /// </summary>

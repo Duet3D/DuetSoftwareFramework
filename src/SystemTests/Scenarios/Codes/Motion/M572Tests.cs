@@ -310,4 +310,25 @@ public class M572Tests : BenchFixture
 
         Assert.That(await bench.Host.ExecuteCodeAsync("M572"), Reply.IsSuccess("Extruder pressure advance"));
     }
+
+    /// <summary>
+    /// Setting pressure advance waits for the moves already queued, which keep the value they were planned with;
+    /// a report does not wait
+    /// </summary>
+    /// <remarks>RRF Move::ConfigurePressureAdvance calls LockCurrentMovementSystemAndWaitForStandstill only once S has been read</remarks>
+    [TestCase("M572 D0 S0.05", false)]
+    [TestCase("M572 S0.05:0.1 L2 D0", false)]
+    [TestCase("M572", true)]
+    [TestCase("M572 D0", true)]
+    public async Task M572WaitsForStandstillOnlyToSet(string code, bool answers)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xye).SteppedBy(timeline).StartAsync();
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.EqualTo(answers), answers ? $"{code} answers while the X move is held" : $"{code} waits for the X move, the timeline being frozen");
+            Assert.That(reply, Reply.IsNotError);
+        });
+    }
 }
