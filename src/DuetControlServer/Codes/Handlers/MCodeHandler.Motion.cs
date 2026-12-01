@@ -883,9 +883,9 @@ internal partial class MCodeHandler
         List<Message> replies = [];
         foreach (List<RemoteDrivers.DriverValue<float>> drive in perDrive.Where(drive => drive.Count > 0))
         {
-            replies.AddRange(which == 917
+            replies.Add((which == 917
                 ? await RemoteDrivers.SetStandstillCurrentFactorAsync(linkInterface, drive, cancellationToken)
-                : await RemoteDrivers.SetMotorCurrentsAsync(linkInterface, drive, cancellationToken));
+                : await RemoteDrivers.SetMotorCurrentsAsync(linkInterface, drive, cancellationToken)).ToMessage());
         }
         return replies.ToMessage();
     }
@@ -974,8 +974,7 @@ internal partial class MCodeHandler
             return new Message();
         }
 
-        IList<Message> replies = await RemoteDrivers.SetDriverStatesAsync(linkInterface, toUpdate, cancellationToken);
-        return replies.ToMessage();
+        return (await RemoteDrivers.SetDriverStatesAsync(linkInterface, toUpdate, cancellationToken)).ToMessage();
     }
 
     /// <summary>
@@ -1769,8 +1768,7 @@ internal partial class MCodeHandler
             return result;
         }
 
-        IList<Message> replies = await RemoteDrivers.SetPressureAdvanceAsync(linkInterface, toUpdate, cancellationToken);
-        return replies.ToMessage();
+        return (await RemoteDrivers.SetPressureAdvanceAsync(linkInterface, toUpdate, cancellationToken)).ToMessage();
     }
 
     /// <summary>
@@ -3236,8 +3234,7 @@ internal partial class MCodeHandler
             return new Message();
         }
 
-        IList<Message> replies = await RemoteDrivers.SetStepsPerMmAndMicrosteppingAsync(linkInterface, toUpdate, cancellationToken);
-        return replies.ToMessage();
+        return (await RemoteDrivers.SetStepsPerMmAndMicrosteppingAsync(linkInterface, toUpdate, cancellationToken)).ToMessage();
     }
 
     /// <summary>
