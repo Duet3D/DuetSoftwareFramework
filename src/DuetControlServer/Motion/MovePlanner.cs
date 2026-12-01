@@ -609,10 +609,16 @@ internal sealed class MovePlanner(
             axisConfig.StepPos = Builder.EndPoints[axis];
         }
 
-        // TODO move.extruders[].position and move.motionSystems[].virtualEPos need the extrusion
-        // totals RepRapFirmware keeps - rawExtruderTotal and latestVirtualExtruderPosition - which
-        // ApplyExtrusion does not track yet. Publishing the endpoints here would report filament
-        // consumed in microsteps of one drive rather than the mm of filament a client expects
+        // move.virtualEPos is the deprecated copy, which RepRapFirmware still reports
+        model.GetOrCreateMotionSystem().VirtualEPos = State.LatestVirtualExtruderPosition;
+#pragma warning disable CS0618
+        model.Move.VirtualEPos = State.LatestVirtualExtruderPosition;
+#pragma warning restore CS0618
+
+        // TODO move.extruders[].position and rawPosition need the extrusion totals RepRapFirmware
+        // keeps - rawExtruderTotalByDrive - which ApplyExtrusion does not track yet. Publishing the
+        // endpoints here would report filament consumed in microsteps of one drive rather than the mm
+        // of filament a client expects
     }
 
     /// <summary>
@@ -646,11 +652,7 @@ internal sealed class MovePlanner(
         {
             model.State.RestorePoints.Add(new DuetAPI.ObjectModel.RestorePoint());
         }
-        if (model.Move.MotionSystems.Count == 0)
-        {
-            model.Move.MotionSystems.Add(new DuetAPI.ObjectModel.MotionSystem());
-        }
-        DuetAPI.ObjectModel.MotionSystem motionSystem = model.Move.MotionSystems[0];
+        DuetAPI.ObjectModel.MotionSystem motionSystem = model.GetOrCreateMotionSystem();
         while (motionSystem.RestorePoints.Count < RestorePoint.NumVisible)
         {
             motionSystem.RestorePoints.Add(new DuetAPI.ObjectModel.RestorePoint());

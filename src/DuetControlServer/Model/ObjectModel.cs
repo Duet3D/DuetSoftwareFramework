@@ -215,6 +215,21 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     }
 
     /// <summary>
+    /// The first motion system, adding one if the machine has none yet
+    /// </summary>
+    /// <returns>The motion system</returns>
+    /// <remarks>The caller must hold the write lock</remarks>
+    public MotionSystem GetOrCreateMotionSystem()
+    {
+        // TODO handle multiple motion systems
+        if (Move.MotionSystems.Count == 0)
+        {
+            Move.MotionSystems.Add(new MotionSystem());
+        }
+        return Move.MotionSystems[0];
+    }
+
+    /// <summary>
     /// Publish the limits the machine is built to, so a client sizing itself against them and the
     /// codes enforcing them read the same numbers
     /// </summary>

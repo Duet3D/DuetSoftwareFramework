@@ -120,7 +120,7 @@ A level belongs to the file that pushed it. When a macro ends, whether it reache
 
 The stack holds 10 levels, macro and `M120` levels together. A code that would push an eleventh, whether `M120` or a code that starts a macro, fails with `Push(): stack overflow on <channel>`, and every file on the channel is aborted, the job with them on a file channel, so that a recursion or a loop pushing levels stops rather than failing on every pass.
 
-The startup files `config.g`, `config-override.g` (`M501`) and `dsf-config.g`, and the macros they call, keep the interpreter state they finish with instead of restoring their caller's, apart from the compatibility. When `config.g` finishes at startup, its state is copied to every other channel, so an `M83` in `config.g` makes jobs use relative extrusion too.
+The startup files `config.g`, `config-override.g` (`M501`) and `dsf-config.g`, and the macros they call, keep the interpreter state they finish with instead of restoring their caller's, apart from the compatibility. Every channel starts with absolute extrusion (`M82`), as in RepRapFirmware. When `config.g` finishes at startup, its state is copied to every other channel, so an `M83` in `config.g` makes jobs use relative extrusion too.
 
 While a file is being simulated, `M98`, `M99`, `M120` and `M121` still run, so the simulation takes the same path through the file and its macros.
 

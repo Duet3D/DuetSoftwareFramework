@@ -517,15 +517,70 @@ public class MoveInterpreterTests
     }
 
     [Test]
-    public void AbsoluteExtrusionIsTheDifferenceFromWhereTheExtruderWas()
+    public void AbsoluteExtrusionIsTheDifferenceFromTheVirtualExtruderPosition()
     {
         Machine machine = NewMachine(NewTool());
-        machine.Model.Move.Extruders[0].RawPosition = 8.0f;
+        machine.State.LatestVirtualExtruderPosition = 8.0f;
 
         RawMove raw = Build(machine, G("G1 X10 E10"), NewInput(drivesRelative: false),
                                                        isCoordinated: true, MoveType.Normal);
 
-        Assert.That(raw.Coords[MotionParameters.ExtruderToDrive(0)], Is.EqualTo(2.0f));
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw.Coords[MotionParameters.ExtruderToDrive(0)], Is.EqualTo(2.0f));
+            Assert.That(machine.State.LatestVirtualExtruderPosition, Is.EqualTo(10.0f), "the position moves to the E named");
+        });
+    }
+
+    [Test]
+    public void RepeatingAnAbsoluteExtrusionExtrudesNothingMore()
+    {
+        // RepRapFirmware's LoadExtrusionAndFeedrateFromGCode: the target becomes the new virtual position
+        Machine machine = NewMachine(NewTool());
+
+        Build(machine, G("G1 E2"), NewInput(drivesRelative: false), isCoordinated: true, MoveType.Normal);
+        RawMove raw = Build(machine, G("G1 E2"), NewInput(drivesRelative: false), isCoordinated: true, MoveType.Normal);
+
+        Assert.That(raw.Coords[MotionParameters.ExtruderToDrive(0)], Is.Zero);
+    }
+
+    [Test]
+    public void RelativeExtrusionAdvancesTheVirtualExtruderPosition()
+    {
+        Machine machine = NewMachine(NewTool());
+        machine.State.LatestVirtualExtruderPosition = 5.0f;
+
+        RawMove raw = Build(machine, G("G1 E1.5"), NewInput(drivesRelative: true), isCoordinated: true, MoveType.Normal);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw.Coords[MotionParameters.ExtruderToDrive(0)], Is.EqualTo(1.5f));
+            Assert.That(machine.State.LatestVirtualExtruderPosition, Is.EqualTo(6.5f));
+        });
+    }
+
+    [Test]
+    public void AbsoluteExtrusionOfAMixingToolSplitsTheDifference()
+    {
+        Machine machine = NewMachine(NewTool(extruders: [0, 1]), numExtruders: 2);
+        machine.State.LatestVirtualExtruderPosition = 2.0f;
+
+        RawMove raw = Build(machine, G("G1 E6"), NewInput(drivesRelative: false), isCoordinated: true, MoveType.Normal);
+
+        Assert.That((raw.Coords[MotionParameters.ExtruderToDrive(0)], raw.Coords[MotionParameters.ExtruderToDrive(1)]),
+                    Is.EqualTo((2.0f, 2.0f)));
+    }
+
+    [Test]
+    public void AValuePerDriveIsRefusedInAbsoluteExtrusionAndLeavesThePositionAlone()
+    {
+        // RepRapFirmware: "multiple E parameters in G1 commands are not supported in absolute extrusion mode"
+        Machine machine = NewMachine(NewTool(extruders: [0, 1]), numExtruders: 2);
+        machine.State.LatestVirtualExtruderPosition = 2.0f;
+
+        Assert.Throws<GCodeException>(
+            () => Build(machine, G("G1 E1:2"), NewInput(drivesRelative: false), isCoordinated: true, MoveType.Normal));
+        Assert.That(machine.State.LatestVirtualExtruderPosition, Is.EqualTo(2.0f));
     }
 
     [Test]

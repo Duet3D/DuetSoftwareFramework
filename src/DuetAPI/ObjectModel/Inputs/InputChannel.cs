@@ -62,12 +62,13 @@ public partial class InputChannel : ModelObject, IStaticModelObject
     /// <summary>
     /// Whether relative extrusion is being used
     /// </summary>
+    /// <remarks>Extrusion starts out absolute, as in RepRapFirmware</remarks>
     public bool DrivesRelative
     {
         get => _drivesRelative;
         set => SetPropertyValue(ref _drivesRelative, value);
     }
-    private bool _drivesRelative = true;
+    private bool _drivesRelative;
 
     /// <summary>
     /// Feed rate a channel starts with, in mm/min

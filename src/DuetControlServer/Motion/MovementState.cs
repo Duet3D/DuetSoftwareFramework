@@ -63,6 +63,17 @@ internal sealed class MovementState
     public float[] Coords { get; } = new float[MotionLimits.MaxAxes];
 
     /// <summary>
+    /// Where the extrusion the last move asked for brought the tool's E coordinate, in mm
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>ms.latestVirtualExtruderPosition</c>, published as <c>virtualEPos</c>: what an
+    /// absolute E (M82) is measured from, advanced by a relative one, and set by <c>G92 E</c>. One per
+    /// motion system rather than per extruder, because a mixing tool's single E value is the filament
+    /// the nozzle consumes, whichever drives it comes from
+    /// </remarks>
+    public float LatestVirtualExtruderPosition { get; set; }
+
+    /// <summary>
     /// Record where a move that has been taken leaves the axes
     /// </summary>
     /// <param name="move">The move</param>
@@ -260,7 +271,7 @@ internal sealed class MovementState
     /// simulation - is a command that has already replaced the modal motion command, so a value saved
     /// here would be the wrong one. The same goes for the fraction of a move already done, which is
     /// zero for every caller that reaches a code boundary before saving. An asynchronous pause is the
-    /// one that does not, and it overwrites both from the move it stopped before - see the restore
+    /// one that does not, and it overwrites both, and the extruder position, from the move it stopped before - see the restore
     /// point step of the pause sequence in <c>Files/Job/JobSequences.cs</c>
     /// </remarks>
     public void SavePosition(int restorePointNumber, int numAxes, float feedRate, int toolNumber, long? filePosition)
@@ -278,12 +289,7 @@ internal sealed class MovementState
         rp.ToolNumber = toolNumber;
         rp.FanSpeed = VirtualFanSpeed;
 
-        // TODO virtualExtruderPosition needs the extrusion totals RepRapFirmware keeps in
-        // ms.latestVirtualExtruderPosition, which ApplyExtrusion does not track yet. It stays zero until it does. What has to be recorded here is the
-        // extruder position at the *start* of the interrupted line, because a resume rewinds the
-        // absolute-extrusion reference to it and then asks for 1 - ProportionDone of the line; see
-        // the note on the scaling in MoveInterpreter.ApplyExtrusion
-        rp.VirtualExtruderPosition = 0.0f;
+        rp.VirtualExtruderPosition = LatestVirtualExtruderPosition;
         rp.ProportionDone = 0.0f;
 
         rp.InitialUserC0 = rp.InitialUserC1 = 0.0f;

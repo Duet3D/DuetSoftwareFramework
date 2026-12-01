@@ -302,7 +302,7 @@ internal partial class MCodeHandler
 
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            MotionSystem motionSystem = GetOrCreateMotionSystem(model.Move);
+            MotionSystem motionSystem = model.GetOrCreateMotionSystem();
 
             // S sets both, for Marlin compatibility. P and T are the ones to use, and either may
             // override what S just set
@@ -2921,22 +2921,6 @@ internal partial class MCodeHandler
         {
             setPrintingValue(MathF.Min(value, getMax()));
         }
-    }
-
-    /// <summary>
-    /// The first motion system, adding one if the machine has none yet
-    /// </summary>
-    /// <param name="move">The move subsystem</param>
-    /// <returns>The motion system</returns>
-    /// <remarks>The caller must hold the object model write lock</remarks>
-    private static MotionSystem GetOrCreateMotionSystem(Move move)
-    {
-        // TODO handle multiple motion systems
-        if (move.MotionSystems.Count == 0)
-        {
-            move.MotionSystems.Add(new MotionSystem());
-        }
-        return move.MotionSystems[0];
     }
 
     /// <summary>

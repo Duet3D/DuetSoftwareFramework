@@ -374,6 +374,7 @@ internal sealed partial class GCodeHandler(
                             // ring is too full to take the next one. Rebuilding would apply a relative
                             // move a second time, and cannot be done at all once a segment has gone out
                             float[] positionBeforeMove = ArrayPool<float>.Shared.Rent(MotionLimits.MaxAxes);
+                            float virtualExtruderPositionBefore = state.LatestVirtualExtruderPosition;
                             try
                             {
                                 state.CurrentUserPosition.CopyTo(positionBeforeMove, 0);
@@ -384,6 +385,7 @@ internal sealed partial class GCodeHandler(
                             {
                                 logger.LogError(ex, "Could not build move for {Code}", code);
                                 positionBeforeMove.AsSpan(0, MotionLimits.MaxAxes).CopyTo(state.CurrentUserPosition);
+                                state.LatestVirtualExtruderPosition = virtualExtruderPositionBefore;
                                 throw;
                             }
                             finally
@@ -427,6 +429,8 @@ internal sealed partial class GCodeHandler(
                                     FeedRate = raw.OriginalFeedRate,
                                     AxesRelative = input.AxesRelative,
                                     DrivesRelative = input.DrivesRelative,
+                                    VirtualExtruderPositionAtStart = virtualExtruderPositionBefore,
+                                    VirtualExtruderPositionAtEnd = state.LatestVirtualExtruderPosition,
                                     FractionAtStart = fractionAtStart,
                                     FileState = code.FileState,
                                     SegmentCount = segments.Count
@@ -445,6 +449,8 @@ internal sealed partial class GCodeHandler(
                                     FeedRate = raw.OriginalFeedRate,
                                     AxesRelative = input.AxesRelative,
                                     DrivesRelative = input.DrivesRelative,
+                                    VirtualExtruderPositionAtStart = virtualExtruderPositionBefore,
+                                    VirtualExtruderPositionAtEnd = state.LatestVirtualExtruderPosition,
                                     FileState = invocation.FileState,
                                     SegmentCount = segments.Count,
                                     IsMacroInvocation = true
@@ -638,14 +644,11 @@ internal sealed partial class GCodeHandler(
                     }
                 }
 
-                // TODO RRF sets the virtual extruder position (move.virtualEPos) rather than every extruder's
-                // position, and clears the current tool's pending extrusion
+                // TODO RRF also clears the current tool's pending extrusion, which DSF does not keep
                 if (code.TryGetFloat('E', out float extruderPosition))
                 {
-                    foreach (Extruder extruder in model.Move.Extruders)
-                    {
-                        extruder.RawPosition = extruderPosition * unitScale;
-                    }
+                    state.LatestVirtualExtruderPosition = extruderPosition * unitScale;
+                    planner.PublishCommittedPosition();
                 }
             }
         }

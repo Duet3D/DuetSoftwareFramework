@@ -64,6 +64,20 @@ internal sealed class JobMoveOrigin
     public bool DrivesRelative { get; init; }
 
     /// <summary>
+    /// The virtual extruder position before the code was built
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>moveStartVirtualExtruderPosition</c>, which a resume that re-reads the code
+    /// rewinds the position to, so that an absolute E is measured from where the line started
+    /// </remarks>
+    public float VirtualExtruderPositionAtStart { get; init; }
+
+    /// <summary>
+    /// The virtual extruder position once the code was built, which a resume after it starts from
+    /// </summary>
+    public float VirtualExtruderPositionAtEnd { get; init; }
+
+    /// <summary>
     /// How much of the code was already made when this move was built, 0..1
     /// </summary>
     /// <remarks>
@@ -123,7 +137,7 @@ internal sealed class JobMoveOrigin
         {
             // The invocation runs again whole; nothing of it has been made that the job could skip
             return new JobResumePoint(filePosition, 0.0f, GCommandNumber, FeedRate,
-                                      AxesRelative, DrivesRelative, FileState);
+                                      AxesRelative, DrivesRelative, VirtualExtruderPositionAtStart, FileState);
         }
 
         // Every segment queued means the whole code will be made, so what is left of it is the code
@@ -132,10 +146,10 @@ internal sealed class JobMoveOrigin
         if (SegmentCount > 0 && segmentsMade >= SegmentCount)
         {
             return new JobResumePoint(filePosition + CodeLength, 0.0f, GCommandNumber, FeedRate,
-                                      AxesRelative, DrivesRelative, FileState);
+                                      AxesRelative, DrivesRelative, VirtualExtruderPositionAtEnd, FileState);
         }
         return new JobResumePoint(filePosition, ProportionAt(segmentsMade), GCommandNumber, FeedRate,
-                                  AxesRelative, DrivesRelative, FileState);
+                                  AxesRelative, DrivesRelative, VirtualExtruderPositionAtStart, FileState);
     }
 
     /// <summary>
@@ -226,6 +240,7 @@ internal readonly record struct JobMacroInvocation(long FilePosition, long CodeL
 /// <param name="FeedRate">The feed rate it was read with, unscaled by M220</param>
 /// <param name="AxesRelative">Whether axis words were distances when it was read (G91)</param>
 /// <param name="DrivesRelative">Whether extrusion was relative when it was read (M83)</param>
+/// <param name="VirtualExtruderPosition">The virtual extruder position at the start of that code</param>
 /// <param name="FileState">State to rewind the job file in: its open code blocks and local variables</param>
 /// <remarks>
 /// The whole of what a stop tells the job file, in one value. It is produced by
@@ -234,7 +249,7 @@ internal readonly record struct JobMacroInvocation(long FilePosition, long CodeL
 /// </remarks>
 internal readonly record struct JobResumePoint(long FilePosition, float ProportionDone, int GCommandNumber,
                                                float FeedRate, bool AxesRelative, bool DrivesRelative,
-                                               Files.CodeFileState FileState);
+                                               float VirtualExtruderPosition, Files.CodeFileState FileState);
 
 /// <summary>
 /// Remembers which job code each queued move came from, so a stop can say where to resume
