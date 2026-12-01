@@ -330,6 +330,12 @@ namespace DuetControlServer.Commands
                 Result = new(MessageType.Error, e.Message);
                 return true;
             }
+            catch (NotSupportedException) when (Type != CodeType.Keyword)
+            {
+                // Same reply as RRF gives for a code it does not implement
+                Result = new(MessageType.Warning, $"{ToShortString()}: Command is not supported");
+                return true;
+            }
 
             // If the code could not be interpreted internally, post-process it
             if (!Flags.HasFlag(CodeFlags.IsPostProcessed))

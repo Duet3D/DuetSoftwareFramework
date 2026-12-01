@@ -254,7 +254,7 @@ namespace DuetAPI.Commands
                                 inDoubleQuotes = true;
                                 break;
                             case ';':
-                                result.KeywordArgument = getValue().Trim();
+                                result.KeywordArgument = (result.Keyword == KeywordType.Skip) ? null : getValue().Trim();
                                 clearValue();
                                 inKeywordArgument = false;
                                 inFinalComment = true;
@@ -695,6 +695,7 @@ namespace DuetAPI.Commands
                             {
                                 result.Type = CodeType.Keyword;
                                 result.Keyword = KeywordType.Skip;
+                                inKeywordArgument = true;           // the rest of the line is consumed and dropped, it must not become the next code
                             }
                             else if (!result.HasParameter(letter))
                             {
@@ -846,7 +847,7 @@ namespace DuetAPI.Commands
             }
             if (inKeywordArgument)
             {
-                result.KeywordArgument = getValue().Trim();
+                result.KeywordArgument = (result.Keyword == KeywordType.Skip) ? null : getValue().Trim();
             }
             if (result.KeywordArgument?.Length > 255)
             {

@@ -555,6 +555,7 @@ namespace DuetAPI.Commands
                             {
                                 result.Type = CodeType.Keyword;
                                 result.Keyword = KeywordType.Skip;
+                                inKeywordArgument = true;           // the rest of the line is consumed and dropped, it must not become the next code
                             }
                             else if (!result.HasParameter(letter))
                             {
@@ -698,7 +699,11 @@ namespace DuetAPI.Commands
             {
                 throw new CodeParserException("Too many closing curly braces", result);
             }
-            if (result.KeywordArgument is not null)
+            if (result.Keyword == KeywordType.Skip)
+            {
+                result.KeywordArgument = null;
+            }
+            else if (result.KeywordArgument is not null)
             {
                 result.KeywordArgument = result.KeywordArgument.Trim();
                 if (result.KeywordArgument.Length > 255)

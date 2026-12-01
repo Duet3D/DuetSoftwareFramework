@@ -78,8 +78,15 @@ namespace DuetControlServer.IPC
             // Check if the remote program is running as root
             if (uid == 0 || gid == 0)
             {
+                // Root processes may do everything, also root plugins whose manifest only lists SuperUser
                 IsRoot = true;
-                Permissions |= SbcPermissions.SuperUser;
+                foreach (SbcPermissions permission in Enum.GetValues<SbcPermissions>())
+                {
+                    if (permission != SbcPermissions.None)
+                    {
+                        Permissions |= permission;
+                    }
+                }
             }
 
             // Assign permissions based on previously launched plugins

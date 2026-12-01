@@ -486,9 +486,10 @@ namespace DuetControlServer.Codes.Handlers
                 case 38:
                     if (await Processor.FlushAsync(code))
                     {
-                        string file = code.GetUnprecedentedString(), physicalFile = await FilePath.ToPhysicalAsync(file);
+                        string file = code.GetUnprecedentedString();
                         try
                         {
+                            string physicalFile = await FilePath.ToPhysicalAsync(file);
                             await using FileStream stream = new(physicalFile, FileMode.Open, FileAccess.Read, FileShare.Read, Settings.FileBufferSize);
                             uint checksum = await CRC32.CalculateAsync(stream, Settings.FileBufferSize, code.CancellationToken);
                             return new Message(MessageType.Success, checksum.ToString("x8"));

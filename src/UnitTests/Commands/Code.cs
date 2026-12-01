@@ -744,6 +744,29 @@ namespace UnitTests.Commands
         }
 
         [Test]
+        public void ParseSkipConsumesLine()
+        {
+            byte[] codeBytes = Encoding.UTF8.GetBytes("skip M117 \"not shown\"\nG28\n");
+            using MemoryStream memoryStream = new(codeBytes);
+            CodeParserBuffer buffer = new(128, true);
+
+            DuetAPI.Commands.Code first = new();
+            Assert.That(DuetAPI.Commands.Code.ParseAsync(memoryStream, first, buffer).AsTask().Result, Is.True);
+            Assert.That(first.Keyword, Is.EqualTo(KeywordType.Skip));
+            Assert.That(first.KeywordArgument, Is.Null);
+
+            DuetAPI.Commands.Code second = new();
+            Assert.That(DuetAPI.Commands.Code.ParseAsync(memoryStream, second, buffer).AsTask().Result, Is.True);
+            Assert.That(second.Type, Is.EqualTo(CodeType.GCode));
+            Assert.That(second.MajorNumber, Is.EqualTo(28));
+
+            DuetAPI.Commands.Code syncCode = new("skip G1 X100 ; comment");
+            Assert.That(syncCode.Keyword, Is.EqualTo(KeywordType.Skip));
+            Assert.That(syncCode.KeywordArgument, Is.Null);
+            Assert.That(syncCode.Parameters, Is.Empty);
+        }
+
+        [Test]
         public void ParseAbort()
         {
             foreach (DuetAPI.Commands.Code code in Parse("    abort foo bar"))
