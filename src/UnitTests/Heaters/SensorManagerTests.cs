@@ -2,6 +2,8 @@ using System;
 using DuetAPI.ObjectModel;
 using DuetControlServer;
 using DuetControlServer.Heat;
+using DuetControlServer.Link;
+using DuetControlServer.Link.Native;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -22,9 +24,12 @@ public class SensorManagerTests
     [SetUp]
     public void CreateManager()
     {
-        _model = new(new StoppedLifetime(), NullLogger<DuetControlServer.Model.ObjectModel>.Instance, Options.Create(new Settings()), TimeProvider.System);
+        IOptions<Settings> settings = Options.Create(new Settings());
+        _model = new(new StoppedLifetime(), NullLogger<DuetControlServer.Model.ObjectModel>.Instance, settings, TimeProvider.System);
         _clock = new ManualClock();
-        _sensors = new SensorManager(_model, _clock);
+        // Never sends anything here: only releasing a sensor's port goes over the link
+        LinkInterface link = new(new NativeLink(NullLogger<NativeLink>.Instance, settings), NullLogger<LinkInterface>.Instance, settings, _clock);
+        _sensors = new SensorManager(_model, link, _clock);
     }
 
     [TearDown]

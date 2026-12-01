@@ -190,6 +190,29 @@ public class M308Tests : BenchFixture
     }
 
     /// <summary>
+    /// The port name is reduced as RepRapFirmware reads it, and the reduced form is what is recorded
+    /// and sent
+    /// </summary>
+    /// <remarks>Heat::ConfigureSensor reads P with GetReducedString before it removes the board address</remarks>
+    [Test]
+    public async Task M308ReducesThePortName()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(
+            $"M308 S{SensorNumber} P\"{Machines.DriverBoard}.TEMP_0\" Y\"thermistor\"");
+        (byte board, CanMessageM308V1 sent) = bench.CanMaster.LastCanMessage<CanMessageM308V1>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsNotError);
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.P, Is.EqualTo("temp0"), "the board is sent the reduced name");
+            Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)?.Port), Is.EqualTo(ThermistorPort),
+                        "and sensors.analog[2].port records it");
+        });
+    }
+
+    /// <summary>
     /// A linear analog sensor's B and C are the readings at the two ends of the ADC range, and F
     /// selects filtering; they reach the board as written and are recorded as the low and high readings
     /// </summary>

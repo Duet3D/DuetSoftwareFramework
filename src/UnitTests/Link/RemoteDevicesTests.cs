@@ -231,6 +231,22 @@ public class RemoteDevicesTests
     }
 
     [Test]
+    public void AClaimThatThrowsReleasesWhatTheDeviceHeldAndPassesTheExceptionOn()
+    {
+        // Heat::ConfigureSensor deletes the new sensor when its Configure throws, and ~RemoteSensor releases it
+        Devices devices = new(PortRelease.WithTheDevice);
+        bool recorded = false;
+
+        Assert.ThrowsAsync<DuetAPI.GCodeException>(async () => await NewFlow().AssignAsync(devices, 1, "3.temp0", "Sensor port",
+            (_, _) => throw new DuetAPI.GCodeException("parameter 'L' too high"), () => recorded = true, CancellationToken.None));
+        Assert.Multiple(() =>
+        {
+            Assert.That(devices.Sent, Is.EqualTo(new[] { "3:10 release" }));
+            Assert.That(recorded, Is.False);
+        });
+    }
+
+    [Test]
     public async Task AWarningFromTheOldBoardComesBackWithTheNewDevice()
     {
         Devices devices = new(PortRelease.BeforeReassigning)

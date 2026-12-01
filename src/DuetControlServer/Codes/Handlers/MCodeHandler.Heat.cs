@@ -44,12 +44,11 @@ internal partial class MCodeHandler
         int sensorNumber = (int)code.GetUInt('S', max: SensorManager.MaxSensors - 1, errorString: _ => "Sensor number out of range");
 
         string? port = null;
-        if (code.TryGetString('P', out string? portName))
+        if (IoPorts.TryGetPortName(code, 'P', out string? portName))
         {
             if (IoPorts.IsNoPort(portName))
             {
-                await DeleteSensorAsync(sensorNumber, cancellationToken);
-                return new Message();
+                return await remoteDevices.DeleteAsync(sensorManager, sensorNumber, cancellationToken);
             }
             port = portName;
         }
@@ -77,48 +76,32 @@ internal partial class MCodeHandler
     private async ValueTask<Message> CreateSensorAsync(Commands.Code code, int sensorNumber, string? port, string typeName,
                                                        CancellationToken cancellationToken)
     {
-        await DeleteSensorAsync(sensorNumber, cancellationToken);
-
         AnalogSensorType type = AnalogSensorTypeConverter.Parse(typeName);
         if (port is null)
         {
+            await remoteDevices.DeleteAsync(sensorManager, sensorNumber, cancellationToken);
             return await CreateMainBoardSensorAsync(sensorNumber, type, typeName,
                                                     SensorSettings.Read(code, type, portChanged: true), cancellationToken);
         }
 
-        if (!IoPorts.TrySplitPort(port, "Sensor port", out byte board, out _, out string? error))
-        {
-            return new Message(MessageType.Error, error);
-        }
-
-        SensorSettings settings;
-        CanMessageM308V1 message = default;
-        try
-        {
-            settings = SensorSettings.Read(code, type, portChanged: true);
-            message.FromCode(code);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            await ReleaseSensorAsync(board, sensorNumber, cancellationToken);
-            throw;
-        }
-
-        AnalogSensor sensor;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            sensor = sensorManager.Create(sensorNumber);
-            sensor.Type = type;
-            sensor.Port = port;
-            settings.ApplyTo(sensor);
-        }
-
-        Message reply = await linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
-        if (!reply.Succeeded())
-        {
-            await DeleteSensorAsync(sensorNumber, cancellationToken, sensor);
-        }
-        return reply;
+        SensorSettings? settings = null;
+        return await remoteDevices.AssignAsync(sensorManager, sensorNumber, port, "Sensor port",
+            (claim, token) =>
+            {
+                // Read once the sensor exists, as RemoteSensor::Configure reads them, so a refusal releases it
+                settings = SensorSettings.Read(code, type, portChanged: true);
+                CanMessageM308V1 message = default;
+                message.FromCode(code);
+                return new(linkInterface.SendCanRequestAsync(claim.Board, in message, token));
+            },
+            () =>
+            {
+                AnalogSensor sensor = sensorManager.Create(sensorNumber);
+                sensor.Type = type;
+                sensor.Port = port;
+                settings!.ApplyTo(sensor);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -272,53 +255,6 @@ internal partial class MCodeHandler
     /// <remarks>RemoteSensor::Configure and TemperatureSensor::CopyBasicDetails</remarks>
     private static string SensorReportPrefix(int sensorNumber, AnalogSensor sensor)
         => string.IsNullOrEmpty(sensor.Name) ? $"Sensor {sensorNumber} " : $"Sensor {sensorNumber} ({sensor.Name}) ";
-
-    /// <summary>
-    /// Take a sensor out of the object model and tell its board to let go of the port
-    /// </summary>
-    /// <param name="sensorNumber">The sensor, which may not exist</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <param name="expected">The sensor to delete, or null for whichever holds the number</param>
-    /// <remarks>
-    /// RepRapFirmware's <c>Heat::DeleteSensor</c>. The sensor leaves the object model whatever its board says to
-    /// <see cref="ReleaseSensorAsync"/>, as a destructor cannot fail
-    /// </remarks>
-    private async ValueTask DeleteSensorAsync(int sensorNumber, CancellationToken cancellationToken, AnalogSensor? expected = null)
-    {
-        byte board;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (sensorManager.Find(sensorNumber) is not AnalogSensor sensor || (expected is not null && !ReferenceEquals(sensor, expected)))
-            {
-                return;
-            }
-            board = SensorManager.GetBoard(sensor);
-            sensorManager.Delete(sensorNumber);
-        }
-
-        await ReleaseSensorAsync(board, sensorNumber, cancellationToken);
-    }
-
-    /// <summary>
-    /// Tell a board to free the port of a sensor number
-    /// </summary>
-    /// <param name="board">The board</param>
-    /// <param name="sensorNumber">The sensor</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <remarks>
-    /// <c>~RemoteSensor</c>'s <c>M308 S P"nil"</c>, whose reply is not read: a board that is unreachable or
-    /// has no such sensor cannot be made to let go of it. The caller must not hold the object model lock
-    /// </remarks>
-    private async ValueTask ReleaseSensorAsync(byte board, int sensorNumber, CancellationToken cancellationToken)
-    {
-        if (!CanAddresses.HasNoHardware(board))
-        {
-            CanMessageM308V1 release = default;
-            release.S = (byte)sensorNumber;
-            release.P = IoPorts.NoPortName;
-            await linkInterface.SendCanRequestAsync(board, in release, cancellationToken);
-        }
-    }
 
     /// <summary>
     /// What an M308 sets in <c>sensors.analog[]</c>, read from the code before anything is changed so that a

@@ -31,7 +31,7 @@ public class ExpansionBoardManagerTests
         events = new DuetControlServer.Events.EventQueue(NullLogger<DuetControlServer.Events.EventQueue>.Instance);
         DuetControlServer.Link.Expansion.ClosedLoopDataCollector closedLoop =
             new(null!, model, TimeProvider.System, NullLogger<DuetControlServer.Link.Expansion.ClosedLoopDataCollector>.Instance);
-        return new ExpansionBoardManager(model, events, closedLoop, new DuetControlServer.Heat.SensorManager(model, TimeProvider.System),
+        return new ExpansionBoardManager(model, events, closedLoop, new DuetControlServer.Heat.SensorManager(model, null!, TimeProvider.System),
                                          Options.Create(new Settings()), TimeProvider.System, NullLogger<ExpansionBoardManager>.Instance);
     }
 

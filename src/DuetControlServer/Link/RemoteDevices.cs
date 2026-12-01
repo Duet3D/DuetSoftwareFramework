@@ -167,7 +167,8 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
     /// <remarks>
     /// The parameters of the code are read before this is called, so that a bad value refuses it with
     /// the old device still whole. A port a board refuses stops the rest, and the ports already
-    /// claimed for the device are released again
+    /// claimed for the device are released again. A claim that throws is a refusal too, and the
+    /// exception is passed on once the ports are released
     /// </remarks>
     public async ValueTask<Message> AssignAsync<TDevice>(IRemoteDeviceSet<TDevice> devices, int number, string port,
                                                          string description, PortRequest claimAsync, Action record,
@@ -188,11 +189,21 @@ public sealed class RemoteDevices(Model.ObjectModel model, ILogger<RemoteDevices
         List<Message> replies = [released];
         for (int index = 0; index < claims.Count; index++)
         {
-            Message reply = await claimAsync(claims[index], cancellationToken);
+            int held = (devices.Release == PortRelease.WithTheDevice) ? index + 1 : index;
+            Message reply;
+            try
+            {
+                reply = await claimAsync(claims[index], cancellationToken);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                await ReleaseAsync(devices, claims, held, cancellationToken);
+                throw;
+            }
+
             replies.Add(reply);
             if (!reply.Succeeded())
             {
-                int held = (devices.Release == PortRelease.WithTheDevice) ? index + 1 : index;
                 await ReleaseAsync(devices, claims, held, cancellationToken);
                 return replies.ToMessage();
             }
