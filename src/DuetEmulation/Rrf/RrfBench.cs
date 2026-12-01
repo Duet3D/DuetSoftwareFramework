@@ -101,6 +101,10 @@ public sealed class RrfBench : Bench
     }
 
     /// <inheritdoc/>
+    /// <remarks>RepRapFirmware's RawMove.cpp MachineCoordinateRefreshMillis</remarks>
+    public override TimeSpan LiveRefreshInterval { get; } = TimeSpan.FromMilliseconds(50);
+
+    /// <inheritdoc/>
     /// <remarks>
     /// RepRapFirmware's output buffers cannot hold the whole model in one reply, so the whole model is read
     /// a top-level key at a time

@@ -155,6 +155,10 @@ public sealed class DsfBench : Bench
         CodeReply.Parse(await Dcs.ExecuteCodeAsync(code, cancellationToken));
 
     /// <inheritdoc/>
+    /// <remarks>DuetControlServer's MotionService.LivePositionInterval</remarks>
+    public override TimeSpan LiveRefreshInterval { get; } = TimeSpan.FromMilliseconds(50);
+
+    /// <inheritdoc/>
     public override async Task<JsonNode?> GetObjectModelAsync(string key = "", CancellationToken cancellationToken = default)
     {
         await QuiesceAsync(cancellationToken);

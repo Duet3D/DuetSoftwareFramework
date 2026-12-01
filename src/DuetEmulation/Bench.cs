@@ -224,6 +224,13 @@ public abstract class Bench : IAsyncDisposable
     public abstract Task WaitAsync(TimeSpan time, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// How often the stack refreshes the object model values it reports live, such as
+    /// move.axes[].machinePosition: a change a code makes to one is reported up to this long after the
+    /// code has finished
+    /// </summary>
+    public abstract TimeSpan LiveRefreshInterval { get; }
+
+    /// <summary>
     /// Let the stack finish what it is doing without letting emulated time pass, so that what a test
     /// reads next is the same on every run. The emulated machines stand still between calls, so only
     /// a stack that runs outside them has anything to finish.
