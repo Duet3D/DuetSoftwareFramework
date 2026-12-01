@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Link;
+using DuetControlServer.Link.Expansion;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
@@ -144,20 +145,29 @@ internal partial class MCodeHandler
         }
 
         bool active = false;
-        return await remoteDevices.AssignAsync(gpInputManager, inputNumber, port, "Input port",
-            async (claim, token) =>
-            {
-                CanResponse response = await gpInputManager.SendCreateAsync(claim, token);
-                active = response.Severity == MessageType.Success && response.Extra != 0;
-                return response.ToMessage();
-            },
-            () =>
-            {
-                GpInputPort created = gpInputManager.Create(inputNumber);
-                created.Port = port;
-                created.Value = active ? 1.0f : 0.0f;
-            },
-            cancellationToken);
+        ExpansionBoardManager.MonitorCreation? creation = null;
+        try
+        {
+            return await remoteDevices.AssignAsync(gpInputManager, inputNumber, port, "Input port",
+                async (claim, token) =>
+                {
+                    creation = expansionBoardManager.BeginMonitorCreation(claim.Board, GpInputManager.HandleFor(claim.Number));
+                    CanResponse response = await gpInputManager.SendCreateAsync(claim, token);
+                    active = response.Severity == MessageType.Success && response.Extra != 0;
+                    return response.ToMessage();
+                },
+                () =>
+                {
+                    GpInputPort created = gpInputManager.Create(inputNumber);
+                    created.Port = port;
+                    created.Value = creation!.CurrentState(active) ? 1.0f : 0.0f;
+                },
+                cancellationToken);
+        }
+        finally
+        {
+            creation?.Dispose();
+        }
     }
 
     /// <summary>

@@ -266,14 +266,14 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
                     // V1 and V2 differ in the size of their per-handle entries, so each has to be
                     // read as itself; reading one as the other silently shifts every handle
                     CanMessageInputChangedV1 changed = CanMessageSerializer.Deserialize<CanMessageInputChangedV1>(report.Payload);
-                    await ApplyInputChangedAsync(changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
+                    await ApplyInputChangedAsync(report.Source, changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
                 }
                 break;
 
             case CanMessageType.InputStateChangedV2:
                 {
                     CanMessageInputChangedV2 changed = CanMessageSerializer.Deserialize<CanMessageInputChangedV2>(report.Payload);
-                    await ApplyInputChangedAsync(changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
+                    await ApplyInputChangedAsync(report.Source, changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
                 }
                 break;
 
@@ -789,6 +789,7 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     /// <summary>
     /// Apply an input change notification
     /// </summary>
+    /// <param name="source">CAN address of the board that sent it</param>
     /// <param name="states">Digital level of each reported handle, one per bit</param>
     /// <param name="numHandles">How many handles the message carries</param>
     /// <param name="getHandle">Reads the n'th handle</param>
@@ -800,7 +801,7 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     /// This only records the state. Stopping a move on an endstop is decided by the controller.
     /// </para>
     /// </remarks>
-    private async ValueTask ApplyInputChangedAsync(ushort states, byte numHandles, Func<uint, RemoteInputHandle> getHandle,
+    private async ValueTask ApplyInputChangedAsync(byte source, ushort states, byte numHandles, Func<uint, RemoteInputHandle> getHandle,
                                                    CancellationToken cancellationToken)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
@@ -810,15 +811,91 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
             for (int i = 0; i < handles; i++)
             {
                 // Bit i of States is the digital level of the i'th handle in this message
-                ApplyInputState(getHandle((uint)i), (states & (1 << i)) != 0);
+                RemoteInputHandle handle = getHandle((uint)i);
+                bool active = (states & (1 << i)) != 0;
+                lock (_monitorsBeingCreated)
+                {
+                    if (_monitorsBeingCreated.ContainsKey((source, handle.All)))
+                    {
+                        _monitorsBeingCreated[(source, handle.All)] = active;
+                    }
+                }
+                ApplyInputState(handle, active);
             }
         }
     }
 
     /// <summary>
+    /// The input monitors boards are being asked to create, by board and handle, with the state each
+    /// board has reported its input in since it was asked, or null if it has reported none
+    /// </summary>
+    private readonly Dictionary<(byte Board, ushort Handle), bool?> _monitorsBeingCreated = [];
+
+    /// <summary>
+    /// An input monitor a board is being asked to create
+    /// </summary>
+    /// <remarks>
+    /// A board reads the input for its answer to the create request and reports every change after
+    /// that, so a change it reports before the answer has been taken in is newer than the answer.
+    /// Dispose it once the answer has been taken in or the request has failed
+    /// </remarks>
+    public sealed class MonitorCreation : IDisposable
+    {
+        private readonly ExpansionBoardManager _manager;
+        private readonly (byte Board, ushort Handle) _key;
+
+        /// <summary>
+        /// Handle the monitor is created under
+        /// </summary>
+        public RemoteInputHandle Handle { get; }
+
+        internal MonitorCreation(ExpansionBoardManager manager, byte board, RemoteInputHandle handle)
+        {
+            _manager = manager;
+            _key = (board, handle.All);
+            Handle = handle;
+            lock (manager._monitorsBeingCreated)
+            {
+                manager._monitorsBeingCreated[_key] = null;
+            }
+        }
+
+        /// <summary>
+        /// The state the input is in now
+        /// </summary>
+        /// <param name="answered">The state the board answered the create request with</param>
+        /// <returns>The state the board last reported, or the answer if it has reported none</returns>
+        /// <remarks>The caller must hold the object model write lock, so that no report is applied in between</remarks>
+        public bool CurrentState(bool answered)
+        {
+            lock (_manager._monitorsBeingCreated)
+            {
+                return _manager._monitorsBeingCreated.GetValueOrDefault(_key) ?? answered;
+            }
+        }
+
+        /// <inheritdoc/>
+        public void Dispose()
+        {
+            lock (_manager._monitorsBeingCreated)
+            {
+                _manager._monitorsBeingCreated.Remove(_key);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Start collecting the changes a board reports for an input monitor it is about to be asked to create
+    /// </summary>
+    /// <param name="board">CAN address of the board</param>
+    /// <param name="handle">Handle the monitor is created under</param>
+    /// <returns>The creation, to be disposed once the answer has been taken in or the request has failed</returns>
+    public MonitorCreation BeginMonitorCreation(byte board, RemoteInputHandle handle) => new(this, board, handle);
+
+    /// <summary>
     /// Adopt the state a board reported when an input monitor was created
     /// </summary>
-    /// <param name="handle">Handle the monitor was created under</param>
+    /// <param name="creation">The monitor, begun by <see cref="BeginMonitorCreation"/> before the board was asked</param>
     /// <param name="active">The state the board answered with</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>An awaitable task</returns>
@@ -835,15 +912,16 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     /// (<c>InputMonitor::Create</c> sets <c>extra</c>), so the only thing needed is to believe it.
     /// This goes through the same bookkeeping a change does, rather than writing the object model
     /// directly, so that the seeded state and the reported state cannot disagree about an axis with
-    /// more than one switch
+    /// more than one switch. A change the board reported before its answer was taken in is newer
+    /// than the answer, and is kept
     /// </para>
     /// </remarks>
-    public async ValueTask NoteMonitorCreatedAsync(RemoteInputHandle handle, bool active,
+    public async ValueTask NoteMonitorCreatedAsync(MonitorCreation creation, bool active,
                                                    CancellationToken cancellationToken = default)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            ApplyInputState(handle, active);
+            ApplyInputState(creation.Handle, creation.CurrentState(active));
         }
     }
 

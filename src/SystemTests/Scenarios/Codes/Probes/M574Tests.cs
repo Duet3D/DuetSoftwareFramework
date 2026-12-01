@@ -193,6 +193,24 @@ public class M574Tests : BenchFixture
     }
 
     /// <summary>
+    /// A change the board reports while M574 is creating the monitor is not overwritten by the older
+    /// state the board answered the create request with
+    /// </summary>
+    /// <remarks>
+    /// The board reads the pin for its answer (InputMonitor::Create) and reports every change after
+    /// that, so a report that arrives before the answer has been taken in is the newer of the two
+    /// </remarks>
+    [Test]
+    public async Task AChangeReportedWhileTheEndstopIsCreatedIsKept()
+    {
+        await using Bench bench = await StartBenchAsync();
+        bench.CanMaster.ReportChangeBeforeAnsweringCreate(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 1)}\""), Reply.IsEmpty);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.Endstops[0]!.Triggered, true, "sensors.endstops[0].triggered");
+    }
+
+    /// <summary>
     /// A high-end switch on an inverted pin keeps the inversion on the wire and in the model
     /// </summary>
     /// <remarks>

@@ -2,6 +2,7 @@ using DuetAPI.ObjectModel;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Link;
+using DuetControlServer.Link.Expansion;
 using DuetControlServer.Motion;
 using DuetControlServer.Ports;
 using System;
@@ -332,6 +333,7 @@ internal partial class MCodeHandler
         };
         CanText.SetString(message.PinName, localPort);
 
+        using ExpansionBoardManager.MonitorCreation creation = expansionBoardManager.BeginMonitorCreation(board, message.Handle);
         CanResponse response = await linkInterface.SendCanMessageAsync(board, in message, CanMessageType.StandardReply,
                                                                       cancellationToken: cancellationToken);
         Message reply = response.ToMessage();
@@ -340,8 +342,7 @@ internal partial class MCodeHandler
             // As for an endstop: the board reports changes from here on, so a probe already reading
             // above its threshold when it was configured would read as clear until it moved. A
             // probing move checks the probe before it starts, and would not have noticed
-            await expansionBoardManager.NoteMonitorCreatedAsync(message.Handle, response.Extra != 0,
-                                                                cancellationToken);
+            await expansionBoardManager.NoteMonitorCreatedAsync(creation, response.Extra != 0, cancellationToken);
         }
         return reply;
     }

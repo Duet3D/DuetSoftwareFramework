@@ -1,6 +1,7 @@
 using System;
 using DuetControlServer;
 using DuetControlServer.Link.Expansion;
+using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -122,5 +123,99 @@ public class ExpansionBoardManagerTests
         Assert.That(Enumerable.Range(0, 5000)
                               .All(_ => manager.TryEnqueue(CanMessageType.BoardStatusReportV1, 1, new byte[64])),
                     Is.True);
+    }
+
+    /// <summary>Report that a board's input changed, as an expansion board does</summary>
+    private static void ReportInput(ExpansionBoardManager manager, byte board, RemoteInputHandle handle, bool active)
+    {
+        CanMessageInputChangedV2 changed = default;
+        changed.AddEntry(handle.All, 0, 0, active);
+        byte[] payload = new byte[System.Runtime.InteropServices.Marshal.SizeOf<CanMessageInputChangedV2>()];
+        CanMessageSerializer.Serialize(in changed, payload);
+        Assert.That(manager.TryEnqueue(CanMessageType.InputStateChangedV2, board, payload), Is.True);
+    }
+
+    /// <summary>A general-purpose input's handle, which needs nothing in the object model to be reported</summary>
+    private static RemoteInputHandle InputHandle(int inputNumber)
+    {
+        RemoteInputHandle handle = default;
+        handle.Type = (byte)RemoteInputHandle.TypeGpIn;
+        handle.Major = (byte)inputNumber;
+        return handle;
+    }
+
+    /// <summary>Wait until a monitor being created has taken in a report</summary>
+    private static async System.Threading.Tasks.Task WaitForReportAsync(ExpansionBoardManager.MonitorCreation creation, bool reported)
+    {
+        using System.Threading.CancellationTokenSource cts = new(System.TimeSpan.FromSeconds(5));
+        while (creation.CurrentState(!reported) != reported)
+        {
+            await System.Threading.Tasks.Task.Delay(10, cts.Token);
+        }
+    }
+
+    [Test]
+    public async System.Threading.Tasks.Task AMonitorBeingCreatedKeepsTheChangeItsBoardReportsOverTheAnswer()
+    {
+        ExpansionBoardManager manager = NewManager();
+        await manager.StartAsync(System.Threading.CancellationToken.None);
+        try
+        {
+            using ExpansionBoardManager.MonitorCreation creation = manager.BeginMonitorCreation(1, InputHandle(2));
+            Assert.That(creation.CurrentState(true), Is.True, "with no report, the answer is the state");
+
+            ReportInput(manager, 1, InputHandle(2), active: false);
+            await WaitForReportAsync(creation, reported: false);
+            Assert.That(creation.CurrentState(true), Is.False, "the report is newer than the answer");
+        }
+        finally
+        {
+            await manager.StopAsync(System.Threading.CancellationToken.None);
+        }
+    }
+
+    [Test]
+    public async System.Threading.Tasks.Task AMonitorBeingCreatedIgnoresOtherBoardsAndHandles()
+    {
+        ExpansionBoardManager manager = NewManager();
+        await manager.StartAsync(System.Threading.CancellationToken.None);
+        try
+        {
+            using ExpansionBoardManager.MonitorCreation creation = manager.BeginMonitorCreation(1, InputHandle(2));
+            using ExpansionBoardManager.MonitorCreation marker = manager.BeginMonitorCreation(1, InputHandle(3));
+
+            ReportInput(manager, 2, InputHandle(2), active: true);
+            ReportInput(manager, 1, InputHandle(3), active: true);
+            await WaitForReportAsync(marker, reported: true);
+            Assert.That(creation.CurrentState(false), Is.False, "the same handle on another board is another input");
+        }
+        finally
+        {
+            await manager.StopAsync(System.Threading.CancellationToken.None);
+        }
+    }
+
+    [Test]
+    public async System.Threading.Tasks.Task AFinishedMonitorCreationNoLongerCollectsReports()
+    {
+        ExpansionBoardManager manager = NewManager();
+        await manager.StartAsync(System.Threading.CancellationToken.None);
+        try
+        {
+            ExpansionBoardManager.MonitorCreation finished = manager.BeginMonitorCreation(1, InputHandle(2));
+            finished.Dispose();
+            using ExpansionBoardManager.MonitorCreation marker = manager.BeginMonitorCreation(1, InputHandle(3));
+
+            ReportInput(manager, 1, InputHandle(2), active: true);
+            ReportInput(manager, 1, InputHandle(3), active: true);
+            await WaitForReportAsync(marker, reported: true);
+
+            using ExpansionBoardManager.MonitorCreation again = manager.BeginMonitorCreation(1, InputHandle(2));
+            Assert.That(again.CurrentState(false), Is.False, "a report from before it was begun does not count");
+        }
+        finally
+        {
+            await manager.StopAsync(System.Threading.CancellationToken.None);
+        }
     }
 }

@@ -248,6 +248,29 @@ internal sealed class ScriptedCanMaster : IDisposable
         });
 
     /// <summary>
+    /// Answer every request to watch an input as a board whose input changes just after it was read for
+    /// the answer: the change is reported first, and the answer, with the state from before the change,
+    /// follows a moment later
+    /// </summary>
+    /// <param name="srcAddress">CAN address of the board watching the input</param>
+    /// <param name="handle">Handle the change is reported under</param>
+    /// <param name="active">State the input changes to</param>
+    /// <remarks>
+    /// The delay makes sure the SBC has taken the report in before the answer arrives, which is the
+    /// order that would let an answer older than the report overwrite it
+    /// </remarks>
+    public void ReportChangeBeforeAnsweringCreate(byte srcAddress, RemoteInputHandle handle, bool active)
+        => OnCanMessage((ushort)CanMessageType.CreateInputMonitorV1, (fake, header, payload) =>
+        {
+            fake.InjectInputChange(srcAddress, handle, active);
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(100);
+                fake.InjectStandardReply(header, extra: active ? (byte)0 : (byte)1);
+            });
+        });
+
+    /// <summary>
     /// Leave every request of one message type unanswered, as a board that does not know the command
     /// at all does
     /// </summary>

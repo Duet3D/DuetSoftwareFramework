@@ -292,6 +292,25 @@ public class M950InputTests : BenchFixture
                     "raising the threshold above the reading makes it inactive again");
     }
 
+    /// <summary>
+    /// A change the board reports while M950 J is creating the input is not lost
+    /// </summary>
+    /// <remarks>
+    /// The board starts watching the pin when it answers the create request with the state it read
+    /// (InputMonitor::Create), and reports every change after that, so a report that arrives before
+    /// the input is recorded is newer than the answer
+    /// </remarks>
+    [Test]
+    public async Task AChangeReportedWhileTheInputIsCreatedIsKept()
+    {
+        await using Bench bench = await Bench.StartAsync();
+        bench.CanMaster.ReportChangeBeforeAnsweringCreate(Machines.DriverBoard, GpInHandle(InputNumber), active: true);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(InputConfig), Reply.IsEmpty);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.GpIn.ElementAtOrDefault(InputNumber)?.Value, (float?)1,
+                                           $"sensors.gpIn[{InputNumber}].value");
+    }
+
     /// <summary>A name that starts like a virtual input's and does not end like one is refused</summary>
     /// <remarks>GpInputPort::Configure checks the probe number against MaxZProbes and the extruder and suffix of a filament monitor</remarks>
     [TestCase("probe9", "Invalid Z probe input name")]
