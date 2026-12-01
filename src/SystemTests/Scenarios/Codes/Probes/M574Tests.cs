@@ -950,11 +950,10 @@ public class M574Tests : BenchFixture
     /// extruderGpinNumbers, "M574 E0" replies "Extruder 0 endstop uses input pin 0" and M574 adds
     /// "E0: input pin 0". Reference m574-filament-endstop-for-extruder records all three replies and no
     /// CAN traffic. RRF does not report the binding in its object model; DSF records it as
-    /// move.extruders[].endstopInput (rrf-differences.md section 3). A known gap because the input has
-    /// to exist first and M950 J is not ported
+    /// move.extruders[].endstopInput (rrf-differences.md section 3). The input has to exist first, so
+    /// M950 J creates it
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task FilamentEndstopBindsAnInputToAnExtruder()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze);
