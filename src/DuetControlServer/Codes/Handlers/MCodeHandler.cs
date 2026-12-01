@@ -86,6 +86,7 @@ internal partial class MCodeHandler(
     MovePlanner planner,
     Fans.FanManager fanManager,
     Ports.GpioManager gpioManager,
+    Ports.GpInputManager gpInputManager,
     Spindles.SpindleManager spindleManager,
     Heat.HeatManager heatManager,
     Heat.ColdExtrusionInterlock coldExtrusion,

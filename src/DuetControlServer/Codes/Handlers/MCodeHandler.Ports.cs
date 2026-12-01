@@ -109,6 +109,104 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
+    /// M950 J: create, move, delete or report a general-purpose input
+    /// </summary>
+    /// <remarks>
+    /// <c>GpInputPort::Configure</c> (GpInPort.cpp). A physical input is a pin its board watches and
+    /// reports changes of, and the board answers the request to watch it with the pin's state. A
+    /// virtual input follows a Z probe or a filament monitor and needs no board. The old pin is
+    /// released before anything else, a virtual input included
+    /// </remarks>
+    private async ValueTask<Message> HandleCreateInputAsync(Commands.Code code, CancellationToken cancellationToken)
+    {
+        int inputNumber = (int)code.GetUInt('J', max: GpioManager.MaxGpInPorts - 1);
+
+        if (!IoPorts.TryGetPortName(code, 'C', out string? port))
+        {
+            return await ReportInputAsync(inputNumber, cancellationToken);
+        }
+
+        if (GpInputManager.TryParseVirtual(port, out GpInputManager.VirtualInput virtualInput, out string? error))
+        {
+            Message released = await remoteDevices.DeleteAsync(gpInputManager, inputNumber, cancellationToken);
+            if (error is not null)
+            {
+                return released.CombinedWith(new Message(MessageType.Error, error));
+            }
+
+            using (await model.AccessReadWriteAsync(cancellationToken))
+            {
+                GpInputPort created = gpInputManager.Create(inputNumber);
+                created.Port = port;
+                created.Value = GpInputManager.GetState(model, virtualInput) ? 1.0f : 0.0f;
+            }
+            return released;
+        }
+
+        bool active = false;
+        return await remoteDevices.AssignAsync(gpInputManager, inputNumber, port, "Input port",
+            async (claim, token) =>
+            {
+                CanResponse response = await gpInputManager.SendCreateAsync(claim, token);
+                active = response.Severity == MessageType.Success && response.Extra != 0;
+                return response.ToMessage();
+            },
+            () =>
+            {
+                GpInputPort created = gpInputManager.Create(inputNumber);
+                created.Port = port;
+                created.Value = active ? 1.0f : 0.0f;
+            },
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Report one input, as M950 J with no C does
+    /// </summary>
+    /// <remarks>
+    /// <c>GpInputPort::Configure</c>: the names of a physical input's pin come from its board
+    /// (<c>CanInterface::GetHandlePinName</c>), which answers with the pin's state too, and a refusal or
+    /// warning from the board is the reply as it is. RepRapFirmware names no pin with nothing at all;
+    /// <see cref="IoPorts.NoPortName"/> is what it calls one everywhere else
+    /// </remarks>
+    private async ValueTask<Message> ReportInputAsync(int inputNumber, CancellationToken cancellationToken)
+    {
+        Message local;
+        using (await model.AccessReadOnlyAsync(cancellationToken))
+        {
+            GpInputPort? input = gpInputManager.Find(inputNumber);
+            if (input?.Port is string port && GpInputManager.TryParseVirtual(port, out GpInputManager.VirtualInput virtualInput, out _))
+            {
+                string name = virtualInput.Source switch
+                {
+                    GpInputManager.VirtualSource.Probe => $"probe{virtualInput.Number}",
+                    GpInputManager.VirtualSource.FilamentMotion => $"fm{virtualInput.Number}.motion",
+                    _ => $"fm{virtualInput.Number}.switch"
+                };
+                return new Message(MessageType.Success,
+                    $"Pin {(virtualInput.Inverted ? "!" : string.Empty)}{name}, active: {FormatActive(GpInputManager.GetState(model, virtualInput))}");
+            }
+            local = new Message(MessageType.Success, $"Pin {IoPorts.NoPortName}, active: {FormatActive(false)}");
+        }
+
+        bool active = false;
+        Message reply = await remoteDevices.RequestAsync(gpInputManager, inputNumber, local,
+            async (claim, token) =>
+            {
+                CanResponse response = await gpInputManager.SendReturnPinNameAsync(claim, token);
+                active = response.Extra != 0;
+                return response.ToMessage();
+            },
+            input => input.Value = active ? 1.0f : 0.0f,
+            cancellationToken);
+        return (ReferenceEquals(reply, local) || reply.Type != MessageType.Success)
+            ? reply
+            : new Message(MessageType.Success, $"Pin {reply.Content}, active: {FormatActive(active)}");
+
+        static string FormatActive(bool state) => state ? "true" : "false";
+    }
+
+    /// <summary>
     /// Report one output, as M950 P with no C does
     /// </summary>
     private async ValueTask<Message> ReportOutputAsync(int portNumber, CancellationToken cancellationToken)

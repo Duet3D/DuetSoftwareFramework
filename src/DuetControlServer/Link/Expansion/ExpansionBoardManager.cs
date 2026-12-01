@@ -844,12 +844,9 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     {
         if (handle.Type == RemoteInputHandle.TypeGpIn)
         {
-            // The only one of these reports that still creates what it reports on, because nothing
-            // else does: M950 J is not ported, so a general-purpose input has no other way into
-            // sensors.gpIn[]. TODO make this a Find like the others when M950 J lands, so that a
-            // deleted input cannot come back the way a deleted fan used to
-            GpInputPort? port = GetOrCreate(model.Sensors.GpIn, handle.Major, () => new GpInputPort());
-            if (port is not null)
+            // Major is the input number, which is how M950 J registered it. A report for an input that
+            // does not exist is ignored, so that a deleted input cannot come back
+            if (Find(model.Sensors.GpIn, handle.Major) is GpInputPort port)
             {
                 port.Value = active ? 1.0f : 0.0f;
             }
@@ -883,6 +880,7 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
                     probe.Value.Add(0);
                 }
                 probe.Value[0] = active ? Motion.RemoteProbes.MaxReading : 0;
+                Ports.GpInputManager.FollowProbe(model, handle.Major);
             }
         }
     }
@@ -1018,35 +1016,6 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     private static T? Find<T>(StaticModelCollection<T?> collection, int index)
         where T : ModelObject, IStaticModelObject, new()
         => index >= 0 && index < collection.Count ? collection[index] : null;
-
-    /// <summary>
-    /// Get an item of an object model collection, growing the collection to reach it
-    /// </summary>
-    /// <typeparam name="T">Type of the item</typeparam>
-    /// <param name="collection">The collection</param>
-    /// <param name="index">Index being reported on</param>
-    /// <param name="create">Creates a missing item</param>
-    /// <returns>The item, or null if the index is not usable</returns>
-    /// <remarks>
-    /// A board reports on the things it has been configured with, so an index arriving before the
-    /// object model has an entry for it means the configuration is ahead of us rather than wrong.
-    /// The gaps are left null, which is what an unconfigured slot means in these collections
-    /// </remarks>
-    private static T? GetOrCreate<T>(StaticModelCollection<T?> collection, int index, Func<T> create)
-        where T : ModelObject, IStaticModelObject, new()
-    {
-        if (index < 0 || index >= MaxReportedIndex)
-        {
-            return null;
-        }
-
-        return collection.GetOrAddAt(index, create);
-    }
-
-    /// <summary>
-    /// Highest index a report may address, as a guard against a malformed bitmap growing a collection without bound
-    /// </summary>
-    private const int MaxReportedIndex = 64;
 
     /// <summary>
     /// The set bit positions of a bitmap, lowest first

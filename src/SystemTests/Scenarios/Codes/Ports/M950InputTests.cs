@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
+using DuetControlServer.Motion;
 using DuetControlServer.Ports;
 using NUnit.Framework;
 
@@ -46,7 +47,6 @@ public class M950InputTests : BenchFixture
     /// and <c>sensors.gpIn[1].value</c> 1 with <c>sensors.gpIn[0]</c> null
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950JWatchesThePinOnItsBoard()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -82,7 +82,6 @@ public class M950InputTests : BenchFixture
     /// The board reports the input changing, and sensors.gpIn[].value follows it
     /// </summary>
     [Test]
-    [Category("KnownGap")]
     public async Task AnInputReportUpdatesTheValue()
     {
         await using Bench bench = await Bench.StartAsync(InputConfig);
@@ -103,7 +102,6 @@ public class M950InputTests : BenchFixture
     /// the new pin name, and with "nil" the port is left unused, which the object model reports as null
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950JDeletesAnInputWithCNil()
     {
         const int markerInput = InputNumber + 1;
@@ -136,7 +134,6 @@ public class M950InputTests : BenchFixture
     /// A pin the board refuses leaves no input
     /// </summary>
     [Test]
-    [Category("KnownGap")]
     public async Task ARefusedInputPinLeavesNoInput()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -159,7 +156,6 @@ public class M950InputTests : BenchFixture
     /// <c>Pin &lt;name&gt;, active: true|false</c>, the state coming from the reply's extra byte
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950JReportsThePinAndItsState()
     {
         await using Bench bench = await Bench.StartAsync(InputConfig);
@@ -178,7 +174,6 @@ public class M950InputTests : BenchFixture
 
     /// <summary>An input with no pin is reported without asking any board</summary>
     [Test]
-    [Category("KnownGap")]
     public async Task AnInputWithNoPinIsReportedAsSuch()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -194,7 +189,6 @@ public class M950InputTests : BenchFixture
     /// <summary>An input number past MaxGpInPorts is refused before the port is looked at</summary>
     /// <remarks>Platform::ConfigurePort: <c>GetLimitedUIValue('J', MaxGpInPorts)</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950RefusesAnInputNumberPastTheLimit()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -216,7 +210,6 @@ public class M950InputTests : BenchFixture
     /// looks for a pin, and GpInputPort::GetState reads the probe or filament monitor
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M950JCreatesAVirtualInputFollowingAProbe()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -228,6 +221,88 @@ public class M950InputTests : BenchFixture
             Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn.ElementAtOrDefault(InputNumber)),
                         Is.Not.Null, "and appears in sensors.gpIn[]");
             Assert.That(bench.CanMaster.CanMessages<CanMessageCreateInputMonitorV1>(), Is.Empty);
+        });
+    }
+
+    /// <summary>Z probe 0, watching a pin on the driver board</summary>
+    private static readonly string ProbeConfig = $"M558 K0 P8 C\"{Expansion.GpioIn(Machines.DriverBoard, 3)}\" F300 H5";
+
+    /// <summary>
+    /// A virtual input follows its probe's triggered state, inverted by a '!' in front of its name, and
+    /// reports it
+    /// </summary>
+    /// <remarks>
+    /// GpInputPort::GetState reads ZProbe::Stopped for a probe source and inverts it with sourceInvert;
+    /// GpInputPort::Configure reports it as <c>Pin [!]probeN, active: true|false</c>
+    /// </remarks>
+    [Test]
+    public async Task AVirtualInputFollowsItsProbe()
+    {
+        await using Bench bench = await Bench.StartAsync(ProbeConfig + $"\nM950 J{InputNumber} C\"probe0\"\nM950 J2 C\"!probe0\"");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[InputNumber]!.Value), Is.Zero,
+                        "the probe is not triggered, so neither is the input");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[2]!.Value), Is.EqualTo(1),
+                        "and the inverted input is");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[InputNumber]!.Port), Is.EqualTo("probe0"),
+                        "sensors.gpIn[1].port records what the input follows (DSF addition)");
+        });
+
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.GpIn[InputNumber]!.Value, 1, $"sensors.gpIn[{InputNumber}].value");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[2]!.Value), Is.Zero,
+                        "the inverted input goes inactive");
+            Assert.That(await bench.Host.ExecuteCodeAsync($"M950 J{InputNumber}"), Reply.IsSuccess("Pin probe0, active: true"));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M950 J2"), Reply.IsSuccess("Pin !probe0, active: false"));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageChangeInputMonitorV1>(), Is.Empty,
+                        "a virtual input's report asks no board");
+        });
+    }
+
+    /// <summary>A name that starts like a virtual input's and does not end like one is refused</summary>
+    /// <remarks>GpInputPort::Configure checks the probe number against MaxZProbes and the extruder and suffix of a filament monitor</remarks>
+    [TestCase("probe9", "Invalid Z probe input name")]
+    [TestCase("probe0x", "Invalid Z probe input name")]
+    [TestCase("fm0.foo", "Invalid filament monitor input name")]
+    [TestCase("fm99.switch", "Invalid filament monitor input name")]
+    public async Task AnInvalidVirtualInputNameIsRefused(string port, string error)
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 J{InputNumber} C\"{port}\"");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(error));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn.ElementAtOrDefault(InputNumber)), Is.Null);
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// M950 J with a new pin stops the board watching the old one before it asks for the new one
+    /// </summary>
+    /// <remarks>GpInputPort::Configure, "Remove any existing assignment", through CanInterface::DeleteHandle</remarks>
+    [Test]
+    public async Task M950JMovesAnInputReleasingTheOldPinFirst()
+    {
+        await using Bench bench = await Bench.StartAsync(InputConfig);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 J{InputNumber} C\"{Expansion.GpioIn(Machines.DriverBoard, 4)}\"");
+        var released = bench.CanMaster.CanMessages<CanMessageChangeInputMonitorV1>();
+        var created = bench.CanMaster.CanMessages<CanMessageCreateInputMonitorV1>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(released, Has.Count.EqualTo(1), "the old handle is deleted");
+            Assert.That(released[0].Message.Action, Is.EqualTo(CanMessageChangeInputMonitorV1.ActionDelete));
+            Assert.That(released[0].Message.Handle.All, Is.EqualTo(GpInHandle(InputNumber).All));
+            Assert.That(created, Has.Count.EqualTo(1), "and the new pin watched under the same handle");
+            Assert.That(created[0].Message.PinNameString, Is.EqualTo("io4.in"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.GpIn[InputNumber]!.Port),
+                        Is.EqualTo(Expansion.GpioIn(Machines.DriverBoard, 4)));
         });
     }
 }

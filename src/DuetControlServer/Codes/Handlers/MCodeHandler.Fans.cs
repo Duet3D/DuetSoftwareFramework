@@ -85,6 +85,10 @@ internal partial class MCodeHandler
         {
             return await HandleCreateSpindleAsync(code, cancellationToken);
         }
+        if (code.HasParameter('J'))
+        {
+            return await HandleCreateInputAsync(code, cancellationToken);
+        }
 
         if (code.HasParameter('D'))
         {
@@ -92,9 +96,8 @@ internal partial class MCodeHandler
             return new Message(MessageType.Error, "SD card attached to Duet is not supported in SBC mode");
         }
 
-        // TODO J creates a general-purpose input and E a LED strip. sensors.gpIn[] is the home for
-        // the first and CanMessageCreateInputMonitorV1 the message; M950LedParams is the second
-        return new Message(MessageType.Warning, "M950 J and E are not ported yet");
+        // TODO E creates a LED strip, with M950LedParams
+        return new Message(MessageType.Warning, "M950 E is not ported yet");
     }
 
     /// <summary>
