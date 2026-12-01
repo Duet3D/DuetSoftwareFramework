@@ -3664,11 +3664,7 @@ internal partial class MCodeHandler
         }
         catch (Exception e) when (e is GCodeException or MissingParameterException or InvalidParameterTypeException)
         {
-            if (reconfigure)
-            {
-                await planner.ReconfigureAsync(CancellationToken.None);
-            }
-            Message sent = await send(CancellationToken.None);
+            Message sent = await ReconfigureThenSendAsync(send, reconfigure, CancellationToken.None);
             if (!string.IsNullOrWhiteSpace(sent.Content))
             {
                 throw new GCodeException(e.Message + "\n" + sent.Content, (e as GCodeException)?.Column ?? CodeParameter.NoColumn);
@@ -3676,10 +3672,19 @@ internal partial class MCodeHandler
             throw;
         }
 
-        if (reply is not null)
-        {
-            return reply;
-        }
+        return reply ?? await ReconfigureThenSendAsync(send, reconfigure, cancellationToken);
+    }
+
+    /// <summary>
+    /// Bring the planner and then the boards up to what a code wrote, sending nothing if the planner refuses it
+    /// </summary>
+    /// <param name="send">Sends the boards what the code wrote, and says what they made of it</param>
+    /// <param name="reconfigure">Whether the planner holds the settings too, and has to be told of them first</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the boards said, or why the planner refused</returns>
+    private async ValueTask<Message> ReconfigureThenSendAsync(Func<CancellationToken, ValueTask<Message>> send, bool reconfigure,
+                                                              CancellationToken cancellationToken)
+    {
         if (reconfigure && !await planner.ReconfigureAsync(cancellationToken))
         {
             return MotionConfigRejected;
