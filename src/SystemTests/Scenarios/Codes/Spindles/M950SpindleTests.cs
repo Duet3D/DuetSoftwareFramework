@@ -303,6 +303,26 @@ public class M950SpindleTests : BenchFixture
         });
     }
 
+    /// <summary>A later port that names board 0 is refused, rather than taken for the first port's board</summary>
+    /// <remarks>
+    /// Only a later port with no board address takes the first port's board (rrf-differences.md section 1),
+    /// and board 0 has no ports
+    /// </remarks>
+    [Test]
+    public async Task ASpindlePortOnBoardZeroIsRefused()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(
+            $"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}+{Expansion.Out(CanId.MasterAddress, 5)}\"");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError($"is on board {CanId.MasterAddress}"));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Gpio>(), Is.Empty, "nothing is claimed");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles.ElementAtOrDefault(0)), Is.Null);
+        });
+    }
+
     /// <summary>
     /// New ports release the old ones first, and the spindle keeps the settings it had
     /// </summary>

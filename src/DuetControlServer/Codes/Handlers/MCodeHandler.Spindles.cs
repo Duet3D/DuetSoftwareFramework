@@ -130,8 +130,9 @@ internal partial class MCodeHandler
     /// </summary>
     /// <param name="ports">Reduced port names</param>
     /// <remarks>
-    /// Every port of a spindle is on the board the first one names. RepRapFirmware puts them all on
-    /// the main board, which here has no ports (rrf-differences.md section 1)
+    /// Every port of a spindle is on the board the first one names, and a later port without an
+    /// address takes that board. RepRapFirmware puts them all on the main board, which here has no
+    /// ports (rrf-differences.md section 1)
     /// </remarks>
     private static string? SpindlePortsOnOtherBoards(string ports)
     {
@@ -139,8 +140,16 @@ internal partial class MCodeHandler
         byte board = IoPorts.RemoveBoardAddress(names[0], out _);
         foreach (string name in names.Skip(1).Take(SpindleManager.MaxPorts - 1))
         {
-            byte other = IoPorts.RemoveBoardAddress(name, out _);
-            if (other != CanId.MasterAddress && other != board)
+            byte other = IoPorts.RemoveBoardAddress(name, out string localPort);
+            if (localPort.Length == name.Length)
+            {
+                continue;
+            }
+            if (!IoPorts.TrySplitPort(name, "Spindle port", out _, out _, out string? error))
+            {
+                return error;
+            }
+            if (other != board)
             {
                 return $"Spindle port '{name}' is not on board {board}, which the first port names";
             }
