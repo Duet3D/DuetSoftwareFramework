@@ -165,13 +165,10 @@ internal sealed partial class GCodeHandler(
         }
 
         // A simulated job does not spend the time it is measuring. RepRapFirmware adds the dwell to
-        // its simulated time instead of waiting, for every channel but the daemon and triggers -
-        // neither of which is a file channel, so the file test is the whole of that condition here:
-        // M37 always names a file, which is RepRapFirmware's exitSimulationWhenFileComplete.
-        // TODO add the dwell to the simulated time once DuetControlServer accumulates one. It
-        // measures a simulation by the wall clock today, so a skipped dwell is time no estimate
-        // carries
-        if (code.IsFromFileChannel && jobController.State.IsSimulating)
+        // its simulated time instead of waiting, for every channel but the daemon and triggers.
+        // TODO skip the dwell of every such channel while M37 S has simulation on, not only the
+        // simulated file's, and add it to the simulated time once DuetControlServer accumulates one
+        if (jobController.IsSimulating(code))
         {
             return new Message();
         }

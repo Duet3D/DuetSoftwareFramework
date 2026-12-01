@@ -107,6 +107,31 @@ public class G10Tests : BenchFixture
         });
     }
 
+    /// <summary>In a simulated job G10 L1 sets the tool's offsets but not its temperatures</summary>
+    /// <remarks>
+    /// GCodes2.cpp case 10 sends L1 to SetOrReportOffsets even while simulating, which sets the offsets and skips R and S
+    /// while IsSimulating()
+    /// </remarks>
+    [Test]
+    public async Task SimulatedG10L1SetsOffsetsButNotTemperatures()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, HeaterToolConfig)
+                                             .WithSd(sd => sd.WriteGCode("sim.gcode", "G10 L1 P0 X2 S210 R150\n"))
+                                             .StartAsync();
+        DcsTestHost host = bench.Host;
+
+        (float, float, float, float) temperatures = await host.ReadModelAsync(model => (model.Tools[0]!.Active[0], model.Tools[0]!.Standby[0], model.Heat.Heaters[0]!.Active, model.Heat.Heaters[0]!.Standby));
+
+        await host.ExecuteCodeAsync("M37 P\"0:/gcodes/sim.gcode\" F0");
+        await host.WaitForStatusAsync(MachineStatus.Idle);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await host.ReadModelAsync(model => model.Tools[0]!.Offsets[0]), Is.EqualTo(2.0f));
+            Assert.That(await host.ReadModelAsync(model => (model.Tools[0]!.Active[0], model.Tools[0]!.Standby[0], model.Heat.Heaters[0]!.Active, model.Heat.Heaters[0]!.Standby)),
+                        Is.EqualTo(temperatures));
+        });
+    }
+
     /// <summary>G10 L1 is G10 without L: it sets the tool's offsets</summary>
     /// <remarks>
     /// GCodes2.cpp case 10 sends L1 to SetOrReportOffsets. Reference

@@ -111,6 +111,14 @@ internal sealed class JobController : BackgroundService, IAsyncDiagnostics
     private volatile JobState _state = new();
 
     /// <summary>
+    /// Whether a code is part of a simulation, which leaves the machine alone
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <returns>True if the code comes from the file being simulated</returns>
+    /// <remarks>RepRapFirmware's <c>GCodes::IsSimulating</c> as the code handlers ask it</remarks>
+    public bool IsSimulating(DuetAPI.Commands.Code code) => code.IsFromFileChannel && State.IsSimulating;
+
+    /// <summary>
     /// Token cancelled when the run that is going ends, after every stream has closed
     /// </summary>
     /// <remarks>

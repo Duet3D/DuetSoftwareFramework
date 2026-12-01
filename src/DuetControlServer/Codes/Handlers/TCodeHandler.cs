@@ -82,7 +82,7 @@ internal sealed class TCodeHandler(ToolManager toolManager, Motion.MovePlanner p
         ToolChangeParameters parameters = code.TryGetInt('P', out int flags)
             ? (ToolChangeParameters)flags
             : ToolChangeParameters.All;
-        bool simulating = code.IsFromFileChannel && jobController.State.IsSimulating;
+        bool simulating = jobController.IsSimulating(code);
         return await toolManager.ChangeToolAsync(code.Channel, toolNumber, parameters, simulating, code, cancellationToken);
     }
 

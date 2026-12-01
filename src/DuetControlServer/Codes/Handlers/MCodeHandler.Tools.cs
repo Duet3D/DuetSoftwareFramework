@@ -316,5 +316,5 @@ internal partial class MCodeHandler
     /// and selecting or deselecting it is what applies one or the other
     /// </remarks>
     private ValueTask<Message> HandleToolSettingsAsync(Commands.Code code, CancellationToken cancellationToken)
-        => toolManager.SetOrReportSettingsAsync(code, ToolSettingsCode.M568, cancellationToken);
+        => toolManager.SetOrReportSettingsAsync(code, ToolSettingsCode.M568, jobController.IsSimulating(code), cancellationToken);
 }

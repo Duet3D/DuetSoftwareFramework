@@ -588,6 +588,7 @@ internal sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunn
     /// </summary>
     /// <param name="code">The code, whose P names the tool, or the current tool without it</param>
     /// <param name="which">Which of the two codes it is, which decides what it may set and what it reports</param>
+    /// <param name="simulating">Whether the code is part of a simulation, which sets the offsets and heater states only</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The report, or an error if a setting was refused</returns>
     /// <remarks>
@@ -601,7 +602,7 @@ internal sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunn
     /// move what the selected tool's position is called, not the machine. The caller must not hold the object model lock
     /// </para>
     /// </remarks>
-    public async ValueTask<Message> SetOrReportSettingsAsync(Commands.Code code, ToolSettingsCode which, CancellationToken cancellationToken)
+    public async ValueTask<Message> SetOrReportSettingsAsync(Commands.Code code, ToolSettingsCode which, bool simulating, CancellationToken cancellationToken)
     {
         int toolNumber;
         float[]? active = null, standby = null;
@@ -627,18 +628,19 @@ internal sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunn
                 }
             }
 
+            // A simulation leaves the temperatures and the spindle speed alone, though they still count as set
             bool seen = offsets.Count > 0;
             int hCount = tool.Heaters.Count;
             if (hCount > 0)
             {
-                seen |= code.TryGetFloatArray('R', hCount, out standby, pad: true);
-                seen |= code.TryGetFloatArray('S', hCount, out active, pad: true);
+                seen |= simulating ? code.HasParameter('R') : code.TryGetFloatArray('R', hCount, out standby, pad: true);
+                seen |= simulating ? code.HasParameter('S') : code.TryGetFloatArray('S', hCount, out active, pad: true);
             }
             if (which == ToolSettingsCode.M568)
             {
-                if (tool.Spindle > -1 && code.TryGetUInt('F', out uint rpm))
+                if (tool.Spindle > -1 && code.HasParameter('F'))
                 {
-                    spindleRpm = rpm;
+                    spindleRpm = simulating ? null : code.GetUInt('F');
                     seen = true;
                 }
                 if (code.TryGetEnum('A', out ToolHeaterState requested))

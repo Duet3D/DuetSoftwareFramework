@@ -154,7 +154,7 @@ internal partial class MCodeHandler(
     private bool IsSkippedWhileSimulating(DuetAPI.Commands.Code code)
         // TODO RRF skips M-codes while simulating on every channel, and still runs M20-M37, M82/M83, M111, M112, M200,
         // M204, M205, M572, M593, M997 and M999 (GCodes2.cpp HandleMcode)
-        => code.IsFromFileChannel && jobController.State.IsSimulating && code.MajorNumber is not (0 or 1 or 2 or 98 or 99 or 120 or 121 or 207);
+        => jobController.IsSimulating(code) && code.MajorNumber is not (0 or 1 or 2 or 98 or 99 or 120 or 121 or 207);
 
     /// <summary>
     /// Whether a drive-configuration code names a drive to change rather than only asking for a

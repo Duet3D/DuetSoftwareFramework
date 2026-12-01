@@ -46,7 +46,7 @@ internal sealed partial class GCodeHandler
         {
             return form switch
             {
-                G10Form.ToolOffsets => await toolManager.SetOrReportSettingsAsync(code, Tools.ToolSettingsCode.G10, cancellationToken),
+                G10Form.ToolOffsets => await toolManager.SetOrReportSettingsAsync(code, Tools.ToolSettingsCode.G10, jobController.IsSimulating(code), cancellationToken),
                 G10Form.WorkplaceOrigin => await SetWorkplaceOffsetsAsync(code, relativeToPosition: false, cancellationToken),
                 _ => await SetWorkplaceOffsetsAsync(code, relativeToPosition: true, cancellationToken)
             };
@@ -73,11 +73,11 @@ internal sealed partial class GCodeHandler
         }
 
         // A simulated job does not change its tools (RRF GCodes2.cpp case 10)
-        if (code.IsFromFileChannel && jobController.State.IsSimulating)
+        if (jobController.IsSimulating(code))
         {
             return new Message();
         }
-        return await toolManager.SetOrReportSettingsAsync(code, Tools.ToolSettingsCode.G10, cancellationToken);
+        return await toolManager.SetOrReportSettingsAsync(code, Tools.ToolSettingsCode.G10, simulating: false, cancellationToken);
     }
 
     /// <summary>
