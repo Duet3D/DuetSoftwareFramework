@@ -99,7 +99,6 @@ public class M569Point2Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-2-waveform-correction.yaml</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point2CorrectsTheWaveform()
     {
         string report = $"Driver {DriversRig.MainDriver(5)} waveform correction: S4 J1.280 O180.0";

@@ -25,7 +25,6 @@ public class M569Point8Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-8-read-motor-force.yaml</c></remarks>
     [TestCaseSource(nameof(Forms))]
-    [Category("KnownGap")]
     public async Task M569Point8IsNotSupported(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -43,7 +42,6 @@ public class M569Point8Tests : BenchFixture
     /// </summary>
     /// <remarks><c>error-missing-parameters-drivers-m569.yaml</c> (RRF GCodes3.cpp ConfigureDriver <c>gb.MustSee('P')</c>)</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point8WithoutPIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

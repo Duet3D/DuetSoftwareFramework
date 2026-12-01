@@ -63,7 +63,6 @@ public class M569Point6Tests : BenchFixture
     /// until the board has a verdict, and that verdict is the code's reply
     /// </summary>
     [TestCaseSource(nameof(Verdicts))]
-    [Category("KnownGap")]
     public async Task M569Point6WaitsForTheManoeuvreToFinish(CodeResult verdict, string text, MessageType severity)
     {
         const int unfinishedAnswers = 3;

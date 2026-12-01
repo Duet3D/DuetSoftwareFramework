@@ -103,6 +103,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - `M290 S` is an error on a machine without Z.
 - `M851 Z` writes the offset of the axis lettered Z, where RepRapFirmware writes axis 2.
 - `M584 P` hides the axes created last.
+- `M569 P` takes as many drivers as there can be axes, where RepRapFirmware takes as many as there are visible axes.
 
 ### 5.2 Probing moves and skew
 

@@ -27,7 +27,6 @@ public class M569Point7Tests : BenchFixture
     /// because the board it is sent to is the board it is on
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7BindsTheBrakePort()
     {
         const byte board = DriversRig.ClosedLoopBoard;
@@ -73,7 +72,6 @@ public class M569Point7Tests : BenchFixture
     /// </summary>
     /// <remarks>Duet3Expansion Move::ProcessM569Point7 sets the delay to DefaultDelayAfterBrakeOn whenever C is given</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7PortWithoutDelayRestoresTheDefaultDelay()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -98,7 +96,6 @@ public class M569Point7Tests : BenchFixture
     /// disable after it, so releasing it has to work
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7NilReleasesTheBrakePort()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -123,7 +120,6 @@ public class M569Point7Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF CanInterface.cpp ConfigureRemoteDriver case 7</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7PortOnAnotherBoardIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

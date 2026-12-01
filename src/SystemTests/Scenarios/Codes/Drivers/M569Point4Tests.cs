@@ -76,7 +76,6 @@ public class M569Point4Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF CanInterface.cpp ConfigureRemoteDriver case 4: "not supported by this driver" unless <c>hasClosedLoop</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point4OnABoardWithoutClosedLoopIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -98,7 +97,6 @@ public class M569Point4Tests : BenchFixture
     /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point4PutsEachDriverOfAListIntoTorqueMode()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -117,7 +115,6 @@ public class M569Point4Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF GCodes3.cpp ConfigureDriver breaks out of the loop on any result but ok</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point4StopsAtTheFirstRefusal()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)

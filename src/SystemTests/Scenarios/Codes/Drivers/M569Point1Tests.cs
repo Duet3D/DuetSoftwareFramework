@@ -32,7 +32,6 @@ public class M569Point1Tests : BenchFixture
     /// <c>m569-1-error-thresholds.yaml</c>, <c>m569-1-torque-constant.yaml</c> and <c>m569-1-deadband.yaml</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point1ConfiguresClosedLoopControl()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -86,7 +85,6 @@ public class M569Point1Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-1-report.yaml</c>, whose request has paramMap 0x00001</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point1ReportsTheBoardsConfiguration()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)
@@ -113,7 +111,6 @@ public class M569Point1Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-1-deadband.yaml</c>: the parameter has to stay signed all the way to the board</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point1DeadbandTakesANegativeValue()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -136,7 +133,6 @@ public class M569Point1Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-1-holding-current-and-encoder-type.yaml</c>; CANlib CanMessageGenericTables.h retires H as 'h'</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point1CarriesTheMagneticEncoderTypeAndDropsH()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -170,7 +166,6 @@ public class M569Point1Tests : BenchFixture
     /// </summary>
     /// <remarks>Duet3Expansion ClosedLoop::ProcessM569Point1 builds the new encoder from this code's C, S and Y alone</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point1TReplacesTheEncoder()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -225,7 +220,6 @@ public class M569Point1Tests : BenchFixture
     /// </summary>
     /// <remarks>Duet3Expansion CommandProcessor.cpp answers m569p1 with errorNotSupported and no text when SUPPORT_CLOSED_LOOP is off</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point1OnABoardWithoutClosedLoopIsNotSupported()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)
@@ -263,7 +257,6 @@ public class M569Point1Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF GCodes3.cpp ConfigureDriver stops after the first driver for every sub-code but .3, .4 and .8</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point1ConfiguresOnlyTheFirstDriverOfAList()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

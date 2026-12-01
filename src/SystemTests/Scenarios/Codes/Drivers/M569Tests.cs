@@ -45,7 +45,6 @@ public class M569Tests : BenchFixture
     [TestCase("M569")]
     [TestCase("M569.1")]
     [TestCase("M569.3")]
-    [Category("KnownGap")]
     public async Task M569WithoutPIsRefused(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -212,7 +211,6 @@ public class M569Tests : BenchFixture
     /// mark describes rc.1
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569CSetsTheChopperControlRegister()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -251,7 +249,6 @@ public class M569Tests : BenchFixture
     /// <c>m569-hysteresis.yaml</c> applied to the default register 0x008053
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569FBAndYChangeTheRecordedChopperControlRegister()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -493,7 +490,6 @@ public class M569Tests : BenchFixture
     /// first driver of P into the message
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569WithADriverListConfiguresOnlyTheFirst()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

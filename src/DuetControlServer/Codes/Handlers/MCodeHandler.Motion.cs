@@ -1005,56 +1005,161 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// M569: configure a stepper driver
+    /// M569 and its sub-codes: configure stepper drivers
     /// </summary>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// Every parameter of this code belongs to the driver rather than to this side, so the whole code
-    /// is repackaged into the CAN message its table describes and answered by the board that owns the
-    /// driver. The sub-codes are separate message types over the same mechanism
+    /// Every parameter of these codes belongs to the driver rather than to this side, so the code is
+    /// repackaged into the CAN message its table describes and answered by the board that owns the
+    /// driver; what the board took is recorded under <c>boards[].drivers[].config</c>. P is a list, but
+    /// as RepRapFirmware's GCodes::ConfigureDriver does, only the first driver is configured, except by
+    /// M569.4, which goes through the list until a driver does not take it
     /// </remarks>
     private async ValueTask<Message> HandleDriverConfigAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        // TODO this needs to handle a driver array
-        DriverId driver = code.GetDriverId('P');
-
-        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+        // Every sub-code refuses a missing P before anything else. RepRapFirmware reads as many drivers
+        // as there are visible axes; there are no default axes here, so as many as there can be
+        // (rrf-differences.md section 5.1)
+        code.MustSee('P');
+        TryGetDriverList(code, 'P', Motion.Native.MotionLimits.MaxAxes, out DriverId[]? drivers);
 
         if (code.MinorNumber == ClosedLoopDataSubCommand)
         {
-            return await closedLoopDataCollector.StartAsync(driver, code, linkInterface, cancellationToken);
+            return await closedLoopDataCollector.StartAsync(drivers![0], code, linkInterface, cancellationToken);
         }
 
-        // A register value with no register number to write it to would degenerate into a report,
-        // so M569.2 refuses it before anything is sent (RRF CanInterface.cpp ConfigureRemoteDriver
-        // case 2)
-        if (code.MinorNumber == 2 && code.HasParameter('V'))
+        List<Message> replies = [];
+        foreach (DriverId driver in drivers!)
         {
-            code.MustSee('R');
+            Message reply = await ConfigureDriverAsync(driver, code, cancellationToken);
+            replies.Add(reply);
+            if (code.MinorNumber != TorqueModeSubCommand || reply.Type != MessageType.Success)
+            {
+                break;
+            }
         }
+        return replies.ToMessage();
+    }
 
-        Message reply = code.MinorNumber switch
-        {
-            <= 0 => await SendDriverConfigAsync<CanMessageM569>(driver, code, cancellationToken),
-            1 => await SendDriverConfigAsync<CanMessageM569Point1>(driver, code, cancellationToken),
-            2 => await SendDriverConfigAsync<CanMessageM569Point2>(driver, code, cancellationToken),
-            4 => await SendDriverConfigAsync<CanMessageM569Point4>(driver, code, cancellationToken),
-            6 => await SendDriverConfigAsync<CanMessageM569Point6>(driver, code, cancellationToken),
-            7 => await SendDriverConfigAsync<CanMessageM569Point7>(driver, code, cancellationToken),
-            _ => throw new NotSupportedException($"M569.{code.MinorNumber} is not supported")
-        };
+    /// <summary>M569.4 puts drivers into torque mode, and is the one sub-code that configures every driver of its list</summary>
+    private const int TorqueModeSubCommand = 4;
 
-        // Only what a board took is recorded. A driver it refused - one past the end of the board, say
-        // - has no configuration to remember, and creating an entry for it would put a driver in the
-        // object model that the machine does not have (RRF GCodes3.cpp ConfigureDriver stores the
-        // direction and the mode under the same guard, `res <= GCodeResult::warning`)
-        if (code.MinorNumber <= 0 && reply.Succeeded())
+    /// <summary>M569.6 tunes a closed loop driver, which the board answers "not finished" to until it has a verdict</summary>
+    private const int TuningSubCommand = 6;
+
+    /// <summary>How long M569.6 waits before asking the board again whether its tuning has finished (RRF ConfigureRemoteDriver case 6)</summary>
+    private static readonly TimeSpan TuningPollInterval = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Configure one driver with a form of M569, and record what its board took
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the board said</returns>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver</remarks>
+    private async ValueTask<Message> ConfigureDriverAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        Message reply;
+        switch (code.MinorNumber)
         {
-            await RecordDriverConfigAsync(driver, code, cancellationToken);
+            case <= 0:
+                reply = await SendDriverConfigAsync<CanMessageM569>(driver, code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordDriverConfigAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            case 1:
+                reply = await SendDriverConfigAsync<CanMessageM569Point1>(driver, code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordClosedLoopConfigAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            case 2:
+                // A register value with no register number to write it to would degenerate into a report
+                if (code.HasParameter('V'))
+                {
+                    code.MustSee('R');
+                }
+                reply = await SendDriverConfigAsync<CanMessageM569Point2>(driver, code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordWaveformCorrectionAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            case TorqueModeSubCommand:
+                // Only a board that has said it does closed loop is asked; torque is a state of the
+                // driver, like its enable, so nothing is recorded
+                using (await model.AccessReadOnlyAsync(cancellationToken))
+                {
+                    if (model.FindBoard((byte)driver.Board)?.ClosedLoop is null)
+                    {
+                        return new Message(MessageType.Error, "not supported by this driver");
+                    }
+                }
+                return await SendDriverConfigAsync<CanMessageM569Point4>(driver, code, cancellationToken);
+
+            case TuningSubCommand:
+                return await TuneDriverAsync(driver, code, cancellationToken);
+
+            case 7:
+                // The driver's board switches the brake, so a port that names a board has to name that one
+                if (code.TryGetString('C', out string? port) && port.Length > 0 && char.IsAsciiDigit(port[0])
+                    && IoPorts.RemoveBoardAddress(port, out _) != driver.Board)
+                {
+                    return new Message(MessageType.Error, "Brake port must be on same board as driver");
+                }
+                reply = await SendDriverConfigAsync<CanMessageM569Point7>(driver, code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordBrakeAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            default:
+                // M569.3 and M569.8 need ODrives on a second CAN bus, and M569.9 is the STM32 port's
+                return new Message(MessageType.Error, "Command is not supported");
         }
-        return reply;
+    }
+
+    /// <summary>
+    /// M569.6: start a tuning manoeuvre and wait for the board's verdict
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The verdict</returns>
+    /// <remarks>
+    /// A board that has started the manoeuvre answers "not finished", and is asked again for its status
+    /// with the driver alone, so that the manoeuvre is not started a second time
+    /// (RRF ConfigureRemoteDriver case 6, M569Point6Params_StatusOnly)
+    /// </remarks>
+    private async ValueTask<Message> TuneDriverAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+
+        CanMessageM569Point6 message = default;
+        message.FromCode(code);
+        message.SetLocalDriver('P', driver);
+        CanResponse response = await linkInterface.SendCanMessageAsync((byte)driver.Board, in message, CanMessageType.StandardReply,
+                                                                       cancellationToken: cancellationToken);
+        while (response.ResultCode == CodeResult.NotFinished)
+        {
+            await Task.Delay(TuningPollInterval, cancellationToken);
+
+            CanMessageM569Point6 status = default;
+            status.SetLocalDriver('P', driver);
+            response = await linkInterface.SendCanMessageAsync((byte)driver.Board, in status, CanMessageType.StandardReply,
+                                                               cancellationToken: cancellationToken);
+        }
+        return response.ToMessage();
     }
 
     /// <summary>
@@ -1085,13 +1190,26 @@ internal partial class MCodeHandler
             {
                 config.Mode = Enum.IsDefined((DriverMode)mode) ? (DriverMode)mode : DriverMode.Unknown;
             }
+            // C is the whole chopper control register, and F, B and Y change their fields of it, as the
+            // board applies them (Duet3Expansion TmcDriverState::SetRegister), so the model holds the
+            // register as the board has it
+            if (code.TryGetUInt('C', out uint chopperControl))
+            {
+                config.ChopperControl = chopperControl;
+                config.OffTime = (int)ChopperField(chopperControl, ChopperOffTimeShift, ChopperOffTimeMask);
+                config.BlankingTime = (int)ChopperField(chopperControl, ChopperBlankingTimeShift, ChopperBlankingTimeMask);
+                config.Hysteresis.Start = (int)ChopperField(chopperControl, ChopperHysteresisStartShift, ChopperHysteresisStartMask);
+                config.Hysteresis.End = (int)ChopperField(chopperControl, ChopperHysteresisEndShift, ChopperHysteresisEndMask);
+            }
             if (code.TryGetInt('F', out int offTime))
             {
                 config.OffTime = offTime;
+                SetChopperField(config, ChopperOffTimeShift, ChopperOffTimeMask, offTime);
             }
             if (code.TryGetInt('B', out int blankingTime))
             {
                 config.BlankingTime = blankingTime;
+                SetChopperField(config, ChopperBlankingTimeShift, ChopperBlankingTimeMask, blankingTime);
             }
             if (code.TryGetInt('V', out int stealthChopThreshold))
             {
@@ -1108,9 +1226,11 @@ internal partial class MCodeHandler
             if (code.TryGetIntArray('Y', DriverHysteresis.ValueCount, out int[]? hysteresis, min: 0))
             {
                 config.Hysteresis.Start = hysteresis[0];
+                SetChopperField(config, ChopperHysteresisStartShift, ChopperHysteresisStartMask, hysteresis[0]);
                 if (hysteresis.Length > 1)
                 {
                     config.Hysteresis.End = hysteresis[1];
+                    SetChopperField(config, ChopperHysteresisEndShift, ChopperHysteresisEndMask, hysteresis[1]);
                 }
                 if (hysteresis.Length > 2)
                 {
@@ -1125,6 +1245,170 @@ internal partial class MCodeHandler
                 {
                     config.StepTiming.Add(i < timings.Length ? timings[i] : 0.0f);
                 }
+            }
+        }
+    }
+
+    // Fields of the TMC chopper control register (CHOPCONF) that M569 F, B and Y set
+    private const int ChopperOffTimeShift = 0, ChopperHysteresisStartShift = 4, ChopperHysteresisEndShift = 7, ChopperBlankingTimeShift = 15;
+    private const uint ChopperOffTimeMask = 0xF, ChopperHysteresisStartMask = 0x7, ChopperHysteresisEndMask = 0xF, ChopperBlankingTimeMask = 0x3;
+
+    /// <summary>Read a field of a chopper control register</summary>
+    private static uint ChopperField(uint register, int shift, uint mask) => (register >> shift) & mask;
+
+    /// <summary>Change a field of the recorded chopper control register, if one has been recorded</summary>
+    private static void SetChopperField(DriverConfig config, int shift, uint mask, int value)
+    {
+        if (config.ChopperControl is uint register)
+        {
+            config.ChopperControl = (register & ~(mask << shift)) | (((uint)value & mask) << shift);
+        }
+    }
+
+    /// <summary>
+    /// Record what M569.1 just set on a closed loop driver
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// Duet3Expansion ClosedLoop::ProcessM569Point1: T replaces the encoder, which is built from this
+    /// code's C, S and Y alone, and a negative B restores the automatic deadband. H is no longer
+    /// carried, so it is not recorded either
+    /// </remarks>
+    private async ValueTask RecordClosedLoopConfigAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            DriverClosedLoopConfig config = GetOrCreateDriver(driver).Config.ClosedLoop;
+
+            if (code.TryGetInt('T', out int encoderType))
+            {
+                config.EncoderType = Enum.IsDefined((EncoderType)encoderType) ? (EncoderType)encoderType : EncoderType.None;
+                config.CountsPerRev = code.TryGetFloat('C', out float countsPerRev) ? countsPerRev : null;
+                config.StepsPerRev = code.TryGetInt('S', out int stepsPerRev) ? stepsPerRev : null;
+                config.MagneticEncoderType = code.TryGetString('Y', out string? magneticEncoder) ? magneticEncoder : null;
+            }
+            if (code.TryGetFloat('R', out float kp))
+            {
+                config.Kp = kp;
+            }
+            if (code.TryGetFloat('I', out float ki))
+            {
+                config.Ki = ki;
+            }
+            if (code.TryGetFloat('D', out float kd))
+            {
+                config.Kd = kd;
+            }
+            if (code.TryGetFloat('V', out float velocityFeedForward))
+            {
+                config.VelocityFeedForward = velocityFeedForward;
+            }
+            if (code.TryGetFloat('A', out float accelerationFeedForward))
+            {
+                config.AccelerationFeedForward = accelerationFeedForward;
+            }
+            if (code.TryGetFloat('Q', out float torqueConstant))
+            {
+                config.TorqueConstant = torqueConstant;
+            }
+            if (code.TryGetFloatArray('E', 2, out float[]? thresholds))
+            {
+                config.WarningThreshold = thresholds[0];
+                if (thresholds.Length > 1)
+                {
+                    config.ErrorThreshold = thresholds[1];
+                }
+            }
+            if (code.TryGetFloat('B', out float deadband))
+            {
+                config.Deadband = deadband < 0.0f ? null : deadband;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Record a waveform correction M569.2 just set on a driver
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// One correction per harmonic, kept in harmonic order. A later code for the same harmonic changes
+    /// only what it carries, and J0 removes it (Duet3Expansion SmartDrivers::ConfigureLutCorrection)
+    /// </remarks>
+    private async ValueTask RecordWaveformCorrectionAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        if (!code.TryGetInt('S', out int harmonic))
+        {
+            return;
+        }
+
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            StaticModelCollection<DriverWaveformCorrection> corrections = GetOrCreateDriver(driver).Config.WaveformCorrection;
+            int index = corrections.ToList().FindIndex(correction => correction.Harmonic == harmonic);
+            bool seenMagnitude = code.TryGetFloat('J', out float magnitude);
+            if (seenMagnitude && magnitude == 0.0f)
+            {
+                if (index >= 0)
+                {
+                    corrections.RemoveAt(index);
+                }
+                return;
+            }
+
+            DriverWaveformCorrection correction;
+            if (index >= 0)
+            {
+                correction = corrections[index];
+            }
+            else
+            {
+                correction = new DriverWaveformCorrection { Harmonic = harmonic };
+                int position = corrections.TakeWhile(existing => existing.Harmonic < harmonic).Count();
+                corrections.Insert(position, correction);
+            }
+            if (seenMagnitude)
+            {
+                correction.Magnitude = magnitude;
+            }
+            if (code.TryGetFloat('O', out float phase))
+            {
+                correction.Phase = phase;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Record what M569.7 just set on a driver's brake
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// Duet3Expansion Move::ProcessM569Point7: C"nil" releases the port, and a port given without S
+    /// puts the delay back to the board's default. The voltage limit is kept whatever happens to the port
+    /// </remarks>
+    private async ValueTask RecordBrakeAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            DriverBrake brake = GetOrCreateDriver(driver).Config.Brake;
+            bool seenDelay = code.TryGetInt('S', out int delay);
+            if (code.TryGetString('C', out string? port))
+            {
+                brake.Port = IoPorts.IsNoPort(port) ? null : port;
+                brake.Delay = seenDelay ? delay : null;
+            }
+            else if (seenDelay)
+            {
+                brake.Delay = delay;
+            }
+            if (code.TryGetFloat('V', out float voltage))
+            {
+                brake.Voltage = voltage;
             }
         }
     }
@@ -1150,21 +1434,26 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// Repackage a code as a generic CAN message and send it to the board carrying the driver
+    /// Repackage a code as a generic CAN message and send it to the board carrying a driver
     /// </summary>
     /// <typeparam name="TMessage">Type of the CAN message</typeparam>
-    /// <param name="driver">Driver the code addresses</param>
+    /// <param name="driver">Driver the message is for</param>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>What the board replied</returns>
     /// <remarks>
     /// A <see cref="DriverId"/> is a board and a port on it, and only the board half addresses a
-    /// message, so this is where that is said once rather than at each of the M569 sub-codes
+    /// message, so this is where that is said once rather than at each of the M569 sub-codes. The
+    /// message names the driver rather than the first driver of the code's list
     /// </remarks>
-    private ValueTask<Message> SendDriverConfigAsync<TMessage>(DriverId driver, Commands.Code code,
-                                                               CancellationToken cancellationToken)
+    private Task<Message> SendDriverConfigAsync<TMessage>(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
         where TMessage : struct, ICanGenericMessage<TMessage>
-        => new(linkInterface.SendCodeRequestAsync<TMessage>((byte)driver.Board, code, cancellationToken));
+    {
+        TMessage message = default;
+        message.FromCode(code);
+        message.SetLocalDriver('P', driver);
+        return linkInterface.SendCanRequestAsync((byte)driver.Board, in message, cancellationToken);
+    }
 
     /// <summary>
     /// M915: configure stall detection

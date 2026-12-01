@@ -358,7 +358,7 @@ internal partial class MCodeHandler(
         // Tool settings
         { 568, CodeClass.Deferred, (h, c, ct) => h.HandleToolSettingsAsync(c, ct) },
         // Configure a stepper driver and its subfunctions; unlisted minors have no row
-        { [569, (569, 1), (569, 2), (569, 4), (569, 5), (569, 6), (569, 7)], CodeClass.FlushAndStandstill, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) }, // TODO RRF doesn't always wait for standstill
+        { [569, (569, 1), (569, 2), (569, 3), (569, 4), (569, 5), (569, 6), (569, 7), (569, 8), (569, 9)], CodeClass.FlushAndStandstill, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) }, // TODO RRF doesn't always wait for standstill
         // Heater fault detection
         { 570, CodeClass.Immediate, (h, c, ct) => h.HandleHeaterFaultDetectionAsync(c, ct) },
         // Set pressure advance.

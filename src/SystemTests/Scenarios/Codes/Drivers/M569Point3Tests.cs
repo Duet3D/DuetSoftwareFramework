@@ -26,7 +26,6 @@ public class M569Point3Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-3-read-encoder.yaml</c></remarks>
     [TestCaseSource(nameof(Forms))]
-    [Category("KnownGap")]
     public async Task M569Point3IsNotSupported(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -44,7 +43,6 @@ public class M569Point3Tests : BenchFixture
     /// </summary>
     /// <remarks><c>error-missing-parameters-drivers-m569.yaml</c> (RRF GCodes3.cpp ConfigureDriver <c>gb.MustSee('P')</c>)</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point3WithoutPIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
