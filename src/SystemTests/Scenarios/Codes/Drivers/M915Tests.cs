@@ -383,30 +383,52 @@ public class M915Tests : BenchFixture
     [TestCase("S-129")]
     [TestCase("S128")]
     [TestCase("T65536")]
-    public Task M915RefusesAValueOutOfRange(string value) => AssertRefusedAsync(value);
+    public Task M915RefusesAValueOutOfRange(string value) => AssertRefusedAsync(value, $"'{value[0]}'");
 
     /// <summary>An R that is no action is refused before anything is sent, like <see cref="M915RefusesAValueOutOfRange"/></summary>
     [Test]
     [TestCase("R4")]
     [TestCase("R-1")]
     [TestCase("S5 F1 R4")]
-    public Task M915RefusesAnActionThatDoesNotExist(string values) => AssertRefusedAsync(values, 'R');
+    public Task M915RefusesAnActionThatDoesNotExist(string values) => AssertRefusedAsync(values, "'R'");
 
-    /// <summary>Assert that M915 with the given values is refused naming a parameter, the first one by default, and changes nothing</summary>
-    private static async Task AssertRefusedAsync(string values, char? parameter = null)
+    /// <summary>
+    /// H above what the message's 16 bits hold is sent as 65535, and recorded as the board was given it
+    /// </summary>
+    /// <remarks>
+    /// Move::ConfigureStallDetection reads H with an unlimited <c>GetUIValue</c>, and
+    /// CanMessageGenericConstructor::PopulateFromCommand clamps a <c>UINT16_PARAM</c> to 65535 rather than refusing it
+    /// </remarks>
+    [Test]
+    public async Task M915SendsAnHAboveTheMessageRangeAs65535()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M915 P{DriversRig.MainDriver(0)} H{ushort.MaxValue + 1000}"), Reply.IsEmpty);
+
+        (_, CanMessageM915 sent) = bench.CanMaster.LastCanMessage<CanMessageM915>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(sent.H, Is.EqualTo(ushort.MaxValue));
+            Assert.That((await StallAsync(bench, DriversRig.MainDriverBoard, 0)).MinimumSpeed, Is.EqualTo(ushort.MaxValue));
+        });
+    }
+
+    /// <summary>Assert that M915 with the given values is refused, with the given text if there is one, and changes nothing</summary>
+    private static async Task AssertRefusedAsync(string values, string? refusal = null)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
         DriverStallDetection before = await StallAsync(bench, DriversRig.MainDriverBoard, 0);
-        (int, bool, int, bool) expected = (before.Threshold, before.Filter, before.CoolStep, before.RaiseEvent);
+        (int, bool, int, int, bool) expected = (before.Threshold, before.Filter, before.MinimumSpeed, before.CoolStep, before.RaiseEvent);
 
         string reply = await bench.Host.ExecuteCodeAsync($"M915 P{DriversRig.MainDriver(0)} {values}");
 
         DriverStallDetection after = await StallAsync(bench, DriversRig.MainDriverBoard, 0);
         Assert.Multiple(() =>
         {
-            Assert.That(reply, Reply.IsError($"'{parameter ?? values[0]}'"), "naming the parameter");
+            Assert.That(reply, refusal is null ? Reply.IsError() : Reply.IsError(refusal));
             Assert.That(bench.CanMaster.CanMessages<CanMessageM915>(), Is.Empty, "nothing reaches the board");
-            Assert.That((after.Threshold, after.Filter, after.CoolStep, after.RaiseEvent), Is.EqualTo(expected));
+            Assert.That((after.Threshold, after.Filter, after.MinimumSpeed, after.CoolStep, after.RaiseEvent), Is.EqualTo(expected));
         });
     }
 

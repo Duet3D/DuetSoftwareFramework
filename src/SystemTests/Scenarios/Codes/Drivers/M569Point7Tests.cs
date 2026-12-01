@@ -136,6 +136,31 @@ public class M569Point7Tests : BenchFixture
     }
 
     /// <summary>
+    /// A delay longer than the message can carry is sent as the longest it can, and that is what the board takes
+    /// </summary>
+    /// <remarks>
+    /// CANlib M569Point7Params carries S as UINT16_PARAM, which RRF CanMessageGenericConstructor::PopulateFromCommand
+    /// limits to 65535 rather than refusing
+    /// </remarks>
+    [Test]
+    public async Task M569Point7LimitsALongDelayToWhatTheMessageCarries()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.ClosedLoopBoard;
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.7 P{Expansion.Driver(board, 0)} C\"{Expansion.Out(board, 0)}\" S70000");
+
+        Assert.That(reply, Reply.IsEmpty, "the board took it");
+        (_, CanMessageM569Point7 sent) = bench.CanMaster.LastCanMessage<CanMessageM569Point7>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(sent.S, Is.EqualTo(ushort.MaxValue));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.FindBoard(board)!.Drivers![0].Config.Brake.Delay),
+                        Is.EqualTo(ushort.MaxValue), "and the delay the board took is recorded");
+        });
+    }
+
+    /// <summary>
     /// What the board refuses comes back as an error, and nothing of the refused code is recorded
     /// </summary>
     /// <remarks>Duet3Expansion Move::ProcessM569Point7: a port it cannot take, and a voltage on a board without brake PWM</remarks>

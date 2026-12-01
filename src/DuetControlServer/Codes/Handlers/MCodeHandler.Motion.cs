@@ -1386,7 +1386,9 @@ internal partial class MCodeHandler
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             DriverBrake brake = GetOrCreateDriver(driver).Config.Brake;
+            // The message carries S in 16 bits, clamped as RepRapFirmware's CanMessageGenericConstructor does
             bool seenDelay = code.TryGetInt('S', out int delay);
+            delay = Math.Min(delay, ushort.MaxValue);
             if (code.TryGetString('C', out string? port))
             {
                 brake.Port = IoPorts.IsNoPort(port) ? null : port;
@@ -1545,9 +1547,10 @@ internal partial class MCodeHandler
                 {
                     stall.Filter = filter;
                 }
-                if (code.TryGetInt('H', out int minimumSpeed))
+                // The message carries H in 16 bits, clamped as RepRapFirmware's CanMessageGenericConstructor does
+                if (code.TryGetUInt('H', out uint minimumSpeed))
                 {
-                    stall.MinimumSpeed = minimumSpeed;
+                    stall.MinimumSpeed = (int)Math.Min(minimumSpeed, ushort.MaxValue);
                 }
                 if (code.TryGetInt('T', out int coolStep))
                 {
