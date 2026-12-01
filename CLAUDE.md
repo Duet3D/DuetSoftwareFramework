@@ -64,9 +64,13 @@ Always run tests with `scripts/test.py`, never `dotnet test`, including a single
 | Unit (NUnit) | `scripts/test.py unit` | Run in full; with coverage, as CI does |
 | System (NUnit) | `scripts/test.py system --filter 'FullyQualifiedName~JobControl'` | Always filter to the affected fixtures; the full suite takes many minutes |
 | Native | `scripts/test.py native` | DuetRealtimeCore's ctest suite, in a host build used only for tests |
+| Emulation | `scripts/test.py emulation --build` | The firmware images in Renode, on both stacks (`src/DuetEmulation/README.md`); several minutes |
 | Scripts | `scripts/test.py scripts` | The Python scripts' tests (`tests/scripts`), with builds, git and boards faked; run with `pyright` after changing `scripts/` |
+| Page | `scripts/test.py page` | The emulation bench's page (`src/DuetEmulator/wwwroot`) under Node (`tests/page`) |
 
 Single unit test: `scripts/test.py unit --filter "FullyQualifiedName~ClassName.MethodName"`.
+
+Read `docs/devel/WRITING_SYSTEM_TESTS.md` before writing system scenarios, especially for a port from RRF: it says what must match RRF and what need not.
 
 System tests host the real DuetControlServer in-process (`src/SystemTests/Host/DcsTestHost.cs`) with the real `libduet_realtime_core.so`, talking over a socket transport to a scripted controller (`src/SystemTests/ScriptedCanMaster`) that records the link traffic. Scenarios under `src/SystemTests/Scenarios` drive G-code and assert on the object model and the captured packets.
 
@@ -163,6 +167,8 @@ Three references describe RRF's behaviour. Check all that are available:
 - The RRF source in `src/RepRapFirmware/src`.
 - The regression suite references, where a case covers the code (see the regression suite section above).
 - The G-code documentation in the Duet wiki source, https://github.com/Duet3D/wiki-content.
+
+To see exactly what RRF does for a scenario, capture it on the emulation bench: `scripts/emulate.py run <scenario.yaml>` records every reply, CAN frame, object model change and pin change on RRF and on DSF and compares them, and `scripts/emulate.py serve` with `start`/`send`/`drive` explores a step at a time (`src/DuetEmulation/README.md`). The captures are what system scenarios should pin.
 
 If these disagree with each other, one of them probably has a bug. Report the disagreement to the user rather than choosing one silently.
 

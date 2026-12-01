@@ -8,9 +8,12 @@
 
 #include <Motion/MoveTiming.h>
 #include <Motion/StepTimer.h>
+#include <Platform/Activity.h>
+#include <Platform/LocalClock.h>
 #include <Platform/ProcessHelpers.h>
 
-#include <chrono>
+#include <poll.h>
+
 #include <cstring>
 
 namespace Duet::Sbc
@@ -85,6 +88,7 @@ namespace Duet::Sbc
 	void MotionService::Configure(const Motion::MachineConfig& config)
 	{
 		m_move.Configure(config);
+		WakeForWork();
 	}
 
 	void MotionService::Start(int rtPriority)
@@ -95,6 +99,7 @@ namespace Duet::Sbc
 		}
 		m_stop.store(false, std::memory_order_release);
 		m_thread = std::thread([this, rtPriority] {
+			NameCurrentThread("DuetRT motion");
 			if (rtPriority > 0)
 			{
 				// Below the interface thread's, deliberately: a late transfer loses the link, while
@@ -108,21 +113,38 @@ namespace Duet::Sbc
 	void MotionService::Stop()
 	{
 		m_stop.store(true, std::memory_order_release);
+		m_wake.Signal();
 		if (m_thread.joinable())
 		{
 			m_thread.join();
 		}
 	}
 
+	void MotionService::WakeForWork() noexcept
+	{
+		if (LocalClock::IsPinned())
+		{
+			m_wake.Signal();
+		}
+	}
+
 	void MotionService::Run()
 	{
+		const Activity::Running running;
 		while (!m_stop.load(std::memory_order_acquire))
 		{
 			SpinOnce();
 			// A fixed tick rather than the interval the rings ask for. Spin returns how long it may
 			// be before more preparation is needed, but a move submitted a moment later needs
-			// picking up sooner than that, and there is no cost to asking again.
-			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			// picking up sooner than that, and there is no cost to asking again. A pinned clock stands
+			// still between moves, so then only the clock moving or work being handed over
+			// (WakeForWork) is a reason to spin again.
+			pollfd wake{m_wake.Fd(), POLLIN, 0};
+			{
+				const Activity::WaitingOn waiting({&wake, 1});
+				(void)::poll(&wake, 1, LocalClock::IsPinned() ? -1 : 1);
+			}
+			m_wake.Drain();
 		}
 	}
 
@@ -326,7 +348,12 @@ namespace Duet::Sbc
 		ForcedPositions forced;
 		forced.driveMask = driveMask & suppliedDrives;
 		std::memcpy(forced.positions, positions.data(), count * sizeof(int32_t));
-		return m_forcedPositions.Write(AsBytes(forced));
+		if (!m_forcedPositions.Write(AsBytes(forced)))
+		{
+			return false;
+		}
+		WakeForWork();
+		return true;
 	}
 
 	void MotionService::DrainForcedPositions()
@@ -358,7 +385,12 @@ namespace Duet::Sbc
 	bool MotionService::RequestStop(DDARing::StopKind kind)
 	{
 		const uint8_t token = static_cast<uint8_t>(kind);
-		return m_feedholdRequests.Write({&token, 1});
+		if (!m_feedholdRequests.Write({&token, 1}))
+		{
+			return false;
+		}
+		WakeForWork();
+		return true;
 	}
 
 	void MotionService::DrainFeedholds()
@@ -516,6 +548,7 @@ namespace Duet::Sbc
 			m_submissionsDropped.fetch_add(1, std::memory_order_relaxed);
 			return false;
 		}
+		WakeForWork();
 		return true;
 	}
 
@@ -525,6 +558,7 @@ namespace Duet::Sbc
 		{
 			m_ringState[ring].shouldStartMove.store(shouldStartMove, std::memory_order_relaxed);
 			m_ringState[ring].waitingForEmpty.store(waitingForEmpty, std::memory_order_relaxed);
+			WakeForWork();
 		}
 	}
 

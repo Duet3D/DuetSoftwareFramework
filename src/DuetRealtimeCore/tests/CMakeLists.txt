@@ -7,6 +7,8 @@ function(duet_realtime_core_add_test name)
     add_executable(${name} ${ARGN})
     target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME ${name} COMMAND ${name})
+    # Each runs in seconds; a test that hangs, such as on a lock a thread never releases, fails instead
+    set_tests_properties(${name} PROPERTIES TIMEOUT 120)
 endfunction()
 
 duet_realtime_core_add_test(ring_buffer_tests RingBufferTests.cpp)
@@ -16,10 +18,23 @@ target_link_libraries(ring_buffer_tests PRIVATE duet_realtime_core)
 # is the executable specification the C# fake endpoint in src/SystemTests follows.
 duet_realtime_core_add_test(socket_transport_tests SocketTransportTests.cpp)
 
+# The emulator link that carries the SPI transport's bus and lines to an emulated controller,
+# against an in-process peer playing the emulator's side of EmulatorLinkFormats.h
+duet_realtime_core_add_test(emulator_link_tests EmulatorLinkTests.cpp)
+target_link_libraries(emulator_link_tests PRIVATE duet_realtime_core)
+
 # The handshake with the IAP program, which the socket transport has no equivalent of
 duet_realtime_core_add_test(iap_ready_line_tests IapReadyLineTests.cpp)
 target_link_libraries(iap_ready_line_tests PRIVATE duet_realtime_core)
 target_link_libraries(socket_transport_tests PRIVATE duet_realtime_core)
+
+# The local time base a bench can pin, the wake-ups that follow it and the activity a bench waits on
+duet_realtime_core_add_test(local_clock_tests LocalClockTests.cpp)
+target_link_libraries(local_clock_tests PRIVATE duet_motion)
+
+# The inbound events the activity count holds from LinkService posting them until they are consumed
+duet_realtime_core_add_test(activity_event_tests ActivityEventTests.cpp)
+target_link_libraries(activity_event_tests PRIVATE duet_realtime_core)
 
 duet_realtime_core_add_test(step_timer_tests StepTimerTests.cpp)
 target_link_libraries(step_timer_tests PRIVATE duet_motion)

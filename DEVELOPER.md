@@ -248,6 +248,8 @@ scripts/test.py system --help
 
 ### Writing system scenarios
 
+[docs/devel/WRITING_SYSTEM_TESTS.md](docs/devel/WRITING_SYSTEM_TESTS.md) explains what a scenario should assert, and what has to match RepRapFirmware when porting a code.
+
 The scenarios in `src/SystemTests/Scenarios` are laid out so that the scenarios of a code are easy to find:
 
 - `Codes/<Subsystem>/` holds one fixture per code or family of codes documented together, named after them: `Codes/Heat/M140M141Tests.cs`, `Codes/Drivers/M569Tests.cs`, `Codes/Tools/TTests.cs`. The subsystem folders follow the handler partials in `src/DuetControlServer/Codes/Handlers`.
@@ -288,6 +290,28 @@ Run the tests only with `scripts/test.py`, never with `dotnet test`. Arguments a
 ```bash
 scripts/test.py system --filter 'Name~PauseStopsMidMove' -- -p:Profiling=true
 ```
+
+### Emulation tests
+
+The emulation tests run the firmware images this repository builds in the Renode emulator, with expansion boards on an emulated CAN bus, and observe the replies, the object model, the CAN traffic and the boards' pins as the regression bench does on hardware. Each scenario runs both on RepRapFirmware standalone and on DuetControlServer driving DuetCANMaster:
+
+```bash
+scripts/test.py emulation --build            # build the firmware images, then run the tests
+scripts/test.py emulation --stack dsf        # only on DuetControlServer
+```
+
+A run takes several minutes, most of it booting the emulated boards.
+
+`scripts/emulate.py` runs the bench by hand: a scenario file (the boards, the steps to run before `config.g` such as thermistor temperatures, `config.g` and the steps after it, including inputs that change by themselves, such as an endstop that triggers after so many steps) runs on both stacks and is captured, every code, reply, CAN frame, object model change and pin change in emulated time, and the two captures are compared. `scripts/emulate.py serve` keeps a bench booted for an interactive session, a step at a time on both stacks side by side, driven from its page at `http://127.0.0.1:8770/` or from the command line, and saved as a scenario when it does what it should:
+
+```bash
+scripts/emulate.py run homing.yaml            # capture a scenario on RepRapFirmware and DSF, and compare them
+scripts/emulate.py serve &                    # or explore: boot once, then send codes and drive inputs
+scripts/emulate.py start session.yaml
+scripts/emulate.py send 'G28 X'
+```
+
+[src/DuetEmulation/README.md](src/DuetEmulation/README.md) describes the bench, the scenario and capture formats, how to write tests for it and what it does not model yet.
 
 ## Deploy to a Remote DuetPi/SBC
 

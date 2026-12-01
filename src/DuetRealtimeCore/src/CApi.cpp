@@ -5,7 +5,10 @@
 #include <Motion/MotionService.h>
 #include <Interface/LinkService.h>
 #include <Interface/SPI/SpiTransfer.h>
+#include <Hardware/Emulator/EmulatorLink.h>
 #include <Interface/TransportFactory.h>
+#include <Platform/Activity.h>
+#include <Platform/LocalClock.h>
 
 #include <algorithm>
 #include <atomic>
@@ -75,6 +78,9 @@ namespace
 		cfg.transport = static_cast<Duet::Sbc::TransportKind>(c->transport);
 		if (c->socketPath)
 			cfg.socketPath = c->socketPath;
+		cfg.spiHardware = static_cast<Duet::Sbc::SpiHardwareKind>(c->spiHardware);
+		if (c->emulatorSocketPath)
+			cfg.emulatorSocketPath = c->emulatorSocketPath;
 		return cfg;
 	}
 
@@ -109,6 +115,7 @@ extern "C"
 		config->maxSbcRetries = def.maxSbcRetries;
 		config->updateOnly = def.updateOnly ? 1 : 0;
 		config->transport = static_cast<int32_t>(def.transport);
+		config->spiHardware = static_cast<int32_t>(def.spiHardware);
 	}
 
 	DuetRTHandle* DuetRT_Create(const DuetRTConfig* config, char* errorBuf, int32_t errorBufLen)
@@ -260,8 +267,10 @@ extern "C"
 
 	void DuetRT_ConsumeEvent(DuetRTHandle* h)
 	{
-		if (h != nullptr)
-			h->interface.Inbound().Consume();
+		if (h != nullptr && h->interface.Inbound().Consume())
+		{
+			Duet::Sbc::Activity::EventConsumed();
+		}
 	}
 
 	int32_t DuetRT_WaitForEvent(DuetRTHandle* h, int32_t timeoutMs)
@@ -532,23 +541,82 @@ extern "C"
 		return StepTimer::GetMovementDelay();
 	}
 
-	// The pinned local clock reading, and the source function StepTimer calls while it is pinned.
-	// Static because the local time base is process-wide, like the CLOCK_MONOTONIC it stands in for.
-	static std::atomic<int64_t> pinnedLocalClockNs{0};
-	static int64_t ReadPinnedLocalClock() noexcept
-	{
-		return pinnedLocalClockNs.load(std::memory_order_relaxed);
-	}
-
 	void DuetRT_PinLocalClock(int64_t ns)
 	{
-		pinnedLocalClockNs.store(ns, std::memory_order_relaxed);
-		StepTimer::SetLocalClockSource(ReadPinnedLocalClock);
+		Duet::Sbc::LocalClock::Pin(ns);
 	}
 
 	void DuetRT_UnpinLocalClock(void)
 	{
-		StepTimer::SetLocalClockSource(nullptr);
+		Duet::Sbc::LocalClock::Unpin();
+	}
+
+	void DuetRT_EnableActivityTracking(void)
+	{
+		Duet::Sbc::Activity::Enable();
+	}
+
+	int64_t DuetRT_GetPendingActivity(void)
+	{
+		return Duet::Sbc::Activity::Pending();
+	}
+
+	int32_t DuetRT_DescribeActivity(char* buffer, int32_t capacity)
+	{
+		try
+		{
+			const std::string description = Duet::Sbc::Activity::Describe();
+			if (buffer != nullptr && capacity > 0)
+			{
+				const size_t length = std::min(description.size(), static_cast<size_t>(capacity) - 1);
+				std::memcpy(buffer, description.data(), length);
+				buffer[length] = '\0';
+			}
+			return static_cast<int32_t>(description.size() + 1);
+		}
+		catch (...)
+		{
+			return 0;
+		}
+	}
+
+	int64_t DuetRT_GetParkedElsewhere(void)
+	{
+		return Duet::Sbc::Activity::ParkedElsewhere();
+	}
+
+	void DuetRT_ActivityThreadStarted(void)
+	{
+		Duet::Sbc::Activity::ThreadStarted();
+	}
+
+	void DuetRT_ActivityThreadStopped(void)
+	{
+		Duet::Sbc::Activity::ThreadStopped();
+	}
+
+	int32_t DuetRT_EmulatorGetCounts(uint32_t* framesSent, uint32_t* framesReceived)
+	{
+		const std::shared_ptr<Duet::Sbc::Emulator::EmulatorLink> link = Duet::Sbc::Emulator::EmulatorLink::Current();
+		if (link == nullptr || framesSent == nullptr || framesReceived == nullptr)
+		{
+			return 0;
+		}
+		*framesSent = link->FramesSent();
+		*framesReceived = link->FramesReceived();
+		return 1;
+	}
+
+	int32_t DuetRT_EmulatorNextFrameTime(int64_t* ns)
+	{
+		const std::shared_ptr<Duet::Sbc::Emulator::EmulatorLink> link = Duet::Sbc::Emulator::EmulatorLink::Current();
+		return (link != nullptr && ns != nullptr && link->NextFrameTime(*ns)) ? 1 : 0;
+	}
+
+	int32_t DuetRT_EmulatorReleaseFrame(void)
+	{
+		const std::shared_ptr<Duet::Sbc::Emulator::EmulatorLink> link = Duet::Sbc::Emulator::EmulatorLink::Current();
+		return (link != nullptr && link->ReleaseFrame()) ? 1 : 0;
 	}
 
 	void DuetRT_GetClockStats(DuetRTHandle* h, DuetRTClockStats* stats)

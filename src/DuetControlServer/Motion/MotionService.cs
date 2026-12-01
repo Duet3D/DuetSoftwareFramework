@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -9,6 +8,7 @@ using DuetAPI;
 using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Files;
+using DuetControlServer.Link.Native;
 using DuetControlServer.Link;
 using DuetControlServer.Motion.Native;
 using DuetControlServer.Link.Protocol.FirmwareRequests;
@@ -28,6 +28,7 @@ namespace DuetControlServer.Motion;
 /// <param name="model">Object model</param>
 /// <param name="logger">Logger</param>
 /// <param name="settings">Settings</param>
+/// <param name="timeProvider">Clock the live position is republished on</param>
 internal sealed class MotionService(
     // EventLogger eventLogger,
     LinkInterface linkInterface,
@@ -36,7 +37,8 @@ internal sealed class MotionService(
     Model.ObjectModel model,
     // IHostApplicationLifetime lifetime,
     ILogger<MotionService> logger,
-    IOptions<Settings> settings) : BackgroundService
+    IOptions<Settings> settings,
+    TimeProvider timeProvider) : BackgroundService
 {
     /// <summary>
     /// How often the live machine position is republished
@@ -55,18 +57,82 @@ internal sealed class MotionService(
     }
 
     /// <summary>
-    /// Start a thread that performs the communication with the firmware
+    /// Start the motion engine, then keep the reported position up to date until shutdown
+    /// </summary>
+    /// <param name="stoppingToken">Cancellation token</param>
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        if (!await StartEngineAsync(stoppingToken))
+        {
+            return;
+        }
+
+        try
+        {
+            await PublishMotionAsync(stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Shutting down
+        }
+        finally
+        {
+            linkInterface.Native.StopMotion();
+        }
+    }
+
+    /// <summary>
+    /// Configure the motion engine and start it
     /// </summary>
     /// <remarks>
-    /// This effectively starts a thread with higher priority in order to ensure
-    /// that the communication with the controller is not blocked by other tasks
+    /// <para>
+    /// Configuration has to come first. The engine's defaults are all zero, and a zeroed description
+    /// is not a conservative one: with no steps per mm and no extruders every axis is misclassified
+    /// and no move can be scheduled. Init also builds the rings from the configured depth and grace
+    /// period, so a description pushed down later would not be reflected in them
+    /// </para>
+    /// <para>
+    /// Nothing here produces moves - the G-code path does that, through <see cref="MovePlanner"/>.
+    /// What is left is the engine's lifecycle: configure it before starting it, keep it running, and
+    /// stop it on shutdown.
+    /// </para>
     /// </remarks>
     /// <param name="stoppingToken">Cancellation token</param>
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    /// <returns>Whether the engine is running</returns>
+    private async Task<bool> StartEngineAsync(CancellationToken stoppingToken)
     {
-        TaskCompletionSource tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        Thread wrapper = new(() =>
+        // On the thread pool, where a bench running the SBC in lockstep sees the work
+        if (!await planner.ReconfigureAsync(stoppingToken, adoptGeometryFromObjectModel: true))
         {
+            logger.LogError("Could not configure the native motion engine; no moves will be executed");
+            planner.ReportEngineFailed();
+            return false;
+        }
+
+        if (!await StartNativeMotionAsync())
+        {
+            logger.LogError("Native motion engine did not start; no moves will be executed");
+            planner.ReportEngineFailed();
+            return false;
+        }
+
+        logger.LogInformation("Motion engine started for {NumAxes} axes and {NumExtruders} extruders",
+                              planner.Parameters.NumAxes, planner.Parameters.NumExtruders);
+        return true;
+    }
+
+    /// <summary>
+    /// Start the native engine from a thread of its own placed where the motion thread is to run: the
+    /// engine's native thread inherits the placement of the thread that starts it
+    /// </summary>
+    /// <returns>Whether it started</returns>
+    private Task<bool> StartNativeMotionAsync()
+    {
+        TaskCompletionSource<bool> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        Thread starter = new(() =>
+        {
+            // Not a pool thread, so it says when it works
+            using NativeActivity.RunningScope running = NativeActivity.Running();
             try
             {
                 if (settings.Value.IsolateMotionThread && DuetSharedLibrary.ProcessHelpers.IsRaspberryPi())
@@ -96,44 +162,11 @@ internal sealed class MotionService(
                         }
                     }
                 }
-                Execute(stoppingToken);
-                tcs.SetResult();
+                tcs.SetResult(linkInterface.Native.StartMotion(settings.Value.UseRealtimeScheduling ? settings.Value.MotionRtPriority : 0));
             }
             catch (Exception e)
             {
-                if (e is AggregateException ae)
-                {
-                    if (ae.InnerException is OperationCanceledException)
-                    {
-                        if (stoppingToken.IsCancellationRequested)
-                        {
-                            tcs.SetResult();
-                        }
-                        else
-                        {
-                            tcs.SetCanceled();
-                        }
-                    }
-                    else
-                    {
-                        tcs.SetException(ae.InnerException!);
-                    }
-                }
-                else if (e is OperationCanceledException)
-                {
-                    if (stoppingToken.IsCancellationRequested)
-                    {
-                        tcs.SetResult();
-                    }
-                    else
-                    {
-                        tcs.SetCanceled();
-                    }
-                }
-                else
-                {
-                    tcs.SetException(e);
-                }
+                tcs.SetException(e);
             }
         })
         {
@@ -141,75 +174,35 @@ internal sealed class MotionService(
             Priority = ThreadPriority.Highest,
             IsBackground = true
         };
-        wrapper.Start();
+        starter.Start();
         return tcs.Task;
     }
 
-    /// <inheritdoc />
-    public override async Task StopAsync(CancellationToken stoppingToken)
-    {
-        // Shut down this service.
-        await base.StopAsync(stoppingToken);
-    }
-
     /// <summary>
-    /// Run the motion engine
+    /// Republish the live position every <see cref="LivePositionInterval"/>, and as soon as the motion ends
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// This thread no longer produces moves - the G-code path does that now, through
-    /// <see cref="MovePlanner"/>. What is left is the engine's lifecycle: configure it before
-    /// starting it, keep it running, and stop it on shutdown.
-    /// </para>
-    /// <para>
-    /// Configuration has to come first. The engine's defaults are all zero, and a zeroed description
-    /// is not a conservative one: with no steps per mm and no extruders every axis is misclassified
-    /// and no move can be scheduled. Init also builds the rings from the configured depth and grace
-    /// period, so a description pushed down later would not be reflected in them
-    /// </para>
+    /// The engine runs its own thread natively, so nothing here drives the motion. What this does
+    /// drive is the reported position: the object model's machinePosition is the live one, which
+    /// means it has to be read back from the engine rather than written by whoever queued the last move
     /// </remarks>
     /// <param name="stoppingToken">Cancellation token</param>
-    private void Execute(CancellationToken stoppingToken)
+    private async Task PublishMotionAsync(CancellationToken stoppingToken)
     {
-        if (!planner.ReconfigureAsync(stoppingToken, adoptGeometryFromObjectModel: true).AsTask().GetAwaiter().GetResult())
+        while (!stoppingToken.IsCancellationRequested)
         {
-            logger.LogError("Could not configure the native motion engine; no moves will be executed");
-            planner.ReportEngineFailed();
-            return;
-        }
+            await PublishMotionOnceAsync(stoppingToken);
 
-        if (!linkInterface.Native.StartMotion(settings.Value.UseRealtimeScheduling ? settings.Value.MotionRtPriority : 0))
-        {
-            logger.LogError("Native motion engine did not start; no moves will be executed");
-            planner.ReportEngineFailed();
-            return;
-        }
-
-        logger.LogInformation("Motion engine started for {NumAxes} axes and {NumExtruders} extruders",
-                              planner.Parameters.NumAxes, planner.Parameters.NumExtruders);
-
-        try
-        {
-            while (!stoppingToken.IsCancellationRequested)
+            // A move ending while others follow it is not the end of the motion, which is reported at once.
+            // due also completes when stopping, as waitCts follows stoppingToken
+            using CancellationTokenSource waitCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            Task due = Task.Delay(LivePositionInterval, timeProvider, waitCts.Token);
+            while (!due.IsCompleted && await Task.WhenAny(tracker.MoveEnded.WaitAsync(waitCts.Token), due) != due && planner.IsMoving)
             {
-                // The engine runs its own thread natively, so nothing here drives the motion. What
-                // this loop does drive is the reported position: the object model's machinePosition
-                // is the live one, which means it has to be read back from the engine rather than
-                // written by whoever queued the last move
-                PublishMotion(stoppingToken);
-
-                // The end of the motion is reported as soon as it happens
-                long published = Stopwatch.GetTimestamp();
-                TimeSpan remaining = LivePositionInterval;
-                while (remaining > TimeSpan.Zero && (!tracker.MoveEnded.WaitOne(remaining) || planner.IsMoving))
-                {
-                    remaining = LivePositionInterval - Stopwatch.GetElapsedTime(published);
-                }
             }
-        }
-        finally
-        {
-            linkInterface.Native.StopMotion();
+            // Withdraws the wait that lost, so that it does not take the next move's end
+            await waitCts.CancelAsync();
+            stoppingToken.ThrowIfCancellationRequested();
         }
     }
 
@@ -230,9 +223,9 @@ internal sealed class MotionService(
     /// and one of them would be wrong
     /// </para>
     /// </remarks>
-    private void PublishMotion(CancellationToken cancellationToken)
+    private async Task PublishMotionOnceAsync(CancellationToken cancellationToken)
     {
-        using (model.AccessReadWriteAsync(cancellationToken).AsTask().GetAwaiter().GetResult())
+        using (await model.AccessReadWriteAsync(cancellationToken))
         {
             // Read before the position, so that the position is the final one when the machine has stopped. Moves are queued
             // under this lock

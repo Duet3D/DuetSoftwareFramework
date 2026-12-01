@@ -13,7 +13,12 @@
 
 #include <Motion/StepTimer.h>
 
+#include <Platform/LocalClock.h>
+
+#include <atomic>
+#include <chrono>
 #include <cstdint>
+#include <thread>
 #include <vector>
 
 namespace
@@ -21,9 +26,10 @@ namespace
 	// The clock StepTimer sees. Tests advance it explicitly.
 	int64_t fakeLocalNs = 0;
 
-	int64_t FakeClock() noexcept
+	void SetLocalNs(int64_t ns) noexcept
 	{
-		return fakeLocalNs;
+		fakeLocalNs = ns;
+		Duet::Sbc::LocalClock::Pin(ns);
 	}
 
 	constexpr double nominalTicksPerNs = (double)stepClockRate / 1.0e9;
@@ -42,8 +48,7 @@ namespace
 
 	void ResetClock()
 	{
-		fakeLocalNs = 1000000000;			// start away from zero so sign errors show up
-		StepTimer::SetLocalClockSource(FakeClock);
+		SetLocalNs(1000000000);			// start away from zero so sign errors show up
 		StepTimer::Init();
 	}
 
@@ -59,7 +64,7 @@ namespace
 
 		for (unsigned int i = 0; i < count; ++i)
 		{
-			fakeLocalNs = baseNs + (int64_t)(i + 1) * intervalNs;
+			SetLocalNs(baseNs + (int64_t)(i + 1) * intervalNs);
 
 			// The controller's clock is a function of true elapsed time...
 			const int64_t elapsed = fakeLocalNs - baseNs;
@@ -89,7 +94,7 @@ static void TestMonotonicUnderJitter()
 
 	for (unsigned int i = 0; i < 10 * samplesPerSecond; ++i)
 	{
-		fakeLocalNs = baseNs + (int64_t)(i + 1) * transferIntervalNs;
+		SetLocalNs(baseNs + (int64_t)(i + 1) * transferIntervalNs);
 		const auto ticks = (uint32_t)llrint((double)(fakeLocalNs - baseNs) * actualTicksPerNs);
 
 		// +/-150us of sampling jitter, an order of magnitude worse than a real transfer.
@@ -184,7 +189,7 @@ static void TestRejectsImplausibleSample()
 	CHECK(before.synced, "synced before the bad sample");
 
 	// One sample claiming the controller advanced by a second while 1ms of local time passed.
-	fakeLocalNs += StepTimer::minSampleSpacingNs;
+	SetLocalNs(fakeLocalNs + StepTimer::minSampleSpacingNs);
 	StepTimer::RecordMasterClockSample(0x40000000u, fakeLocalNs);
 
 	const StepTimer::ClockStats after = StepTimer::GetClockStats();
@@ -260,8 +265,63 @@ static void TestConversions()
 	CHECK(MillisToStepClocks(1000) == stepClockRate, "one second of step clocks");
 }
 
+// Init runs on whichever thread initialises motion, while the interface thread is already feeding
+// samples. The two publish models at once, and the reading must come through that rather than spin
+// on a half-written model for ever.
+static void TestInitWhileSampling()
+{
+	ResetClock();
+	// Several writers widen the window that two writes have to land in for the sequence to tear
+	std::atomic<bool> stop{false};
+	std::vector<std::thread> initialisers;
+	for (int i = 0; i < 4; ++i)
+	{
+		initialisers.emplace_back([&stop] {
+			while (!stop.load())
+			{
+				StepTimer::Init();
+			}
+		});
+	}
+	uint32_t ticks = 0;
+	for (unsigned int i = 0; i < 1000000; ++i)
+	{
+		ticks += 1000;
+		StepTimer::RecordMasterClockSample(ticks, fakeLocalNs);
+	}
+	stop.store(true);
+	for (std::thread& initialiser : initialisers)
+	{
+		initialiser.join();
+	}
+
+	std::atomic<bool> read{false};
+	std::thread reader([&read] {
+		(void)StepTimer::GetTimerTicks();
+		read.store(true);
+	});
+	for (int waited = 0; waited < 2000 && !read.load(); ++waited)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
+	CHECK(read.load(), "the model can be read after Init and the samples raced");
+	if (!read.load())
+	{
+		// The reader is spinning for good; leaving it would hang the test rather than fail it
+		reader.detach();
+		return;
+	}
+	reader.join();
+
+	// The fit starts again from the next sample after Init
+	StepTimer::Init();
+	FeedSamples(10, transferIntervalNs, 0.0);
+	CHECK(StepTimer::GetClockStats().numSamples <= 10, "Init starts the fit again");
+}
+
 int main()
 {
+	TestInitWhileSampling();
 	TestMonotonicUnderJitter();
 	TestConvergesOnDriftingClock();
 	TestUsableBeforeSynced();
@@ -271,6 +331,6 @@ int main()
 	TestAdoptingTheControllersDelay();
 	TestConversions();
 
-	StepTimer::SetLocalClockSource(nullptr);
+	Duet::Sbc::LocalClock::Unpin();
 	return TestSupport::Summarise("step timer");
 }
