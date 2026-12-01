@@ -11,6 +11,9 @@
 namespace Duet::Sbc::LocalClock
 {
 
+	// Nanoseconds of local time in a millisecond
+	inline constexpr int64_t nsPerMs = 1000000;
+
 	// The local time, in nanoseconds
 	int64_t NowNs() noexcept;
 

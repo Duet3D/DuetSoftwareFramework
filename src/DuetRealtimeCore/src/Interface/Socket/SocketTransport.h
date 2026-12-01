@@ -58,10 +58,11 @@ namespace Duet::Sbc
 		void EnsureConnected();
 		void CloseSocket() noexcept;
 
-		// Exact-count socket I/O, honouring the stop fd and the given deadline. Both throw
-		// TransferTimeout on timeout, cancellation or a socket-level failure (closing the socket
-		// first, so the next attempt re-dials).
+		// Exact-count socket I/O, honouring the stop fd and the given timeout or local-clock deadline.
+		// All throw TransferTimeout on timeout, cancellation or a socket-level failure (closing the
+		// socket first, so the next attempt re-dials).
 		void ReadExact(std::span<uint8_t> buffer, int timeoutMs);
+		void ReadExactUntil(std::span<uint8_t> buffer, int64_t deadline);
 		void WriteAll(std::span<const uint8_t> data);
 
 		void SendFrame(proto::SocketFrameType type,

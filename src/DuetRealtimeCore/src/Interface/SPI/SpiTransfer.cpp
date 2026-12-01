@@ -31,8 +31,6 @@ namespace Duet::Sbc
 			return v;
 		}
 
-		constexpr int64_t nsPerMs = 1000000;
-
 	} // namespace
 
 	SpiTransfer::SpiTransfer(const Config& config)
@@ -179,7 +177,7 @@ namespace Duet::Sbc
 			}();
 
 			const int64_t start = LocalClock::NowNs();
-			const int64_t deadline = start + timeout * nsPerMs;
+			const int64_t deadline = LocalClock::DeadlineAfterMs(timeout);
 			// Only the TfrRdy edges matter here (PollUntil adds stop); RequestTransfer wakeups are
 			// irrelevant during a transfer and are intentionally not watched, so they cannot perturb this wait.
 			pollfd fds[1];
@@ -207,7 +205,7 @@ namespace Duet::Sbc
 
 			if (inTransfer)
 			{
-				const double waited = static_cast<double>(LocalClock::NowNs() - start) / nsPerMs;
+				const double waited = static_cast<double>(LocalClock::NowNs() - start) / LocalClock::nsPerMs;
 				m_maxPinWaitDuration = std::max(waited, m_maxPinWaitDuration);
 			}
 		}
@@ -489,7 +487,7 @@ namespace Duet::Sbc
 		}
 
 		// Keep-alive
-		const int64_t keepAliveDue = m_keepAliveStartNs + config.sbcConnectionKeepAliveInterval * nsPerMs;
+		const int64_t keepAliveDue = m_keepAliveStartNs + config.sbcConnectionKeepAliveInterval * LocalClock::nsPerMs;
 		if (LocalClock::NowNs() >= keepAliveDue)
 		{
 			return true;

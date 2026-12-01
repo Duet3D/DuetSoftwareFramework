@@ -17,19 +17,6 @@
 namespace Duet::Sbc
 {
 
-	namespace
-	{
-
-		constexpr int64_t nsPerMs = 1000000;
-
-		// Whole milliseconds of local time left until `deadlineNs`, rounded up; 0 or less once it has passed
-		int MsLeft(int64_t deadlineNs)
-		{
-			return static_cast<int>((deadlineNs - LocalClock::NowNs() + nsPerMs - 1) / nsPerMs);
-		}
-
-	} // namespace
-
 	SocketTransport::SocketTransport(const Config& config)
 		: FullDuplexExchangeTransport(config)
 	{
@@ -128,7 +115,11 @@ namespace Duet::Sbc
 	// ---------------------------------------------------------------------------
 	void SocketTransport::ReadExact(std::span<uint8_t> buffer, int timeoutMs)
 	{
-		const int64_t deadline = LocalClock::DeadlineAfterMs(timeoutMs);
+		ReadExactUntil(buffer, LocalClock::DeadlineAfterMs(timeoutMs));
+	}
+
+	void SocketTransport::ReadExactUntil(std::span<uint8_t> buffer, int64_t deadline)
+	{
 		size_t done = 0;
 		while (done < buffer.size())
 		{
@@ -237,14 +228,13 @@ namespace Duet::Sbc
 		const int64_t deadline = LocalClock::DeadlineAfterMs(timeoutMs);
 		for (;;)
 		{
-			const int timeToWait = MsLeft(deadline);
-			if (timeToWait <= 0)
+			if (LocalClock::NowNs() >= deadline)
 			{
 				throw TransferTimeout("Timed out waiting for a frame from the controller socket");
 			}
 
 			proto::SocketFrameHeader header{};
-			ReadExact({reinterpret_cast<uint8_t*>(&header), sizeof(header)}, timeToWait);
+			ReadExactUntil({reinterpret_cast<uint8_t*>(&header), sizeof(header)}, deadline);
 			if (header.length > proto::MaxSocketFramePayload)
 			{
 				throw TransferError("Controller sent an oversized frame");
@@ -282,17 +272,16 @@ namespace Duet::Sbc
 		if (!m_ready)
 		{
 			const int64_t start = LocalClock::NowNs();
-			const int64_t deadline = start + ReadinessTimeout() * nsPerMs;
+			const int64_t deadline = LocalClock::DeadlineAfterMs(ReadinessTimeout());
 			while (!m_ready)
 			{
-				const int timeToWait = MsLeft(deadline);
-				if (timeToWait <= 0)
+				if (LocalClock::NowNs() >= deadline)
 				{
 					throw TransferTimeout("Transfer timeout while waiting for controller readiness");
 				}
 
 				proto::SocketFrameHeader header{};
-				ReadExact({reinterpret_cast<uint8_t*>(&header), sizeof(header)}, timeToWait);
+				ReadExactUntil({reinterpret_cast<uint8_t*>(&header), sizeof(header)}, deadline);
 				switch (static_cast<proto::SocketFrameType>(header.type))
 				{
 				case proto::SocketFrameType::Ready:
@@ -307,7 +296,7 @@ namespace Duet::Sbc
 				}
 			}
 
-			const double waited = static_cast<double>(LocalClock::NowNs() - start) / nsPerMs;
+			const double waited = static_cast<double>(LocalClock::NowNs() - start) / LocalClock::nsPerMs;
 			m_maxPinWaitDuration = std::max(waited, m_maxPinWaitDuration);
 		}
 
@@ -499,7 +488,7 @@ namespace Duet::Sbc
 		}
 
 		// Keep-alive
-		const int64_t keepAliveDue = m_keepAliveStartNs + config.sbcConnectionKeepAliveInterval * nsPerMs;
+		const int64_t keepAliveDue = m_keepAliveStartNs + config.sbcConnectionKeepAliveInterval * LocalClock::nsPerMs;
 		if (LocalClock::NowNs() >= keepAliveDue)
 		{
 			return true;

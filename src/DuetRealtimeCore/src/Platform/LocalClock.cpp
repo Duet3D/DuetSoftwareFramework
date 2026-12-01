@@ -19,8 +19,6 @@ namespace Duet::Sbc
 {
 	namespace
 	{
-		constexpr int64_t nsPerMs = 1000000;
-
 		std::atomic<bool> pinned{false};
 		std::atomic<int64_t> pinnedNs{0};
 
