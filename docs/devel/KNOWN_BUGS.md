@@ -77,12 +77,6 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 - [ ] `move.compensation.probeGrid.radius` starts at 0; RepRapFirmware's `GridDefinition()` starts it at −1. `M557Tests.ProbeGridStartsUndefined`.
 - [ ] `M561` does not recompute the user position (`GCodes::ClearBedMapping`), so Z keeps reading the corrected height after the map is cleared. `M561Tests.M561KeepsTheHeadWhereItIs`, `M561RemovesTheMapFromTheUserPosition`.
 
-### Stall detection (M915)
-- [ ] `M915 P` takes a single driver; RepRapFirmware takes a list across boards. `M915Tests.M915PTakesADriverListAcrossBoards`.
-- [ ] `M915` forwards or clamps S outside −128..127, T ≥ 65536 and R ≥ 4 instead of refusing them before anything is sent. `M915Tests.M915RefusesAValueOutOfRange`.
-- [ ] `M915` naming no driver is an error; RepRapFirmware replies OK and sends nothing. `M915Tests.M915NamingNoDriverIsNotAnError`.
-- [ ] `M915` records its settings for drivers whose board refused them, and adds a `boards[].drivers[]` entry for a driver past the end of the board. `M915Tests.M915DoesNotRecordWhatABoardRefused`, `M915OnADriverPastTheEndOfABoardIsIgnoredByTheBoard`.
-
 ## DuetWebServer
 
 ### The HTTP API stayed dead after a deploy, once

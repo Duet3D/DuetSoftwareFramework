@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -1184,11 +1185,9 @@ internal partial class MCodeHandler
 
         using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            // RRF bounds this by the number of local drivers but it will be changed to only take a single driver
-            if (code.TryGetDriverId('P', out DriverId? driver))
+            if (TryGetDriverList(code, 'P', MaxStallDetectionDrivers, out DriverId[]? listed))
             {
-                CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
-                drivers.Add(driver);
+                drivers.AddRange(listed);
             }
 
             foreach (Axis axis in model.Move.Axes)
@@ -1215,43 +1214,59 @@ internal partial class MCodeHandler
             }
         }
 
+        // Every value is read and limited before anything is sent, so that one that is refused changes
+        // nothing (Move::ConfigureStallDetection, TryGetLimitedIValue and TryGetLimitedUIValue). S is
+        // limited to what a TMC2209 takes, since a CAN bus may mix driver types
+        bool seen = code.TryGetInt('S', out int _, min: -128, max: 127);
+        seen |= code.TryGetBool('F', out bool _);
+        seen |= code.TryGetUInt('H', out uint _);
+        seen |= code.TryGetUInt('T', out uint _, max: ushort.MaxValue);
+        seen |= code.TryGetEnum('R', out StallAction? action);
+
+        // Naming no driver configures and reports nothing, which is not an error: RepRapFirmware's
+        // list of remote drivers is empty and its local drivers are not ported (rrf-differences.md section 1)
         if (drivers.Count == 0)
         {
-            return new Message(MessageType.Error, "No drivers specified");
+            return new Message();
         }
 
-        // Read before anything is sent, so that a value that is refused changes nothing
-        code.TryGetEnum('R', out StallAction? action);
-
-        List<Message> replies = [];
-        foreach (IGrouping<int, DriverId> board in drivers.GroupBy(driver => driver.Board))
+        // 'd' is lowercase in the table so that it is never taken from the code: it is the bitmap of
+        // the board's own driver numbers, which only this side can work out. Every board is told
+        // whether or not an earlier one refused, as SetRemoteDriverValues does for M350 and M906;
+        // RepRapFirmware's M915 loop alone stops at the first refusal (rrf-differences.md, Error handling)
+        RemoteDrivers.DriverReplies replies = await RemoteDrivers.SendPerBoardAsync(drivers, (board, bitmap) =>
         {
             CanMessageM915 message = default;
             message.FromCode(code);
-
-            // 'd' is lowercase in the table so that it is never taken from the code: it is the bitmap
-            // of the board's own driver numbers, which only this side can work out
-            ushort bitmap = 0;
-            foreach (DriverId driver in board)
-            {
-                bitmap |= (ushort)(1 << driver.Port);
-            }
             message.d = bitmap;
+            return linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
+        });
 
-            replies.Add(await linkInterface.SendCanRequestAsync((byte)board.Key, in message, cancellationToken));
+        if (seen)
+        {
+            await RecordStallDetectionAsync(drivers.Where(replies.Accepted), code, action, cancellationToken);
         }
-
-        await RecordStallDetectionAsync(drivers, code, action, cancellationToken);
         return replies.ToMessage();
     }
 
     /// <summary>
-    /// Record what M915 just set on a set of drivers
+    /// Most drivers M915 P may list, which is RepRapFirmware's NumDirectDrivers on the MB6HC: it reads
+    /// P into an array of that length (Move::ConfigureStallDetection)
     /// </summary>
-    /// <param name="drivers">Drivers the code addressed</param>
+    private const int MaxStallDetectionDrivers = 6;
+
+    /// <summary>
+    /// Record what M915 just set on the drivers whose boards took it
+    /// </summary>
+    /// <param name="drivers">Drivers whose boards took the code</param>
     /// <param name="code">The code</param>
     /// <param name="action">The code's R parameter, or null if it has none</param>
     /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// A board does not check M915's driver numbers against what it has (Duet3Expansion ProcessM915),
+    /// so a driver past the end of a board whose driver count is known is not recorded, as it is not
+    /// there to configure
+    /// </remarks>
     private async ValueTask RecordStallDetectionAsync(IEnumerable<DriverId> drivers, Commands.Code code, StallAction? action,
                                                       CancellationToken cancellationToken)
     {
@@ -1259,15 +1274,19 @@ internal partial class MCodeHandler
         {
             foreach (DriverId driver in drivers)
             {
+                if (model.FindBoard((byte)driver.Board) is { MaxMotors: > 0 } board && driver.Port >= board.MaxMotors)
+                {
+                    continue;
+                }
                 DriverStallDetection stall = GetOrCreateDriver(driver).Config.StallDetection;
 
                 if (code.TryGetInt('S', out int threshold))
                 {
                     stall.Threshold = threshold;
                 }
-                if (code.TryGetInt('F', out int filter))
+                if (code.TryGetBool('F', out bool filter))
                 {
-                    stall.Filter = filter != 0;
+                    stall.Filter = filter;
                 }
                 if (code.TryGetInt('H', out int minimumSpeed))
                 {
@@ -2986,6 +3005,32 @@ internal partial class MCodeHandler
         {
             throw new GCodeException($"Driver {driver} does not exist");
         }
+    }
+
+    /// <summary>
+    /// Read a list of drivers, which may be on several boards
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <param name="letter">Letter of the list</param>
+    /// <param name="maxLength">Most drivers the list may hold</param>
+    /// <param name="drivers">The drivers, in the order given</param>
+    /// <returns>True if the code has the letter</returns>
+    /// <exception cref="GCodeException">The list is too long, or names a driver on a board that has none</exception>
+    /// <remarks>
+    /// Whether a board has the driver is the board's to say, since config.g configures drivers before
+    /// every board has announced itself
+    /// </remarks>
+    private static bool TryGetDriverList(Commands.Code code, char letter, int maxLength, [NotNullWhen(true)] out DriverId[]? drivers)
+    {
+        if (!code.TryGetDriverIdArray(letter, maxLength, out drivers))
+        {
+            return false;
+        }
+        foreach (DriverId driver in drivers)
+        {
+            CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+        }
+        return true;
     }
 
     /// <summary>

@@ -144,7 +144,6 @@ public class M915Tests : BenchFixture
     /// regression case sends a list
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M915PTakesADriverListAcrossBoards()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -381,7 +380,6 @@ public class M915Tests : BenchFixture
     /// is reached. The limits are those of <see cref="M915AcceptsTheLimitsOfEachParameter"/>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     [TestCase("S-129")]
     [TestCase("S128")]
     [TestCase("T65536")]
@@ -483,7 +481,6 @@ public class M915Tests : BenchFixture
     /// specified" because its A, B and C are on main board drivers, which DSF does not have
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     [TestCase("M915")]
     [TestCase("M915 S5 F1")]
     [TestCase("M915 A S5")]
@@ -550,15 +547,19 @@ public class M915Tests : BenchFixture
     /// <remarks>
     /// Neither side checks the number: Move::ConfigureStallDetection checks only local drivers, and
     /// Duet3Expansion's SmartDrivers::SetStallThreshold and its siblings skip a driver at or past
-    /// numTmcDrivers, so ProcessM915 replies ok. boards[].drivers is the board's own list
+    /// numTmcDrivers, so ProcessM915 replies ok. boards[].drivers is the board's own list, whose length
+    /// the board gives when it announces itself
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     [Category("NonCritical")]
     public async Task M915OnADriverPastTheEndOfABoardIsIgnoredByTheBoard()
     {
         byte drivers = DriversRig.BoardDrivers[DriversRig.MainDriverBoard];
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        bench.CanMaster.InjectAnnounce(DriversRig.MainDriverBoard, "EXP3HC", "3.7.0", "2026-09-08", numDrivers: drivers);
+        await bench.Host.WaitForModelAsync(model => model.FindBoard(DriversRig.MainDriverBoard)?.MaxMotors, drivers,
+                                           $"driver count of board {DriversRig.MainDriverBoard}");
+        bench.CanMaster.ClearCapture();
 
         string reply = await bench.Host.ExecuteCodeAsync($"M915 P{DriversRig.MainDriver(drivers)} S5");
 
@@ -608,7 +609,6 @@ public class M915Tests : BenchFixture
     /// has to agree with the boards after a code that partly failed (CLAUDE.md, Implementing features)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M915DoesNotRecordWhatABoardRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M915 X E0 S3");
