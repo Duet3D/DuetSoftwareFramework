@@ -123,10 +123,25 @@ internal sealed class SessionHub(string outputRoot) : IAsyncDisposable
                 SetPhase(SessionPhase.Failed, e.Message);
                 throw;
             }
-            Attach(session);
-            foreach ((string stack, IReadOnlyList<BoardState> boards) in await session.BoardStatesAsync(cancellationToken))
+            try
             {
-                OnBoards(stack, boards);
+                Attach(session);
+                foreach ((string stack, IReadOnlyList<BoardState> boards) in await session.BoardStatesAsync(cancellationToken))
+                {
+                    OnBoards(stack, boards);
+                }
+            }
+            catch (Exception e)
+            {
+                // The hub does not hold the session yet, so nothing else would end it
+                lock (_feed)
+                {
+                    _boards.Clear();
+                    _models.Clear();
+                }
+                SetPhase(SessionPhase.Failed, e.Message);
+                await session.DisposeAsync();
+                throw;
             }
             lock (_feed)
             {
