@@ -1063,7 +1063,7 @@ internal partial class MCodeHandler
         switch (code.MinorNumber)
         {
             case <= 0:
-                reply = await SendDriverConfigAsync<CanMessageM569>(driver, code, cancellationToken);
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569>(driver, 'P', code, cancellationToken);
                 if (reply.Succeeded())
                 {
                     await RecordDriverConfigAsync(driver, code, cancellationToken);
@@ -1071,7 +1071,7 @@ internal partial class MCodeHandler
                 return reply;
 
             case 1:
-                reply = await SendDriverConfigAsync<CanMessageM569Point1>(driver, code, cancellationToken);
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point1>(driver, 'P', code, cancellationToken);
                 if (reply.Succeeded())
                 {
                     await RecordClosedLoopConfigAsync(driver, code, cancellationToken);
@@ -1084,7 +1084,7 @@ internal partial class MCodeHandler
                 {
                     code.MustSee('R');
                 }
-                reply = await SendDriverConfigAsync<CanMessageM569Point2>(driver, code, cancellationToken);
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point2>(driver, 'P', code, cancellationToken);
                 if (reply.Succeeded())
                 {
                     await RecordWaveformCorrectionAsync(driver, code, cancellationToken);
@@ -1101,7 +1101,7 @@ internal partial class MCodeHandler
                         return new Message(MessageType.Error, "not supported by this driver");
                     }
                 }
-                return await SendDriverConfigAsync<CanMessageM569Point4>(driver, code, cancellationToken);
+                return await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point4>(driver, 'P', code, cancellationToken);
 
             case TuningSubCommand:
                 return await TuneDriverAsync(driver, code, cancellationToken);
@@ -1113,7 +1113,7 @@ internal partial class MCodeHandler
                 {
                     return new Message(MessageType.Error, "Brake port must be on same board as driver");
                 }
-                reply = await SendDriverConfigAsync<CanMessageM569Point7>(driver, code, cancellationToken);
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point7>(driver, 'P', code, cancellationToken);
                 if (reply.Succeeded())
                 {
                     await RecordBrakeAsync(driver, code, cancellationToken);
@@ -1140,19 +1140,11 @@ internal partial class MCodeHandler
     /// </remarks>
     private async ValueTask<Message> TuneDriverAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
     {
-        CanMessageM569Point6 message = default;
-        message.FromCode(code);
-        message.SetLocalDriver('P', driver);
-        CanResponse response = await linkInterface.SendCanMessageAsync((byte)driver.Board, in message, CanMessageType.StandardReply,
-                                                                       cancellationToken: cancellationToken);
+        CanResponse response = await linkInterface.SendDriverCodeAsync<CanMessageM569Point6>(driver, 'P', code, cancellationToken: cancellationToken);
         while (response.ResultCode == CodeResult.NotFinished)
         {
             await Task.Delay(TuningPollInterval, cancellationToken);
-
-            CanMessageM569Point6 status = default;
-            status.SetLocalDriver('P', driver);
-            response = await linkInterface.SendCanMessageAsync((byte)driver.Board, in status, CanMessageType.StandardReply,
-                                                               cancellationToken: cancellationToken);
+            response = await linkInterface.SendDriverCodeAsync<CanMessageM569Point6StatusOnly>(driver, 'P', code, cancellationToken: cancellationToken);
         }
         return response.ToMessage();
     }
@@ -1426,28 +1418,6 @@ internal partial class MCodeHandler
             board.Drivers.Add(new Driver());
         }
         return board.Drivers[driver.Port];
-    }
-
-    /// <summary>
-    /// Repackage a code as a generic CAN message and send it to the board carrying a driver
-    /// </summary>
-    /// <typeparam name="TMessage">Type of the CAN message</typeparam>
-    /// <param name="driver">Driver the message is for</param>
-    /// <param name="code">The code</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>What the board replied</returns>
-    /// <remarks>
-    /// A <see cref="DriverId"/> is a board and a port on it, and only the board half addresses a
-    /// message, so this is where that is said once rather than at each of the M569 sub-codes. The
-    /// message names the driver rather than the first driver of the code's list
-    /// </remarks>
-    private Task<Message> SendDriverConfigAsync<TMessage>(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
-        where TMessage : struct, ICanGenericMessage<TMessage>
-    {
-        TMessage message = default;
-        message.FromCode(code);
-        message.SetLocalDriver('P', driver);
-        return linkInterface.SendCanRequestAsync((byte)driver.Board, in message, cancellationToken);
     }
 
     /// <summary>
@@ -1982,7 +1952,7 @@ internal partial class MCodeHandler
         DriverId driver = code.GetDriverId('P');
         CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
 
-        return await SendDriverConfigAsync<CanMessageM970Point3>(driver, code, cancellationToken);
+        return await linkInterface.SendDriverCodeRequestAsync<CanMessageM970Point3>(driver, 'P', code, cancellationToken);
     }
 
     /// <summary>
