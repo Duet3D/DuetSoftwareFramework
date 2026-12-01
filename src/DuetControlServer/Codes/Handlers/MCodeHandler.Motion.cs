@@ -68,12 +68,6 @@ internal partial class MCodeHandler
     /// <c>numTimings = ARRAY_SIZE(timings)</c> with padding)</remarks>
     private const int DriverStepTimings = 4;
 
-    /// <summary>Lowest input shaping frequency RepRapFirmware accepts, in Hz</summary>
-    private const float MinShapingFrequency = 1.0f;
-
-    /// <summary>Highest input shaping frequency RepRapFirmware accepts, in Hz</summary>
-    private const float MaxShapingFrequency = 1000.0f;
-
     /// <summary>Smallest speed or extrusion factor M220 and M221 accept, as a fraction</summary>
     private const float MinOverrideFactor = 0.01f;
 
@@ -2153,56 +2147,144 @@ internal partial class MCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// The shaper's impulses are computed by the motion engine from the type, frequency and damping,
-    /// so what this writes is the configuration rather than the impulses themselves
+    /// RepRapFirmware's AxisShaper::Configure. The impulses are worked out here, recorded in
+    /// <c>move.shaping</c> and sent to every board that has drivers, which shape the moves; the planner
+    /// is told how long the shaping spreads a move over
     /// </remarks>
-    private ValueTask<Message> HandleInputShapingAsync(Commands.Code code, CancellationToken cancellationToken)
+    private async ValueTask<Message> HandleInputShapingAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        return UpdateMoveTuningAsync(move =>
+        float[] amplitudes = [];
+        uint[] delays = [];
+        bool configured = false;
+        Message result = await UpdateMoveTuningAsync(move =>
         {
-            bool seen = false;
             InputShaping shaping = move.Shaping;
+            bool seen = code.HasParameter('F') || code.HasParameter('S') || code.HasParameter('P')
+                        || code.HasParameter('H') || code.HasParameter('T');
 
-            // F and S are read before P, as RepRapFirmware reads them (AxisShaper.cpp Configure):
-            // a frequency or damping outside its limits refuses the code before the type it was
-            // written alongside has been stored
-            if (code.TryGetFloat('F', out float frequency, min: MinShapingFrequency, max: MaxShapingFrequency))
-            {
-                shaping.Frequency = frequency;
-                seen = true;
-            }
-            if (code.TryGetFloat('S', out float damping, min: 0.0f, max: 0.99f))
-            {
-                shaping.Damping = damping;
-                seen = true;
-            }
+            InputShapingType type = shaping.Type;
             if (code.TryGetString('P', out string? typeName))
             {
-                if (!Enum.TryParse(typeName, true, out InputShapingType type))
+                // The names are RepRapFirmware's InputShaperType, which are the members' names in lower case
+                string reduced = DuetAPI.Utility.ReducedString.Reduce(typeName);
+                InputShapingType? named = Enum.GetValues<InputShapingType>()
+                                              .Select(member => (InputShapingType?)member)
+                                              .FirstOrDefault(member => member!.Value.ToString().Equals(reduced, StringComparison.OrdinalIgnoreCase));
+                if (named is null)
                 {
-                    return new Message(MessageType.Error, $"Unknown input shaper type '{typeName}'");
+                    return new Message(MessageType.Error, $"Unknown input shaper type '{reduced}'");
                 }
-                shaping.Type = type;
-                seen = true;
+                type = named.Value;
             }
+            float frequency = code.GetFloat('F', shaping.Frequency, min: InputShaper.MinFrequency, max: InputShaper.MaxFrequency);
+            float damping = code.GetFloat('S', shaping.Damping, min: 0.0f, max: InputShaper.MaxDamping(type));
 
-            // Naming a frequency or damping without a type is how a shaper gets switched on
-            if (seen && shaping.Type == InputShapingType.None)
+            if (!seen)
             {
-                shaping.Type = InputShapingType.ZVD;
+                return new Message(MessageType.Success, ReportInputShaping(shaping));
             }
 
-            if (seen)
+            float[]? customAmplitudes = null;
+            uint[]? customDelays = null;
+            if (type == InputShapingType.Custom)
             {
-                return new Message();
+                code.MustSee('H');
+                customAmplitudes = code.GetFloatArray('H', InputShaper.MaxImpulses - 1);
+                if (code.TryGetFloatArray('T', InputShaper.MaxImpulses - 1, out float[]? rawDelays, pad: true))
+                {
+                    if (rawDelays.Length != customAmplitudes.Length)
+                    {
+                        return new Message(MessageType.Error, "Number of delays must be same as number of amplitudes");
+                    }
+                    for (int i = 0; i < rawDelays.Length; i++)
+                    {
+                        if (rawDelays[i] <= 0.0f || (i != 0 && rawDelays[i] <= rawDelays[i - 1]))
+                        {
+                            return new Message(MessageType.Error, "Delays must be positive and in strictly increasing order");
+                        }
+                    }
+                    customDelays = [.. rawDelays.Select(delay => (uint)MathF.Round(Motion.MotionUnits.ClocksFromSeconds(delay), MidpointRounding.ToEven))];
+                }
             }
 
-            return new Message(MessageType.Success,
-                               shaping.Type == InputShapingType.None
-                                   ? "Input shaping is disabled"
-                                   : string.Format(CultureInfo.InvariantCulture, "Input shaping '{0}' at {1:F1}Hz damping factor {2:F2}",
-                                                   shaping.Type.ToString().ToLowerInvariant(), shaping.Frequency, shaping.Damping));
+            (amplitudes, delays) = InputShaper.Impulses(type, frequency, damping, customAmplitudes, customDelays);
+            shaping.Type = type;
+            shaping.Frequency = frequency;
+            shaping.Damping = damping;
+            shaping.Amplitudes.Clear();
+            shaping.Delays.Clear();
+            for (int i = 0; i < amplitudes.Length; i++)
+            {
+                shaping.Amplitudes.Add(amplitudes[i]);
+                shaping.Delays.Add(delays[i] / Motion.Native.MotionLimits.StepClockRate);
+            }
+            configured = true;
+            return new Message();
         }, cancellationToken);
+
+        return configured ? await SendInputShapingAsync(amplitudes, delays, cancellationToken) : result;
+    }
+
+    /// <summary>
+    /// Tell every expansion board that has drivers the impulses to shape its moves with
+    /// </summary>
+    /// <param name="amplitudes">Amplitude of each impulse</param>
+    /// <param name="delays">Delay of each impulse, in step clocks</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the boards said</returns>
+    /// <remarks>
+    /// AxisShaper::UpdateRemoteInputShaping, which asks each board with drivers in address order,
+    /// whatever an earlier one said, and reports the worst. A board that has not announced its driver
+    /// count is not asked
+    /// </remarks>
+    private async ValueTask<Message> SendInputShapingAsync(float[] amplitudes, uint[] delays, CancellationToken cancellationToken)
+    {
+        List<byte> boards;
+        using (await model.AccessReadOnlyAsync(cancellationToken))
+        {
+            boards = [.. model.Boards.Where(board => board.CanAddress is int address && address != CanId.MasterAddress && board.MaxMotors > 0)
+                                     .Select(board => (byte)board.CanAddress!.Value)
+                                     .Order()];
+        }
+
+        List<Message> replies = [];
+        foreach (byte board in boards)
+        {
+            CanMessageSetInputShapingV1 message = new() { NumImpulses = (ushort)amplitudes.Length };
+            for (int i = 0; i < amplitudes.Length; i++)
+            {
+                message.Impulses[i].Coefficient = amplitudes[i];
+                message.Impulses[i].ImpulseDelay = delays[i];
+            }
+            replies.Add(await linkInterface.SendCanRequestAsync(board, in message, cancellationToken));
+        }
+        return replies.ToMessage();
+    }
+
+    /// <summary>What a bare M593 reports (AxisShaper::Configure)</summary>
+    private static string ReportInputShaping(InputShaping shaping)
+    {
+        if (shaping.Type == InputShapingType.None)
+        {
+            return "Input shaping is disabled";
+        }
+
+        StringBuilder report = new(string.Format(CultureInfo.InvariantCulture, "Input shaping '{0}' at {1:F1}Hz damping factor {2:F2}",
+                                                 shaping.Type.ToString().ToLowerInvariant(), shaping.Frequency, shaping.Damping));
+        if (shaping.Amplitudes.Count > 1)
+        {
+            report.Append(", impulses");
+            foreach (float amplitude in shaping.Amplitudes)
+            {
+                report.Append(CultureInfo.InvariantCulture, $" {amplitude:F3}");
+            }
+            report.Append(" with delays (ms)");
+            foreach (float delay in shaping.Delays)
+            {
+                report.Append(CultureInfo.InvariantCulture, $" {delay * 1000.0f:F2}");
+            }
+        }
+        return report.ToString();
     }
 
     /// <summary>

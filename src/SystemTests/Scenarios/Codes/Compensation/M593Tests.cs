@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
+using DuetControlServer.Link.Protocol.CanMessages;
 using NUnit.Framework;
 
 namespace SystemTests.Scenarios.Codes.Compensation;
@@ -21,7 +23,6 @@ public class M593Tests : BenchFixture
     /// half and one damped period. OM fields (type, frequency, damping, amplitudes, delays in
     /// seconds) from the AxisShaper object model tables in the same file
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task M593ConfiguresInputShaping()
     {
@@ -76,7 +77,6 @@ public class M593Tests : BenchFixture
     /// AxisShaper::Configure in Movement/AxisShaper.cpp: type none sets numImpulses = 1, and the
     /// report branch answers "Input shaping is disabled"
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task M593NoneDisablesInputShaping()
     {
@@ -90,5 +90,145 @@ public class M593Tests : BenchFixture
                     "bare M593 with shaping off reports so (AxisShaper::Configure)");
         Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Amplitudes.Count), Is.EqualTo(1),
                     "a disabled shaper is a single unit impulse (RRF numImpulses = 1)");
+    }
+
+    /// <summary>A board that announces itself with no drivers, which is not told the shaping</summary>
+    private const byte BoardWithoutDrivers = 5;
+
+    /// <summary>Announce the rig's two driver boards and one without drivers, as boards do once they are on the bus</summary>
+    private static async Task AnnounceBoardsAsync(Bench bench)
+    {
+        foreach ((byte board, byte drivers) in new (byte, byte)[] { (DriversRig.MainDriverBoard, DriversRig.BoardDrivers[DriversRig.MainDriverBoard]),
+                                                                  (DriversRig.ClosedLoopBoard, DriversRig.BoardDrivers[DriversRig.ClosedLoopBoard]),
+                                                                  (BoardWithoutDrivers, 0) })
+        {
+            bench.CanMaster.InjectAnnounce(board, "EXP3HC", "3.7.0", "2026-09-08", numDrivers: drivers);
+            await bench.Host.WaitForModelAsync(model => model.FindBoard(board)?.MaxMotors, drivers, $"driver count of board {board}");
+        }
+        bench.CanMaster.ClearCapture();
+    }
+
+    /// <summary>
+    /// The impulses go to every board that has drivers, in address order, and the shaping is recorded
+    /// as RepRapFirmware reports it
+    /// </summary>
+    /// <remarks>
+    /// <c>testcases/compensation/m593-input-shaping-zvd.yaml</c> and <c>m593-input-shaping-report.yaml</c>:
+    /// setInputShapingV1 carries 0.2908, 0.4969 and 0.2123 at 0, 9271 and 18542 step clocks, and a bare
+    /// M593 then reports them. RRF AxisShaper::UpdateRemoteInputShaping asks each board whose
+    /// <c>numDrivers</c> is not zero
+    /// </remarks>
+    [Test]
+    public async Task M593SendsTheImpulsesToEveryBoardWithDrivers()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        await AnnounceBoardsAsync(bench);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M593 P\"zvd\" F40.5 S0.05"), Reply.IsEmpty);
+
+        var sent = bench.CanMaster.CanMessages<CanMessageSetInputShapingV1>();
+        Assert.That(sent.Select(message => message.Board), Is.EqualTo(new[] { DriversRig.MainDriverBoard, DriversRig.ClosedLoopBoard }),
+                    "each board with drivers, and not the one without");
+        Assert.Multiple(() =>
+        {
+            foreach ((_, CanMessageSetInputShapingV1 message) in sent)
+            {
+                Assert.That(message.NumImpulses, Is.EqualTo(3));
+                Assert.That(Enumerable.Range(0, 3).Select(i => message.Impulses[i].Coefficient), Is.EqualTo(new[] { 0.2908f, 0.4969f, 0.2123f }).Within(1e-4));
+                Assert.That(Enumerable.Range(0, 3).Select(i => message.Impulses[i].ImpulseDelay), Is.EqualTo(new uint[] { 0, 9271, 18542 }));
+            }
+        });
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M593"),
+                    Reply.IsSuccess("Input shaping 'zvd' at 40.5Hz damping factor 0.05, impulses 0.291 0.497 0.212 with delays (ms) 0.00 12.36 24.72"));
+    }
+
+    /// <summary>
+    /// A custom shaper takes all but the last amplitude from H and the delays from T, the last
+    /// amplitude making the sum 1, and turning shaping off sends a single unit impulse
+    /// </summary>
+    /// <remarks>
+    /// <c>testcases/compensation/m593-custom-input-shaper.yaml</c>, whose report is "impulses 0.400 0.700 -0.100
+    /// with delays (ms) 0.00 10.00 20.00" and whose message carries 7500 and 15000 step clocks; L is not a
+    /// parameter of M593 and is ignored. <c>m593-input-shaping-disable.yaml</c> sends one impulse of 1 at 0
+    /// </remarks>
+    [Test]
+    public async Task M593ConfiguresACustomShaperAndTurnsShapingOff()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        await AnnounceBoardsAsync(bench);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M593 P\"custom\" H0.4:0.7 T0.01:0.02 L0.1"), Reply.IsEmpty);
+        CanMessageSetInputShapingV1 custom = bench.CanMaster.LastCanMessage<CanMessageSetInputShapingV1>().Message;
+        Assert.Multiple(async () =>
+        {
+            Assert.That(Enumerable.Range(0, custom.NumImpulses).Select(i => custom.Impulses[i].Coefficient), Is.EqualTo(new[] { 0.4f, 0.7f, -0.1f }).Within(1e-6));
+            Assert.That(Enumerable.Range(0, custom.NumImpulses).Select(i => custom.Impulses[i].ImpulseDelay), Is.EqualTo(new uint[] { 0, 7500, 15000 }));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Type), Is.EqualTo(InputShapingType.Custom));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Delays.ToArray()), Is.EqualTo(new[] { 0.0f, 0.01f, 0.02f }).Within(1e-6));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M593"),
+                        Reply.IsSuccess("Input shaping 'custom' at 40.0Hz damping factor 0.05, impulses 0.400 0.700 -0.100 with delays (ms) 0.00 10.00 20.00"));
+        });
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync("M593 P\"none\""), Reply.IsEmpty);
+        CanMessageSetInputShapingV1 none = bench.CanMaster.LastCanMessage<CanMessageSetInputShapingV1>().Message;
+        Assert.Multiple(async () =>
+        {
+            Assert.That((none.NumImpulses, none.Impulses[0].Coefficient, none.Impulses[0].ImpulseDelay), Is.EqualTo(((ushort)1, 1.0f, 0u)));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Amplitudes.ToArray()), Is.EqualTo(new[] { 1.0f }));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Delays.ToArray()), Is.EqualTo(new[] { 0.0f }));
+        });
+    }
+
+    /// <summary>The shaping a machine starts with: none, a single unit impulse, 40Hz and a damping of 0.05</summary>
+    /// <remarks>RRF AxisShaper constructor, DefaultFrequency and DefaultDamping</remarks>
+    [Test]
+    public async Task ShapingStartsDisabled()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        InputShaping shaping = await bench.Host.ReadModelAsync(model => model.Move.Shaping);
+        Assert.Multiple(() =>
+        {
+            Assert.That(shaping.Type, Is.EqualTo(InputShapingType.None));
+            Assert.That(shaping.Amplitudes, Is.EqualTo(new[] { 1.0f }));
+            Assert.That(shaping.Delays, Is.EqualTo(new[] { 0.0f }));
+            Assert.That(shaping.Frequency, Is.EqualTo(40.0f));
+            Assert.That(shaping.Damping, Is.EqualTo(0.05f));
+        });
+    }
+
+    /// <summary>Malformed M593s and what each is refused with</summary>
+    private static readonly object[] MalformedCodes =
+    [
+        new object[] { "M593 P\"zvq\" F40", "Unknown input shaper type 'zvq'" },
+        new object[] { "M593 P\"zvd\" F3", CodeErrors.ParameterTooLow('F') },
+        new object[] { "M593 P\"zvd\" F401", CodeErrors.ParameterTooHigh('F') },
+        new object[] { "M593 P\"zvd\" S0.95", CodeErrors.ParameterTooHigh('S') },
+        new object[] { "M593 P\"ei2\" S0.35", CodeErrors.ParameterTooHigh('S') },
+        new object[] { "M593 P\"ei3\" S0.25", CodeErrors.ParameterTooHigh('S') },
+        new object[] { "M593 P\"custom\"", CodeErrors.MissingParameter('H') },
+        new object[] { "M593 P\"custom\" H0.4:0.7 T0.01", "Number of delays must be same as number of amplitudes" },
+        new object[] { "M593 P\"custom\" H0.4:0.7 T0.02:0.01", "Delays must be positive and in strictly increasing order" },
+    ];
+
+    /// <summary>The refusals of M593, before anything is changed or sent</summary>
+    /// <remarks>
+    /// RRF AxisShaper::Configure: F is limited to 4..400Hz and S to 0.9, 0.3 for EI2 and 0.2 for EI3; a custom
+    /// shaper needs H and as many delays as amplitudes (<c>testcases/motion/error-missing-parameters-motion-mcodes.yaml</c>)
+    /// </remarks>
+    [TestCaseSource(nameof(MalformedCodes))]
+    public async Task M593RefusesAMalformedCode(string code, string refusal)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        await AnnounceBoardsAsync(bench);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(code), Reply.IsError(refusal));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Shaping.Type), Is.EqualTo(InputShapingType.None));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageSetInputShapingV1>(), Is.Empty);
+        });
     }
 }

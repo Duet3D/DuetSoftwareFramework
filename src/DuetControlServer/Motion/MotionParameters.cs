@@ -437,7 +437,11 @@ internal sealed class MotionParameters
             Geometry = geometry,
             MaxPrintingAcceleration = MotionUnits.AccelerationFromMmPerSecSquared(motionSystem?.PrintingAcceleration ?? DefaultAcceleration),
             MaxTravelAcceleration = MotionUnits.AccelerationFromMmPerSecSquared(motionSystem?.TravelAcceleration ?? DefaultAcceleration),
-            MinFeedrate = MotionUnits.SpeedFromMmPerSec(move.MinSpeed)
+            MinFeedrate = MotionUnits.SpeedFromMmPerSec(move.MinSpeed),
+            // The last impulse's delay is how long after its nominal end a shaped move is still in flight
+            ShapingTimeClocks = move.Shaping.Delays.Count > 0
+                ? (uint)MathF.Round(MotionUnits.ClocksFromSeconds(move.Shaping.Delays[^1]), MidpointRounding.ToEven)
+                : 0
         };
 
         uint linearAxes = 0, rotationalAxes = 0, continuousRotationAxes = 0;
