@@ -3379,10 +3379,25 @@ internal partial class MCodeHandler
     /// </remarks>
     private void CheckIsValidDriver(DriverId driver)
     {
-        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+        CheckDriverIsAddressable(driver);
 
         Board? board = model.FindBoard((byte)driver.Board);
         if (board is not null && board.MaxMotors > 0 && driver.Port >= board.MaxMotors)
+        {
+            throw new GCodeException($"Driver {driver} does not exist");
+        }
+    }
+
+    /// <summary>
+    /// Refuse a driver that no request can reach: one on a board without drivers, or numbered past what
+    /// a board's driver bitmap holds
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <exception cref="GCodeException">The driver cannot be addressed</exception>
+    private static void CheckDriverIsAddressable(DriverId driver)
+    {
+        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+        if (driver.Port > RemoteDrivers.MaxLocalDriver)
         {
             throw new GCodeException($"Driver {driver} does not exist");
         }
@@ -3396,7 +3411,7 @@ internal partial class MCodeHandler
     /// <param name="maxLength">Most drivers the list may hold</param>
     /// <param name="drivers">The drivers, in the order given</param>
     /// <returns>True if the code has the letter</returns>
-    /// <exception cref="GCodeException">The list is too long, or names a driver on a board that has none</exception>
+    /// <exception cref="GCodeException">The list is too long, or names a driver that cannot be addressed</exception>
     /// <remarks>
     /// Whether a board has the driver is the board's to say, since config.g configures drivers before
     /// every board has announced itself
@@ -3409,7 +3424,7 @@ internal partial class MCodeHandler
         }
         foreach (DriverId driver in drivers)
         {
-            CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+            CheckDriverIsAddressable(driver);
         }
         return true;
     }

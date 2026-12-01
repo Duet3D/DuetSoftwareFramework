@@ -758,6 +758,33 @@ public class M584Tests : BenchFixture
     }
 
     /// <summary>
+    /// A driver number past what a board's driver bitmap can hold is refused on a board that has not
+    /// announced itself, and nothing of the code is applied
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping checks a driver only against a board it knows, and the move that
+    /// first uses the driver fails in CanMotion. DSF refuses the number at once, as it does a driver an
+    /// announced board does not have (rrf-differences.md section 3.1)
+    /// </remarks>
+    [TestCase("U{0}")]
+    [TestCase("E{0}")]
+    public async Task M584RefusesADriverNumberNoBoardCanHave(string mapping)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string driver = Expansion.Driver(OtherBoard, RemoteDrivers.MaxLocalDriver + 1);
+        string reply = await bench.Host.ExecuteCodeAsync("M584 " + string.Format(mapping, driver));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError($"Driver {driver} does not exist"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.EqualTo(3), "no axis is created");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders.Select(extruder => extruder.Driver).ToArray()),
+                        Is.EqualTo(new[] { new DriverId(DriversRig.ClosedLoopBoard, 0) }), "and the extruder keeps its driver");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>
     /// A driver on a board that is not on the bus is accepted, the axes either side of it are created
     /// and mapped, and the board's failure to answer is reported at the end
     /// </summary>

@@ -575,6 +575,28 @@ public class M915Tests : BenchFixture
     }
 
     /// <summary>
+    /// A driver number past what a board's driver bitmap can hold is refused before anything is sent
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's CanDriversList sets the bit in a 16-bit Bitmap, where bit 16 and above fall
+    /// off the end, so the board is sent an empty bitmap and replies ok. DSF refuses the number, as it
+    /// refuses a driver a board has said it does not have (rrf-differences.md section 3.1)
+    /// </remarks>
+    [Test]
+    public async Task M915RefusesADriverNumberNoBoardCanHave()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        string driver = DriversRig.MainDriver(RemoteDrivers.MaxLocalDriver + 1);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M915 P{driver} S3");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError($"Driver {driver} does not exist"));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>
     /// A board that refuses is reported as an error, and the other boards are still told
     /// </summary>
     /// <remarks>

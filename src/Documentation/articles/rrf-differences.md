@@ -64,6 +64,7 @@ These are reported differently:
 - `M584` naming a driver that another drive uses.
 - `M584` naming a driver its board does not have, for an axis or an extruder. RepRapFirmware drops an axis' driver and does not check an extruder's.
 - `M584` with too many drivers for one drive, or more axes or drives than the machine can have. Nothing of the code is applied.
+- `M584` and `M915 P` with a driver numbered 16 or more, which no board can have. RepRapFirmware's `M584` keeps it until a move fails, and its `M915` sends the board no driver.
 - `M574` with more switches than an axis may have drivers.
 - `M669 N` outside 3 to 8 on a hangprinter.
 - Any bad parameter of `M669`. Nothing of the code is applied, where RepRapFirmware may already have selected the geometry.

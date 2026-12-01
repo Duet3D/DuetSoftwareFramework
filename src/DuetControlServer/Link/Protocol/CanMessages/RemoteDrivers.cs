@@ -32,7 +32,7 @@ internal static class RemoteDrivers
     /// <summary>
     /// Highest local driver number the 16-bit bitmap can address
     /// </summary>
-    private const int MaxLocalDriver = 15;
+    public const int MaxLocalDriver = 15;
 
     /// <summary>
     /// How many drivers one message can carry, which is the length of its value array
