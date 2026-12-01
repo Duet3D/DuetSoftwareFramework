@@ -1218,6 +1218,18 @@ internal sealed class MoveInterpreter(
             // progress and move.motionSystems[].virtualEPos report
         }
 
+        // A total mix above 1 is several drives feeding at once, as a dual drive extruder does, so an
+        // extruder-only move speeds up to give each the feed rate (RRF LoadExtrusionAndFeedrateFromGCode)
+        if (mixing && !(raw.LinearAxesMentioned || raw.RotationalAxesMentioned) && raw.UsingStandardFeedrate)
+        {
+            float totalMix = 0.0f;
+            for (int index = 0; index < tool.Extruders.Count; index++)
+            {
+                totalMix += MixRatio(tool, index);
+            }
+            raw.FeedRateMmPerSec *= totalMix;
+        }
+
         // TODO extruder endstops (G1 H1 E), which need the per-extruder speed calculation
         return hasExtrusion;
     }

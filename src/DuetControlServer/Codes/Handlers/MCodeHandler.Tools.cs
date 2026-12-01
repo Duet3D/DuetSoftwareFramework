@@ -266,9 +266,9 @@ internal partial class MCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// The ratios say how one E value is divided between a tool's drives, so a slicer commands the
-    /// filament the nozzle consumes and the machine decides where it comes from. RepRapFirmware
-    /// normalises them, so <c>E0.5:0.5</c> and <c>E1:1</c> mean the same thing
+    /// The ratios say how one E value is divided between a tool's drives. They are stored as given, as
+    /// RepRapFirmware's <c>Tool::DefineMix</c> does: they need not add up to 1, and an extruder-only move
+    /// is sped up by their total so that each drive runs at the feed rate
     /// </remarks>
     private async ValueTask<Message> HandleMixRatiosAsync(Commands.Code code, CancellationToken cancellationToken)
     {
@@ -282,37 +282,26 @@ internal partial class MCodeHandler
             {
                 StringBuilder report = new();
                 report.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number} mix ratios:");
+                char separator = ' ';
                 foreach (float ratio in tool.Mix)
                 {
-                    report.Append(CultureInfo.InvariantCulture, $" {ratio:F3}");
+                    report.Append(CultureInfo.InvariantCulture, $"{separator}{ratio:F3}");
+                    separator = ':';
                 }
                 return new Message(MessageType.Success, report.ToString());
             }
 
+            // RepRapFirmware answers too few values with a message at success severity, where too many and every other
+            // array of the wrong length is an error (rrf-differences.md)
             if (ratios.Length != tool.Extruders.Count)
             {
-                return new Message(MessageType.Error,
-                    $"Tool {tool.Number} has {tool.Extruders.Count} drives, so it needs that many mix ratios");
-            }
-
-            float total = 0.0f;
-            foreach (float ratio in ratios)
-            {
-                if (ratio < 0.0f)
-                {
-                    return new Message(MessageType.Error, "Mix ratios cannot be negative");
-                }
-                total += ratio;
-            }
-            if (total <= 0.0f)
-            {
-                return new Message(MessageType.Error, "Mix ratios cannot all be zero");
+                return new Message(MessageType.Error, "Setting mix ratios - wrong number of E drives");
             }
 
             tool.Mix.Clear();
             foreach (float ratio in ratios)
             {
-                tool.Mix.Add(ratio / total);
+                tool.Mix.Add(ratio);
             }
         }
         return new Message();

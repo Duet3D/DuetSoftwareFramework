@@ -603,6 +603,20 @@ public class MoveInterpreterTests
     }
 
     [Test]
+    public void AnExtruderOnlyMoveOfAMixingToolIsSpedUpByTheTotalMix()
+    {
+        // RRF LoadExtrusionAndFeedrateFromGCode: the feed rate is each drive's when the ratios add up to more than 1
+        Tool tool = NewTool(extruders: [0, 1]);
+        tool.Mix[0] = tool.Mix[1] = 1.0f;
+        Machine machine = NewMachine(tool, numExtruders: 2);
+
+        RawMove extruderOnly = Build(machine, G("G1 E2 F600"), NewInput(), isCoordinated: true, MoveType.Normal);
+        RawMove withAxes = Build(machine, G("G1 X10 E2 F600"), NewInput(), isCoordinated: true, MoveType.Normal);
+
+        Assert.That((extruderOnly.FeedRateMmPerSec, withAxes.FeedRateMmPerSec), Is.EqualTo((20.0f, 10.0f)));
+    }
+
+    [Test]
     public void AnExtrusionValuePerDriveMustMatchTheToolsDriveCount()
     {
         // A count that matches neither one value nor one per drive is a mistake rather than something
