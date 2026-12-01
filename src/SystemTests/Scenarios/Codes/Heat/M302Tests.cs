@@ -1,4 +1,3 @@
-using System;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Link.Protocol.Shared;
@@ -26,9 +25,6 @@ public class M302Tests : BenchFixture
 
     /// <summary>How far the X axis travels in the extruding moves, mm</summary>
     private const float MoveDistance = 10.0f;
-
-    /// <summary>Long enough for a code that is not waiting to have finished many times over</summary>
-    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
 
     /// <summary>Tool 0 driving extruder 0 and heated by <see cref="HotEndHeater"/> on board 1, selected</summary>
     private static readonly string HotEnd = $"""
@@ -159,14 +155,7 @@ public class M302Tests : BenchFixture
     {
         using SteppedTimeline timeline = new();
         await using Bench bench = await Bench.With(Machines.Xye).SteppedBy(timeline).StartAsync();
-        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
-        await bench.Host.ExecuteCodeAsync(Invariant($"G1 X{MoveDistance} F600"));
-
-        Task<string> m302 = bench.Host.ExecuteCodeAsync(code);
-        await Task.Delay(Settle);
-        bool answered = m302.IsCompleted;
-        await timeline.WhileRunningAsync(() => m302);
-        return answered;
+        return (await bench.RunWhileAMoveIsQueuedAsync(timeline, code)).AnsweredWhileMoving;
     }
 
     /// <summary>
