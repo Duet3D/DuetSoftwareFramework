@@ -1031,47 +1031,55 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
+    /// Most consecutive bad readings M570 R accepts
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>Heater::ConfigureFaultDetectionParameters</c>, which limits R below 51</remarks>
+    private const uint MaxBadTemperatureCount = 50;
+
+    /// <summary>
     /// M570: how long a heater may misbehave before it is faulted
     /// </summary>
+    /// <remarks>
+    /// GCodes2.cpp case 570 and <c>Heater::ConfigureFaultDetectionParameters</c>. The heater's board
+    /// detects the fault, so it is sent all three settings, and they are recorded once it has taken
+    /// them (<c>RemoteHeater::UpdateFaultDetectionParameters</c>). With none given they are reported
+    /// </remarks>
     private async ValueTask<Message> HandleHeaterFaultDetectionAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        if (!code.TryGetInt('H', out int heaterNumber))
-        {
-            return new Message(MessageType.Error, "Missing heater number");
-        }
+        int heaterNumber = (int)code.GetUInt('H');
+        bool seenFaultTime = code.TryGetFloat('P', out float faultTime, min: 0.0f);
+        bool seenExcursion = code.TryGetFloat('T', out float excursion, min: 0.0f);
+        bool seenBadReadings = code.TryGetUInt('R', out uint badReadings, max: MaxBadTemperatureCount);
 
-        byte board;
-        CanMessageSetHeaterFaultDetectionParameters message = new() { Heater = (ushort)heaterNumber };
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        Message missing = new(MessageType.Error, $"Heater {heaterNumber} not found");
+        CanMessageSetHeaterFaultDetectionParameters message = new() { Heater = (ushort)heaterNumber, Version35 = true };
+        using (await model.AccessReadOnlyAsync(cancellationToken))
         {
             if (heatManager.Find(heaterNumber) is not Heater heater)
             {
-                return new Message(MessageType.Error, $"Heater {heaterNumber} not found");
+                return missing;
             }
-            if (!heatManager.TryGetBoard(heater, out board))
+            if (!seenFaultTime && !seenExcursion && !seenBadReadings)
             {
-                return new Message(MessageType.Error, $"Heater {heaterNumber} is not on an expansion board");
+                return new Message(MessageType.Success, string.Create(CultureInfo.InvariantCulture,
+                    $"Heater {heaterNumber} allowed excursion {heater.MaxTempExcursion:F1}°C, fault trigger time "
+                    + $"{heater.MaxHeatingFaultTime:F1} seconds, max {heater.MaxBadReadings} consecutive bad readings"));
             }
 
-            if (code.TryGetFloat('P', out float faultTime))
-            {
-                heater.MaxHeatingFaultTime = faultTime;
-            }
-            if (code.TryGetFloat('T', out float excursion))
-            {
-                heater.MaxTempExcursion = excursion;
-            }
-            if (code.TryGetInt('S', out int badReadings))
-            {
-                heater.MaxBadReadings = badReadings;
-            }
-
-            message.MaxFaultTime = heater.MaxHeatingFaultTime;
-            message.MaxTempExcursion = heater.MaxTempExcursion;
-            message.MaxBadTemperatureCount = (uint)heater.MaxBadReadings;
+            message.MaxFaultTime = seenFaultTime ? faultTime : heater.MaxHeatingFaultTime;
+            message.MaxTempExcursion = seenExcursion ? excursion : heater.MaxTempExcursion;
+            message.MaxBadTemperatureCount = seenBadReadings ? badReadings : (uint)heater.MaxBadReadings;
         }
 
-        return await linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
+        return await remoteDevices.RequestAsync(heatManager, heaterNumber, missing,
+            (claim, token) => new(linkInterface.SendCanRequestAsync(claim.Board, in message, token)),
+            heater =>
+            {
+                heater.MaxHeatingFaultTime = message.MaxFaultTime;
+                heater.MaxTempExcursion = message.MaxTempExcursion;
+                heater.MaxBadReadings = (int)message.MaxBadTemperatureCount;
+            },
+            cancellationToken);
     }
 
     /// <summary>
