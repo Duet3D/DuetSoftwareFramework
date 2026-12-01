@@ -310,11 +310,124 @@ internal partial class MCodeHandler
     /// <summary>
     /// M568: set a tool's active and standby temperatures, its spindle speed, and whether it is on
     /// </summary>
+    /// <param name="code">The code, whose P names the tool, or the current tool without it</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The report, or an error if a setting was refused</returns>
     /// <remarks>
+    /// <para>
     /// The temperatures belong to the tool rather than to the heaters, which is the distinction M104
     /// cannot make: a tool carries what it should be at when it is in use and what it should idle at,
-    /// and selecting or deselecting it is what applies one or the other
+    /// and selecting or deselecting it is what applies one or the other.
+    /// </para>
+    /// <para>
+    /// RepRapFirmware's <c>GCodes::SetOrReportOffsets</c> for code 568: R and S are the standby and active
+    /// temperatures, one per heater of the tool, a single value standing for all of them, F the spindle speed and A the
+    /// heater state. With none of these it reports. Every parameter is read before anything is set, so a code refused
+    /// while reading changes nothing
+    /// </para>
     /// </remarks>
-    private ValueTask<Message> HandleToolSettingsAsync(Commands.Code code, CancellationToken cancellationToken)
-        => toolManager.SetOrReportSettingsAsync(code, ToolSettingsCode.M568, jobController.IsSimulating(code), cancellationToken);
+    private async ValueTask<Message> HandleToolSettingsAsync(Commands.Code code, CancellationToken cancellationToken)
+    {
+        int toolNumber;
+        float[]? active = null, standby = null;
+        uint? spindleRpm = null;
+        ToolHeaterState? heaterState = null;
+        using (await model.AccessReadOnlyAsync(cancellationToken))
+        {
+            Tool tool = toolManager.GetSpecifiedOrCurrent(code);
+            toolNumber = tool.Number;
+
+            bool seen = false;
+            int hCount = tool.Heaters.Count;
+            if (hCount > 0)
+            {
+                seen |= code.TryGetFloatArray('R', hCount, out standby, pad: true);
+                seen |= code.TryGetFloatArray('S', hCount, out active, pad: true);
+            }
+            if (tool.Spindle > -1 && code.TryGetUInt('F', out uint rpm))
+            {
+                spindleRpm = rpm;
+                seen = true;
+            }
+            if (code.TryGetEnum('A', out ToolHeaterState requested))
+            {
+                heaterState = requested;
+                seen = true;
+            }
+
+            if (!seen)
+            {
+                return new Message(MessageType.Success, DescribeToolSettings(tool));
+            }
+        }
+
+        // TODO RRF also writes the command to the event log at LogInfo level once it has changed a setting
+        for (int index = 0; standby is not null && index < standby.Length; index++)
+        {
+            Message reply = await toolManager.SetToolHeaterTemperatureAsync(toolNumber, index, standby[index], false, cancellationToken);
+            if (!reply.Succeeded())
+            {
+                return reply;
+            }
+        }
+        for (int index = 0; active is not null && index < active.Length; index++)
+        {
+            Message reply = await toolManager.SetToolHeaterTemperatureAsync(toolNumber, index, active[index], true, cancellationToken);
+            if (!reply.Succeeded())
+            {
+                return reply;
+            }
+        }
+
+        if (spindleRpm is uint rpmToSet)
+        {
+            Message reply = await toolManager.SetSpindleRpmAsync(toolNumber, (int)Math.Min(rpmToSet, int.MaxValue), cancellationToken);
+            if (!reply.Succeeded())
+            {
+                return reply;
+            }
+        }
+
+        // A sets the heaters, not the tool's state
+        switch (heaterState)
+        {
+            case ToolHeaterState.Off:
+                await toolManager.HeatersToOffAsync(toolNumber, cancellationToken);
+                break;
+            case ToolHeaterState.Standby:
+                await toolManager.HeatersToActiveOrStandbyAsync(toolNumber, false, cancellationToken);
+                break;
+            case ToolHeaterState.Active:
+                await toolManager.HeatersToActiveOrStandbyAsync(toolNumber, true, cancellationToken);
+                break;
+        }
+        return new Message();
+    }
+
+    /// <summary>
+    /// Report a tool's temperatures and spindle, as M568 with nothing to set does
+    /// </summary>
+    /// <remarks>RepRapFirmware's report from <c>GCodes::SetOrReportOffsets</c> for code 568. The caller must hold the object model lock</remarks>
+    private static string DescribeToolSettings(Tool tool)
+    {
+        StringBuilder builder = new();
+        builder.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number}");
+        char separator = ':';
+        if (tool.Heaters.Count > 0)
+        {
+            builder.Append(CultureInfo.InvariantCulture, $"{separator} active/standby temperature(s)");
+            separator = ',';
+            for (int heater = 0; heater < tool.Heaters.Count; heater++)
+            {
+                float activeTemperature = (heater < tool.Active.Count) ? tool.Active[heater] : 0.0f;
+                float standbyTemperature = (heater < tool.Standby.Count) ? tool.Standby[heater] : 0.0f;
+                builder.Append(CultureInfo.InvariantCulture, $" {activeTemperature:F1}/{standbyTemperature:F1}");
+            }
+        }
+        if (tool.Spindle > -1)
+        {
+            builder.Append(CultureInfo.InvariantCulture, $"{separator} spindle {tool.Spindle}@{tool.SpindleRpm}rpm");
+        }
+        return builder.ToString();
+    }
 }

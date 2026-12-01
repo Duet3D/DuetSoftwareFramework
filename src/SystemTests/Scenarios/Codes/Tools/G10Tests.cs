@@ -12,11 +12,14 @@ using static SystemTests.Scenarios.Codes.Tools.ToolSetup;
 
 namespace SystemTests.Scenarios.Codes.Tools;
 
-/// <summary>G10, a tool's offsets and temperatures</summary>
+/// <summary>G10, a tool's offsets and a workplace's origin</summary>
 [TestFixture]
 [GCode("G10")]
 public class G10Tests : BenchFixture
 {
+    /// <summary>What G10 answers when asked for a tool's temperatures, which only M568 sets</summary>
+    private const string TemperaturesRefusal = "G10 does not set tool temperatures, use M568";
+
     /// <summary>G10 with axis letters sets the tool's offsets</summary>
     /// <remarks>
     /// GCodes::SetOrReportOffsets with code 10 (GCodes.cpp): each seen axis letter goes to
@@ -44,24 +47,22 @@ public class G10Tests : BenchFixture
         });
     }
 
-    /// <summary>G10 P with nothing to set reports the offsets of the visible axes and then the temperatures of each heater</summary>
+    /// <summary>G10 P with nothing to set reports the offsets of the visible axes</summary>
     /// <remarks>
     /// GCodes::SetOrReportOffsets (GCodes.cpp). Regression g10-tool-offsets-and-temperatures answers "Tool 0: offsets
-    /// X-2.500 Y3.250 Z0.750, active/standby temperature(s) 180.0/140.0"
+    /// X-2.500 Y3.250 Z0.750, active/standby temperature(s) 180.0/140.0"; the temperatures are M568's to report
+    /// (rrf-differences.md)
     /// </remarks>
     [Test]
-    public async Task G10ReportsTheOffsetsAndTemperatures()
+    public async Task G10ReportsTheOffsets()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze, HeaterToolConfig);
 
         Assert.That(await bench.Host.ExecuteCodeAsync("G10 L1 P0 X-2.5 Y3.25 Z0.75"), Reply.IsEmpty);
-        Assert.That(await bench.Host.ExecuteCodeAsync("G10 P0 R140 S205"), Reply.IsEmpty);
-        Assert.That(await bench.Host.ExecuteCodeAsync("G10 P0 S180"), Reply.IsEmpty);
-        Assert.That(await bench.Host.ExecuteCodeAsync("G10 P0"),
-                    Reply.IsSuccess("Tool 0: offsets X-2.500 Y3.250 Z0.750, active/standby temperature(s) 180.0/140.0"));
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 P0"), Reply.IsSuccess("Tool 0: offsets X-2.500 Y3.250 Z0.750"));
     }
 
-    /// <summary>Without P, G10 with an axis letter, R or S addresses the selected tool</summary>
+    /// <summary>Without P, G10 with an axis letter addresses the selected tool</summary>
     /// <remarks>
     /// GCodes2.cpp case 10 treats P, R, S or a visible axis letter as setting a tool, and SetOrReportOffsets takes the
     /// tool from GetSpecifiedOrCurrentTool. The wiki's G10 says the tool number defaults to the current tool for L1
@@ -71,8 +72,8 @@ public class G10Tests : BenchFixture
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye, HeaterToolConfig, "T0");
 
-        Assert.That(await bench.Host.ExecuteCodeAsync("G10 X3 S190"), Reply.IsEmpty);
-        Assert.That(await bench.Host.ReadModelAsync(model => (model.Tools[0]!.Offsets[0], model.Tools[0]!.Active[0])), Is.EqualTo((3.0f, 190.0f)));
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 X3"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Tools[0]!.Offsets[0]), Is.EqualTo(3.0f));
     }
 
     /// <summary>Without P and with no tool selected, G10 with an axis letter has no tool to address</summary>
@@ -86,50 +87,43 @@ public class G10Tests : BenchFixture
         Assert.That(await bench.Host.ReadModelAsync(model => model.Tools[0]!.Offsets[0]), Is.Zero);
     }
 
-    /// <summary>G10 with P/R/S sets the tool's temperatures, exactly as M568 does</summary>
+    /// <summary>G10 with R or S is refused, offsets and all, and changes nothing</summary>
     /// <remarks>
-    /// GCodes::SetOrReportOffsets with code 10 (GCodes.cpp): S and R share the temperature path
-    /// with M568, so tools[].active/standby and the heater setpoints follow
+    /// RRF's SetOrReportOffsets sets the temperatures as M568 does. Setting them with G10 is deprecated and DSF leaves
+    /// them to M568 (rrf-differences.md)
     /// </remarks>
-    [Test]
-    public async Task G10SetsToolTemperatures()
+    [TestCase("G10 P0 S200 R150")]
+    [TestCase("G10 P0 S200")]
+    [TestCase("G10 P0 R150")]
+    [TestCase("G10 L1 P0 X2 S200")]
+    [TestCase("G10 X2 S200")]
+    public async Task G10WithTemperaturesIsRefused(string code)
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xye, HeaterToolConfig);
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, HeaterToolConfig, "T0");
         DcsTestHost host = bench.Host;
+        (float, float, float) before = await host.ReadModelAsync(model => (model.Tools[0]!.Offsets[0], model.Tools[0]!.Active[0], model.Tools[0]!.Standby[0]));
 
-        await host.ExecuteCodeAsync("G10 P0 S200 R150");
+        Assert.That(await host.ExecuteCodeAsync(code), Reply.IsError(TemperaturesRefusal));
         Assert.Multiple(async () =>
         {
-            Assert.That(await host.ReadModelAsync(model => model.Tools[0]!.Active[0]), Is.EqualTo(200), "G10 S sets tools[0].active (RRF SetOrReportOffsets code 10)");
-            Assert.That(await host.ReadModelAsync(model => model.Tools[0]!.Standby[0]), Is.EqualTo(150), "G10 R sets tools[0].standby (RRF SetOrReportOffsets code 10)");
-            Assert.That(await host.ReadModelAsync(model => model.Heat.Heaters[0]!.Active), Is.EqualTo(200), "the G10 temperature reaches the heater setpoint (RRF Heat::SetTemperature)");
-            Assert.That(await host.ReadModelAsync(model => model.Heat.Heaters[0]!.Standby), Is.EqualTo(150), "the G10 temperature reaches the heater setpoint (RRF Heat::SetTemperature)");
+            Assert.That(await host.ReadModelAsync(model => (model.Tools[0]!.Offsets[0], model.Tools[0]!.Active[0], model.Tools[0]!.Standby[0])), Is.EqualTo(before));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
         });
     }
 
-    /// <summary>In a simulated job G10 L1 sets the tool's offsets but not its temperatures</summary>
-    /// <remarks>
-    /// GCodes2.cpp case 10 sends L1 to SetOrReportOffsets even while simulating, which sets the offsets and skips R and S
-    /// while IsSimulating()
-    /// </remarks>
+    /// <summary>In a simulated job G10 L1 sets the tool's offsets</summary>
+    /// <remarks>GCodes2.cpp case 10 sends L1 to SetOrReportOffsets even while simulating, and the offsets are set</remarks>
     [Test]
-    public async Task SimulatedG10L1SetsOffsetsButNotTemperatures()
+    public async Task SimulatedG10L1SetsOffsets()
     {
         await using Bench bench = await Bench.With(Machines.Xye, HeaterToolConfig)
-                                             .WithSd(sd => sd.WriteGCode("sim.gcode", "G10 L1 P0 X2 S210 R150\n"))
+                                             .WithSd(sd => sd.WriteGCode("sim.gcode", "G10 L1 P0 X2\n"))
                                              .StartAsync();
         DcsTestHost host = bench.Host;
 
-        (float, float, float, float) temperatures = await host.ReadModelAsync(model => (model.Tools[0]!.Active[0], model.Tools[0]!.Standby[0], model.Heat.Heaters[0]!.Active, model.Heat.Heaters[0]!.Standby));
-
         await host.ExecuteCodeAsync("M37 P\"0:/gcodes/sim.gcode\" F0");
         await host.WaitForStatusAsync(MachineStatus.Idle);
-        Assert.Multiple(async () =>
-        {
-            Assert.That(await host.ReadModelAsync(model => model.Tools[0]!.Offsets[0]), Is.EqualTo(2.0f));
-            Assert.That(await host.ReadModelAsync(model => (model.Tools[0]!.Active[0], model.Tools[0]!.Standby[0], model.Heat.Heaters[0]!.Active, model.Heat.Heaters[0]!.Standby)),
-                        Is.EqualTo(temperatures));
-        });
+        Assert.That(await host.ReadModelAsync(model => model.Tools[0]!.Offsets[0]), Is.EqualTo(2.0f));
     }
 
     /// <summary>G10 L1 is G10 without L: it sets the tool's offsets</summary>
