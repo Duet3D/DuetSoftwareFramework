@@ -1063,6 +1063,8 @@ internal partial class MCodeHandler
         switch (code.MinorNumber)
         {
             case <= 0:
+                // A mode that is not one is refused before the board is asked
+                code.TryGetEnum('D', out DriverMode? _);
                 reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569>(driver, 'P', code, cancellationToken);
                 if (reply.Succeeded())
                 {
@@ -1071,6 +1073,7 @@ internal partial class MCodeHandler
                 return reply;
 
             case 1:
+                code.TryGetEnum('T', out EncoderType? _);
                 reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point1>(driver, 'P', code, cancellationToken);
                 if (reply.Succeeded())
                 {
@@ -1173,9 +1176,9 @@ internal partial class MCodeHandler
             {
                 config.EnablePolarity = enablePolarity;
             }
-            if (code.TryGetInt('D', out int mode))
+            if (code.TryGetEnum('D', out DriverMode mode))
             {
-                config.Mode = Enum.IsDefined((DriverMode)mode) ? (DriverMode)mode : DriverMode.Unknown;
+                config.Mode = mode;
             }
             // C is the whole chopper control register, and F, B and Y change their fields of it, as the
             // board applies them (Duet3Expansion TmcDriverState::SetRegister), so the model holds the
@@ -1269,9 +1272,9 @@ internal partial class MCodeHandler
         {
             DriverClosedLoopConfig config = GetOrCreateDriver(driver).Config.ClosedLoop;
 
-            if (code.TryGetInt('T', out int encoderType))
+            if (code.TryGetEnum('T', out EncoderType encoderType))
             {
-                config.EncoderType = Enum.IsDefined((EncoderType)encoderType) ? (EncoderType)encoderType : EncoderType.None;
+                config.EncoderType = encoderType;
                 config.CountsPerRev = code.TryGetFloat('C', out float countsPerRev) ? countsPerRev : null;
                 config.StepsPerRev = code.TryGetInt('S', out int stepsPerRev) ? stepsPerRev : null;
                 config.MagneticEncoderType = code.TryGetString('Y', out string? magneticEncoder) ? magneticEncoder : null;

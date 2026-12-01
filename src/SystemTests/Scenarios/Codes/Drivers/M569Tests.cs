@@ -642,25 +642,49 @@ public class M569Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// Duet3Expansion Move::ProcessM569 answers "Driver 1.0 does not support mode '...'" when
-    /// SmartDrivers::SetDriverMode fails, and RepRapFirmware stores the mode only when the board took
-    /// it (GCodes3.cpp ConfigureDriver)
+    /// SmartDrivers::SetDriverMode fails, as an open loop driver does for direct mode, and RepRapFirmware
+    /// stores the mode only when the board took it (GCodes3.cpp ConfigureDriver)
     /// </remarks>
     [Test]
     public async Task M569DRefusedByTheBoardLeavesTheMode()
     {
         const byte board = DriversRig.MainDriverBoard;
-        string refusal = $"Driver {Expansion.Driver(board, 0)} does not support mode 'unknown'";
+        string refusal = $"Driver {Expansion.Driver(board, 0)} does not support mode 'direct'";
         await using Bench bench = await Bench.With(DriversRig.Config)
                                              .WithController(canMaster => canMaster.OnCanMessage(
                 (ushort)CanMessageType.M569, (fake, header, payload) =>
                 {
-                    bool refused = CanMessageSerializer.Deserialize<CanMessageM569>(payload).D is > 5;
+                    bool refused = CanMessageSerializer.Deserialize<CanMessageM569>(payload).D is >= 4;
                     fake.InjectStandardReply(header, refused ? CodeResult.Error : CodeResult.Ok, refused ? refusal : string.Empty);
                 })).StartAsync();
 
-        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 0)} D7");
+        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 0)} D4");
         Assert.That(reply, Reply.IsError(refusal));
         Assert.That(await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![0].Config.Mode),
                     Is.EqualTo(DriverConfig.DefaultDriverMode), "the mode the driver had is still recorded");
+    }
+
+    /// <summary>
+    /// A D that names no driver mode is refused before the board is asked
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware passes it on and the board refuses it (Move::ProcessM569); either way the mode stays as it was
+    /// </remarks>
+    [TestCase(6)]
+    [TestCase(7)]
+    public async Task M569RefusesAnUnknownDriverMode(int mode)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.MainDriverBoard;
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 0)} S0 D{mode}");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.InvalidEnumValue<DriverMode>('D')));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "nothing reaches the board");
+            DriverConfig config = await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![0].Config);
+            Assert.That(config.Mode, Is.EqualTo(DriverConfig.DefaultDriverMode), "the mode the driver had is still recorded");
+            Assert.That(config.Direction, Is.True, "and so is the direction S came with");
+        });
     }
 }

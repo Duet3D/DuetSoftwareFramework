@@ -188,14 +188,13 @@ public class M569Point1Tests : BenchFixture
     /// What the board refuses comes back as an error, and nothing of the refused code is recorded
     /// </summary>
     /// <remarks>
-    /// Duet3Expansion ClosedLoop::ProcessM569Point1 validates everything before applying any of it, so a refusal
-    /// leaves the board as it was
+    /// Duet3Expansion ClosedLoop::ProcessM569Point1 checks these before applying anything, so each of these
+    /// refusals leaves the board as it was
     /// </remarks>
     [TestCase("T2 C100 S200", "Encoder counts/rev must be at least two times steps/rev")]
     [TestCase("T2 S200", "Missing C parameter")]
     [TestCase("C1000", "M569.1 C and S parameters not permitted without T parameter")]
     [TestCase("Q0", "Torque per amp must be positive")]
-    [TestCase("T5", "Invalid T value. Valid values are 1, 2 and 3")]
     public async Task M569Point1ReportsTheBoardsRefusal(string parameters, string refusal)
     {
         await using Bench bench = await Bench.With(DriversRig.Config)
@@ -211,6 +210,28 @@ public class M569Point1Tests : BenchFixture
             Assert.That(config.EncoderType, Is.EqualTo(EncoderType.None), "nothing the board refused is recorded");
             Assert.That(config.CountsPerRev, Is.Null);
             Assert.That(config.TorqueConstant, Is.Null);
+        });
+    }
+
+    /// <summary>
+    /// A T that names no encoder type is refused before the board is asked
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware passes it on and the board refuses it (ClosedLoop::ProcessM569Point1); either way nothing is applied
+    /// </remarks>
+    [TestCase(4)]
+    [TestCase(5)]
+    public async Task M569Point1RefusesAnUnknownEncoderType(int encoderType)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.1 P{DriversRig.ClosedLoopDriver(0)} T{encoderType} R50");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.InvalidEnumValue<EncoderType>('T')));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "nothing reaches the board");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.FindBoard(DriversRig.ClosedLoopBoard)!.Drivers![0].Config.ClosedLoop.Kp),
+                        Is.Null, "and nothing is recorded");
         });
     }
 
