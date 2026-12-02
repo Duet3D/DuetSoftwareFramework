@@ -44,15 +44,18 @@ namespace DuetPluginService.Commands
                 }
 
                 // Root plugins are deleted by the root service to avoid potential permission issues
-                if (plugin.SbcPermissions.HasFlag(SbcPermissions.SuperUser) == Program.IsRoot)
+                if ((plugin.SbcPermissions.HasFlag(SbcPermissions.SuperUser) && !ForRollback) == Program.IsRoot)
                 {
                     string manifestFile = Path.Combine(Settings.PluginDirectory, $"{Plugin}.json");
 
-                    // Check if the manifest is writable
-                    LinuxApi.Commands.GetPermissions(manifestFile, out LinuxApi.UnixPermissions userPermission, out _, out _);
-                    if (!userPermission.HasFlag(LinuxApi.UnixPermissions.Write))
+                    // Check if the manifest is writable. A failed installation may not have written it yet
+                    if (File.Exists(manifestFile))
                     {
-                        throw new ArgumentException("Plugin cannot be uninstalled via API");
+                        LinuxApi.Commands.GetPermissions(manifestFile, out LinuxApi.UnixPermissions userPermission, out _, out _);
+                        if (!userPermission.HasFlag(LinuxApi.UnixPermissions.Write))
+                        {
+                            throw new ArgumentException("Plugin cannot be uninstalled via API");
+                        }
                     }
 
                     // Remove the plugin manifest
@@ -81,11 +84,11 @@ namespace DuetPluginService.Commands
                         }
                     }
 
-                    // Remove the files installed on the virtual SD card, sparing config files on an upgrade
+                    // Remove the files installed on the virtual SD card, sparing config files on an upgrade or rollback
                     foreach (string sdFile in plugin.SdFiles)
                     {
                         string fileName = Path.Combine(Settings.BaseDirectory, sdFile);
-                        if (File.Exists(fileName) && !(ForUpgrade && plugin.SbcConfigFiles.Any(file => fileName == Path.Combine(Settings.BaseDirectory, "sys", file) || fileName == Path.Combine(Settings.BaseDirectory, file))))
+                        if (File.Exists(fileName) && !((ForUpgrade || ForRollback) &&plugin.SbcConfigFiles.Any(file => fileName == Path.Combine(Settings.BaseDirectory, "sys", file) || fileName == Path.Combine(Settings.BaseDirectory, file))))
                         {
                             if (Path.GetFileName(sdFile).Equals("daemon.g"))
                             {

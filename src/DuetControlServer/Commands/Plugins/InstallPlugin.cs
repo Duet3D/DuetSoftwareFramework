@@ -14,6 +14,11 @@ namespace DuetControlServer.Commands
     public sealed class InstallPlugin : DuetAPI.Commands.InstallPlugin
     {
         /// <summary>
+        /// Logger instance
+        /// </summary>
+        private static readonly NLog.Logger _logger = NLog.LogManager.GetCurrentClassLogger();
+
+        /// <summary>
         /// Install or upgrade a plugin
         /// </summary>
         /// <returns>Asynchronous task</returns>
@@ -153,8 +158,24 @@ namespace DuetControlServer.Commands
             // Forward this command to the plugin services
             // 1) Install regular files via dsf user
             // 2) Perform policy generation using AppArmor profiles via root
-            await IPC.Processors.PluginService.PerformCommand(this, false);
-            await IPC.Processors.PluginService.PerformCommand(this, true);
+            try
+            {
+                await IPC.Processors.PluginService.PerformCommand(this, false);
+                await IPC.Processors.PluginService.PerformCommand(this, true);
+            }
+            catch
+            {
+                // The root service has nothing on record for a failed installation, so the regular one removes whatever got installed
+                try
+                {
+                    await IPC.Processors.PluginService.PerformCommand(new UninstallPlugin() { Plugin = plugin.Id, ForUpgrade = Upgrade, ForRollback = true }, false);
+                }
+                catch (Exception e)
+                {
+                    _logger.Warn(e, "Failed to roll back installation of plugin {0}", plugin.Id);
+                }
+                throw;
+            }
 
             // If possible, reload the plugin manifest with the updated file lists and register it in the object model
             string manifestFilename = Path.Combine(Settings.PluginDirectory, plugin.Id + ".json");

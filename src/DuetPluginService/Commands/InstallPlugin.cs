@@ -173,6 +173,12 @@ namespace DuetPluginService.Commands
                 plugin.SdFiles.Clear();
                 _logger.Info("Installing files");
 
+                // Register the plugin before it is installed so that a failed installation can be rolled back via its file lists
+                using (await Plugins.LockAsync())
+                {
+                    Plugins.List.Add(plugin);
+                }
+
                 // Make plugin directory
                 if (!Directory.Exists(pluginBase))
                 {
@@ -334,9 +340,12 @@ namespace DuetPluginService.Commands
             }
 
             // Plugin has been installed
-            using (await Plugins.LockAsync())
+            if (Program.IsRoot)
             {
-                Plugins.List.Add(plugin);
+                using (await Plugins.LockAsync())
+                {
+                    Plugins.List.Add(plugin);
+                }
             }
         }
 
