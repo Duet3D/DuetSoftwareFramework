@@ -136,6 +136,21 @@ namespace DuetPluginService.Commands
                     }
                 }
 
+                // Upgrades keep the masked units, the following installation releases those no longer listed
+                string maskRecord = Path.Combine(Settings.MaskedUnitsDirectory, $"{Plugin}.masked");
+                if (Program.IsRoot && !ForUpgrade && File.Exists(maskRecord))
+                {
+                    foreach (string unit in await File.ReadAllLinesAsync(maskRecord, Program.CancellationToken))
+                    {
+                        logger.Info("Unmasking unit {0}", unit);
+                        if (await InstallPlugin.UnmaskUnitAsync(Plugin, unit, Program.CancellationToken) != 0)
+                        {
+                            logger.Warn("Failed to unmask unit {0}", unit);
+                        }
+                    }
+                    File.Delete(maskRecord);
+                }
+
                 // Remove the security policy
                 if (Program.IsRoot)
                 {

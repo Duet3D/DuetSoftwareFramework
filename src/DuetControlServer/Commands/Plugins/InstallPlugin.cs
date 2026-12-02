@@ -104,6 +104,29 @@ namespace DuetControlServer.Commands
                 }
             }
 
+            if (plugin.SbcMaskedUnits.Count > 0 && plugin.SbcPackageDependencies.Count == 0)
+            {
+                throw new ArgumentException("Units to mask may only be specified together with package dependencies");
+            }
+            foreach (string unit in plugin.SbcMaskedUnits)
+            {
+                if (unit.StartsWith('-') || !unit.Contains('.'))
+                {
+                    throw new ArgumentException($"Invalid unit to mask '{unit}', expected a full unit name like example.service");
+                }
+                foreach (char c in unit)
+                {
+                    if (!char.IsLetterOrDigit(c) && c != '.' && c != '-' && c != '_')
+                    {
+                        throw new ArgumentException($"Illegal characters in unit to mask {unit}");
+                    }
+                }
+                if (Path.GetFileNameWithoutExtension(unit) is "duetcontrolserver" or "duetwebserver" or "duetpluginservice" or "duetpluginservice-root")
+                {
+                    throw new ArgumentException($"Unit {unit} belongs to DSF and must not be masked");
+                }
+            }
+
             foreach (string package in plugin.SbcPythonDependencies)
             {
                 foreach (char c in package)

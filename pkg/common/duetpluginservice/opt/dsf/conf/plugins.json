@@ -11,6 +11,17 @@
   "PreinstallPackageArguments": "update",
   "InstallPackageCommand": "/usr/bin/apt",
   "InstallPackageArguments": "install -y {package}",
+  "CheckUnitCommand": "/usr/bin/systemctl",
+  "CheckUnitArguments": "list-unit-files --no-legend {unit}",
+  "MaskUnitCommand": "/usr/bin/systemctl",
+  "MaskUnitArguments": "mask {unit}",
+  "UnmaskUnitCommand": "/usr/bin/systemctl",
+  "UnmaskUnitArguments": "unmask {unit}",
+  "PackageUnitDirectories": [
+    "/usr/lib/systemd/system",
+    "/lib/systemd/system"
+  ],
+  "MaskedUnitsDirectory": "/var/lib/duetpluginservice",
   "InstallPythonPackageCommand": "/opt/dsf/bin/pipInstall2.py",
   "InstallPythonPackageArguments": "-m {manifestFile} -p {pluginPath}",
   "InstallPackageEnvironment": {

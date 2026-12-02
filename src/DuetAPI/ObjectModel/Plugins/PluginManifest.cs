@@ -229,6 +229,14 @@ namespace DuetAPI.ObjectModel
         public ObservableCollection<string> SbcPackageDependencies { get; } = [];
 
         /// <summary>
+        /// List of systemd units brought along by the package dependencies that must not run (e.g. motion.service)
+        /// </summary>
+        /// <remarks>
+        /// Only units that do not exist yet when the plugin is installed are masked, and they are unmasked again when it is uninstalled
+        /// </remarks>
+        public ObservableCollection<string> SbcMaskedUnits { get; } = [];
+
+        /// <summary>
         /// List of Python packages this plugin depends on
         /// </summary>
         public ObservableCollection<string> SbcPythonDependencies { get; } = [];

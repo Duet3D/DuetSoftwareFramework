@@ -87,6 +87,46 @@ namespace DuetPluginService
         public static string InstallPackageArguments { get; set; } = "install -y {package}";
 
         /// <summary>
+        /// Command to check if a systemd unit exists
+        /// </summary>
+        public static string CheckUnitCommand { get; set; } = "/usr/bin/systemctl";
+
+        /// <summary>
+        /// Command-line arguments to check if a systemd unit exists. Exit code 0 means it exists
+        /// </summary>
+        public static string CheckUnitArguments { get; set; } = "list-unit-files --no-legend {unit}";
+
+        /// <summary>
+        /// Command to mask a systemd unit
+        /// </summary>
+        public static string MaskUnitCommand { get; set; } = "/usr/bin/systemctl";
+
+        /// <summary>
+        /// Command-line arguments to mask a systemd unit
+        /// </summary>
+        public static string MaskUnitArguments { get; set; } = "mask {unit}";
+
+        /// <summary>
+        /// Command to unmask a systemd unit
+        /// </summary>
+        public static string UnmaskUnitCommand { get; set; } = "/usr/bin/systemctl";
+
+        /// <summary>
+        /// Command-line arguments to unmask a systemd unit
+        /// </summary>
+        public static string UnmaskUnitArguments { get; set; } = "unmask {unit}";
+
+        /// <summary>
+        /// Directories in which installed packages place their systemd units
+        /// </summary>
+        public static List<string> PackageUnitDirectories { get; set; } = ["/usr/lib/systemd/system", "/lib/systemd/system"];
+
+        /// <summary>
+        /// Directory in which the root plugin service records the units it masked per plugin. This must not be writable by the dsf user
+        /// </summary>
+        public static string MaskedUnitsDirectory { get; set; } = "/var/lib/duetpluginservice";
+
+        /// <summary>
         /// Command to install third-party Python packages
         /// </summary>
         public static string InstallPythonPackageCommand { get; set; } = "/opt/dsf/bin/pipInstall2.py";

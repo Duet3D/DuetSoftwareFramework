@@ -2,6 +2,7 @@
 using DuetAPI.Utility;
 using Nito.AsyncEx;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -45,11 +46,86 @@ namespace DuetPluginService.Commands
                     await process.WaitForExitAsync(Program.CancellationToken);
                 }
 
-                // Install plugin dependencies
-                foreach (string package in plugin.SbcPackageDependencies)
+                // Mask only units that do not exist yet, before the package scripts can enable or start them.
+                // The record lists the units masked by this plugin so that upgrades and uninstalls leave other masks alone
+                string maskRecord = Path.Combine(Settings.MaskedUnitsDirectory, $"{plugin.Id}.masked");
+                List<string> maskedUnits = File.Exists(maskRecord) ? [.. await File.ReadAllLinesAsync(maskRecord, Program.CancellationToken)] : [];
+                int previouslyMasked = maskedUnits.Count;
+                try
                 {
-                    _logger.Info("Installing package {0}", package);
-                    await InstallPackage(package);
+                    foreach (string unit in plugin.SbcMaskedUnits)
+                    {
+                        if (maskedUnits.Contains(unit))
+                        {
+                            continue;
+                        }
+
+                        bool maskedByOtherPlugin = IsUnitMaskedByOtherPlugin(plugin.Id, unit);
+                        if (!maskedByOtherPlugin && await RunUnitCommandAsync(Settings.CheckUnitCommand, Settings.CheckUnitArguments, unit, Program.CancellationToken) == 0)
+                        {
+                            _logger.Info("Not masking unit {0} because it exists already", unit);
+                        }
+                        else
+                        {
+                            _logger.Info("Masking unit {0}", unit);
+                            if (!maskedByOtherPlugin && await RunUnitCommandAsync(Settings.MaskUnitCommand, Settings.MaskUnitArguments, unit, Program.CancellationToken) != 0)
+                            {
+                                throw new ArgumentException($"Failed to mask unit {unit}");
+                            }
+                            maskedUnits.Add(unit);
+                            Directory.CreateDirectory(Settings.MaskedUnitsDirectory);
+                            await File.WriteAllLinesAsync(maskRecord, maskedUnits, Program.CancellationToken);
+                        }
+                    }
+
+                    // Install plugin dependencies
+                    foreach (string package in plugin.SbcPackageDependencies)
+                    {
+                        _logger.Info("Installing package {0}", package);
+                        await InstallPackage(package);
+                    }
+                }
+                catch
+                {
+                    // Units masked for an installation that did not complete must not stay masked. The token may be cancelled already
+                    foreach (string unit in maskedUnits.Skip(previouslyMasked))
+                    {
+                        _logger.Info("Unmasking unit {0}", unit);
+                        await UnmaskUnitAsync(plugin.Id, unit, CancellationToken.None);
+                    }
+                    maskedUnits.RemoveRange(previouslyMasked, maskedUnits.Count - previouslyMasked);
+                    if (maskedUnits.Count > 0)
+                    {
+                        await File.WriteAllLinesAsync(maskRecord, maskedUnits, CancellationToken.None);
+                    }
+                    else
+                    {
+                        File.Delete(maskRecord);
+                    }
+                    throw;
+                }
+
+                // Release masked units that no installed package provides or that the plugin no longer lists
+                foreach (string unit in maskedUnits.ToArray())
+                {
+                    if (!plugin.SbcMaskedUnits.Contains(unit) || !Settings.PackageUnitDirectories.Any(directory => File.Exists(Path.Combine(directory, unit))))
+                    {
+                        _logger.Info("Unmasking unit {0}", unit);
+                        if (await UnmaskUnitAsync(plugin.Id, unit, Program.CancellationToken) != 0)
+                        {
+                            throw new ArgumentException($"Failed to unmask unit {unit}");
+                        }
+                        maskedUnits.Remove(unit);
+                    }
+                }
+
+                if (maskedUnits.Count > 0)
+                {
+                    await File.WriteAllLinesAsync(maskRecord, maskedUnits, Program.CancellationToken);
+                }
+                else
+                {
+                    File.Delete(maskRecord);
                 }
 
                 // Apply security profile for this plugin unless it gets root permissions anyway
@@ -316,6 +392,44 @@ namespace DuetPluginService.Commands
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// Run a systemd unit command
+        /// </summary>
+        /// <param name="command">Command to run</param>
+        /// <param name="arguments">Command-line arguments with a {unit} placeholder</param>
+        /// <param name="unit">Name of the unit</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Exit code of the command</returns>
+        internal static async Task<int> RunUnitCommandAsync(string command, string arguments, string unit, CancellationToken cancellationToken)
+        {
+            using Process process = Process.Start(command, arguments.Replace("{unit}", unit));
+            await process.WaitForExitAsync(cancellationToken);
+            return process.ExitCode;
+        }
+
+        /// <summary>
+        /// Check if another plugin has recorded a systemd unit as masked by it
+        /// </summary>
+        /// <param name="pluginId">Identifier of the plugin asking</param>
+        /// <param name="unit">Name of the unit</param>
+        /// <returns>True if another plugin relies on the unit being masked</returns>
+        internal static bool IsUnitMaskedByOtherPlugin(string pluginId, string unit)
+        {
+            return Directory.Exists(Settings.MaskedUnitsDirectory) && Directory.EnumerateFiles(Settings.MaskedUnitsDirectory, "*.masked").Any(file => Path.GetFileNameWithoutExtension(file) != pluginId && File.ReadLines(file).Contains(unit));
+        }
+
+        /// <summary>
+        /// Unmask a systemd unit unless another plugin relies on it being masked
+        /// </summary>
+        /// <param name="pluginId">Identifier of the plugin giving up the unit</param>
+        /// <param name="unit">Name of the unit</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Exit code of the command, or 0 if the unit remains masked</returns>
+        internal static async Task<int> UnmaskUnitAsync(string pluginId, string unit, CancellationToken cancellationToken)
+        {
+            return IsUnitMaskedByOtherPlugin(pluginId, unit) ? 0 : await RunUnitCommandAsync(Settings.UnmaskUnitCommand, Settings.UnmaskUnitArguments, unit, cancellationToken);
         }
 
         /// <summary>
