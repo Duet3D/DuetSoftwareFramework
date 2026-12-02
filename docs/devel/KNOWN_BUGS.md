@@ -20,6 +20,7 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 ### Object Model
 - [ ] `om-default-boards` records `1`; DSF reports `true`.
 - [ ] Nothing sets `state.thisInput`, so `inputs[state.thisInput]` is an error.
+- [ ] `move.motionSystems[]` stays empty, so `userPosition` and `virtualEPos` are never reported. RepRapFirmware reports `userPosition` from `MovementState::raw.coords`, the commanded head position (after the workplace origin, tool offsets and mapping, and G68 rotation), which matches `move.axes[].machinePosition` at standstill (references `g53-machine-coordinates`, `g68-rotate-coordinates`, `g29-probe-on-mapped-tool-carriage`). `G92Tests.G92SetsTheMotionSystemUserPosition`, `TheMotionSystemUserPositionIsTheToolHeadPosition`, `TheMotionSystemUserPositionIgnoresTheWorkplaceOrigin`, `G92ESetsTheVirtualExtruderPosition`.
 
 ### Kinematics
 - [ ] Delta kinematics can't set `NumTowers` using gcode
