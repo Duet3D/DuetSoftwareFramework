@@ -362,6 +362,15 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
         // Plugin installed
         if (Environment.IsPrivilegedProcess)
         {
+            // The file lists are only in the manifest written by the regular service, and uninstalling a super-user plugin needs them
+            string manifestFile = Path.Combine(settings.Value.PluginDirectory, $"{plugin.Id}.json");
+            if (File.Exists(manifestFile))
+            {
+                await using FileStream manifestStream = new(manifestFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using JsonDocument manifestJson = await JsonDocument.ParseAsync(manifestStream, cancellationToken: cancellationToken);
+                plugin.UpdateFromJson(manifestJson.RootElement, false);
+            }
+
             using (await pluginStore.LockAsync(cancellationToken))
             {
                 pluginStore.Plugins.Add(plugin);
