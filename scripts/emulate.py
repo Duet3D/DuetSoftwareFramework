@@ -86,6 +86,9 @@ def show(answer: dict[str, Any], as_json: bool) -> None:
 
 def main(argv: Sequence[str] | None = None) -> int:
     p = parser(__doc__)
+    p.add_argument('--host', default=emulator.DEFAULT_HOST,
+                   help='the session server\'s IP address or localhost; serve accepts requests naming any host '
+                        'on any but a loopback address (default: %(default)s)')
     p.add_argument('--port', type=int, default=emulator.DEFAULT_PORT, help='the session server\'s port (default: %(default)s)')
     p.add_argument('--json', action='store_true', help='print the session server\'s answers as JSON')
     commands = p.add_subparsers(dest='command', metavar='COMMAND', required=True)
@@ -105,7 +108,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     show_capture = commands.add_parser('show', help='print a capture as text')
     show_capture.add_argument('capture')
 
-    serve = commands.add_parser('serve', help='serve sessions on localhost')
+    serve = commands.add_parser('serve', help='serve sessions, on localhost unless given --host')
     serve.add_argument('-o', '--out', metavar='DIR', help='where sessions\' files go (default: build/emulation/sessions)')
 
     start = commands.add_parser('start', help='start a session from a scenario file, or from the boards and config.g lines given here')
@@ -170,25 +173,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     if command == 'show':
         return tool(['show', args.capture])
     if command == 'serve':
-        return tool(['serve', '--port', str(args.port)] + (['--out', args.out] if args.out else []))
+        return tool(['serve', '--host', args.host, '--port', str(args.port)] + (['--out', args.out] if args.out else []))
 
-    port: int = args.port
+    server = emulator.Server(args.host, args.port)
     try:
         if command == 'start':
-            show(emulator.request(port, 'POST', '/api/session' + ('?hold=true' if args.hold else ''), start_text(p, args)), args.json)
+            show(emulator.request(server, 'POST', '/api/session' + ('?hold=true' if args.hold else ''), start_text(p, args)), args.json)
         elif command == 'config':
-            show(emulator.request(port, 'POST', '/api/config', ''), args.json)
+            show(emulator.request(server, 'POST', '/api/config', ''), args.json)
         elif command == 'stop':
-            show(emulator.request(port, 'DELETE', '/api/session'), True)
+            show(emulator.request(server, 'DELETE', '/api/session'), True)
         elif command == 'restart':
-            show(emulator.request(port, 'POST', '/api/session/restart' + ('?replay=true' if args.replay else ''), ''), args.json)
+            show(emulator.request(server, 'POST', '/api/session/restart' + ('?replay=true' if args.replay else ''), ''), args.json)
         elif command == 'status':
-            show(emulator.request(port, 'GET', '/api/session'), True)
+            show(emulator.request(server, 'GET', '/api/session'), True)
         elif command == 'send':
             steps = [{'code': c, **({'timeout': args.timeout} if args.timeout else {})} for c in args.codes]
-            show(emulator.request(port, 'POST', '/api/steps', json.dumps(steps)), args.json)
+            show(emulator.request(server, 'POST', '/api/steps', json.dumps(steps)), args.json)
         elif command == 'step':
-            show(emulator.request(port, 'POST', '/api/steps', args.yaml), args.json)
+            show(emulator.request(server, 'POST', '/api/steps', args.yaml), args.json)
         elif command in ('drive', 'release', 'analog', 'thermistor'):
             pin: dict[str, object] = {'board': args.board, 'port': args.pin}
             if command == 'drive':
@@ -197,35 +200,35 @@ def main(argv: Sequence[str] | None = None) -> int:
                 pin['value'] = float(args.value)
             elif command == 'thermistor':
                 pin['celsius'] = float(args.value)
-            show(emulator.request(port, 'POST', '/api/steps', emulator.step_json(command, pin)), args.json)
+            show(emulator.request(server, 'POST', '/api/steps', emulator.step_json(command, pin)), args.json)
         elif command == 'wait':
-            show(emulator.request(port, 'POST', '/api/steps', emulator.step_json('wait', args.duration)), args.json)
+            show(emulator.request(server, 'POST', '/api/steps', emulator.step_json('wait', args.duration)), args.json)
         elif command == 'note':
-            show(emulator.request(port, 'POST', '/api/steps', emulator.step_json('note', args.text)), args.json)
+            show(emulator.request(server, 'POST', '/api/steps', emulator.step_json('note', args.text)), args.json)
         elif command == 'om':
-            show(emulator.request(port, 'GET', f'/api/om?key={urllib.parse.quote(args.key)}'), True)
+            show(emulator.request(server, 'GET', f'/api/om?key={urllib.parse.quote(args.key)}'), True)
         elif command == 'capture':
             query = '&'.join(q for q in (f'since={args.since}' if args.since is not None else '', 'format=text' if args.text else '') if q)
-            answer = emulator.request(port, 'GET', '/api/capture' + (f'?{query}' if query else ''))
+            answer = emulator.request(server, 'GET', '/api/capture' + (f'?{query}' if query else ''))
             if args.text and not args.json:
                 for stack, text in answer.items():
                     print(f'-- {stack}\n{text}')
             else:
                 show(answer, True)
         elif command == 'differences':
-            answer = emulator.request(port, 'GET', '/api/differences')
+            answer = emulator.request(server, 'GET', '/api/differences')
             print(answer['report'] if not args.json else json.dumps(answer, indent=2))
         elif command == 'save':
-            show(emulator.request(port, 'POST', '/api/save'), True)
+            show(emulator.request(server, 'POST', '/api/save'), True)
         elif command == 'export':
-            steps = emulator.request(port, 'GET', '/api/steps')['steps']
+            steps = emulator.request(server, 'GET', '/api/steps')['steps']
             request: dict[str, object] = {
                 'steps': [s['number'] for s in steps if s['number'] not in args.skip],
                 'toConfig': args.to_config,
                 'overwrite': args.overwrite,
             }
             request.update({k: v for k, v in (('name', args.name), ('description', args.description), ('path', args.path)) if v})
-            answer = emulator.request(port, 'POST', '/api/scenario', json.dumps(request))
+            answer = emulator.request(server, 'POST', '/api/scenario', json.dumps(request))
             if args.json:
                 show(answer, True)
             elif 'path' in answer:
