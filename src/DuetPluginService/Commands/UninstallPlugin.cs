@@ -170,10 +170,17 @@ public sealed class UninstallPlugin(IPermissionManager permissionManager, Plugin
         {
             foreach (string unit in await File.ReadAllLinesAsync(maskRecord, cancellationToken))
             {
-                logger.LogInformation("Unmasking unit {Unit}", unit);
-                if (await InstallPlugin.UnmaskUnitAsync(_settings, Plugin, unit, cancellationToken) != 0)
+                if (InstallPlugin.IsUnitMaskedByOtherPlugin(_settings, Plugin, unit))
                 {
-                    logger.LogWarning("Failed to unmask unit {Unit}", unit);
+                    logger.LogInformation("Unit {Unit} remains masked for another plugin", unit);
+                }
+                else
+                {
+                    logger.LogInformation("Unmasking unit {Unit}", unit);
+                    if (await InstallPlugin.RunUnitCommandAsync(_settings.UnmaskUnitCommand, _settings.UnmaskUnitArguments, unit, cancellationToken) != 0)
+                    {
+                        logger.LogWarning("Failed to unmask unit {Unit}", unit);
+                    }
                 }
             }
             File.Delete(maskRecord);

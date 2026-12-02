@@ -106,8 +106,15 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
                 // Units masked for an installation that did not complete must not stay masked. The token may be cancelled already
                 foreach (string unit in maskedUnits.Skip(previouslyMasked))
                 {
-                    logger.LogInformation("Unmasking unit {Unit}", unit);
-                    await UnmaskUnitAsync(_settings, plugin.Id, unit, CancellationToken.None);
+                    if (IsUnitMaskedByOtherPlugin(_settings, plugin.Id, unit))
+                    {
+                        logger.LogInformation("Unit {Unit} remains masked for another plugin", unit);
+                    }
+                    else
+                    {
+                        logger.LogInformation("Unmasking unit {Unit}", unit);
+                        await RunUnitCommandAsync(_settings.UnmaskUnitCommand, _settings.UnmaskUnitArguments, unit, CancellationToken.None);
+                    }
                 }
                 maskedUnits.RemoveRange(previouslyMasked, maskedUnits.Count - previouslyMasked);
                 if (maskedUnits.Count > 0)
@@ -126,10 +133,17 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
             {
                 if (!plugin.SbcMaskedUnits.Contains(unit) || !_settings.PackageUnitDirectories.Any(directory => File.Exists(Path.Combine(directory, unit))))
                 {
-                    logger.LogInformation("Unmasking unit {Unit}", unit);
-                    if (await UnmaskUnitAsync(_settings, plugin.Id, unit, cancellationToken) != 0)
+                    if (IsUnitMaskedByOtherPlugin(_settings, plugin.Id, unit))
                     {
-                        throw new ArgumentException($"Failed to unmask unit {unit}");
+                        logger.LogInformation("Unit {Unit} remains masked for another plugin", unit);
+                    }
+                    else
+                    {
+                        logger.LogInformation("Unmasking unit {Unit}", unit);
+                        if (await RunUnitCommandAsync(_settings.UnmaskUnitCommand, _settings.UnmaskUnitArguments, unit, cancellationToken) != 0)
+                        {
+                            throw new ArgumentException($"Failed to unmask unit {unit}");
+                        }
                     }
                     maskedUnits.Remove(unit);
                 }
@@ -451,19 +465,6 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
     internal static bool IsUnitMaskedByOtherPlugin(Settings settings, string pluginId, string unit)
     {
         return Directory.Exists(settings.MaskedUnitsDirectory) && Directory.EnumerateFiles(settings.MaskedUnitsDirectory, "*.masked").Any(file => Path.GetFileNameWithoutExtension(file) != pluginId && File.ReadLines(file).Contains(unit));
-    }
-
-    /// <summary>
-    /// Unmask a systemd unit unless another plugin relies on it being masked
-    /// </summary>
-    /// <param name="settings">Settings of the plugin service</param>
-    /// <param name="pluginId">Identifier of the plugin giving up the unit</param>
-    /// <param name="unit">Name of the unit</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>Exit code of the command, or 0 if the unit remains masked</returns>
-    internal static async Task<int> UnmaskUnitAsync(Settings settings, string pluginId, string unit, CancellationToken cancellationToken)
-    {
-        return IsUnitMaskedByOtherPlugin(settings, pluginId, unit) ? 0 : await RunUnitCommandAsync(settings.UnmaskUnitCommand, settings.UnmaskUnitArguments, unit, cancellationToken);
     }
 
     /// <summary>
