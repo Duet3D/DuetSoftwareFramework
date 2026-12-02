@@ -378,7 +378,28 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
             using Process? process = Process.Start(startInfo);
             if (process is not null)
             {
-                await process.WaitForExitAsync(cancellationToken);
+                try
+                {
+                    await process.WaitForExitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException) when (!process.HasExited)
+                {
+                    try
+                    {
+                        // The installer only cleans up after itself and marks the venv as incomplete if it gets SIGTERM
+                        process.Terminate();
+
+                        // Do not link this CTS to the main CTS because we are shutting down at this point
+                        using CancellationTokenSource timeoutCts = new(_settings.StopTimeout);
+                        await process.WaitForExitAsync(timeoutCts.Token);
+                    }
+                    catch (Exception e) when (e is OperationCanceledException or IOException)
+                    {
+                        process.Kill(true);
+                    }
+                    throw;
+                }
+
                 if (process.ExitCode != 0)
                 {
                     throw new ArgumentException($"Failed to install packages for plugin {plugin}, package manager exited with code {process.ExitCode}");

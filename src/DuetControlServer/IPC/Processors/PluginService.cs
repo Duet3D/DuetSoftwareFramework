@@ -77,6 +77,31 @@ public sealed class PluginService : IProcessor, IDisposable
     public static int ServicePid { get; private set; }
 
     /// <summary>
+    /// Check if the plugin service holding a registration is gone and terminate its processor if it is. A processor
+    /// only notices a dead peer when it sends the next command, so a registration may be stale until then
+    /// </summary>
+    /// <param name="asRoot">Whether to check the root plugin service</param>
+    /// <returns>True if the registration has been released for another plugin service</returns>
+    public static bool IsServiceGone(bool asRoot)
+    {
+        PluginService? service = asRoot ? _rootService : _service;
+        if (service is not null)
+        {
+            try
+            {
+                service.Connection.Poll();
+                return false;
+            }
+            catch (Exception e) when (e is SocketException or ObjectDisposedException)
+            {
+                // Peer is gone, so the stale processor may be terminated
+            }
+            service._terminationCts.Cancel();
+        }
+        return true;
+    }
+
+    /// <summary>
     /// Perform a command via the plugin service
     /// </summary>
     /// <param name="command">Command to perform</param>
@@ -194,7 +219,7 @@ public sealed class PluginService : IProcessor, IDisposable
         {
             if (Connection.IsRoot)
             {
-                if (_rootServiceConnected && !TerminateIfGone(_rootService))
+                if (_rootServiceConnected && !IsServiceGone(true))
                 {
                     throw new InvalidOperationException("Plugin service (root) is already connected");
                 }
@@ -203,7 +228,7 @@ public sealed class PluginService : IProcessor, IDisposable
             }
             else
             {
-                if (_serviceConnected && !TerminateIfGone(_service))
+                if (_serviceConnected && !IsServiceGone(false))
                 {
                     throw new InvalidOperationException("Plugin service is already connected");
                 }
@@ -351,28 +376,5 @@ public sealed class PluginService : IProcessor, IDisposable
                 }
             }
         }
-    }
-
-    /// <summary>
-    /// Check if the plugin service holding a registration is gone and terminate its processor if it is
-    /// </summary>
-    /// <param name="service">Processor of the registered plugin service</param>
-    /// <returns>True if the registration has been released for another plugin service</returns>
-    private static bool TerminateIfGone(PluginService? service)
-    {
-        if (service is not null)
-        {
-            try
-            {
-                service.Connection.Poll();
-                return false;
-            }
-            catch (Exception e) when (e is SocketException or ObjectDisposedException)
-            {
-                // Peer is gone, so the stale processor may be terminated
-            }
-            service._terminationCts.Cancel();
-        }
-        return true;
     }
 }

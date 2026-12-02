@@ -32,13 +32,14 @@ import json
 import platform
 import tempfile
 import functools
+import signal
 
 from enum import Enum
 from typing import Optional
 
 
 # CONSTANTS
-THIS_VERSION = '2.4.1'
+THIS_VERSION = '2.4.2'
 VENV_FOLDER = 'venv'
 MANIFEST_KEY = 'sbcPythonDependencies'
 NAME_KEY = 'name'
@@ -49,6 +50,8 @@ IMPORTTESTFILE = 'import_test.py'  # written by earlier versions - removed if fo
 FINDTIMEOUT = 10  # seconds - a module search that takes longer is treated as not installed (a dotted name imports its parent package)
 REQFILENAME = 'pipInstall_requirements.txt'  # combined requirements written to the venv folder
 REPORTFILENAME = 'pipInstall_report.json'  # pip --dry-run report written to the venv folder
+RUNMARKER = 'pipInstall2.running'  # in the venv folder while a run changes the venv - left behind if it is interrupted
+CACHEPREFIX = 'pip-cache-'  # this run's pip cache folder in the venv folder (pip-cache-<random>)
 PYTHONREQ = '--python'  # e.g. --python>=3.11 - required python version for the plugin
 CLEARVENV = '--clear'  # entry that forces the venv to be rebuilt from scratch
 KEEPINVENV = {'pip', 'setuptools', 'wheel'}  # never removed from the venv as unused
@@ -59,6 +62,7 @@ buildToolsChecked = False  # The build tools are only checked (and logged) once
 packagingInVenv = False  # True if packaging was installed in the venv for pipInstall2's own use
 logFiles = None  # (log file, fallback log file) - set once the paths are known
 runCache = None  # this run's pip cache folder (in the venv folder) - deleted when pipInstall2 exits
+runMarker = None  # the run marker file this run wrote - removed when the run finishes
 modulePackages = {}  # import name -> PyPI package name, for modules found by the module search
 COMMENT_RE = re.compile(r'(^|\s)#.*$')  # '#' at start or preceded by whitespace (pip rule)
 # A pip option at the start of an entry or after a space e.g. -r x.txt, --pre, numpy --hash=sha256:...
@@ -77,6 +81,21 @@ else:
     PYTHON_VERSION = 'python'
 # The python running pipInstall2 creates the venv, so the venv, the packaging check and the reuse check all use the same python
 SYSTEM_PYTHON = sys.executable or PYTHON_VERSION
+
+
+class Stopped(BaseException):
+    # Raised by the SIGTERM / SIGINT handler. Not an Exception, so no "except Exception" can swallow it.
+    # subprocess.run ends the command it is waiting for (e.g. pip) when it is interrupted by this
+    def __init__(self, signum):
+        super().__init__(signum)
+        self.name = signal.Signals(signum).name
+
+
+def stopHandler(signum, frame):
+    # Turn SIGTERM (e.g. DSF / DuetPluginService stopping) and SIGINT (Ctrl-C) into a normal stop - see __main__
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, signal.SIG_IGN)  # a second signal must not interrupt the clean-up
+    raise Stopped(signum)
 
 
 class ExitCodes(Enum):
@@ -302,6 +321,10 @@ def venvReusable(envPath, pythonFile):
     cfgFile = os.path.join(envPath, 'pyvenv.cfg')
     if not os.path.isfile(cfgFile):
         return False, 'there is no existing venv'
+    if os.path.lexists(os.path.join(envPath, RUNMARKER)):
+        # pip may have been stopped part way through installing a package - a half-installed package
+        # could look installed and be skipped, so start again
+        return False, 'the last run did not finish, so packages may be partly installed'
     cfg = {}
     try:
         with open(cfgFile) as f:
@@ -1254,27 +1277,37 @@ def removeUnused(modulerequests, pythonFile, sitePath):
 def checkConflicts(modulerequests, pythonFile, sitePath):
     """
     pip check - find installed packages whose requirements are not met
-    Only problems that involve the plugin are returned:
-    - a package the plugin requested, or one installed in the venv (the plugin's dependencies), has an unmet requirement
-    - a system package needs a different version of a package that was installed in the venv
-    Problems that are only between system packages are logged with --verbose but ignored
+    Returns (conflicts, notes)
+    conflicts - problems the plugin's install can have caused, i.e. that involve a package in the venv
+    (pipInstall2 only changes the venv):
+    - a package in the venv (requested, or a dependency) has an unmet requirement
+    - a package needs a different version of a package that is in the venv
+    notes - problems of system packages the plugin requested, which this install did not change. Debian's packages
+    often declare requirements that apt provides without pip knowing (e.g. debconf, tzdata), so these are only reported
+    Other problems that are only between system packages are logged with --verbose and ignored
     """
     venvNames = venvPackages(sitePath)
-    pluginNames = venvNames | {normaliseName(r[0]) for r in modulerequests if not r[0].startswith('git+')}
+    requested = set()
+    for r in modulerequests:
+        if not r[0].startswith('git+'):
+            base = r[0].split('[')[0]
+            requested.add(normaliseName(modulePackages.get(base, base)))  # an import name counts as its package
 
     ok, out, err = runPip([pythonFile, '-m', PIP, 'check'])
-    conflicts = []
+    conflicts, notes = [], []
     for line in out.splitlines():
         line = line.strip()
         if not line or line.startswith('No broken requirements'):
             continue
         owner = normaliseName(line.split(' ', 1)[0])
         have = re.search(r'but you have (\S+) ', line)  # e.g. ... has requirement numpy>=2, but you have numpy 1.26.4.
-        if owner in pluginNames or (have and normaliseName(have.group(1)) in venvNames):
+        if owner in venvNames or (have and normaliseName(have.group(1)) in venvNames):
             conflicts.append(line)
+        elif owner in requested:
+            notes.append(line)
         else:
             logger.debug(f'pip check (system packages only - ignored): {line}')
-    return conflicts
+    return conflicts, notes
 
 
 def unpackRequestList(request):
@@ -1340,7 +1373,7 @@ def sortResults(modulerequests):
     return builtinList, skippedList, installedList, failedList
 
 
-def reportResults(builtinList, skippedList, installedList, failedList, conflicts, removed):
+def reportResults(builtinList, skippedList, installedList, failedList, conflicts, removed, conflictNotes=()):
     logger.info('---------------------------------------')
     logger.info('Result Summary')
     logger.info('---------------------------------------')
@@ -1412,16 +1445,44 @@ def reportResults(builtinList, skippedList, installedList, failedList, conflicts
         for line in conflicts:
             logger.info(f'\t{line}')
 
+    if conflictNotes:
+        logger.info('\nNote: these system packages that the plugin uses report a missing or wrong requirement.\n'
+                    'They were not changed by this install, and the requirement is often provided by apt without pip knowing:')
+        for line in conflictNotes:
+            logger.info(f'\t{line}')
+
 
 def createRunCache(venvPath):
     # This run's pip cache - a new owner-only folder in the venv folder (not /tmp, which can be in memory),
-    # deleted by shutDown
+    # deleted by shutDown. Cache folders left by an earlier run that was stopped (e.g. power lost) are removed first
+    # - only one pipInstall2 runs for a plugin at a time
     global runCache
+    for entry in os.listdir(venvPath):
+        old = os.path.join(venvPath, entry)
+        if entry.startswith(CACHEPREFIX):
+            if os.path.islink(old) or not os.path.isdir(old):
+                os.remove(old)
+            else:
+                shutil.rmtree(old, ignore_errors=True)
+            logger.info(f'Removed {old} (pip cache left by an earlier run that did not finish)')
     try:
-        runCache = tempfile.mkdtemp(prefix='pip-cache-', dir=venvPath)
+        runCache = tempfile.mkdtemp(prefix=CACHEPREFIX, dir=venvPath)
         logger.debug(f'pip cache for this run: {runCache}')
     except OSError as e:
         logger.debug(f'No pip cache for this run ({e}) - packages may be downloaded more than once')
+
+
+def writeRunMarker(venvPath):
+    # Marks the venv as being changed by this run - if the run is stopped, the next run rebuilds the venv (venvReusable)
+    global runMarker
+    marker = os.path.join(venvPath, RUNMARKER)
+    try:
+        removeLink(marker)
+        with open(marker, 'w', encoding='utf-8') as f:
+            f.write(f'pipInstall2 {THIS_VERSION} pid {os.getpid()}\n')
+        runMarker = marker
+    except OSError as e:
+        logger.debug(f'Could not write {marker}: {e}')
 
 
 def removeRunCache():
@@ -1431,8 +1492,17 @@ def removeRunCache():
         runCache = None
 
 
-def shutDown(code):
+def shutDown(code, finished=True):
+    # finished=False: the run was stopped or failed unexpectedly part way through - the run marker is left,
+    # so the next run rebuilds the venv
+    global runMarker
     removeRunCache()
+    if finished and runMarker:
+        try:
+            os.remove(runMarker)
+        except OSError:
+            pass
+        runMarker = None
     # logger does not exist yet if called while validating arguments
     out = logger.info if 'logger' in globals() else print
     if 'logger' in globals() and logFiles and not any(isinstance(h, logging.FileHandler) for h in logger.handlers):
@@ -1457,6 +1527,8 @@ def main(progName):
 
     #  Set up consolelogging so journalc can be used
     createLogger(progName)
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, stopHandler)
     logger.info('---------------------------------------------------')
     logger.info(f'{progName} Version {THIS_VERSION} is attempting to install python modules')
 
@@ -1492,6 +1564,9 @@ def main(progName):
 
     # add log file
     createLogfile(logfilename, FALLBACK_LOGFILENAME)
+
+    # From here the venv is changed - if this run is stopped, the next one rebuilds the venv
+    writeRunMarker(venvPath)
 
     # This run's pip cache - deleted when pipInstall2 exits
     createRunCache(venvPath)
@@ -1536,13 +1611,13 @@ def main(progName):
         venvPackages.cache_clear()
 
     # Check the installed modules work together (pip check)
-    conflicts = checkConflicts(moduleRequests, pythonFile, sitePath)
+    conflicts, conflictNotes = checkConflicts(moduleRequests, pythonFile, sitePath)
 
     # Separate the results into lists for reporting
     builtinList, skippedList, installedList, failedList = sortResults(moduleRequests)
 
     # Report the results
-    reportResults(builtinList, skippedList, installedList, failedList, conflicts, removed)
+    reportResults(builtinList, skippedList, installedList, failedList, conflicts, removed, conflictNotes)
 
     if len(failedList) > 0:
         logger.info('---------------------------------------')
@@ -1568,10 +1643,17 @@ if __name__ == "__main__":  # Do not run anything below if the file is imported 
     programName = os.path.basename(sys.argv[0])
     try:
         main(programName)
+    except Stopped as e:  # SIGTERM or SIGINT - see stopHandler
+        message = f'Stopped by {e.name} - the install did not finish. The next run will rebuild the venv'
+        if 'logger' in globals():
+            logger.critical(f'\n{message}')
+        else:
+            print(message)
+        shutDown(ExitCodes.UNEXPECTED_ERROR, finished=False)
     except Exception:  # anything not handled - exit code 9, not Python's 1 (which means "no manifest file")
         import traceback
         if 'logger' in globals():
             logger.critical(f'Unexpected error:\n{traceback.format_exc()}')
         else:
             traceback.print_exc()
-        shutDown(ExitCodes.UNEXPECTED_ERROR)
+        shutDown(ExitCodes.UNEXPECTED_ERROR, finished=False)
