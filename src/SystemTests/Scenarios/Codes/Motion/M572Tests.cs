@@ -335,7 +335,6 @@ public class M572Tests : BenchFixture
     /// <summary>M572 in a file being simulated still sets the pressure advance</summary>
     /// <remarks>RRF GCodes2.cpp HandleMcode skips most M-codes while simulating, but not M572</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572RunsWhileSimulating()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)

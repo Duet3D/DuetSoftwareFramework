@@ -148,13 +148,13 @@ internal partial class MCodeHandler(
     /// <returns>True if the code does nothing</returns>
     /// <remarks>
     /// The codes that end the job still run, and so do the ones that run macros and keep the machine state stack,
-    /// without which the simulation would follow a different path through the file. M207 runs so that the simulated
-    /// retractions are the ones the print would make
+    /// without which the simulation would follow a different path through the file. M207, M572 and M593 run so that the
+    /// simulated moves are timed as the print's would be
     /// </remarks>
     private bool IsSkippedWhileSimulating(DuetAPI.Commands.Code code)
         // TODO RRF skips M-codes while simulating on every channel, and still runs M20-M37, M82/M83, M111, M112, M200,
-        // M204, M205, M572, M593, M997 and M999 (GCodes2.cpp HandleMcode)
-        => jobController.IsSimulating(code) && code.MajorNumber is not (0 or 1 or 2 or 98 or 99 or 120 or 121 or 207);
+        // M204, M205, M997 and M999 (GCodes2.cpp HandleMcode)
+        => jobController.IsSimulating(code) && code.MajorNumber is not (0 or 1 or 2 or 98 or 99 or 120 or 121 or 207 or 572 or 593);
 
     /// <summary>
     /// Whether a drive-configuration code names a drive to change rather than only asking for a

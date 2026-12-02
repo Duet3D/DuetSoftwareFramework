@@ -440,7 +440,6 @@ public class M593Tests : BenchFixture
     /// <summary>M593 in a file being simulated still configures the shaping</summary>
     /// <remarks>RRF GCodes2.cpp HandleMcode skips most M-codes while simulating, but not M593</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M593RunsWhileSimulating()
     {
         await using Bench bench = await Bench.With()
