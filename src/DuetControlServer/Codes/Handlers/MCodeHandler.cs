@@ -1421,6 +1421,17 @@ internal partial class MCodeHandler(
             {
                 model.IsHalted = true;
             }
+
+            // Nothing that was under way may carry on, as RepRapFirmware aborts every input channel (GCodes::EmergencyStop).
+            // A prioritized M112 survives the reset of its own channel; any other would cancel itself
+            jobController.Abort();
+            foreach (CodeChannel channel in Enum.GetValues<CodeChannel>())
+            {
+                if (channel != code.Channel || code.Flags.HasFlag(CodeFlags.IsPrioritized))
+                {
+                    codeProcessor.CancelPending(channel);
+                }
+            }
             return new Message();
         }
         throw new OperationCanceledException();

@@ -156,7 +156,6 @@ public class M569Point6Tests : BenchFixture
     /// <summary>An emergency stop while a manoeuvre is being polled ends the code and the poll with it</summary>
     /// <remarks>RRF GCodes2.cpp case 112 resets the firmware, which leaves nothing to repeat the status request</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point6PollEndsWithAnEmergencyStop()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)
