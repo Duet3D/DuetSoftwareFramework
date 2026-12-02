@@ -20,12 +20,6 @@ public class G92Tests : BenchFixture
     /// <summary>Tool 0's X and Y offsets, mm (G10 P0)</summary>
     private const float ToolXOffset = 10.0f, ToolYOffset = -5.0f;
 
-    /// <summary>How far the X move queued ahead of a G92 travels, mm</summary>
-    private const float MoveDistance = 10.0f;
-
-    /// <summary>Long enough for a code that is not waiting to have finished many times over</summary>
-    private static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(250);
-
     /// <summary>Tool 0 driving extruder 0 with offsets in X and Y, selected</summary>
     private static readonly ConfigPart OffsetTool = Invariant($"M563 P0 D0\nG10 P0 X{ToolXOffset} Y{ToolYOffset}\nT0");
 
@@ -404,19 +398,12 @@ public class G92Tests : BenchFixture
     public async Task G92ForEAloneDoesNotWait()
         => Assert.That(await AnswersWhileAMoveIsQueuedAsync("G92 E0"), Is.True, "G92 E0 answers without waiting for the X move");
 
-    /// <summary>Whether the code finishes while an X move is held queued by a frozen timeline</summary>
+    /// <summary>Whether the code answers while an X move is held queued by a frozen timeline</summary>
     private static async Task<bool> AnswersWhileAMoveIsQueuedAsync(string code)
     {
         using SteppedTimeline timeline = new();
         await using Bench bench = await Bench.With(Machines.Xye).SteppedBy(timeline).StartAsync();
-        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
-        await bench.Host.ExecuteCodeAsync(Invariant($"G1 X{MoveDistance} F600"));
-
-        Task<string> g92 = bench.Host.ExecuteCodeAsync(code);
-        await Task.Delay(Settle);
-        bool answered = g92.IsCompleted;
-        await timeline.WhileRunningAsync(() => g92);
-        return answered;
+        return (await bench.RunWhileAMoveIsQueuedAsync(timeline, code)).AnsweredWhileMoving;
     }
 
     /// <summary>G92 E sets the virtual extruder position, which an absolute E is then measured from</summary>
