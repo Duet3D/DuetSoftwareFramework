@@ -13238,6 +13238,14 @@
             List of packages this plugin depends on (apt packages in the case of DuetPi)
             </summary>
         </member>
+        <member name="P:DuetAPI.ObjectModel.PluginManifest.SbcMaskedUnits">
+            <summary>
+            List of systemd units brought along by the package dependencies that must not run (e.g. motion.service)
+            </summary>
+            <remarks>
+            Only units that do not exist yet when the plugin is installed are masked, and they are unmasked again when it is uninstalled
+            </remarks>
+        </member>
         <member name="P:DuetAPI.ObjectModel.PluginManifest.SbcPythonDependencies">
             <summary>
             List of Python packages this plugin depends on
