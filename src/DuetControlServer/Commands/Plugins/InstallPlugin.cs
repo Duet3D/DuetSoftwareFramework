@@ -2,6 +2,7 @@
 using DuetAPI.Utility;
 using DuetControlServer.IPC.Processors;
 using DuetSharedLibrary;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
 using System.IO;
@@ -17,8 +18,9 @@ namespace DuetControlServer.Commands;
 /// </summary>
 /// <param name="commandFactory">Command factory</param>
 /// <param name="model">Object model</param>
+/// <param name="logger">Logger instance</param>
 /// <param name="settings">Settings</param>
-public sealed class InstallPlugin(CommandFactory commandFactory, Model.ObjectModel model, IOptions<Settings> settings) : DuetAPI.Commands.InstallPlugin
+public sealed class InstallPlugin(CommandFactory commandFactory, Model.ObjectModel model, ILogger<InstallPlugin> logger, IOptions<Settings> settings) : DuetAPI.Commands.InstallPlugin
 {
     /// <summary>
     /// Install or upgrade a plugin
@@ -171,8 +173,28 @@ public sealed class InstallPlugin(CommandFactory commandFactory, Model.ObjectMod
         // Forward this command to the plugin services
         // 1) Install regular files via dsf user
         // 2) Perform policy generation using AppArmor profiles via root
-        await PluginService.PerformCommandAsync(this, false, cancellationToken);
-        await PluginService.PerformCommandAsync(this, true, cancellationToken);
+        try
+        {
+            await PluginService.PerformCommandAsync(this, false, cancellationToken);
+            await PluginService.PerformCommandAsync(this, true, cancellationToken);
+        }
+        catch
+        {
+            // The root service has nothing on record for a failed installation, so the regular one removes whatever got installed
+            UninstallPlugin rollbackCommand = commandFactory.Create<UninstallPlugin>();
+            rollbackCommand.Plugin = plugin.Id;
+            rollbackCommand.ForUpgrade = Upgrade;
+            rollbackCommand.ForRollback = true;
+            try
+            {
+                await PluginService.PerformCommandAsync(rollbackCommand, false, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning(e,"Failed to roll back installation of plugin {Plugin}", plugin.Id);
+            }
+            throw;
+        }
 
         // If possible, reload the plugin manifest with the updated file lists and register it in the object model
         string manifestFilename = Path.Combine(settings.Value.PluginDirectory, plugin.Id + ".json");

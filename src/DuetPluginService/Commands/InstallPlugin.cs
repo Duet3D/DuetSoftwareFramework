@@ -191,6 +191,12 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
             plugin.SdFiles.Clear();
             logger.LogInformation("Installing files");
 
+            // Register the plugin before it is installed so that a failed installation can be rolled back via its file lists
+            using (await pluginStore.LockAsync(cancellationToken))
+            {
+                pluginStore.Plugins.Add(plugin);
+            }
+
             // Make plugin directory
             if (!Directory.Exists(pluginBase))
             {
@@ -354,9 +360,12 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
         }
 
         // Plugin installed
-        using (await pluginStore.LockAsync(cancellationToken))
+        if (Environment.IsPrivilegedProcess)
         {
-            pluginStore.Plugins.Add(plugin);
+            using (await pluginStore.LockAsync(cancellationToken))
+            {
+                pluginStore.Plugins.Add(plugin);
+            }
         }
 
         // Done

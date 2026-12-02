@@ -64,13 +64,12 @@ public sealed class UninstallPlugin(IPermissionManager permissionManager, Plugin
         }
 
         // Root plugins are deleted by the root service to avoid potential permission issues
-        if (plugin.SbcPermissions.HasFlag(SbcPermissions.SuperUser) == Environment.IsPrivilegedProcess)
+        if ((plugin.SbcPermissions.HasFlag(SbcPermissions.SuperUser) && !ForRollback) == Environment.IsPrivilegedProcess)
         {
             string manifestFile = Path.Combine(settings.Value.PluginDirectory, $"{Plugin}.json");
 
-            // Check if the manifest is writable
-            UnixFileMode fileMode = File.GetUnixFileMode(manifestFile);
-            if (!fileMode.HasFlag(UnixFileMode.UserWrite))
+            // Check if the manifest is writable. A failed installation may not have written it yet
+            if (File.Exists(manifestFile) && !File.GetUnixFileMode(manifestFile).HasFlag(UnixFileMode.UserWrite))
             {
                 throw new ArgumentException("Plugin cannot be uninstalled via API");
             }
@@ -109,11 +108,11 @@ public sealed class UninstallPlugin(IPermissionManager permissionManager, Plugin
                 }
             }
 
-            // Remove the files installed on the virtual SD card, sparing config files on an upgrade
+            // Remove the files installed on the virtual SD card, sparing config files on an upgrade or rollback
             foreach (string sdFile in plugin.SdFiles)
             {
                 string fileName = Path.Combine(sdPath, sdFile);
-                if (File.Exists(fileName) && !(ForUpgrade && plugin.SbcConfigFiles.Any(file => fileName == Path.Combine(sdPath, "sys", file) || fileName == Path.Combine(sdPath, file))))
+                if (File.Exists(fileName) && !((ForUpgrade || ForRollback) && plugin.SbcConfigFiles.Any(file => fileName == Path.Combine(sdPath, "sys", file) || fileName == Path.Combine(sdPath, file))))
                 {
                     if (Path.GetFileName(sdFile).Equals("daemon.g"))
                     {

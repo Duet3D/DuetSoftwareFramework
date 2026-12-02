@@ -40,9 +40,9 @@ public sealed class UninstallPlugin(CommandFactory commandFactory, Model.ObjectM
         }
 
         // Make sure the upgrade switch is only used by the plugin service
-        if (ForUpgrade && Connection is not null && !Connection.Permissions.HasFlag(SbcPermissions.ServicePlugins))
+        if ((ForUpgrade || ForRollback) && Connection is not null && !Connection.Permissions.HasFlag(SbcPermissions.ServicePlugins))
         {
-            throw new ArgumentException($"{nameof(ForUpgrade)} switch must not be used by third-party applications");
+            throw new ArgumentException($"{nameof(ForUpgrade)} and {nameof(ForRollback)} switches must not be used by third-party applications");
         }
 
         // Find the plugin to uninstall
