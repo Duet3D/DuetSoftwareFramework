@@ -426,7 +426,6 @@ public class G92Tests : BenchFixture
     /// LoadExtrusionAndFeedrateFromGCode measures an absolute E from it. Reference g92-set-extruder-position:
     /// "G92 E0" after "G1 E5" takes virtualEPos from 5 to 0
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92ESetsTheVirtualExtruderPosition()
     {
@@ -498,7 +497,6 @@ public class G92Tests : BenchFixture
     /// RRF GCodes3.cpp SetPositions reads the E parameter with gb.GetDistance(); on the emulation bench "G20" then
     /// "G92 E1" makes move.motionSystems[0].virtualEPos 25.4
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92ETakesTheChannelUnits()
     {
