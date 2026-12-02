@@ -90,8 +90,15 @@ namespace DuetPluginService.Commands
                     // Units masked for an installation that did not complete must not stay masked. The token may be cancelled already
                     foreach (string unit in maskedUnits.Skip(previouslyMasked))
                     {
-                        _logger.Info("Unmasking unit {0}", unit);
-                        await UnmaskUnitAsync(plugin.Id, unit, CancellationToken.None);
+                        if (IsUnitMaskedByOtherPlugin(plugin.Id, unit))
+                        {
+                            _logger.Info("Unit {0} remains masked for another plugin", unit);
+                        }
+                        else
+                        {
+                            _logger.Info("Unmasking unit {0}", unit);
+                            await RunUnitCommandAsync(Settings.UnmaskUnitCommand, Settings.UnmaskUnitArguments, unit, CancellationToken.None);
+                        }
                     }
                     maskedUnits.RemoveRange(previouslyMasked, maskedUnits.Count - previouslyMasked);
                     if (maskedUnits.Count > 0)
@@ -110,10 +117,17 @@ namespace DuetPluginService.Commands
                 {
                     if (!plugin.SbcMaskedUnits.Contains(unit) || !Settings.PackageUnitDirectories.Any(directory => File.Exists(Path.Combine(directory, unit))))
                     {
-                        _logger.Info("Unmasking unit {0}", unit);
-                        if (await UnmaskUnitAsync(plugin.Id, unit, Program.CancellationToken) != 0)
+                        if (IsUnitMaskedByOtherPlugin(plugin.Id, unit))
                         {
-                            throw new ArgumentException($"Failed to unmask unit {unit}");
+                            _logger.Info("Unit {0} remains masked for another plugin", unit);
+                        }
+                        else
+                        {
+                            _logger.Info("Unmasking unit {0}", unit);
+                            if (await RunUnitCommandAsync(Settings.UnmaskUnitCommand, Settings.UnmaskUnitArguments, unit, Program.CancellationToken) != 0)
+                            {
+                                throw new ArgumentException($"Failed to unmask unit {unit}");
+                            }
                         }
                         maskedUnits.Remove(unit);
                     }
@@ -418,18 +432,6 @@ namespace DuetPluginService.Commands
         internal static bool IsUnitMaskedByOtherPlugin(string pluginId, string unit)
         {
             return Directory.Exists(Settings.MaskedUnitsDirectory) && Directory.EnumerateFiles(Settings.MaskedUnitsDirectory, "*.masked").Any(file => Path.GetFileNameWithoutExtension(file) != pluginId && File.ReadLines(file).Contains(unit));
-        }
-
-        /// <summary>
-        /// Unmask a systemd unit unless another plugin relies on it being masked
-        /// </summary>
-        /// <param name="pluginId">Identifier of the plugin giving up the unit</param>
-        /// <param name="unit">Name of the unit</param>
-        /// <param name="cancellationToken">Cancellation token</param>
-        /// <returns>Exit code of the command, or 0 if the unit remains masked</returns>
-        internal static async Task<int> UnmaskUnitAsync(string pluginId, string unit, CancellationToken cancellationToken)
-        {
-            return IsUnitMaskedByOtherPlugin(pluginId, unit) ? 0 : await RunUnitCommandAsync(Settings.UnmaskUnitCommand, Settings.UnmaskUnitArguments, unit, cancellationToken);
         }
 
         /// <summary>

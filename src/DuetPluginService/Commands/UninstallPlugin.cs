@@ -142,10 +142,17 @@ namespace DuetPluginService.Commands
                 {
                     foreach (string unit in await File.ReadAllLinesAsync(maskRecord, Program.CancellationToken))
                     {
-                        logger.Info("Unmasking unit {0}", unit);
-                        if (await InstallPlugin.UnmaskUnitAsync(Plugin, unit, Program.CancellationToken) != 0)
+                        if (InstallPlugin.IsUnitMaskedByOtherPlugin(Plugin, unit))
                         {
-                            logger.Warn("Failed to unmask unit {0}", unit);
+                            logger.Info("Unit {0} remains masked for another plugin", unit);
+                        }
+                        else
+                        {
+                            logger.Info("Unmasking unit {0}", unit);
+                            if (await InstallPlugin.RunUnitCommandAsync(Settings.UnmaskUnitCommand, Settings.UnmaskUnitArguments, unit, Program.CancellationToken) != 0)
+                            {
+                                logger.Warn("Failed to unmask unit {0}", unit);
+                            }
                         }
                     }
                     File.Delete(maskRecord);
