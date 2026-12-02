@@ -30,7 +30,9 @@ class ToolCommandsTest(TestCase):
             (['diff', 'a', 'b', '--ignore-path', 'fans', '--ignore-can-type', 'TimeSync', '--no-pins'],
              ['diff', 'a', 'b', '--ignore-path', 'fans', '--ignore-can-type', 'TimeSync', '--no-pins']),
             (['show', 'capture.jsonl'], ['show', 'capture.jsonl']),
-            (['--port', '9000', 'serve'], ['serve', '--port', '9000']),
+            (['serve'], ['serve', '--host', '127.0.0.1', '--port', '8770']),
+            (['--port', '9000', 'serve'], ['serve', '--host', '127.0.0.1', '--port', '9000']),
+            (['--host', '0.0.0.0', 'serve', '-o', 'out'], ['serve', '--host', '0.0.0.0', '--port', '8770', '--out', 'out']),
         ]
         for argv, tool_arguments in cases:
             with self.subTest(argv=argv), patch.object(emulate, 'call', return_value=0) as call:
@@ -50,14 +52,25 @@ class SessionCommandsTest(TestCase):
     def requests(self, *argv: str, answer: dict[str, Any] | None = None) -> tuple[int, str, list[tuple[str, str, str | None]]]:
         sent: list[tuple[str, str, str | None]] = []
 
-        def fake(port: int, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
-            self.assertEqual(port, emulator.DEFAULT_PORT)
+        def fake(server: emulator.Server, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
+            self.assertEqual(server, emulator.Server())
             sent.append((method, path, body))
             return answer if answer is not None else {'steps': []}
 
         with patch.object(emulator, 'request', side_effect=fake):
             status, out = run(*argv)
         return status, out, sent
+
+    def test_requests_go_to_the_host_and_port_given(self) -> None:
+        servers: list[emulator.Server] = []
+
+        def fake(server: emulator.Server, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
+            servers.append(server)
+            return {}
+
+        with patch.object(emulator, 'request', side_effect=fake):
+            run('--host', '192.168.1.5', '--port', '9000', 'status')
+        self.assertEqual(servers, [emulator.Server('192.168.1.5', 9000)])
 
     def test_steps_are_sent_as_json(self) -> None:
         cases: list[tuple[list[str], Any]] = [
@@ -177,7 +190,7 @@ class SessionCommandsTest(TestCase):
         steps = {'steps': [{'number': n} for n in (1, 2, 3, 4)]}
         sent: list[tuple[str, str, str | None]] = []
 
-        def fake(port: int, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
+        def fake(server: emulator.Server, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
             sent.append((method, path, body))
             return steps if path == '/api/steps' else {'yaml': 'name: homing\n', 'path': 'src/DuetEmulation/Scenarios/homing.yaml'}
 
@@ -190,7 +203,7 @@ class SessionCommandsTest(TestCase):
         self.assertIn('Saved src/DuetEmulation/Scenarios/homing.yaml', out)
 
     def test_export_without_a_path_prints_the_scenario(self) -> None:
-        def fake(port: int, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
+        def fake(server: emulator.Server, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
             return {'steps': []} if path == '/api/steps' else {'yaml': 'name: homing\n'}
 
         with patch.object(emulator, 'request', side_effect=fake):
@@ -200,6 +213,22 @@ class SessionCommandsTest(TestCase):
     def test_export_refuses_a_list_that_is_not_of_numbers(self) -> None:
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             run('export', '--skip', 'two')
+
+
+class ServerTest(TestCase):
+    def test_a_server_bound_to_every_interface_is_reached_on_loopback(self) -> None:
+        cases: list[tuple[emulator.Server, str]] = [
+            (emulator.Server(), 'http://127.0.0.1:8770'),
+            (emulator.Server('localhost', 9000), 'http://127.0.0.1:9000'),
+            (emulator.Server('0.0.0.0'), 'http://127.0.0.1:8770'),
+            (emulator.Server('::'), 'http://[::1]:8770'),
+            (emulator.Server('[::]'), 'http://[::1]:8770'),
+            (emulator.Server('192.168.1.5'), 'http://192.168.1.5:8770'),
+            (emulator.Server('fe80::1'), 'http://[fe80::1]:8770'),
+        ]
+        for server, url in cases:
+            with self.subTest(host=server.host):
+                self.assertEqual(server.url, url)
 
 
 class DescribeEventTest(TestCase):

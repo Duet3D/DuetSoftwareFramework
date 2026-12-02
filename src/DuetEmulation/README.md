@@ -100,7 +100,10 @@ A session boots the boards once and runs steps one at a time, on both stacks sid
 
 ```bash
 scripts/emulate.py serve &                       # the session server; its page is http://127.0.0.1:8770/
+scripts/emulate.py --host 0.0.0.0 --port 9000 serve &    # on every interface, on another port
 ```
+
+It listens on `127.0.0.1` unless given `--host`, an IP address or `localhost`, and on port 8770 unless given `--port`. The session commands take the same `--host` and `--port` to find it; a server on `0.0.0.0` or `::` is reached on this machine's loopback. Bound to `0.0.0.0` or `::`, other machines can reach it, and it warns so: keep it behind a firewall.
 
 ### The page
 
@@ -139,13 +142,13 @@ scripts/emulate.py restart --replay              # boot the boards afresh and ru
 scripts/emulate.py stop
 ```
 
-A session needs no scenario file: `start` on its own boots both stacks with no expansion boards and an empty `config.g`, and `--board ADDRESS=TYPE` and `--config LINE` (each repeatable), `--stack` and `--name` describe the rest. `--json` prints the server's answers as they are, and `--port` reaches a server on another port.
+A session needs no scenario file: `start` on its own boots both stacks with no expansion boards and an empty `config.g`, and `--board ADDRESS=TYPE` and `--config LINE` (each repeatable), `--stack` and `--name` describe the rest. `--json` prints the server's answers as they are, and `--host` and `--port` reach a server on another address or port.
 
 ### The API
 
 The API is under `/api`. It takes JSON or YAML and answers JSON; a refusal is `{"error": ...}` with a status of 400, 404 or 409.
 
-Only this machine's pages and scripts may use it, so that a page on another site open in the browser cannot drive it or write to the repository. A request must name `localhost` or a loopback address as its host, on any port so that a forwarded port works, and an `Origin` must be the server's own. A body must be sent as `application/json` or `application/yaml`, which a page on another site cannot send without a CORS preflight. Anything else is refused with 403.
+Only the server's own page and scripts may use it, so that a page on another site open in the browser cannot drive it or write to the repository. A request must name `localhost` or a loopback address as its host, on any port so that a forwarded port works, unless the server was given a `--host` other than a loopback address; an `Origin` must be the server's own. A body must be sent as `application/json` or `application/yaml`, which a page on another site cannot send without a CORS preflight. Anything else is refused with 403.
 
 | Request | |
 | --- | --- |
