@@ -53,7 +53,6 @@ public class M584Tests : BenchFixture
     /// every remapped driver (commit 97d45a32c, "caused CAN timeouts on boards without M970 support")
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584MapsAxesAndSendsTheirSettingsToTheNewDrivers()
     {
         const float xStepsPerMm = 123.0f;
@@ -92,7 +91,6 @@ public class M584Tests : BenchFixture
     /// sets numExtruders to the length of the list
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584MapsTheExtrudersAndTheirCountFollowsTheList()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -141,7 +139,6 @@ public class M584Tests : BenchFixture
     /// Y is remapped as well but was not phase stepping, so it is sent no reset
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584ResetsAPhaseSteppingDriveOnItsOldDrivers()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -250,7 +247,6 @@ public class M584Tests : BenchFixture
     /// point. RRF RestorePoint.cpp sizes <c>coords</c> by <c>GetVisibleAxes()</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584PHidesAxes()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -284,7 +280,6 @@ public class M584Tests : BenchFixture
     [TestCase(0)]
     [TestCase(1)]
     [TestCase(4)]
-    [Category("KnownGap")]
     public async Task M584RefusesAVisibleAxisCountOutOfRange(int visible)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 P2");
@@ -308,7 +303,6 @@ public class M584Tests : BenchFixture
     /// which drivers carry the axes, whatever happened to P
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584WithARefusedPStillSendsTheMappingToTheBoards()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -344,7 +338,6 @@ public class M584Tests : BenchFixture
     /// (<see cref="M584ResizesTheKinematicsMatrices"/>)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584CreatesAnAxisWithTheDefaultsADriveStartsWith()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -458,7 +451,6 @@ public class M584Tests : BenchFixture
     [TestCase("R-1")]
     [TestCase("S2")]
     [TestCase("S-1")]
-    [Category("KnownGap")]
     public async Task M584RefusesAnROrSOutOfRange(string flag)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -497,7 +489,6 @@ public class M584Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF GCodes3.cpp DoDriveMapping, new axis branch: <c>numVisibleAxes = numTotalAxes</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584CreatingAnAxisMakesEveryAxisVisible()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 P2");
@@ -600,7 +591,6 @@ public class M584Tests : BenchFixture
     /// and M350 then reach both
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584GivesAnAxisTwoDrivers()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -675,7 +665,6 @@ public class M584Tests : BenchFixture
     /// single quote character", and RRF GCodes.h AllowedAxisLetters includes g, m and t on Duet 3
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584CreatesLowerCaseAxes()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -703,7 +692,6 @@ public class M584Tests : BenchFixture
     /// refuses a list of too many drivers (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584RefusesMoreAxesThanTheMachineCanHave()
     {
         const int maxAxes = 30, maxDrives = 32;
@@ -768,6 +756,33 @@ public class M584Tests : BenchFixture
     }
 
     /// <summary>
+    /// A driver number past what a board's driver bitmap can hold is refused on a board that has not
+    /// announced itself, and nothing of the code is applied
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping checks a driver only against a board it knows, and the move that
+    /// first uses the driver fails in CanMotion. DSF refuses the number at once, as it does a driver an
+    /// announced board does not have (rrf-differences.md section 3.1)
+    /// </remarks>
+    [TestCase("U{0}")]
+    [TestCase("E{0}")]
+    public async Task M584RefusesADriverNumberNoBoardCanHave(string mapping)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string driver = Expansion.Driver(OtherBoard, RemoteDrivers.MaxLocalDriver + 1);
+        string reply = await bench.Host.ExecuteCodeAsync("M584 " + string.Format(mapping, driver));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError($"Driver {driver} does not exist"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.EqualTo(3), "no axis is created");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders.Select(extruder => extruder.Driver).ToArray()),
+                        Is.EqualTo(new[] { new DriverId(DriversRig.ClosedLoopBoard, 0) }), "and the extruder keeps its driver");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>
     /// A driver on a board that is not on the bus is accepted, the axes either side of it are created
     /// and mapped, and the board's failure to answer is reported at the end
     /// </summary>
@@ -778,7 +793,6 @@ public class M584Tests : BenchFixture
     /// that follows reaches every axis and times out on board 99 again
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M584AcceptsADriverOnABoardThatIsNotOnTheBus()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)
@@ -897,6 +911,127 @@ public class M584Tests : BenchFixture
             Assert.That(bench.Host.ReadModelAsync(model => model.Move.Axes[2].Drivers.Count).Result, Is.EqualTo(2));
             Assert.That(axisU.Drivers[0], Is.EqualTo(new DuetAPI.Utility.DriverId(Machines.DriverBoard, UDriver)));
             Assert.That(axisU.Drivers[1], Is.EqualTo(new DuetAPI.Utility.DriverId(Machines.DriverBoard, SecondUDriver)));
+        });
+    }
+
+    /// <summary>
+    /// One code can swap the drivers of two axes, since the mapping it is judged by is the one it leaves
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping checks only that each driver exists, so the swap is applied axis by
+    /// axis and both drivers are sent their new axis' settings in one request
+    /// </remarks>
+    [Test]
+    public async Task M584SwapsTheDriversOfTwoAxes()
+    {
+        const float xStepsPerMm = 123.0f;
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config, $"M92 X{xStepsPerMm}");
+        float yStepsPerMm = await bench.Host.ReadModelAsync(model => model.Move.Axes[1].StepsPerMm);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M584 X{DriversRig.MainDriver(1)} Y{DriversRig.MainDriver(0)}"), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Take(2).Select(axis => axis.Drivers.Single()).ToArray()),
+                        Is.EqualTo(new[] { new DriverId(DriversRig.MainDriverBoard, 1), new DriverId(DriversRig.MainDriverBoard, 0) }));
+            Assert.That(bench.CanMaster.CanMessages().Select(message => (message.Board, message.Type)), Is.EqualTo(new[] { (DriversRig.MainDriverBoard, CanMessageType.SetStepsPerMmAndMicrostepping) }));
+            CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping sent = bench.CanMaster.LastCanMessage<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>().Message;
+            Assert.That((sent.DriversToUpdate, Values(sent)), Is.EqualTo(((ushort)0b11, new[] { (yStepsPerMm, X16Interpolated), (xStepsPerMm, X16Interpolated) })),
+                        "driver 0 now carries Y's settings and driver 1 X's");
+        });
+    }
+
+    /// <summary>
+    /// An axis and an extruder naming the same driver in one code is refused, and nothing of the code is applied
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping applies both and leaves the driver on two drives; DSF refuses a driver
+    /// another drive uses (rrf-differences.md section 3.1)
+    /// </remarks>
+    [Test]
+    public async Task M584RefusesAnAxisAndAnExtruderOnOneDriver()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M584 U{DriversRig.MainDriver(3)} E{DriversRig.MainDriver(3)}");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError($"Driver {DriversRig.MainDriver(3)} is already used"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.EqualTo(3), "no axis is created");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders.Select(extruder => extruder.Driver).ToArray()),
+                        Is.EqualTo(new[] { new DriverId(DriversRig.ClosedLoopBoard, 0) }), "and the extruder keeps its driver");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// R and S alone map nothing, so the code is a report and creates nothing
+    /// </summary>
+    /// <remarks>RRF GCodes3.cpp DoDriveMapping sets <c>seen</c> only for an axis letter, E or P, and reports otherwise</remarks>
+    [TestCase("R1")]
+    [TestCase("S1")]
+    [TestCase("R0 S0")]
+    public async Task M584WithOnlyRAndSReports(string flags)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M584 {flags}");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsSuccess($"Driver assignments: X{DriversRig.MainDriver(0)} Y{DriversRig.MainDriver(1)} Z{DriversRig.MainDriver(2)} E{DriversRig.ClosedLoopDriver(0)}, 3 axes visible"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Select(axis => (axis.Letter, axis.Rotational, axis.ContinuousRotation)).ToArray()),
+                        Is.EqualTo(new[] { ('X', false, false), ('Y', false, false), ('Z', false, false) }), "no axis is created or changed");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>The codes M584 may be, each of which waits for the machine to stop</summary>
+    private static readonly string[] EveryForm = ["M584", $"M584 U{Expansion.Driver(Machines.DriverBoard, UDriver)}", "M584 P2"];
+
+    /// <summary>
+    /// M584 waits for the moves already queued to finish, even when it only reports
+    /// </summary>
+    /// <remarks>RRF GCodes2.cpp case 584 calls LockAllMovementSystemsAndWaitForStandstill before DoDriveMapping, whatever the parameters</remarks>
+    [TestCaseSource(nameof(EveryForm))]
+    public async Task M584WaitsForStandstill(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xye).SteppedBy(timeline).StartAsync();
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.False, $"{code} waits for the X move, the timeline being frozen");
+            Assert.That(reply, Reply.IsNotError);
+        });
+    }
+
+    /// <summary>
+    /// An extruder that a shorter E list deletes is created again from the defaults by a longer one
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp DoDriveMapping only changes numExtruders, so an extruder brought back has the settings it
+    /// had. DSF deletes the extruder with its settings (rrf-differences.md section 5.1)
+    /// </remarks>
+    [Test]
+    public async Task M584RecreatesADeletedExtruderFromTheDefaults()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config,
+            $"M584 E{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)}", "M92 E420:500", "M201 E250:2000", "M572 D1 S0.05");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M584 E{DriversRig.ClosedLoopDriver(0)}"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders.Count), Is.EqualTo(1));
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M584 E{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)}"), Reply.IsEmpty);
+        Extruder recreated = await bench.Host.ReadModelAsync(model => model.Move.Extruders[1]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(recreated.Driver, Is.EqualTo(new DriverId(DriversRig.MainDriverBoard, 3)));
+            Assert.That(recreated.StepsPerMm, Is.EqualTo(Extruder.DefaultStepsPerMm), "the steps per mm M92 gave it are gone");
+            Assert.That(recreated.Acceleration, Is.EqualTo(Extruder.DefaultAcceleration), "and so is the acceleration M201 gave it");
+            Assert.That(recreated.PressAdv.K0, Is.Zero, "and the pressure advance M572 gave it");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>()
+                             .Single(sent => sent.Board == DriversRig.MainDriverBoard).Message.Values[0].GetStepsPerUnit(),
+                        Is.EqualTo(Extruder.DefaultStepsPerMm), "and its driver is told the default steps per mm");
         });
     }
 }

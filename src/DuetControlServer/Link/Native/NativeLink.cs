@@ -110,7 +110,7 @@ public sealed class NativeLink(ILogger<NativeLink> logger, IOptions<Settings> se
         Check<MotionStoppedDriverEntry>(4);
         Check<BoardInfoEvent>(29);
         Check<BoardStatusEvent>(48);
-        Check<MoveParamsHeader>(40);
+        Check<MoveParamsHeader>(44);
         Check<MoveDriveTuning>(28);
     }
 

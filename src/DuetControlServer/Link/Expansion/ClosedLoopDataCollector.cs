@@ -102,7 +102,7 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
     };
 
     /// <summary>The state of the collection in progress, or null when none is</summary>
-    private sealed record Collection(StreamWriter Writer, string VirtualPath, ushort Filter, byte Board, int Requested)
+    private sealed record Collection(StreamWriter Writer, string PhysicalPath, ushort Filter, byte Board, int Requested)
     {
         /// <summary>The variables this run records, worked out once rather than per sample</summary>
         public (ushort Bit, string Heading, SampleFormat Format)[] Recording { get; } = Selected(Filter);
@@ -121,11 +121,11 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
     /// How long a collection may go without a packet before a later M569.5 may close it
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's <c>DataReceiveTimeout</c> (ClosedLoop.cpp:132). Without it a board that
+    /// RepRapFirmware's <c>DataReceiveTimeout</c> (ClosedLoop.cpp:25). Without it a board that
     /// stopped mid-stream would hold the file open and refuse every later collection, with nothing
     /// short of a restart to clear it
     /// </remarks>
-    private static readonly TimeSpan DataReceiveTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan DataReceiveTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// The most samples one run may ask for, which is what bounds the file and the board's buffer
@@ -184,13 +184,6 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
             }
         }
 
-        // The limits are the accessors' to enforce, which refuse a value out of range where it
-        // stands. D and V carry no limit of their own in RepRapFirmware either
-        CollectionMode mode = code.GetEnum<CollectionMode>('A', CollectionMode.Immediate);
-        int filter = code.GetInt('D', defaultValue: 0);
-        int rate = code.GetInt('R', defaultValue: 0, min: 0, max: ushort.MaxValue);
-        int movement = code.GetInt('V', defaultValue: 0);
-
         // Claimed before the file is opened, and in one step, so two codes arriving together cannot
         // both get past the test and leave one of their writers with nothing holding it
         bool stalled = false;
@@ -219,39 +212,56 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
             return new Message(MessageType.Error, "Closed loop data collection timed out, closing file");
         }
 
-        // Named by the board and the moment when F does not say, so two runs never collide
+        // The rest is read only once no collection is in the way, as RepRapFirmware does. The limits
+        // are the accessors' to enforce; D and V carry no limit of their own in RepRapFirmware either
+        CollectionMode mode;
+        int filter, rate, movement;
+        try
+        {
+            mode = code.GetEnum<CollectionMode>('A', CollectionMode.Immediate);
+            filter = code.GetInt('D', defaultValue: 0);
+            rate = code.GetInt('R', defaultValue: 0, min: 0, max: ushort.MaxValue);
+            movement = code.GetInt('V', defaultValue: 0);
+        }
+        catch
+        {
+            Release();
+            throw;
+        }
+
+        // Named by the board and the machine's clock when F does not say, so two runs never collide. A
+        // name that is not absolute goes in the closed loop directory (RRF MassStorage::CombineName)
         string name = code.TryGetString('F', out string? given) && !string.IsNullOrWhiteSpace(given)
             ? given
             : string.Create(CultureInfo.InvariantCulture,
-                            $"{driver.Board}_{timeProvider.GetUtcNow():yyyy-MM-dd_HH.mm.ss}.csv");
-        string virtualPath = $"{ClosedLoopDirectory}/{name}";
+                            $"{driver.Board}_{timeProvider.GetLocalNow():yyyy-MM-dd_HH.mm.ss}.csv");
 
         StreamWriter writer;
+        string physicalPath = string.Empty;
         try
         {
-            string physicalPath = await filePathResolver.ToPhysicalAsync(virtualPath, cancellationToken: cancellationToken);
+            physicalPath = await filePathResolver.ToPhysicalAsync(name, ClosedLoopDirectory, cancellationToken);
             Directory.CreateDirectory(Path.GetDirectoryName(physicalPath)!);
             writer = new StreamWriter(physicalPath, append: false, Encoding.UTF8);
             await writer.WriteLineAsync(HeaderLine((ushort)filter));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            logger.LogError(e, "Failed to create closed loop data file {Path}", virtualPath);
+            logger.LogError(e, "Failed to create closed loop data file {Path}", physicalPath);
             Release();
             return new Message(MessageType.Error, "failed to create data collection file");
         }
 
-        if (samples == 0)
-        {
-            // Nothing to wait for, so the file is finished the moment it was opened
-            await writer.DisposeAsync();
-            Release();
-            return new Message(MessageType.Warning, "no samples recorded");
-        }
-
         lock (_lock)
         {
-            _collection = new Collection(writer, virtualPath, (ushort)filter, (byte)driver.Board, samples) { LastPacket = timeProvider.GetTimestamp() };
+            _collection = new Collection(writer, physicalPath, (ushort)filter, (byte)driver.Board, samples) { LastPacket = timeProvider.GetTimestamp() };
+        }
+
+        if (samples == 0)
+        {
+            // Nothing to wait for, so the file is finished the moment it was opened, and counts as a run
+            await CloseAsync(deleteFile: false, cancellationToken);
+            return new Message(MessageType.Warning, "no samples recorded");
         }
 
         CanMessageStartClosedLoopDataCollection request = new()
@@ -376,8 +386,9 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
     /// <param name="cancellationToken">Cancellation token</param>
     /// <remarks>
     /// <c>boards[].closedLoop</c> is what a client watches to know a run finished and how much of it
-    /// arrived, which is why the count is the samples received rather than the samples asked for
-    /// (RRF ExpansionManager::AddClosedLoopRun)
+    /// arrived, which is why the count is the samples received rather than the samples asked for. Every
+    /// file that is closed counts as a run, a deleted one included (RRF CloseDataCollectionFile and
+    /// ExpansionManager::AddClosedLoopRun)
     /// </remarks>
     private async ValueTask CloseAsync(bool deleteFile, CancellationToken cancellationToken)
     {
@@ -393,7 +404,7 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
         }
 
         await finished.Writer.DisposeAsync();
-        if (finished.VirtualPath.Length == 0)
+        if (finished.PhysicalPath.Length == 0)
         {
             // A claim that never became a collection has no file and no run to record
             return;
@@ -402,13 +413,12 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
         {
             try
             {
-                File.Delete(await filePathResolver.ToPhysicalAsync(finished.VirtualPath, cancellationToken: cancellationToken));
+                File.Delete(finished.PhysicalPath);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                logger.LogWarning(e, "Failed to delete closed loop data file {Path}", finished.VirtualPath);
+                logger.LogWarning(e, "Failed to delete closed loop data file {Path}", finished.PhysicalPath);
             }
-            return;
         }
 
         using (await model.AccessReadWriteAsync(cancellationToken))
@@ -434,7 +444,7 @@ internal sealed class ClosedLoopDataCollector(FilePathResolver filePathResolver,
     /// <summary>The heading line a file opens with, naming the variables that were asked for</summary>
     /// <param name="filter">Bitmap of the variables being recorded</param>
     private static string HeaderLine(ushort filter)
-        => "Sample,Timestamp," + string.Join(',', Selected(filter).Select(variable => variable.Heading));
+        => string.Concat(Selected(filter).Select(variable => "," + variable.Heading).Prepend("Sample,Timestamp"));
 
     /// <summary>Read one recorded value out of a sample and write it the way the file holds it</summary>
     /// <param name="samples">The packet's sample bytes</param>

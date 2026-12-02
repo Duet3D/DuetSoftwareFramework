@@ -76,7 +76,6 @@ public class M569Point4Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF CanInterface.cpp ConfigureRemoteDriver case 4: "not supported by this driver" unless <c>hasClosedLoop</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point4OnABoardWithoutClosedLoopIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -98,7 +97,6 @@ public class M569Point4Tests : BenchFixture
     /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point4PutsEachDriverOfAListIntoTorqueMode()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -117,7 +115,6 @@ public class M569Point4Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF GCodes3.cpp ConfigureDriver breaks out of the loop on any result but ok</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point4StopsAtTheFirstRefusal()
     {
         await using Bench bench = await Bench.With(DriversRig.Config)
@@ -131,6 +128,61 @@ public class M569Point4Tests : BenchFixture
         {
             Assert.That(reply, Reply.IsError("cannot enter torque mode while moving"));
             Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point4>(), Has.Count.EqualTo(1), "the second driver is not asked");
+        });
+    }
+
+    /// <summary>
+    /// M569.4 does not wait for the moves already queued, so a board asked while its motor moves answers for itself,
+    /// and its refusal is passed on
+    /// </summary>
+    /// <remarks>
+    /// RRF CanInterface::ConfigureRemoteDriver case 4 takes no movement lock, and Duet3Expansion's
+    /// ClosedLoop::ProcessM569Point4 refuses with "cannot enter torque mode while moving"
+    /// </remarks>
+    [Test]
+    public async Task M569Point4DoesNotWaitForStandstill()
+    {
+        const string refusal = "cannot enter torque mode while moving";
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config)
+                                             .WithController(canMaster => canMaster.ReportWith<CanMessageM569Point4>(refusal, CodeResult.Error))
+                                             .SteppedBy(timeline)
+                                             .StartAsync();
+        await bench.ReportClosedLoopAsync(DriversRig.MainDriverBoard);
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, $"M569.4 P{DriversRig.MainDriver(0)} T0.5");
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, "M569.4 answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsError(refusal));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point4>().Select(sent => (sent.Board, sent.Message.P)),
+                        Is.EqualTo(new (byte, byte?)[] { (DriversRig.MainDriverBoard, 0) }), "X's driver was asked");
+        });
+    }
+
+    /// <summary>
+    /// A board that answers a driver of a list with a warning stops the rest, and the warning is the code's reply
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp ConfigureDriver breaks out of the loop on any result but ok, a warning included. Duet3Expansion's
+    /// ClosedLoop::ProcessM569Point4 answers only ok or error today, so the warning is made up
+    /// </remarks>
+    [Test]
+    public async Task M569Point4StopsAtTheFirstWarning()
+    {
+        const string warning = "torque mode warning";
+        await using Bench bench = await Bench.With(DriversRig.Config)
+                                             .WithController(canMaster => canMaster.ReportWith<CanMessageM569Point4>(warning, CodeResult.Warning))
+                                             .StartAsync();
+        await bench.ReportClosedLoopAsync(DriversRig.ClosedLoopBoard);
+        await bench.ReportClosedLoopAsync(DriversRig.MainDriverBoard);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.4 P{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)} T0.5");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point4>().Select(sent => sent.Board),
+                        Is.EqualTo(new[] { DriversRig.ClosedLoopBoard }), "the second driver is not asked");
         });
     }
 

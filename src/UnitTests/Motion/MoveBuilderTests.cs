@@ -149,6 +149,19 @@ public class MoveBuilderTests
         return move;
     }
 
+    /// <summary>A move carries how far ahead it is to be prepared, from the input shaper's impulses</summary>
+    [Test]
+    public void AMoveCarriesItsPrepareAdvanceTime()
+    {
+        Move machine = CartesianMachine();
+        machine.Shaping.Delays.Clear();
+        machine.Shaping.Delays.Add(0.0f);
+        machine.Shaping.Delays.Add(0.1f);
+        (_, Submission? move) = Build(NewBuilder(machine), LinearMove(1, 10.0f, 0.0f, 0.0f));
+
+        Assert.That(move!.Header.PrepareAdvanceTime, Is.EqualTo(93750u), "100 ms between the impulses plus 25 ms");
+    }
+
     [Test]
     public void AMoveInXProducesTheExpectedEndpointAndDirection()
     {
@@ -384,6 +397,25 @@ public class MoveBuilderTests
         printing.Coords[NumDrives - 1] = 0.5f;
         (_, Submission? built) = Build(builder, printing);
         Assert.That(built!.Header.MaxAcceleration, Is.EqualTo(200.0f / clockSquared).Within(1e-14f));
+    }
+
+    [TestCase(true, 200.0f)]
+    [TestCase(false, 1000.0f)]
+    public void PressureAdvanceCapsTheExtrudersAcceleration(bool usePressureAdvance, float expectedMmPerSecSquared)
+    {
+        // RRF DDA::InitStandardMove caps the extruder at jerk / k0 = 1 mm/s / 0.05 s = 20 mm/s², and it moves a
+        // tenth as far as X, so the move accelerates at 200 mm/s² rather than X's 1000
+        Move machine = CartesianMachine();
+        machine.Extruders[0].Jerk = 60.0f;
+        machine.Extruders[0].PressAdv.K0 = 0.05f;
+        MoveBuilder builder = NewBuilder(machine);
+
+        RawMove move = LinearMove(1, 10.0f, 0.0f, 0.0f);
+        move.Coords[NumDrives - 1] = 1.0f;
+        move.UsePressureAdvance = usePressureAdvance;
+        (_, Submission? built) = Build(builder, move);
+
+        Assert.That(built!.Header.MaxAcceleration, Is.EqualTo(expectedMmPerSecSquared / (StepClockRate * StepClockRate)).Within(1e-12f));
     }
 
     [Test]

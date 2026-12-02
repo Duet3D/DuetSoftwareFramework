@@ -45,7 +45,6 @@ public class M569Tests : BenchFixture
     [TestCase("M569")]
     [TestCase("M569.1")]
     [TestCase("M569.3")]
-    [Category("KnownGap")]
     public async Task M569WithoutPIsRefused(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -212,7 +211,6 @@ public class M569Tests : BenchFixture
     /// mark describes rc.1
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569CSetsTheChopperControlRegister()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -251,7 +249,6 @@ public class M569Tests : BenchFixture
     /// <c>m569-hysteresis.yaml</c> applied to the default register 0x008053
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569FBAndYChangeTheRecordedChopperControlRegister()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -493,7 +490,6 @@ public class M569Tests : BenchFixture
     /// first driver of P into the message
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569WithADriverListConfiguresOnlyTheFirst()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -509,6 +505,29 @@ public class M569Tests : BenchFixture
             Assert.That(await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![3].Config.Direction), Is.False);
             Assert.That(await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![4].Config.Direction), Is.True,
                         "the second driver is left alone");
+        });
+    }
+
+    /// <summary>
+    /// A driver after the first that could never be configured does not stop the first being configured
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp ConfigureDriver leaves its loop after the first driver, so it never looks at
+    /// the rest of the list; a driver on board 0 there is not refused
+    /// </remarks>
+    [Test]
+    public async Task M569IgnoresTheDriversAfterTheFirst()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.MainDriverBoard;
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 3)}:0.1 S0");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM569>().Select(sent => (sent.Board, sent.Message.P)),
+                        Is.EqualTo(new (byte, byte?)[] { (board, 3) }), "one message, for the first driver");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![3].Config.Direction), Is.False);
         });
     }
 
@@ -623,25 +642,103 @@ public class M569Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// Duet3Expansion Move::ProcessM569 answers "Driver 1.0 does not support mode '...'" when
-    /// SmartDrivers::SetDriverMode fails, and RepRapFirmware stores the mode only when the board took
-    /// it (GCodes3.cpp ConfigureDriver)
+    /// SmartDrivers::SetDriverMode fails, as an open loop driver does for direct mode, and RepRapFirmware
+    /// stores the mode only when the board took it (GCodes3.cpp ConfigureDriver)
     /// </remarks>
     [Test]
     public async Task M569DRefusedByTheBoardLeavesTheMode()
     {
         const byte board = DriversRig.MainDriverBoard;
-        string refusal = $"Driver {Expansion.Driver(board, 0)} does not support mode 'unknown'";
+        string refusal = $"Driver {Expansion.Driver(board, 0)} does not support mode 'direct'";
         await using Bench bench = await Bench.With(DriversRig.Config)
                                              .WithController(canMaster => canMaster.OnCanMessage(
                 (ushort)CanMessageType.M569, (fake, header, payload) =>
                 {
-                    bool refused = CanMessageSerializer.Deserialize<CanMessageM569>(payload).D is > 5;
+                    bool refused = CanMessageSerializer.Deserialize<CanMessageM569>(payload).D is >= 4;
                     fake.InjectStandardReply(header, refused ? CodeResult.Error : CodeResult.Ok, refused ? refusal : string.Empty);
                 })).StartAsync();
 
-        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 0)} D7");
+        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 0)} D4");
         Assert.That(reply, Reply.IsError(refusal));
         Assert.That(await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![0].Config.Mode),
                     Is.EqualTo(DriverConfig.DefaultDriverMode), "the mode the driver had is still recorded");
+    }
+
+    /// <summary>
+    /// A D that names no driver mode is refused before the board is asked
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware passes it on and the board refuses it (Move::ProcessM569); either way the mode stays as it was
+    /// </remarks>
+    [TestCase(6)]
+    [TestCase(7)]
+    public async Task M569RefusesAnUnknownDriverMode(int mode)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.MainDriverBoard;
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569 P{Expansion.Driver(board, 0)} S0 D{mode}");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.InvalidEnumValue<DriverMode>('D')));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "nothing reaches the board");
+            DriverConfig config = await bench.Host.ReadModelAsync(model => model.Boards[board].Drivers![0].Config);
+            Assert.That(config.Mode, Is.EqualTo(DriverConfig.DefaultDriverMode), "the mode the driver had is still recorded");
+            Assert.That(config.Direction, Is.True, "and so is the direction S came with");
+        });
+    }
+
+    /// <summary>The forms of M569 that change what a moving motor does, on a driver no axis moves</summary>
+    private static readonly string[] FormsThatWait =
+    [
+        $"M569 P{DriversRig.MainDriver(3)} D3",
+        $"M569 P{DriversRig.MainDriver(3)} R0",
+        $"M569 P{DriversRig.MainDriver(3)} S0",
+        $"M569 P{DriversRig.MainDriver(3)} V100",
+    ];
+
+    /// <summary>The forms of M569 without D, R, S or V, on a driver no axis moves</summary>
+    private static readonly string[] FormsThatDoNotWait =
+    [
+        $"M569 P{DriversRig.MainDriver(3)}",
+        $"M569 P{DriversRig.MainDriver(3)} F4",
+        $"M569 P{DriversRig.MainDriver(3)} B2",
+        $"M569 P{DriversRig.MainDriver(3)} H200",
+        $"M569 P{DriversRig.MainDriver(3)} Y5:0",
+        $"M569 P{DriversRig.MainDriver(3)} T3",
+        $"M569 P{DriversRig.MainDriver(3)} C65860",
+        $"M569 P{DriversRig.MainDriver(3)} U16",
+    ];
+
+    /// <summary>M569 with D, R, S or V waits for the moves already queued before it reaches the board</summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 0 calls LockAllMovementSystemsAndWaitForStandstill when it sees any of "DRSV"</remarks>
+    [TestCaseSource(nameof(FormsThatWait))]
+    public async Task M569WaitsForStandstill(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.False, $"{code} waits for the X move, the timeline being frozen");
+            Assert.That(reply, Reply.IsEmpty);
+        });
+    }
+
+    /// <summary>M569 without D, R, S or V, a report included, does not wait for the moves already queued</summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 0 sends anything else straight away</remarks>
+    [TestCaseSource(nameof(FormsThatDoNotWait))]
+    public async Task M569WithoutDRSOrVDoesNotWaitForStandstill(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, $"{code} answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsEmpty);
+        });
     }
 }

@@ -57,6 +57,7 @@ public sealed class CSharpTablesEmitter(CanSchema schema)
         writer.Line("using System.Collections.Immutable;");
         writer.Line("using System.Runtime.InteropServices;");
         writer.Line("using DuetAPI.Commands;");
+        writer.Line("using DuetAPI.Utility;");
         foreach (string u in schema.CSharpUsings)
         {
             writer.Line($"using {u};");
@@ -136,6 +137,10 @@ public sealed class CSharpTablesEmitter(CanSchema schema)
 
             writer.Line("/// <inheritdoc cref=\"ICanGenericMessage{TSelf}.FromCode\" />");
             writer.Line("public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);");
+            writer.Line();
+
+            writer.Line("/// <inheritdoc cref=\"ICanGenericMessage{TSelf}.SetLocalDriver\" />");
+            writer.Line("public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);");
             writer.Line();
 
             writer.Line("/// <inheritdoc cref=\"ICanGenericMessage{TSelf}.Clear\" />");

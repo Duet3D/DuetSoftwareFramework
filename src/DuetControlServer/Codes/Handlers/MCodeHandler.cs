@@ -148,13 +148,13 @@ internal partial class MCodeHandler(
     /// <returns>True if the code does nothing</returns>
     /// <remarks>
     /// The codes that end the job still run, and so do the ones that run macros and keep the machine state stack,
-    /// without which the simulation would follow a different path through the file. M207 runs so that the simulated
-    /// retractions are the ones the print would make
+    /// without which the simulation would follow a different path through the file. M207, M572 and M593 run so that the
+    /// simulated moves are timed as the print's would be
     /// </remarks>
     private bool IsSkippedWhileSimulating(DuetAPI.Commands.Code code)
         // TODO RRF skips M-codes while simulating on every channel, and still runs M20-M37, M82/M83, M111, M112, M200,
-        // M204, M205, M572, M593, M997 and M999 (GCodes2.cpp HandleMcode)
-        => jobController.IsSimulating(code) && code.MajorNumber is not (0 or 1 or 2 or 98 or 99 or 120 or 121 or 207);
+        // M204, M205, M997 and M999 (GCodes2.cpp HandleMcode)
+        => jobController.IsSimulating(code) && code.MajorNumber is not (0 or 1 or 2 or 98 or 99 or 120 or 121 or 207 or 572 or 593);
 
     /// <summary>
     /// Whether a drive-configuration code names a drive to change rather than only asking for a
@@ -357,12 +357,18 @@ internal partial class MCodeHandler(
         { 567, CodeClass.Immediate, (h, c, ct) => h.HandleMixRatiosAsync(c, ct) },
         // Tool settings
         { 568, CodeClass.Deferred, (h, c, ct) => h.HandleToolSettingsAsync(c, ct) },
-        // Configure a stepper driver and its subfunctions; unlisted minors have no row
-        { [569, (569, 1), (569, 2), (569, 4), (569, 5), (569, 6), (569, 7)], CodeClass.FlushAndStandstill, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) }, // TODO RRF doesn't always wait for standstill
+        // Configure a stepper driver and its subfunctions, waiting for standstill only where
+        // RepRapFirmware does (CanInterface::ConfigureRemoteDriver); unlisted minors have no row
+        { 569, c => c.Parameters.Any(p => p.Letter is 'D' or 'R' or 'S' or 'V') ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) },
+        { (569, 1), c => c.Parameters.Any(p => p.Letter is 'C' or 'D' or 'E' or 'H' or 'I' or 'R' or 'S' or 'T' or 'V') ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) },
+        { (569, 2), c => c.Parameters.Any(p => p.Letter == 'S') ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) },
+        { [(569, 3), (569, 4), (569, 5), (569, 7), (569, 8), (569, 9)], CodeClass.Immediate, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) },
+        // Tuning moves the motor
+        { (569, 6), CodeClass.FlushAndStandstill, (h, c, ct) => h.HandleDriverConfigAsync(c, ct) },
         // Heater fault detection
         { 570, CodeClass.Immediate, (h, c, ct) => h.HandleHeaterFaultDetectionAsync(c, ct) },
-        // Set pressure advance.
-        { 572, CodeClass.FlushAndStandstill, (h, c, ct) => h.HandlePressureAdvanceAsync(c, ct) }, // TODO sync with motion
+        // Set pressure advance: moves already queued keep the old value, so setting waits; without S it is a report
+        { 572, c => c.Parameters.Any(p => p.Letter == 'S') ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandlePressureAdvanceAsync(c, ct) },
         // Configure the endstops
         { 574, CodeClass.FlushAndStandstill, (h, c, ct) => h.HandleEndstopConfigAsync(c, ct) },
         // Wait for an endstop or input to reach a state
@@ -370,8 +376,8 @@ internal partial class MCodeHandler(
         // Configure external trigger; M581.1 is the expression form
         { 581, CodeClass.Immediate, (h, c, ct) => h.HandleConfigureTriggerAsync(c, expressionForm: false, ct) },
         { (581, 1), CodeClass.Immediate, (h, c, ct) => h.HandleConfigureTriggerAsync(c, expressionForm: true, ct) }, // the handler flushes inline before seeding from the model
-        // Map axes and extruders onto stepper drivers; a bare M584 is a report
-        { 584, c => c.Parameters.Count > 0 ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandleDriveMappingAsync(c, ct) },
+        // Map axes and extruders onto stepper drivers. RepRapFirmware waits for standstill even to report
+        { 584, CodeClass.FlushAndStandstill, (h, c, ct) => h.HandleDriveMappingAsync(c, ct) },
         // Configure network protocols; M586.4 configures MQTT
         { 586, CodeClass.Flush, (h, c, ct) => h.HandleNetworkProtocolsAsync(c, configureMqtt: false, ct) }, // protocol changes land between codes
         { (586, 4), CodeClass.Flush, (h, c, ct) => h.HandleNetworkProtocolsAsync(c, configureMqtt: true, ct) }, // as M586
@@ -382,8 +388,8 @@ internal partial class MCodeHandler(
         // Configure nonlinear extrusion
         { 592, CodeClass.Immediate, (h, c, ct) => h.HandleNonlinearExtrusionAsync(c, ct) },
         // Configure input shaping: queued moves were shaped with the old filter, so setting waits;
-        // a bare M593 is a report
-        { 593, c => c.Parameters.Count > 0 ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandleInputShapingAsync(c, ct) },
+        // without F, S, P, H or T it is a report
+        { 593, c => c.Parameters.Any(p => p.Letter is 'F' or 'S' or 'P' or 'H' or 'T') ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandleInputShapingAsync(c, ct) },
         // Fork input reader
         { 606, CodeClass.Flush, (h, c, ct) => h.HandleForkInputReaderAsync(c, ct) }, // the fork point is the settled file position of the pending codes
         // Send a custom request to a CAN-connected board
@@ -1414,6 +1420,17 @@ internal partial class MCodeHandler(
             using (await model.AccessReadWriteAsync(cancellationToken))
             {
                 model.IsHalted = true;
+            }
+
+            // Nothing that was under way may carry on, as RepRapFirmware aborts every input channel (GCodes::EmergencyStop).
+            // A prioritized M112 survives the reset of its own channel; any other would cancel itself
+            jobController.Abort();
+            foreach (CodeChannel channel in Enum.GetValues<CodeChannel>())
+            {
+                if (channel != code.Channel || code.Flags.HasFlag(CodeFlags.IsPrioritized))
+                {
+                    codeProcessor.CancelPending(channel);
+                }
             }
             return new Message();
         }

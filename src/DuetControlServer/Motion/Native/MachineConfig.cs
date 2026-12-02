@@ -46,6 +46,12 @@ internal static class MotionLimits
 
     /// <summary>The controller's step clock, in Hz. Must match the native <c>stepClockRate</c></summary>
     public const float StepClockRate = 48000000.0f / 64.0f;
+
+    /// <summary>How long before it starts a move is usually prepared, in step clocks (native <c>usualMinimumPreparedTime</c>, 50 ms)</summary>
+    public const uint UsualMinimumPreparedTime = (uint)(StepClockRate / 20);
+
+    /// <summary>The least time before it starts that a move can be prepared in, in step clocks (native <c>absoluteMinimumPreparedTime</c>, 25 ms)</summary>
+    public const uint AbsoluteMinimumPreparedTime = (uint)(StepClockRate / 40);
 }
 
 /// <summary>

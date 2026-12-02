@@ -26,7 +26,6 @@ public class M569Point3Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-3-read-encoder.yaml</c></remarks>
     [TestCaseSource(nameof(Forms))]
-    [Category("KnownGap")]
     public async Task M569Point3IsNotSupported(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -39,12 +38,27 @@ public class M569Point3Tests : BenchFixture
         });
     }
 
+    /// <summary>M569.3 is declined without waiting for the moves already queued</summary>
+    /// <remarks>RRF GCodes3.cpp ConfigureDriver and CanInterface::ConfigureRemoteDriver case 3 take no movement lock</remarks>
+    [Test]
+    public async Task M569Point3DoesNotWaitForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, Forms[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, "M569.3 answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsError(CodeErrors.NotSupported));
+        });
+    }
+
     /// <summary>
     /// M569.3 without P is refused as every M569 sub-code is, before it is declined
     /// </summary>
     /// <remarks><c>error-missing-parameters-drivers-m569.yaml</c> (RRF GCodes3.cpp ConfigureDriver <c>gb.MustSee('P')</c>)</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point3WithoutPIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

@@ -139,8 +139,15 @@ public readonly record struct CanResponse(CanMessageType ResponseType, byte SrcA
     /// the result code ahead of it would replace all of that with the name of an enumeration value
     /// </remarks>
     private string Description => !string.IsNullOrWhiteSpace(Text) ? Text
+        : ResultCode is CodeResult.ErrorNotSupported or CodeResult.WarningNotSupported ? NotSupported
         : Severity == MessageType.Error ? $"Board {DstAddress} rejected the request ({ResultCode})"
         : string.Empty;
+
+    /// <summary>
+    /// What a board that declines a request as not supported is reported as saying, which is
+    /// RepRapFirmware's wording for the result (GCodes::HandleResult)
+    /// </summary>
+    private const string NotSupported = "Command is not supported";
 }
 
 /// <summary>

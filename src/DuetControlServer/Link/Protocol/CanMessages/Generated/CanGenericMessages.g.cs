@@ -8,6 +8,7 @@ using System;
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using DuetAPI.Commands;
+using DuetAPI.Utility;
 using DuetControlServer.Link.Protocol.Shared;
 
 namespace DuetControlServer.Link.Protocol.CanMessages;
@@ -47,6 +48,9 @@ public struct CanMessageM150 : ICanGenericMessage<CanMessageM150>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -150,6 +154,9 @@ public struct CanMessageM308V1 : ICanGenericMessage<CanMessageM308V1>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -289,6 +296,9 @@ public struct CanMessageM569 : ICanGenericMessage<CanMessageM569>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -412,6 +422,9 @@ public struct CanMessageM569Point1 : ICanGenericMessage<CanMessageM569Point1>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -552,6 +565,9 @@ public struct CanMessageM569Point2 : ICanGenericMessage<CanMessageM569Point2>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -634,6 +650,9 @@ public struct CanMessageM970 : ICanGenericMessage<CanMessageM970>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -701,6 +720,9 @@ public struct CanMessageM970Point3 : ICanGenericMessage<CanMessageM970Point3>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -770,6 +792,9 @@ public struct CanMessageM569Point4 : ICanGenericMessage<CanMessageM569Point4>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -830,6 +855,9 @@ public struct CanMessageM569Point6 : ICanGenericMessage<CanMessageM569Point6>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -899,6 +927,9 @@ public struct CanMessageM569Point6StatusOnly : ICanGenericMessage<CanMessageM569
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -953,6 +984,9 @@ public struct CanMessageM569Point7 : ICanGenericMessage<CanMessageM569Point7>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -1021,6 +1055,9 @@ public struct CanMessageM915 : ICanGenericMessage<CanMessageM915>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -1105,6 +1142,9 @@ public struct CanMessageM950Heater : ICanGenericMessage<CanMessageM950Heater>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -1180,6 +1220,9 @@ public struct CanMessageM950Fan : ICanGenericMessage<CanMessageM950Fan>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -1248,6 +1291,9 @@ public struct CanMessageM950Gpio : ICanGenericMessage<CanMessageM950Gpio>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -1315,6 +1361,9 @@ public struct CanMessageM950Led : ICanGenericMessage<CanMessageM950Led>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -1404,6 +1453,9 @@ public struct CanMessageConfigureFilamentMonitor : ICanGenericMessage<CanMessage
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -1495,6 +1547,9 @@ public struct CanMessageM955 : ICanGenericMessage<CanMessageM955>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -1577,6 +1632,9 @@ public struct CanMessageM122P1 : ICanGenericMessage<CanMessageM122P1>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -1651,6 +1709,9 @@ public struct CanMessageM655 : ICanGenericMessage<CanMessageM655>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
@@ -1741,6 +1802,9 @@ public struct CanMessageM111 : ICanGenericMessage<CanMessageM111>
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
 
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
+
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;
 
@@ -1808,6 +1872,9 @@ public struct CanMessageM959 : ICanGenericMessage<CanMessageM959>
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.FromCode" />
     public void FromCode(Code code) => CanGenericWriter.FromCode(ref Generic, ParamTable, code);
+
+    /// <inheritdoc cref="ICanGenericMessage{TSelf}.SetLocalDriver" />
+    public void SetLocalDriver(char letter, DriverId driver) => CanGenericWriter.SetDriverId(ref Generic, ParamTable, letter, (byte)driver.Port);
 
     /// <inheritdoc cref="ICanGenericMessage{TSelf}.Clear" />
     public void Clear() => Generic = default;

@@ -43,7 +43,7 @@ namespace
 	void TestMoveParamsLayout() noexcept
 	{
 		Report("MoveParamsHeader", sizeof(MoveParamsHeader));
-		CHECK(sizeof(MoveParamsHeader) == 40, "MoveParamsHeader is 40 bytes");
+		CHECK(sizeof(MoveParamsHeader) == 44, "MoveParamsHeader is 44 bytes");
 		CHECK_OFFSET(MoveParamsHeader, moveId, 0);
 		CHECK_OFFSET(MoveParamsHeader, ownedDrives, 4);
 		CHECK_OFFSET(MoveParamsHeader, flags, 8);
@@ -52,6 +52,8 @@ namespace
 		CHECK_OFFSET(MoveParamsHeader, requestedSpeed, 20);
 		CHECK_OFFSET(MoveParamsHeader, ringNumber, 24);
 		CHECK_OFFSET(MoveParamsHeader, numDrives, 25);
+		CHECK_OFFSET(MoveParamsHeader, shapingTimeClocks, 32);
+		CHECK_OFFSET(MoveParamsHeader, prepareAdvanceTime, 40);
 	}
 
 	void TestScheduleMoveLayout() noexcept
@@ -107,7 +109,7 @@ namespace
 		constexpr uint8_t numDrives = 4;
 		constexpr size_t length = MoveParamsLength(numDrives);
 		Report("MoveParams(4 drives)", length);
-		CHECK(length == 40 + (4 * (4 + 4 + 14 + 28)),
+		CHECK(length == 44 + (4 * (4 + 4 + 14 + 28)),
 			  "a four-drive submission is the header plus four four-entry arrays");
 
 		alignas(uint32_t) char record[MoveParamsLength(numDrives)]{};

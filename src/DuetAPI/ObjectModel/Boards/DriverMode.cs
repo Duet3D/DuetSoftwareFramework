@@ -33,10 +33,5 @@ public enum DriverMode
     /// <summary>
     /// Direct mode with assisted open loop control (closed loop expansion boards only)
     /// </summary>
-    AssistedOpen = 5,
-
-    /// <summary>
-    /// Driver mode is unknown
-    /// </summary>
-    Unknown = 6
+    AssistedOpen = 5
 }

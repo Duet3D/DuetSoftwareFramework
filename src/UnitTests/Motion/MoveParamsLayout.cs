@@ -65,7 +65,7 @@ public class MoveParamsLayout
         Assert.Multiple(() =>
         {
             Assert.That(size, Is.EqualTo(Marshal.SizeOf<MoveParamsHeader>()), "the fields fill the header, leaving no padding");
-            Assert.That(size, Is.EqualTo(40), "sizeof(MoveParamsHeader)");
+            Assert.That(size, Is.EqualTo(44), "sizeof(MoveParamsHeader)");
         });
     }
 
@@ -89,7 +89,7 @@ public class MoveParamsLayout
         const int numDrives = 4;
 
         Assert.That(MoveParams.Length(numDrives),
-                    Is.EqualTo(40 + (numDrives * (sizeof(int) + sizeof(float) + MoveStopInput.Length + 28))),
+                    Is.EqualTo(44 + (numDrives * (sizeof(int) + sizeof(float) + MoveStopInput.Length + 28))),
                     "a submission is the header plus four per-drive arrays");
     }
 
@@ -113,7 +113,7 @@ public class MoveParamsLayout
         byte[] buffer = new byte[MoveParams.Length(numDrives)];
         int written = MoveParams.Write(buffer, header, endPoints, directions, stops, tuning);
 
-        int tuningOffset = 40 + (numDrives * (sizeof(int) + sizeof(float) + MoveStopInput.Length));
+        int tuningOffset = 44 + (numDrives * (sizeof(int) + sizeof(float) + MoveStopInput.Length));
         Assert.Multiple(() =>
         {
             Assert.That(written, Is.EqualTo(buffer.Length));

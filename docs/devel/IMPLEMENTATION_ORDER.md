@@ -50,15 +50,10 @@ Mechanism: bring the user position into step when the transform changes (`MoveIn
 
 Mechanism: one request per board for a set of drivers (`RemoteDrivers`). `M584` sends two or three where RRF sends one, and the `M906` scenarios show settings kept in the model but not sent when a later part of the code is refused. Both belong in the shared code, not in each handler.
 
-Mechanism: a reader for a list of drivers across boards. `M569`, `M569.1`, `M569.4` and `M915` each take a single driver and refuse a list.
-
-Mechanism: only record what a board accepted. `M915` and `M569.x` do not do this yet.
-
 1. `M584`, first of all, because stages 5 and 6 need it: lower-case axis letters in the parser, visible axes (`P`), `R`/`S` ranges, new axis defaults (including an endstop entry per axis), board batching, then resetting phase stepping on the old drivers.
 2. `M906`, `M913` (fractional currents and percentages, idle factor to idle drivers) and `M915`.
 3. `M569` (the chopper register, driver lists, missing `P`), then `M569.1`, `.2` and `.7`. The object model classes for their settings exist already (`DriverClosedLoopConfig`, `DriverWaveformCorrection`, `DriverBrake`), so this is mostly recording and reporting. Then `.4` and `.6`, and the `Command is not supported` severity of `.3`, `.8` and `.9`.
 4. `M572`: store the value as given rather than at half precision, and the infinite distance and report cases.
-5. `M593`: `move.shaping` impulses and delays, and turning shaping off. Nothing sends `CanMessageSetInputShapingV1`, and the boards do the shaping, so today `M593` has no effect on motion.
 
 ### Stage 4: M950 devices, heat and spindles
 

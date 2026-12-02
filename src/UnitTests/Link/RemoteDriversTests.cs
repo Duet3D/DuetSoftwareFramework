@@ -1,9 +1,11 @@
+using DuetAPI.ObjectModel;
 using DuetAPI.Utility;
 using DuetControlServer.Link.Protocol.CanMessages;
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace UnitTests.Link;
 
@@ -118,5 +120,89 @@ public class RemoteDriversTests
     {
         Assert.That(() => RemoteDrivers.GroupByBoard<int>([Value(500, 0, 1)]).ToList(),
                     Throws.TypeOf<ArgumentOutOfRangeException>());
+    }
+
+    [Test]
+    public void BoardsAreAddressedInAscendingOrder()
+    {
+        // RepRapFirmware's CanDriversData keeps its entries sorted by driver, so the boards go out in address order
+        Assert.That(RemoteDrivers.GroupByBoard<int>([Value(3, 0, 1), Value(1, 0, 2), Value(2, 0, 3)]).Select(group => group.Board),
+                    Is.EqualTo(new byte[] { 1, 2, 3 }));
+    }
+
+    [Test]
+    public async Task ARequestWithoutValuesGoesToEachBoardOnceWithTheBitmapOfItsDrivers()
+    {
+        List<(byte Board, ushort Bitmap)> sent = [];
+        RemoteDrivers.DriverReplies replies = await RemoteDrivers.SendPerBoardAsync(
+            [new DriverId(2, 0), new DriverId(1, 2), new DriverId(1, 0), new DriverId(1, 2), new DriverId(1, 9)],
+            (board, bitmap) =>
+            {
+                sent.Add((board, bitmap));
+                return Task.FromResult(new Message());
+            });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sent, Is.EqualTo(new[] { ((byte)1, (ushort)0b10_0000_0101), ((byte)2, (ushort)0b1) }),
+                        "one request per board, in address order, more than eight drivers' worth of bitmap and a repeated driver once");
+            Assert.That(replies.Boards.Select(board => board.Drivers),
+                        Is.EqualTo(new[] { new[] { new DriverId(1, 0), new DriverId(1, 2), new DriverId(1, 9) }, new[] { new DriverId(2, 0) } }));
+        });
+    }
+
+    private static RemoteDrivers.BoardReply Reply(MessageType type, string text, params int[] ports)
+        => new(1, [.. ports.Select(port => new DriverId(1, port))], new Message(type, text));
+
+    [Test]
+    public void ABoardThatSucceedsTookEveryDriverOfTheRequest()
+    {
+        RemoteDrivers.BoardReply reply = Reply(MessageType.Warning, "Driver 1.0 something to say", 0, 1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Accepted(new DriverId(1, 0)), Is.True, "a warning is still done");
+            Assert.That(reply.Accepted(new DriverId(1, 1)), Is.True);
+            Assert.That(reply.Accepted(new DriverId(1, 2)), Is.False, "a driver the request was not for was not taken");
+        });
+    }
+
+    [Test]
+    public void ABoardThatNamesTheDriversItRefusedTookTheOthers()
+    {
+        RemoteDrivers.BoardReply reply = Reply(MessageType.Error, "No such driver 1.5\nDriver 1.10 does not support x7 microstepping", 0, 1, 5, 10);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Accepted(new DriverId(1, 0)), Is.True);
+            Assert.That(reply.Accepted(new DriverId(1, 1)), Is.True, "1.10 does not name 1.1");
+            Assert.That(reply.Accepted(new DriverId(1, 5)), Is.False);
+            Assert.That(reply.Accepted(new DriverId(1, 10)), Is.False);
+        });
+    }
+
+    [Test]
+    public void ABoardThatRefusesWithoutNamingADriverTookNone()
+    {
+        RemoteDrivers.BoardReply reply = Reply(MessageType.Error, "CAN response timeout: board 1, req type 6042, RID 3", 0, 1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply.Accepted(new DriverId(1, 0)), Is.False);
+            Assert.That(reply.Accepted(new DriverId(1, 1)), Is.False);
+        });
+    }
+
+    [Test]
+    public void TheRepliesSayWhichBoardsTookWhichDrivers()
+    {
+        RemoteDrivers.DriverReplies replies = new([
+            new RemoteDrivers.BoardReply(1, [new DriverId(1, 0)], new Message(MessageType.Error, "stall detection not supported by this board")),
+            new RemoteDrivers.BoardReply(2, [new DriverId(2, 0)], new Message())
+        ]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(replies.Accepted(new DriverId(1, 0)), Is.False);
+            Assert.That(replies.Accepted(new DriverId(2, 0)), Is.True);
+            Assert.That(replies.ToMessage().Type, Is.EqualTo(MessageType.Error));
+            Assert.That(replies.ToMessage().Content, Is.EqualTo("stall detection not supported by this board"));
+        });
     }
 }
