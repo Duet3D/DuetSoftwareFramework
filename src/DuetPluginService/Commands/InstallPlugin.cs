@@ -6,6 +6,7 @@ using DuetSharedLibrary;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -61,11 +62,100 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
                 await process.WaitForExitAsync(cancellationToken);
             }
 
-            // Install plugin dependencies
-            foreach (string package in plugin.SbcPackageDependencies)
+            // Mask only units that do not exist yet, before the package scripts can enable or start them.
+            // The record lists the units masked by this plugin so that upgrades and uninstalls leave other masks alone
+            string maskRecord = Path.Combine(_settings.MaskedUnitsDirectory, $"{plugin.Id}.masked");
+            List<string> maskedUnits = File.Exists(maskRecord) ? [.. await File.ReadAllLinesAsync(maskRecord, cancellationToken)] : [];
+            int previouslyMasked = maskedUnits.Count;
+            try
             {
-                logger.LogInformation("Installing package {Package}", package);
-                await InstallPackage(package, cancellationToken);
+                foreach (string unit in plugin.SbcMaskedUnits)
+                {
+                    if (maskedUnits.Contains(unit))
+                    {
+                        continue;
+                    }
+
+                    bool maskedByOtherPlugin = IsUnitMaskedByOtherPlugin(_settings, plugin.Id, unit);
+                    if (!maskedByOtherPlugin && await RunUnitCommandAsync(_settings.CheckUnitCommand, _settings.CheckUnitArguments, unit, cancellationToken) == 0)
+                    {
+                        logger.LogInformation("Not masking unit {Unit} because it exists already", unit);
+                    }
+                    else
+                    {
+                        logger.LogInformation("Masking unit {Unit}", unit);
+                        if (!maskedByOtherPlugin && await RunUnitCommandAsync(_settings.MaskUnitCommand, _settings.MaskUnitArguments, unit, cancellationToken) != 0)
+                        {
+                            throw new ArgumentException($"Failed to mask unit {unit}");
+                        }
+                        maskedUnits.Add(unit);
+                        Directory.CreateDirectory(_settings.MaskedUnitsDirectory);
+                        await File.WriteAllLinesAsync(maskRecord, maskedUnits, cancellationToken);
+                    }
+                }
+
+                // Install plugin dependencies
+                foreach (string package in plugin.SbcPackageDependencies)
+                {
+                    logger.LogInformation("Installing package {Package}", package);
+                    await InstallPackage(package, cancellationToken);
+                }
+            }
+            catch
+            {
+                // Units masked for an installation that did not complete must not stay masked. The token may be cancelled already
+                foreach (string unit in maskedUnits.Skip(previouslyMasked))
+                {
+                    if (IsUnitMaskedByOtherPlugin(_settings, plugin.Id, unit))
+                    {
+                        logger.LogInformation("Unit {Unit} remains masked for another plugin", unit);
+                    }
+                    else
+                    {
+                        logger.LogInformation("Unmasking unit {Unit}", unit);
+                        await RunUnitCommandAsync(_settings.UnmaskUnitCommand, _settings.UnmaskUnitArguments, unit, CancellationToken.None);
+                    }
+                }
+                maskedUnits.RemoveRange(previouslyMasked, maskedUnits.Count - previouslyMasked);
+                if (maskedUnits.Count > 0)
+                {
+                    await File.WriteAllLinesAsync(maskRecord, maskedUnits, CancellationToken.None);
+                }
+                else
+                {
+                    File.Delete(maskRecord);
+                }
+                throw;
+            }
+
+            // Release masked units that no installed package provides or that the plugin no longer lists
+            foreach (string unit in maskedUnits.ToArray())
+            {
+                if (!plugin.SbcMaskedUnits.Contains(unit) || !_settings.PackageUnitDirectories.Any(directory => File.Exists(Path.Combine(directory, unit))))
+                {
+                    if (IsUnitMaskedByOtherPlugin(_settings, plugin.Id, unit))
+                    {
+                        logger.LogInformation("Unit {Unit} remains masked for another plugin", unit);
+                    }
+                    else
+                    {
+                        logger.LogInformation("Unmasking unit {Unit}", unit);
+                        if (await RunUnitCommandAsync(_settings.UnmaskUnitCommand, _settings.UnmaskUnitArguments, unit, cancellationToken) != 0)
+                        {
+                            throw new ArgumentException($"Failed to unmask unit {unit}");
+                        }
+                    }
+                    maskedUnits.Remove(unit);
+                }
+            }
+
+            if (maskedUnits.Count > 0)
+            {
+                await File.WriteAllLinesAsync(maskRecord, maskedUnits, cancellationToken);
+            }
+            else
+            {
+                File.Delete(maskRecord);
             }
 
             // Apply security profile for this plugin unless it gets root permissions anyway
@@ -100,6 +190,12 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
             plugin.DwcFiles.Clear();
             plugin.SdFiles.Clear();
             logger.LogInformation("Installing files");
+
+            // Register the plugin before it is installed so that a failed installation can be rolled back via its file lists
+            using (await pluginStore.LockAsync(cancellationToken))
+            {
+                pluginStore.Plugins.Add(plugin);
+            }
 
             // Make plugin directory
             if (!Directory.Exists(pluginBase))
@@ -264,9 +360,12 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
         }
 
         // Plugin installed
-        using (await pluginStore.LockAsync(cancellationToken))
+        if (Environment.IsPrivilegedProcess)
         {
-            pluginStore.Plugins.Add(plugin);
+            using (await pluginStore.LockAsync(cancellationToken))
+            {
+                pluginStore.Plugins.Add(plugin);
+            }
         }
 
         // Done
@@ -351,6 +450,33 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
     }
 
     /// <summary>
+    /// Run a systemd unit command
+    /// </summary>
+    /// <param name="command">Command to run</param>
+    /// <param name="arguments">Command-line arguments with a {unit} placeholder</param>
+    /// <param name="unit">Name of the unit</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Exit code of the command</returns>
+    internal static async Task<int> RunUnitCommandAsync(string command, string arguments, string unit, CancellationToken cancellationToken)
+    {
+        using Process process = Process.Start(command, arguments.Replace("{unit}", unit));
+        await process.WaitForExitAsync(cancellationToken);
+        return process.ExitCode;
+    }
+
+    /// <summary>
+    /// Check if another plugin has recorded a systemd unit as masked by it
+    /// </summary>
+    /// <param name="settings">Settings of the plugin service</param>
+    /// <param name="pluginId">Identifier of the plugin asking</param>
+    /// <param name="unit">Name of the unit</param>
+    /// <returns>True if another plugin relies on the unit being masked</returns>
+    internal static bool IsUnitMaskedByOtherPlugin(Settings settings, string pluginId, string unit)
+    {
+        return Directory.Exists(settings.MaskedUnitsDirectory) && Directory.EnumerateFiles(settings.MaskedUnitsDirectory, "*.masked").Any(file => Path.GetFileNameWithoutExtension(file) != pluginId && File.ReadLines(file).Contains(unit));
+    }
+
+    /// <summary>
     /// Install a Python package
     /// </summary>
     /// <param name="plugin">Plugin identifier</param>
@@ -378,7 +504,28 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
             using Process? process = Process.Start(startInfo);
             if (process is not null)
             {
-                await process.WaitForExitAsync(cancellationToken);
+                try
+                {
+                    await process.WaitForExitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException) when (!process.HasExited)
+                {
+                    try
+                    {
+                        // The installer only cleans up after itself and marks the venv as incomplete if it gets SIGTERM
+                        process.Terminate();
+
+                        // Do not link this CTS to the main CTS because we are shutting down at this point
+                        using CancellationTokenSource timeoutCts = new(_settings.StopTimeout);
+                        await process.WaitForExitAsync(timeoutCts.Token);
+                    }
+                    catch (Exception e) when (e is OperationCanceledException or IOException)
+                    {
+                        process.Kill(true);
+                    }
+                    throw;
+                }
+
                 if (process.ExitCode != 0)
                 {
                     throw new ArgumentException($"Failed to install packages for plugin {plugin}, package manager exited with code {process.ExitCode}");

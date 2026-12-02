@@ -36,6 +36,17 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     public volatile MachineMode CurrentMachineMode;
 
     /// <summary>
+    /// Position in the job file that a paused job carries on from, or -1 if no job is paused.
+    /// The firmware reports the start of the code that paused the job instead, because it does not know where that code ends
+    /// </summary>
+    public long PausedJobFilePosition
+    {
+        get => Interlocked.Read(ref _pausedJobFilePosition);
+        set => Interlocked.Exchange(ref _pausedJobFilePosition, value);
+    }
+    private long _pausedJobFilePosition = -1L;
+
+    /// <summary>
     /// Whether Marlin is being emulated, per input channel, as of the last object model update
     /// </summary>
     private readonly bool[] _emulatingMarlin = new bool[Enum.GetValues<CodeChannel>().Length];
@@ -60,6 +71,11 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     /// Condition variable to trigger when the machine model has been fully updated from RepRapFirmware
     /// </summary>
     private readonly AsyncConditionVariable _fullUpdateEvent;
+
+    /// <summary>
+    /// Number of full updates that have been started and the number of the last one that was completed, both guarded by the update lock
+    /// </summary>
+    private long _fullUpdatesStarted, _lastCompletedFullUpdate;
 
     // Private fields
     private readonly IHostApplicationLifetime _lifetime;
@@ -576,11 +592,16 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     /// <summary>
     /// Wait for the model to be fully updated from RepRapFirmware
     /// </summary>
+    /// <remarks>An update that is already in progress may have read its data before the call, so this waits for the next one to complete</remarks>
     public void WaitForFullUpdate()
     {
         using (_updateLock.Lock())
         {
-            _fullUpdateEvent.Wait();
+            long requiredUpdate = _fullUpdatesStarted + 1;
+            while (_lastCompletedFullUpdate < requiredUpdate)
+            {
+                _fullUpdateEvent.Wait();
+            }
         }
     }
 
@@ -589,11 +610,29 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     /// </summary>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Asynchronous task</returns>
+    /// <remarks>An update that is already in progress may have read its data before the call, so this waits for the next one to complete</remarks>
     public async Task WaitForFullUpdateAsync(CancellationToken cancellationToken = default)
     {
         using (await _updateLock.LockAsync(cancellationToken))
         {
-            await _fullUpdateEvent.WaitAsync(cancellationToken);
+            long requiredUpdate = _fullUpdatesStarted + 1;
+            while (_lastCompletedFullUpdate < requiredUpdate)
+            {
+                await _fullUpdateEvent.WaitAsync(cancellationToken);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Called when the next full model update is about to be requested from RepRapFirmware
+    /// </summary>
+    /// <param name="cancellationToken">Optional cancellation token</param>
+    /// <returns>Asynchronous task</returns>
+    internal async Task FullUpdateStartingAsync(CancellationToken cancellationToken = default)
+    {
+        using (await _updateLock.LockAsync(cancellationToken))
+        {
+            _fullUpdatesStarted++;
         }
     }
 
@@ -604,6 +643,7 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     {
         using (_updateLock.Lock())
         {
+            _lastCompletedFullUpdate = _fullUpdatesStarted;
             _fullUpdateEvent.NotifyAll();
         }
     }
@@ -617,6 +657,7 @@ public partial class ObjectModel : DuetAPI.ObjectModel.ObjectModel, IDiagnostics
     {
         using (await _updateLock.LockAsync(cancellationToken))
         {
+            _lastCompletedFullUpdate = _fullUpdatesStarted;
             _fullUpdateEvent.NotifyAll();
         }
     }

@@ -331,6 +331,12 @@ public partial class Filter(ObjectModel model)
                     return new Dictionary<string, object?>();
                 }
 
+                // The firmware leaves live-only reports of unused inputs empty as well
+                if (propertyName == "**" && queryFlags is { LiveOnly: true } && partialModel is InputChannel { State: InputChannelState.Unused })
+                {
+                    return new Dictionary<string, object?>();
+                }
+
                 Dictionary<string, object?> result = [];
                 foreach (ModelPropertyDescriptor property in accessor.Descriptor.Properties)
                 {
@@ -567,9 +573,20 @@ public partial class Filter(ObjectModel model)
     /// <param name="findSbcProperty">Whether the object may be an SBC property</param>
     /// <param name="result">Partial object model or null</param>
     /// <returns>Whether the object could be found</returns>
-    public bool GetSpecific(string filter, bool findSbcProperty, out object? result)
+    public bool GetSpecific(string filter, bool findSbcProperty, out object? result) => GetSpecific(filter, findSbcProperty, out result, out _);
+
+    /// <summary>
+    /// Find a specific object in the object model (wildcards are not supported)
+    /// </summary>
+    /// <param name="filter">Filter for finding a property or a list item</param>
+    /// <param name="findSbcProperty">Whether the object may be an SBC property</param>
+    /// <param name="result">Partial object model or null</param>
+    /// <param name="isObsolete">Whether the path to the object goes through an obsolete property</param>
+    /// <returns>Whether the object could be found</returns>
+    public bool GetSpecific(string filter, bool findSbcProperty, out object? result, out bool isObsolete)
     {
-        return InternalGetSpecific(model, ConvertFilter(filter, false), findSbcProperty, false, out result);
+        isObsolete = false;
+        return InternalGetSpecific(model, ConvertFilter(filter, false), findSbcProperty, false, ref isObsolete, out result);
     }
 
     /// <summary>
@@ -579,9 +596,10 @@ public partial class Filter(ObjectModel model)
     /// <param name="partialFilter">Array consisting of item indices or case-insensitive property names</param>
     /// <param name="findSbcProperty">Whether the object may be an SBC property</param>
     /// <param name="hadSbcProperty">Whether an SBC property is part of the current node path</param>
+    /// <param name="isObsolete">Set when an obsolete property is part of the current node path</param>
     /// <param name="result">Partial object model or null</param>
     /// <returns>Whether the object could be found</returns>
-    private static bool InternalGetSpecific(object partialModel, object[] partialFilter, bool findSbcProperty, bool hadSbcProperty, out object? result)
+    private static bool InternalGetSpecific(object partialModel, object[] partialFilter, bool findSbcProperty, bool hadSbcProperty, ref bool isObsolete, out object? result)
     {
         // Cannot proceed if there is nothing more to do...
         if (partialModel is null || partialFilter.Length == 0)
@@ -603,6 +621,10 @@ public partial class Filter(ObjectModel model)
                     {
                         hadSbcProperty = true;
                     }
+                    if ((property.Flags & ModelPropertyFlags.Obsolete) != 0)
+                    {
+                        isObsolete = true;
+                    }
 
                     if (partialFilter.Length == 0)
                     {
@@ -617,7 +639,7 @@ public partial class Filter(ObjectModel model)
                     {
                         // Property is somewhere deeper
                         object propertyValue = accessor.GetPropertyValue(property.Index)!;
-                        return InternalGetSpecific(propertyValue, partialFilter, findSbcProperty, hadSbcProperty, out result);
+                        return InternalGetSpecific(propertyValue, partialFilter, findSbcProperty, hadSbcProperty, ref isObsolete, out result);
                     }
                 }
             }
@@ -639,7 +661,7 @@ public partial class Filter(ObjectModel model)
                     if (dictItemType == typeof(JsonElement) || dictItemType.IsSubclassOf(typeof(ModelObject)) || typeof(IList).IsAssignableFrom(dictItemType))
                     {
                         // Property is somewhere deeper
-                        return InternalGetSpecific(dictItem, partialFilter, findSbcProperty, hadSbcProperty, out result);
+                        return InternalGetSpecific(dictItem, partialFilter, findSbcProperty, hadSbcProperty, ref isObsolete, out result);
                     }
                 }
             }
@@ -666,7 +688,7 @@ public partial class Filter(ObjectModel model)
                 else
                 {
                     // Property is somewhere deeper
-                    return InternalGetSpecific(jsonItem, partialFilter, findSbcProperty, hadSbcProperty, out result);
+                    return InternalGetSpecific(jsonItem, partialFilter, findSbcProperty, hadSbcProperty, ref isObsolete, out result);
                 }
             }
         }
@@ -708,7 +730,7 @@ public partial class Filter(ObjectModel model)
                     if (item is ModelObject || item is IList)
                     {
                         // Property is somewhere deeper
-                        return InternalGetSpecific(item, partialFilter, findSbcProperty, hadSbcProperty, out result);
+                        return InternalGetSpecific(item, partialFilter, findSbcProperty, hadSbcProperty, ref isObsolete, out result);
                     }
                 }
             }

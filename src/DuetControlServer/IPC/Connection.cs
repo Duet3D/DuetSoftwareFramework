@@ -211,7 +211,7 @@ public sealed class Connection(Socket socket, CommandFactory commandFactory, ILo
             string peerFilename = Path.GetFileNameWithoutExtension(procPath);
             return peerFilename switch
             {
-                "DuetPluginService" => Processors.PluginService.ServicePid == 0 || pid == Processors.PluginService.ServicePid,
+                "DuetPluginService" => Processors.PluginService.ServicePid == 0 || pid == Processors.PluginService.ServicePid || Processors.PluginService.IsServiceGone(false),
                 "DuetControlServer" or "DuetWebServer" => ProcessHelpers.IsExecSecure(pid),
                 _ => false,
             };

@@ -86,6 +86,13 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
     }
 
     /// <summary>
+    /// Text of the warning for an obsolete object model field, worded like the one from the firmware
+    /// </summary>
+    /// <param name="field">Path of the field as written in the expression</param>
+    /// <returns>Warning text</returns>
+    private static string ObsoleteFieldWarning(string field) => $"obsolete object model field {field} queried";
+
+    /// <summary>
     /// Split a comma-separated expression
     /// </summary>
     /// <param name="expression">Expression to split</param>
@@ -96,8 +103,9 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         StringBuilder parsedExpression = new();
         bool inSingleQuotes = false, inDoubleQuotes = false;
         char lastC = '\0';
-        foreach (char c in expression)
+        for (int i = 0; i < expression.Length; i++)
         {
+            char c = expression[i];
             if (inSingleQuotes)
             {
                 if (lastC != '\'' && c == '\'')
@@ -108,11 +116,20 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
             else if (inDoubleQuotes)
             {
-                if (lastC != '"' && c == '"')
-                {
-                    inDoubleQuotes = false;
-                }
                 parsedExpression.Append(c);
+                if (c == '"')
+                {
+                    if (i + 1 < expression.Length && expression[i + 1] == '"')
+                    {
+                        // two double quotes inside a string stand for one, they do not end it
+                        parsedExpression.Append('"');
+                        i++;
+                    }
+                    else
+                    {
+                        inDoubleQuotes = false;
+                    }
+                }
             }
             else if (c == '\'')
             {
@@ -488,10 +505,17 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
     /// <param name="wantsCount">Whether the count or length is requested</param>
     /// <param name="encodeValues">Whether values are supposed to be encoded for further evaluation</param>
     /// <param name="code">Code requesting the conversion</param>
+    /// <param name="isArrayElement">Whether the object is an element of an array</param>
     /// <returns>Converted object</returns>
     /// <exception cref="CodeParserException">Thrown on invalid request</exception>
-    private string ObjectToString(object? obj, bool wantsCount, bool encodeValues, Code code)
+    private string ObjectToString(object? obj, bool wantsCount, bool encodeValues, Code code, bool isArrayElement = false)
     {
+        // Values to be evaluated again are written as expressions. Anything else is output, where arrays look like RRF prints them
+        // and only their elements are quoted
+        bool quoteValues = encodeValues || isArrayElement;
+        char arrayStart = encodeValues ? '{' : '[';
+        string arrayEnd(int length) => encodeValues ? ((length == 1) ? ",}" : "}") : "]";
+
         static string encodeString(string value)
         {
             return '"' + value.Replace("\"", "\"\"").Replace("'", "''") + '"';
@@ -507,7 +531,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         }
         if (obj is char charValue)
         {
-            return encodeValues ? $"'{charValue}'" : charValue.ToString();
+            return quoteValues ? $"'{charValue}'" : charValue.ToString();
         }
         if (obj is Enum)
         {
@@ -516,7 +540,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             if (jsonValue.StartsWith('"'))
             {
                 string jsonName = jsonValue.Trim('"');
-                return encodeValues ? encodeString(jsonName) : jsonName;
+                return quoteValues ? encodeString(jsonName) : jsonName;
             }
             return jsonValue;
         }
@@ -526,7 +550,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             {
                 return stringValue.Length.ToString();
             }
-            return encodeValues ? encodeString(stringValue) : stringValue;
+            return encodeValues ? encodeString(stringValue) : (isArrayElement ? '"' + stringValue + '"' : stringValue);
         }
         if (obj is DriverId driverId)
         {
@@ -560,44 +584,44 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
             if (list.Count == 0)
             {
-                return "vector(0,0)";
+                return encodeValues ? "vector(0,0)" : "[]";
             }
         }
         if (obj is bool[] boolArray)
         {
-            return '{' + string.Join(',', boolArray.Select(boolValue => boolValue ? "true" : "false")) + (encodeValues && boolArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', boolArray.Select(boolValue => boolValue ? "true" : "false")) + arrayEnd(boolArray.Length);
         }
         if (obj is char[] charArray)
         {
-            return '{' + string.Join(',', charArray.Select(charValue => $"'{charValue}'")) + (encodeValues && charArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', charArray.Select(charValue => $"'{charValue}'")) + arrayEnd(charArray.Length);
         }
         if (obj is string[] stringArray)
         {
-            return '{' + string.Join(',', stringArray.Select(stringValue => encodeString(stringValue))) + (encodeValues && stringArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', stringArray.Select(stringValue => encodeString(stringValue))) + arrayEnd(stringArray.Length);
         }
         if (obj is DriverId[] driverIdArray)
         {
-            return '{' + string.Join(',', driverIdArray.Select(driverIdValue => encodeString(driverIdValue.ToString()))) + (encodeValues && driverIdArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', driverIdArray.Select(driverIdValue => encodeString(driverIdValue.ToString()))) + arrayEnd(driverIdArray.Length);
         }
         if (obj is int[] intArray)
         {
-            return '{' + string.Join(',', intArray.Select(intValue => intValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && intArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', intArray.Select(intValue => intValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(intArray.Length);
         }
         if (obj is uint[] uintArray)
         {
-            return '{' + string.Join(',', uintArray.Select(uintValue => uintValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && uintArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', uintArray.Select(uintValue => uintValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(uintArray.Length);
         }
         if (obj is float[] floatArray)
         {
-            return '{' + string.Join(',', floatArray.Select(floatValue => floatValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && floatArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', floatArray.Select(floatValue => floatValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(floatArray.Length);
         }
         if (obj is long[] longArray)
         {
-            return '{' + string.Join(',', longArray.Select(longValue => longValue.ToString("G", CultureInfo.InvariantCulture))) + (encodeValues && longArray.Length == 1 ? ",}" : "}");
+            return arrayStart + string.Join(',', longArray.Select(longValue => longValue.ToString("G", CultureInfo.InvariantCulture))) + arrayEnd(longArray.Length);
         }
         if (obj is object[] objectArray)
         {
-            string arrayString = '{' + string.Join(',', objectArray.Select(objectValue => ObjectToString(objectValue, false, encodeValues, code))) + (encodeValues && objectArray.Length == 1 ? ",}" : "}");
+            string arrayString = arrayStart + string.Join(',', objectArray.Select(objectValue => ObjectToString(objectValue, false, encodeValues, code, true))) + arrayEnd(objectArray.Length);
             if (arrayString.Length > Parsing.MetaExpressionParser.MaxStringLength)
             {
                 throw new CodeParserException("string too long", code);
@@ -710,17 +734,25 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
                     string filterString = wantsCount ? lastTokenValue[1..].Trim() : lastTokenValue.Trim();
                     if (IsSbcExpression(filterString, false))
                     {
+                        bool isObsolete;
                         using (await model.AccessReadOnlyAsync(cancellationToken))
                         {
-                            if (filter.GetSpecific(filterString, true, out object? sbcField))
+                            if (filter.GetSpecific(filterString, true, out object? sbcField, out isObsolete))
                             {
                                 string subResult = ObjectToString(sbcField, wantsCount, true, code);
                                 result.Append(subResult);
                             }
                             else
                             {
+                                isObsolete = false;
                                 result.Append(lastTokenValue);
                             }
+                        }
+
+                        // The firmware warns about the obsolete fields it evaluates, so do the same for those that are resolved here
+                        if (isObsolete)
+                        {
+                            await model.OutputAsync(MessageType.Warning, ObsoleteFieldWarning(filterString), cancellationToken);
                         }
                     }
                     else
@@ -1055,7 +1087,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         if (!onlySbcFields)
         {
             // Whole-mirror evaluation will be selected by the connection method (it is needed when sending G-codes directly over CAN-FD); off for now
-            Parsing.IExpressionEvaluationContext context = new ExpressionContext(this, () => code.File?.GetIterations(code), (int)(code.LineNumber ?? 0), filter, false);
+            ExpressionContext context = new(this, () => code.File?.GetIterations(code), (int)(code.LineNumber ?? 0), filter, false);
             bool resolvedLocally;
             object? localResult;
             using (await model.AccessReadOnlyAsync(cancellationToken))
@@ -1064,6 +1096,10 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
             if (resolvedLocally)
             {
+                foreach (string obsoleteField in context.ObsoleteFields)
+                {
+                    await model.OutputAsync(MessageType.Warning, ObsoleteFieldWarning(obsoleteField), cancellationToken);
+                }
                 return localResult;
             }
         }
@@ -1119,6 +1155,11 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
         /// <inheritdoc/>
         public int LineNumber => lineNumber;
 
+        /// <summary>
+        /// Obsolete object model fields whose values were handed out. They are reported once the model lock has been released
+        /// </summary>
+        public List<string> ObsoleteFields { get; } = [];
+
         /// <inheritdoc/>
         public bool TryResolveIdentifier(string path, bool wantExists, bool wantArrayLength, out object? value)
         {
@@ -1146,7 +1187,7 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
             }
 
             // findSbcProperty restricts resolution to SBC-only fields unless the operator opts into the whole mirror
-            if (!filter.GetSpecific(path, !evaluateAllObjectModelFields, out object? field))
+            if (!filter.GetSpecific(path, !evaluateAllObjectModelFields, out object? field, out bool isObsolete))
             {
                 return false;
             }
@@ -1158,24 +1199,31 @@ public sealed class Expressions(Model.Filter filter, Model.ObjectModel model, Li
                 {
                     case string s:
                         value = s.Length;
-                        return true;
+                        break;
                     case ICollection collection:
                         value = collection.Count;
-                        return true;
+                        break;
                     default:
                         return false;   // not an array or string -> let the firmware handle it
                 }
             }
-
-            // The value is used after the object model read lock is released, so only hand back immutable scalars.
-            // Live collections and model objects are mutated in place by the SPI update task, so they are left to the
-            // locked fallback path to substitute and format
-            if (field is null or bool or char or int or uint or long or ulong or float or double or string or DateTime)
+            else if (field is null or bool or char or int or uint or long or ulong or float or double or string or DateTime)
             {
+                // The value is used after the object model read lock is released, so only hand back immutable scalars.
+                // Live collections and model objects are mutated in place by the SPI update task, so they are left to the
+                // locked fallback path to substitute and format
                 value = field;
-                return true;
             }
-            return false;
+            else
+            {
+                return false;
+            }
+
+            if (isObsolete)
+            {
+                ObsoleteFields.Add(path);
+            }
+            return true;
         }
 
         /// <inheritdoc/>

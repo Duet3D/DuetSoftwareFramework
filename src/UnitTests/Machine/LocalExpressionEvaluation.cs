@@ -67,6 +67,20 @@ namespace UnitTests.Machine
         }
 
         [Test]
+        public void ObsoleteFieldIsRecorded()
+        {
+            Expressions.ExpressionContext context = new(_expressions, () => null, 0, _filter, true);
+            using (_model.AccessReadOnly())
+            {
+                Assert.That(MetaExpressionParser.TryEvaluate("move.axes[0].machinePosition + 1", context, out _), Is.True);
+                Assert.That(context.ObsoleteFields, Is.Empty);
+
+                Assert.That(MetaExpressionParser.TryEvaluate("move.printingAcceleration > 0", context, out _), Is.True);
+                Assert.That(context.ObsoleteFields, Is.EqualTo(new[] { "move.printingAcceleration" }));
+            }
+        }
+
+        [Test]
         public void SbcScalarInComparisonResolvesLocally()
         {
             Assert.That(TryEval("volumes[0].freeSpace > 1000", false, out object? value), Is.True);

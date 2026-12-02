@@ -174,7 +174,7 @@ public partial class InputChannel : ModelObject, IStaticModelObject
         get => _state;
         set => SetPropertyValue(ref _state, value);
     }
-    private InputChannelState _state = InputChannelState.Idle;
+    private InputChannelState _state = InputChannelState.Unused;
 
     /// <summary>
     /// Whether volumetric extrusion is being used

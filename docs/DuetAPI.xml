@@ -3012,6 +3012,12 @@
             Reserved for internal purposes, do not use
             </summary>
         </member>
+        <member name="P:DuetAPI.Commands.UninstallPlugin.ForRollback">
+            <summary>
+            Indicates that a failed installation is being rolled back, so the regular plugin service removes the files
+            even if the plugin requests super-user permissions. Reserved for internal purposes, do not use
+            </summary>
+        </member>
         <member name="M:DuetAPI.Commands.UninstallPlugin.UpdateFromJson(System.Text.Json.JsonElement)">
             <summary>
             Update this instance from a given JSON element
@@ -13237,6 +13243,14 @@
             <summary>
             List of packages this plugin depends on (apt packages in the case of DuetPi)
             </summary>
+        </member>
+        <member name="P:DuetAPI.ObjectModel.PluginManifest.SbcMaskedUnits">
+            <summary>
+            List of systemd units brought along by the package dependencies that must not run (e.g. motion.service)
+            </summary>
+            <remarks>
+            Only units that do not exist yet when the plugin is installed are masked, and they are unmasked again when it is uninstalled
+            </remarks>
         </member>
         <member name="P:DuetAPI.ObjectModel.PluginManifest.SbcPythonDependencies">
             <summary>

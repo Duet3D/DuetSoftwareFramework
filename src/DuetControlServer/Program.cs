@@ -24,12 +24,14 @@ string? startErrorFile = Defaults.StartErrorFile;
 // Print the reason for the start error, write it to the start error file, and exit this application
 void Terminate(Exception e, string reason, int exitCode, ILoggerFactory? loggerFactory = null)
 {
+    // Devices that cannot be opened (GPIO, SPI, USB) are explained by the message alone, a stack trace only confuses
+    Exception? details = (e is IOException or UnauthorizedAccessException) ? null : e;
     bool logged = false;
     if (loggerFactory != null)
     {
         try
         {
-            loggerFactory.CreateLogger("DuetControlServer").LogCritical(e, reason);
+            loggerFactory.CreateLogger("DuetControlServer").LogCritical(details, reason);
             logged = true;
         }
         catch (ObjectDisposedException)
@@ -41,7 +43,10 @@ void Terminate(Exception e, string reason, int exitCode, ILoggerFactory? loggerF
     if (!logged)
     {
         Console.Error.WriteLine($"[fatal] {reason}");
-        Console.Error.WriteLine($"   {e}");
+        if (details is not null)
+        {
+            Console.Error.WriteLine($"   {details}");
+        }
     }
     File.WriteAllText(startErrorFile, reason);
     Environment.Exit(exitCode);
@@ -148,7 +153,9 @@ rootCommand.SetAction(async (parserResult) =>
                 })
                 .AddCommonLogFormatter()
                 .SetMinimumLevel(LogLevel.Trace)
-                .AddFilter((_, level) => level >= (capturedSettings?.LogLevel ?? logLevel));
+                .AddFilter((_, level) => level >= (capturedSettings?.LogLevel ?? logLevel))
+                // "Hosting failed to start" repeats the start error that Terminate reports anyway
+                .AddFilter("Microsoft.Extensions.Hosting.Internal.Host", LogLevel.Critical);
             })
             .UseSystemd()
             .ConfigureAppConfiguration((hostingContext, config) =>

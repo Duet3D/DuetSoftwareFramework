@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json;
 
@@ -46,7 +47,7 @@ public static class FileLists
         try
         {
             // List directories
-            foreach (string dir in Directory.EnumerateDirectories(physicalDirectory))
+            foreach (string dir in Directory.EnumerateDirectories(physicalDirectory).OrderBy(name => name, StringComparer.Ordinal))
             {
                 if (numItems++ >= startAt)
                 {
@@ -70,7 +71,7 @@ public static class FileLists
             }
 
             // List files
-            foreach (string file in Directory.EnumerateFiles(physicalDirectory))
+            foreach (string file in Directory.EnumerateFiles(physicalDirectory).OrderBy(name => name, StringComparer.Ordinal))
             {
                 if (numItems++ >= startAt)
                 {
@@ -174,7 +175,7 @@ public static class FileLists
         try
         {
             // List directories
-            foreach (string dir in Directory.EnumerateDirectories(physicalDirectory))
+            foreach (string dir in Directory.EnumerateDirectories(physicalDirectory).OrderBy(name => name, StringComparer.Ordinal))
             {
                 if (numItems++ >= startAt)
                 {
@@ -207,7 +208,7 @@ public static class FileLists
             }
 
             // List files
-            foreach (string file in Directory.EnumerateFiles(physicalDirectory))
+            foreach (string file in Directory.EnumerateFiles(physicalDirectory).OrderBy(name => name, StringComparer.Ordinal))
             {
                 if (numItems++ >= startAt)
                 {

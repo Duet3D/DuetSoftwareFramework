@@ -181,7 +181,7 @@ public class MCodeHandler(
                     }
 
                     bool itemFound = false;
-                    foreach (string file in Directory.EnumerateFileSystemEntries(physicalDirectory))
+                    foreach (string file in Directory.EnumerateFileSystemEntries(physicalDirectory).Order(StringComparer.Ordinal))
                     {
                         string filename = Path.GetFileName(file);
                         if (maxSize > 0 && result.Length + filename.Length + 3 > maxSize)
@@ -303,7 +303,7 @@ public class MCodeHandler(
                         }
                     }
 
-                    // Let RepRapFirmware process this request so it can invoke resume.g or release the feed hold. When M24 completes, the file is resumed
+                    // Let RepRapFirmware process this request so it can invoke resume.g or release the feed hold. When M24 completes, the file is resumed unless only a hold was released
                     break;
                 }
                 throw new OperationCanceledException();
@@ -446,6 +446,10 @@ public class MCodeHandler(
 
                     try
                     {
+                        if (!File.Exists(physicalFile))
+                        {
+                            return new Message(MessageType.Error, $"Failed to delete file {file}: file not found");
+                        }
                         File.Delete(physicalFile);
                         return new Message();
                     }
@@ -500,6 +504,12 @@ public class MCodeHandler(
                     }
                     else
                     {
+                        if (code.MinorNumber > 0)
+                        {
+                            // only plain M36 reports the file being printed when no file is given
+                            throw new MissingParameterException('P');
+                        }
+
                         using (await model.AccessReadOnlyAsync(cancellationToken))
                         {
                             if (model.Job.File.FileName != null)
@@ -551,9 +561,10 @@ public class MCodeHandler(
             case 38:
                 if (await codeProcessor.FlushAsync(code, cancellationToken: cancellationToken))
                 {
-                    string file = code.GetUnprecedentedString(), physicalFile = await filePathResolver.ToPhysicalAsync(file, cancellationToken: cancellationToken);
+                    string file = code.GetUnprecedentedString();
                     try
                     {
+                        string physicalFile = await filePathResolver.ToPhysicalAsync(file, cancellationToken: cancellationToken);
                         await using FileStream stream = new(physicalFile, FileMode.Open, FileAccess.Read, FileShare.Read, settings.Value.FileBufferSize);
                         uint checksum = await CRC32.CalculateAsync(stream, settings.Value.FileBufferSize, cancellationToken);
                         return new Message(MessageType.Success, checksum.ToString("x8"));
@@ -1342,14 +1353,38 @@ public class MCodeHandler(
 
         switch (code.MajorNumber)
         {
+            // Resume print
+            case 24:
+                // RRF has executed the M24, so the job must follow even if the macro that sent it is aborted right after it, e.g. by M99
+                code.ResetCancellationToken();
+                cancellationToken = code.CancellationToken;
+
+                bool jobPaused;
+                using (await jobProcessor.LockAsync(cancellationToken))
+                {
+                    jobPaused = jobProcessor.IsPaused;
+                }
+
+                if (jobPaused)
+                {
+                    // M24 only releases a feed hold while one is active, so RRF decides if the paused job has been resumed as well
+                    await model.WaitForFullUpdateAsync(cancellationToken);
+                    using (await model.AccessReadOnlyAsync(cancellationToken))
+                    {
+                        if (model.State.Status is MachineStatus.Held or MachineStatus.Resuming or MachineStatus.Pausing or MachineStatus.Paused)
+                        {
+                            break;
+                        }
+                    }
+                }
+                goto case 0;
+
             // Stop or Unconditional stop
             // Sleep or Conditional stop
-            // Resume print
             // Select file and start SD print
             // Simulate file
             case 0:
             case 1:
-            case 24:
             case 32:
             case 37:
                 using (await jobProcessor.LockAsync(cancellationToken))
@@ -1421,6 +1456,10 @@ public class MCodeHandler(
             case 606:
                 if (code.TryGetInt('S', out int sParam) && sParam == 1)
                 {
+                    // RRF has forked the input reader, so the second job must start even if a pause cancels the codes of the job right now
+                    code.ResetCancellationToken();
+                    cancellationToken = code.CancellationToken;
+
                     logger.LogDebug("Requesting full model update after M606 S1");
                     await model.WaitForFullUpdateAsync(cancellationToken);    // This changes inputs[].active, so sync the OM here
                     logger.LogDebug("Requested full model update after M606 S1");

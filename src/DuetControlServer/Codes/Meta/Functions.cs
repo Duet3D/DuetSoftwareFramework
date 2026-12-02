@@ -108,8 +108,16 @@ public class Functions(Expressions expressions, FilePathResolver filePathResolve
 
         // Get the first line of the file
         string resolvedPath = await filePathResolver.ToPhysicalAsync(filePath);
-        using StreamReader reader = File.OpenText(resolvedPath);
-        string firstLine = await reader.ReadLineAsync() ?? string.Empty;
+        string firstLine;
+        try
+        {
+            using StreamReader reader = File.OpenText(resolvedPath);
+            firstLine = await reader.ReadLineAsync() ?? string.Empty;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ArgumentException("fileRead function: failed to open file");
+        }
 
         // Read the requested contents
         int i = 0, tokenStart = 0;

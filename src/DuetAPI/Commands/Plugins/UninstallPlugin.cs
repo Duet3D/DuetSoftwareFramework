@@ -18,4 +18,10 @@ public partial class UninstallPlugin : Command
     /// Reserved for internal purposes, do not use
     /// </summary>
     public bool ForUpgrade { get; set; }
+
+    /// <summary>
+    /// Indicates that a failed installation is being rolled back, so the regular plugin service removes the files
+    /// even if the plugin requests super-user permissions. Reserved for internal purposes, do not use
+    /// </summary>
+    public bool ForRollback { get; set; }
 }

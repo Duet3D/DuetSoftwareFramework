@@ -160,6 +160,23 @@ namespace UnitTests.Machine
         }
 
         [Test]
+        public void GetFilteredLiveOnlyUnusedInput()
+        {
+            DcsModel model = CreateModel();
+            model.Inputs.HTTP!.State = DuetAPI.ObjectModel.InputChannelState.Idle;
+            DcsFilter filter = new(model);
+            int httpIndex = model.Inputs.IndexOf(model.Inputs.HTTP), telnetIndex = model.Inputs.IndexOf(model.Inputs.Telnet);
+
+            List<object?> liveInputs = (List<object?>)filter.GetFiltered("inputs.**", QueryFlags.Parse("d99f"))["inputs"]!;
+            Assert.That(liveInputs, Has.Count.EqualTo(model.Inputs.Count));
+            Assert.That((Dictionary<string, object?>)liveInputs[telnetIndex]!, Is.Empty);
+            Assert.That(((Dictionary<string, object?>)liveInputs[httpIndex]!).ContainsKey("state"), Is.True);
+
+            List<object?> allInputs = (List<object?>)filter.GetFiltered("inputs.**", QueryFlags.Parse("d99"))["inputs"]!;
+            Assert.That(((Dictionary<string, object?>)allInputs[telnetIndex]!).ContainsKey("name"), Is.True);
+        }
+
+        [Test]
         public void GetFilteredVerboseAndObsolete()
         {
             DcsModel model = CreateModel();

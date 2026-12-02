@@ -77,8 +77,9 @@ public sealed class Executed : PipelineBase
     {
         if (code.Result is not null)
         {
-            // Update the file position
-            await code.UpdateNextFilePositionAsync(code.CancellationToken);
+            // Update the file position. This must not use the token of the code, because an abort of its file like M99
+            // can cancel that at any time and the code handlers below would then never see an executed code
+            await code.UpdateNextFilePositionAsync(_lifetime.ApplicationStopping);
 
             // Notify code handlers
             switch (code.Type)
@@ -99,8 +100,9 @@ public sealed class Executed : PipelineBase
             // Check if the result came from a DSF-only source
             if (!code.Flags.HasFlag(CodeFlags.IsPostProcessed))
             {
-                // RepRapFirmware generally prefixes error messages with the code itself, mimic this behavior if DSF resolved this code
-                if (code.Result.Type == MessageType.Error)
+                // RepRapFirmware generally prefixes error messages with the code itself, mimic this behavior if DSF resolved this code.
+                // It does not do that for meta commands
+                if (code.Result.Type == MessageType.Error && code.Type != CodeType.Keyword)
                 {
                     code.Result.Content = code.ToShortString() + ": " + code.Result.Content;
                 }
