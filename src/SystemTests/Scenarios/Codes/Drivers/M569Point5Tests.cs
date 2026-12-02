@@ -185,6 +185,37 @@ public class M569Point5Tests : BenchFixture
                     Reply.IsError("Closed loop data is already being collected"));
     }
 
+    /// <summary>A file name outside the SD card cannot be created, which leaves nothing collecting</summary>
+    /// <remarks>RRF ClosedLoop::StartDataCollection answers a file it cannot open with "failed to create data collection file"</remarks>
+    [Test]
+    public async Task M569Point5RefusesAFileItCannotCreate()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        string driver = DriversRig.ClosedLoopDriver(0);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.5 P{driver} F\"0:/../outside.csv\" S4 D{Filter}");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("failed to create data collection file"));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageStartClosedLoopDataCollection>(), Is.Empty);
+            Assert.That(await bench.Host.ExecuteCodeAsync($"M569.5 P{driver}"), Reply.IsWarning("Closed loop data is not being collected"),
+                        "and nothing is left collecting");
+        });
+    }
+
+    /// <summary>A second collection is refused as one, before its other parameters are read</summary>
+    /// <remarks>RRF ClosedLoop::StartDataCollection checks for a collection in progress before it reads A, D, R and V</remarks>
+    [Test]
+    public async Task M569Point5RefusesASecondCollectionBeforeReadingItsParameters()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.ClosedLoopBoard;
+
+        await bench.Host.ExecuteCodeAsync($"M569.5 P{Expansion.Driver(board, 0)} F\"first.csv\" S4 A0 R100 D{Filter} V0");
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M569.5 P{Expansion.Driver(board, 0)} F\"second.csv\" S4 A2 D{Filter}"),
+                    Reply.IsError("Closed loop data is already being collected"));
+    }
+
     /// <summary>
     /// A board that never answers the request leaves nothing behind, so the next collection can start
     /// </summary>
@@ -204,9 +235,14 @@ public class M569Point5Tests : BenchFixture
         string reply = await bench.Host.ExecuteCodeAsync($"M569.5 P{Expansion.Driver(board, 0)} F\"unanswered.csv\" S4 A0 R100 D{Filter} V0");
         Assert.That(reply, Reply.IsError(CodeErrors.CanResponseTimeout(board, CanMessageType.StartClosedLoopDataCollection)), "the board is reported as not having answered");
 
-        Assert.That(await bench.Host.ExecuteCodeAsync($"M569.5 P{Expansion.Driver(board, 0)}"),
-                    Reply.IsWarning("Closed loop data is not being collected"),
-                    "and nothing is left collecting, so the next one can start");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync($"M569.5 P{Expansion.Driver(board, 0)}"),
+                        Reply.IsWarning("Closed loop data is not being collected"),
+                        "and nothing is left collecting, so the next one can start");
+            Assert.That(await bench.Host.ReadModelAsync(model => (model.Boards[board].ClosedLoop?.Runs, model.Boards[board].ClosedLoop?.Points)),
+                        Is.EqualTo(((int?)1, (int?)0)), "the closed file counts as a run with no points (RRF CloseDataCollectionFile)");
+        });
     }
 
     /// <summary>
@@ -250,21 +286,24 @@ public class M569Point5Tests : BenchFixture
     }
 
     /// <summary>
-    /// S0 asks for no samples at all, which is a file with nothing in it and nothing asked of the board
+    /// S0 asks for no samples at all, which is a file with only its heading, a run of no points and nothing asked of the board
     /// </summary>
-    /// <remarks>RRF ClosedLoop.cpp:196</remarks>
+    /// <remarks>RRF ClosedLoop.cpp:196 closes the file at once, and CloseDataCollectionFile counts the run</remarks>
     [Test]
     public async Task M569Point5WithNoSamplesRecordsNothing()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.ClosedLoopBoard;
 
-        Assert.Multiple(() =>
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.5 P{Expansion.Driver(board, 0)} F\"empty.csv\" S0 D{Filter}");
+        Assert.Multiple(async () =>
         {
-            Assert.That(bench.Host.ExecuteCodeAsync($"M569.5 P{Expansion.Driver(DriversRig.ClosedLoopBoard, 0)} F\"empty.csv\" S0 D{Filter}")
-                             .Result,
-                        Reply.IsWarning("no samples recorded"));
+            Assert.That(reply, Reply.IsWarning("no samples recorded"));
             Assert.That(bench.CanMaster.CanMessages<CanMessageStartClosedLoopDataCollection>(), Is.Empty,
                         "the board is never asked for a collection there is nothing to collect");
+            Assert.That(File.Exists(ClosedLoopFile(bench, "empty.csv")), Is.True, "the file is kept");
+            Assert.That(await bench.Host.ReadModelAsync(model => (model.Boards[board].ClosedLoop?.Runs, model.Boards[board].ClosedLoop?.Points)),
+                        Is.EqualTo(((int?)1, (int?)0)), "and counts as a run with no points");
         });
     }
 
@@ -323,6 +362,9 @@ public class M569Point5Tests : BenchFixture
             Assert.That(File.Exists(ClosedLoopFile(bench, "refused.csv")), Is.False, "the file is deleted");
             Assert.That(await bench.Host.ExecuteCodeAsync($"M569.5 P{driver}"), Reply.IsWarning("Closed loop data is not being collected"),
                         "and nothing is left collecting");
+            Assert.That(await bench.Host.ReadModelAsync(model => (model.Boards[DriversRig.ClosedLoopBoard].ClosedLoop?.Runs,
+                                                                  model.Boards[DriversRig.ClosedLoopBoard].ClosedLoop?.Points)),
+                        Is.EqualTo(((int?)1, (int?)0)), "the closed file still counts as a run with no points (RRF CloseDataCollectionFile)");
         });
     }
 
@@ -404,7 +446,6 @@ public class M569Point5Tests : BenchFixture
     /// <summary>A collection of nothing but time stamps has a heading of the sample number and the time stamp alone</summary>
     /// <remarks>RRF ClosedLoop.cpp OpenDataCollectionFile starts the heading with "Sample,Timestamp" and puts a comma before each variable</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point5HeadingWithNoVariablesHasNoTrailingComma()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -423,7 +464,6 @@ public class M569Point5Tests : BenchFixture
     /// <remarks>RRF ClosedLoop::StartDataCollection joins F to 0:/sys/closed-loop/ with MassStorage::CombineName, which keeps such a path whole</remarks>
     [TestCase("0:/gcodes/absolute.csv", "gcodes/absolute.csv")]
     [TestCase("/gcodes/rooted.csv", "gcodes/rooted.csv")]
-    [Category("KnownGap")]
     public async Task M569Point5HonoursAnAbsoluteFileName(string name, string physical)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -445,7 +485,6 @@ public class M569Point5Tests : BenchFixture
     /// Platform::GetDateTime, the clock <c>state.time</c> reports, which DSF reports in local time
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point5NamesTheFileAfterTheBoardAndTheLocalTime()
     {
         using LocalTimeZone zone = new("Etc/GMT-5");
@@ -469,7 +508,6 @@ public class M569Point5Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF ClosedLoop.cpp DataReceiveTimeout is 5000 ms, counted from the file opening or the last packet</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point5KeepsACollectionQuietForLessThanFiveSeconds()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
