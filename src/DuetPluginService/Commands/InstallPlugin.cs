@@ -342,6 +342,15 @@ namespace DuetPluginService.Commands
             // Plugin has been installed
             if (Program.IsRoot)
             {
+                // The file lists are only in the manifest written by the regular service, and uninstalling a super-user plugin needs them
+                string manifestFile = Path.Combine(Settings.PluginDirectory, $"{plugin.Id}.json");
+                if (File.Exists(manifestFile))
+                {
+                    await using FileStream manifestStream = new(manifestFile, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using JsonDocument manifestJson = await JsonDocument.ParseAsync(manifestStream, cancellationToken: Program.CancellationToken);
+                    plugin.UpdateFromJson(manifestJson.RootElement, false);
+                }
+
                 using (await Plugins.LockAsync())
                 {
                     Plugins.List.Add(plugin);
