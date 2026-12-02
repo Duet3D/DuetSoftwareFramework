@@ -164,6 +164,21 @@ public sealed class UninstallPlugin(IPermissionManager permissionManager, Plugin
             }
         }
 
+        // Upgrades keep the masked units, the following installation releases those no longer listed
+        string maskRecord = Path.Combine(_settings.MaskedUnitsDirectory, $"{Plugin}.masked");
+        if (Environment.IsPrivilegedProcess && !ForUpgrade && File.Exists(maskRecord))
+        {
+            foreach (string unit in await File.ReadAllLinesAsync(maskRecord, cancellationToken))
+            {
+                logger.LogInformation("Unmasking unit {Unit}", unit);
+                if (await InstallPlugin.UnmaskUnitAsync(_settings, Plugin, unit, cancellationToken) != 0)
+                {
+                    logger.LogWarning("Failed to unmask unit {Unit}", unit);
+                }
+            }
+            File.Delete(maskRecord);
+        }
+
         // Remove the security policy
         if (Environment.IsPrivilegedProcess && !_settings.DisableAppArmor)
         {

@@ -92,6 +92,7 @@ spaces, dashes, and underscores (max 64 chars). A minimal example:
   "sbcExecutable": null,
   "sbcPermissions": [],
   "sbcPackageDependencies": [],
+  "sbcMaskedUnits": [],
   "sbcPythonDependencies": [],
   "sbcPluginDependencies": [],
   "rrfVersion": null,
@@ -114,6 +115,11 @@ Key field groups:
 
 - **`sbcPluginDependencies`** - other plugins that must start first.
 - **`sbcPackageDependencies`** - apt packages the plugin needs.
+- **`sbcMaskedUnits`** - systemd units brought along by the package dependencies that must not run,
+  given as full unit names (for example `"motion.service"`). A listed unit that does not exist yet is
+  masked before the packages are installed and unmasked again when the last plugin listing it is
+  uninstalled or when the installation fails; a unit that exists already is left alone, so a plugin
+  cannot turn off a service that is in use. Requires `sbcPackageDependencies`.
 - **`sbcPythonDependencies`** - (DSF 3.4+) Python packages installed into a per-plugin virtual
   environment, using pip version syntax (for example `"dsf-python==3.4.5"`); DSF 3.6+ also accepts
   Git requirements.
