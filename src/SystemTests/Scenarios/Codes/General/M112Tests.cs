@@ -41,4 +41,23 @@ public class M112Tests : BenchFixture
                         "M112 sets state.status to halted (RRF RepRap::GetStatusString)");
         }
     }
+
+    /// <summary>
+    /// M112 aborts the job being printed, so nothing of it runs after the stop
+    /// </summary>
+    /// <remarks>RRF GCodes::EmergencyStop calls AbortPrint for every input channel, which stops the print</remarks>
+    [Test]
+    public async Task M112AbortsTheJob()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye)
+                                             .WithSd(sd => sd.WriteGCode("job.gcode", "G4 S30\nG91\nG1 X10 F600\n"))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Processing);
+
+        await bench.Host.ExecuteCodeAsync("M112", DuetAPI.CodeChannel.Daemon);
+
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileAborted, true, "job.lastFileAborted");
+        Assert.That(bench.CanMaster.ScheduledMoves(), Is.Empty, "the move after the dwell never runs");
+    }
 }

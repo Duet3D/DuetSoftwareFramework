@@ -36,9 +36,14 @@ namespace DuetControlServer.Tools;
 /// <param name="heatManager">Brings a tool's heaters to its active or standby temperatures</param>
 /// <param name="spindleManager">Drives a tool's spindle</param>
 /// <param name="eventLogger">Writes out what a heater said when a tool changed its state</param>
+/// <param name="planner">Holds the restore points and the position a tool change moves the user position of</param>
+/// <param name="moveInterpreter">Brings the user position into step with a new tool's offsets and axis map</param>
+/// <param name="codeProcessor">Waits for the moves of each tool change macro to finish</param>
 /// <param name="logger">Logger</param>
-public sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner, Heat.HeatManager heatManager,
-                                Spindles.SpindleManager spindleManager, Utility.EventLogger eventLogger, ILogger<ToolManager> logger)
+internal sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner, Heat.HeatManager heatManager,
+                                  Spindles.SpindleManager spindleManager, Utility.EventLogger eventLogger,
+                                  Motion.MovePlanner planner, Motion.MoveInterpreter moveInterpreter,
+                                  Codes.CodeProcessor codeProcessor, ILogger<ToolManager> logger)
 {
     /// <summary>
     /// Highest tool number a machine may have
@@ -482,7 +487,6 @@ public sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner
     /// <summary>
     /// Delete a tool, deselecting it first if it is the current tool and then switching its heaters off
     /// </summary>
-    /// <param name="channel">Channel of the code deleting the tool</param>
     /// <param name="toolNumber">The tool, which need not exist</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <remarks>
@@ -496,7 +500,7 @@ public sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner
     /// tool carries are part of the transform every queued move was planned against
     /// </para>
     /// </remarks>
-    public async ValueTask DeleteAsync(DuetAPI.CodeChannel channel, int toolNumber, CancellationToken cancellationToken)
+    public async ValueTask DeleteAsync(int toolNumber, CancellationToken cancellationToken)
     {
         bool selected;
         using (await model.AccessReadOnlyAsync(cancellationToken))
@@ -505,7 +509,7 @@ public sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner
         }
         if (selected)
         {
-            await SelectAsync(channel, NoTool, ToolChangeParameters.None, null, cancellationToken);
+            await SelectToolAsync(NoTool, simulating: false, cancellationToken);
         }
 
         List<int> heaters = [];
@@ -578,94 +582,243 @@ public sealed class ToolManager(Model.ObjectModel model, MacroRunner macroRunner
     }
 
     /// <summary>
-    /// Select a tool, running the macros a tool change is made of
+    /// Change the tool, as a T-code does: run the tool change macros around deselecting the old tool and selecting the new one
     /// </summary>
     /// <param name="channel">Channel the T-code came from</param>
-    /// <param name="toolNumber">Tool to select, or <see cref="NoTool"/> to select none</param>
+    /// <param name="toolNumber">Tool to select; one that does not exist leaves no tool selected</param>
     /// <param name="parameters">Which of the three macros to run</param>
-    /// <param name="startCode">The T-code, so the macros inherit its state</param>
+    /// <param name="simulating">Whether the code is part of a simulation, which selects the tool and does nothing else</param>
+    /// <param name="startCode">The code, so the macros inherit its state</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>An error if the change could not be made, else null</returns>
+    /// <returns>The result</returns>
     /// <remarks>
     /// <para>
-    /// RepRapFirmware's tool change sequence: <c>tfree&lt;n&gt;.g</c> for the tool being put down,
-    /// then <c>tpre&lt;n&gt;.g</c> and <c>tpost&lt;n&gt;.g</c> for the one being picked up. The
-    /// machine's own macros are what know how to change a tool - park the old one, pick up the new
-    /// one, purge it - and this only sequences them.
+    /// RepRapFirmware's <c>GCodes::HandleTcode</c> once the tool number is known, then its <c>toolChange0</c> to
+    /// <c>toolChangeComplete</c> states, which M109 shares. The machine's own macros are what know how to change a tool -
+    /// park the old one, pick up the new one, purge it - and this sequences them:
     /// </para>
+    /// <list type="number">
+    /// <item>restore point 2 records the position, the feed rate, the old tool and the fan speed, and the old tool
+    /// becomes <c>previousTool</c>, whatever P says; then <c>tfree&lt;n&gt;.g</c> runs for the old tool, with its offsets;</item>
+    /// <item>the old tool goes to standby and no tool is selected, so <c>tpre&lt;n&gt;.g</c> runs for the new tool, if
+    /// it exists, with no tool's offsets;</item>
+    /// <item>the new tool is selected and activated, and <c>tpost&lt;n&gt;.g</c> runs with its offsets;</item>
+    /// <item>the channel gets back the feed rate restore point 2 recorded.</item>
+    /// </list>
     /// <para>
-    /// The selection itself happens between tpre and tpost, as in RepRapFirmware, so that tpre runs
-    /// with the old tool's offsets and tpost with the new one's. A tpost that primes the nozzle has
-    /// to be able to move to a coordinate measured against the tool it is priming
+    /// Each macro falls back to <c>tfree.g</c>, <c>tpre.g</c> or <c>tpost.g</c>, and the machine is brought to a stop
+    /// after each. The user position follows each change of tool; the machine does not move. Selecting the tool that is
+    /// selected runs none of this and switches its heaters on again, as after a heater fault was cleared
     /// </para>
     /// </remarks>
-    public async ValueTask<Message> SelectAsync(DuetAPI.CodeChannel channel, int toolNumber,
-                                                ToolChangeParameters parameters, Commands.Code? startCode,
-                                                CancellationToken cancellationToken)
+    public async ValueTask<Message> ChangeToolAsync(DuetAPI.CodeChannel channel, int toolNumber, ToolChangeParameters parameters,
+                                                    bool simulating, Commands.Code? startCode, CancellationToken cancellationToken)
     {
-        int previous;
-        using (await model.AccessReadOnlyAsync(cancellationToken))
+        int oldTool;
+        using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            previous = model.State.CurrentTool;
-            if (toolNumber != NoTool && Find(toolNumber) is null)
+            oldTool = model.State.CurrentTool;
+            SetNextTool(toolNumber);
+        }
+
+        // TODO RRF only records the tool in nextTool while the current object is cancelled (M486)
+        if (oldTool == toolNumber)
+        {
+            await SelectToolAsync(toolNumber, simulating, cancellationToken);
+            return new Message();
+        }
+        if (simulating)
+        {
+            parameters = ToolChangeParameters.None;
+        }
+
+        // toolChange0
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            float feedRate = model.Inputs[channel]?.FeedRate ?? DuetAPI.ObjectModel.InputChannel.DefaultFeedRate;
+            using (planner.Lock())
             {
-                return new Message(MessageType.Error, $"Tool {toolNumber} not found");
+                planner.State.SavePosition(Motion.RestorePoint.ToolChangeNumber, planner.Parameters.SharedAxisCount(model.Move),
+                                           feedRate, oldTool, filePosition: null);
+                planner.PublishRestorePoints();
+            }
+            SetPreviousTool(oldTool);
+        }
+
+        // TODO RRF takes the Z hop of a firmware-retracted tool off the user position here, which needs G10/G11 retraction
+        if (oldTool != NoTool && parameters.HasFlag(ToolChangeParameters.RunFree))
+        {
+            await RunToolMacroAsync(channel, "tfree", oldTool, startCode, cancellationToken);
+        }
+        await WaitForStandstillAsync(channel, cancellationToken);
+
+        // toolChange1
+        if (oldTool != NoTool)
+        {
+            if (!simulating)
+            {
+                await StandbyAsync(oldTool, cancellationToken);
+            }
+            using (await model.AccessReadWriteAsync(cancellationToken))
+            {
+                SetCurrentTool(NoTool);
+                UpdateCurrentUserPosition();
             }
         }
 
-        if (previous == toolNumber)
+        bool newToolExists;
+        using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            return new Message();                        // already selected, so there is nothing to change
+            newToolExists = Find(toolNumber) is not null;
         }
-
-        if (previous != NoTool && parameters.HasFlag(ToolChangeParameters.RunFree))
-        {
-            await RunToolMacroAsync(channel, "tfree", previous, startCode, cancellationToken);
-        }
-
-        if (previous != NoTool)
-        {
-            // Standby rather than off, so the tool can be picked up again without waiting for it to
-            // reheat. That is the whole reason a tool has two temperatures
-            await StandbyAsync(previous, cancellationToken);
-        }
-
-        if (toolNumber != NoTool && parameters.HasFlag(ToolChangeParameters.RunPre))
+        if (newToolExists && parameters.HasFlag(ToolChangeParameters.RunPre))
         {
             await RunToolMacroAsync(channel, "tpre", toolNumber, startCode, cancellationToken);
         }
+        await WaitForStandstillAsync(channel, cancellationToken);
 
+        // toolChange2
+        bool selected = await SelectToolAsync(toolNumber, simulating, cancellationToken);
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            model.State.CurrentTool = toolNumber;
+            UpdateCurrentUserPosition();
         }
-
-        if (toolNumber != NoTool)
-        {
-            await ActivateAsync(toolNumber, cancellationToken);
-        }
-
-        if (toolNumber != NoTool && parameters.HasFlag(ToolChangeParameters.RunPost))
+        if (selected && parameters.HasFlag(ToolChangeParameters.RunPost))
         {
             await RunToolMacroAsync(channel, "tpost", toolNumber, startCode, cancellationToken);
+        }
+        await WaitForStandstillAsync(channel, cancellationToken);
+
+        // toolChangeComplete restores the feed rate and deliberately leaves the fan speed for the new tool
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            float feedRate;
+            using (planner.Lock())
+            {
+                feedRate = planner.State.RestorePoints[Motion.RestorePoint.ToolChangeNumber].FeedRate;
+            }
+            if (model.Inputs[channel] is InputChannel input)
+            {
+                input.FeedRate = feedRate;
+            }
         }
         return new Message();
     }
 
     /// <summary>
-    /// Run one of the tool change macros, if the machine has it
+    /// Make a tool the selected one, putting the one it replaces on standby and activating it
+    /// </summary>
+    /// <param name="toolNumber">The tool; one that does not exist leaves no tool selected</param>
+    /// <param name="simulating">Whether only the selection changes, leaving the heaters, spindles and tool states alone</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Whether a tool is now selected</returns>
+    /// <remarks>
+    /// RepRapFirmware's <c>MovementState::SelectTool</c>, which runs no macro, records no restore point and leaves the
+    /// user position to the caller. The caller must not hold the object model lock
+    /// </remarks>
+    public async ValueTask<bool> SelectToolAsync(int toolNumber, bool simulating, CancellationToken cancellationToken)
+    {
+        int oldTool;
+        bool exists;
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            oldTool = model.State.CurrentTool;
+            exists = Find(toolNumber) is not null;
+        }
+
+        if (!simulating && oldTool != NoTool && oldTool != toolNumber)
+        {
+            await StandbyAsync(oldTool, cancellationToken);
+        }
+
+        // Selected before it is activated, so that its heaters count as the current tool's
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            SetCurrentTool(exists ? toolNumber : NoTool);
+        }
+        if (!simulating && exists)
+        {
+            await ActivateAsync(toolNumber, cancellationToken);
+        }
+        return exists;
+    }
+
+    /// <summary>
+    /// Say which tool is selected, in <c>state</c> and in the motion system
+    /// </summary>
+    /// <remarks>The caller must hold the object model write lock</remarks>
+    private void SetCurrentTool(int toolNumber)
+    {
+        model.State.CurrentTool = toolNumber;
+        model.GetOrCreateMotionSystem().CurrentTool = toolNumber;
+    }
+
+    /// <summary>
+    /// Say which tool a tool change is selecting, in the motion system and in the deprecated <c>state.nextTool</c>
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>ms.newToolNumber</c>. The caller must hold the object model write lock</remarks>
+    private void SetNextTool(int toolNumber)
+    {
+#pragma warning disable CS0618
+        model.State.NextTool = toolNumber;
+#pragma warning restore CS0618
+        model.GetOrCreateMotionSystem().NextTool = toolNumber;
+    }
+
+    /// <summary>
+    /// Say which tool the last tool change replaced, in the motion system and in the deprecated <c>state.previousTool</c>
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>MovementState::SetPreviousToolNumber</c>. The caller must hold the object model write lock</remarks>
+    private void SetPreviousTool(int toolNumber)
+    {
+#pragma warning disable CS0618
+        model.State.PreviousTool = toolNumber;
+#pragma warning restore CS0618
+        model.GetOrCreateMotionSystem().PreviousTool = toolNumber;
+    }
+
+    /// <summary>
+    /// Bring the user position into step with the selected tool's offsets and axis map
     /// </summary>
     /// <remarks>
-    /// A missing tool macro is not an error, as it is not in RepRapFirmware: a machine with one tool
-    /// and nothing to park has no use for tfree.g, and requiring an empty file would be a trap
+    /// RepRapFirmware's <c>GCodes::UpdateCurrentUserPosition</c> after a change of tool: the machine has not moved, so
+    /// what its position is called follows the tool. The caller must hold the object model write lock
+    /// </remarks>
+    private void UpdateCurrentUserPosition()
+    {
+        using (planner.Lock())
+        {
+            moveInterpreter.SyncInterpreterToCoords();
+            planner.PublishCommittedPosition();
+        }
+    }
+
+    /// <summary>
+    /// Wait for the moves a tool change macro made to finish
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>LockCurrentMovementSystemAndWaitForStandstill</c> between the tool change states</remarks>
+    private async ValueTask WaitForStandstillAsync(DuetAPI.CodeChannel channel, CancellationToken cancellationToken)
+    {
+        if (!await codeProcessor.WaitForStandstillAsync(channel, cancellationToken))
+        {
+            throw new OperationCanceledException();
+        }
+    }
+
+    /// <summary>
+    /// Run one of the tool change macros, or the generic one where the tool has none of its own
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware tries <c>tfree&lt;n&gt;.g</c> and then <c>tfree.g</c>, and the same for tpre and tpost. Neither being
+    /// there is not an error: a machine with one tool and nothing to park has no use for tfree.g
     /// </remarks>
     private async ValueTask RunToolMacroAsync(DuetAPI.CodeChannel channel, string prefix, int toolNumber,
                                               Commands.Code? startCode, CancellationToken cancellationToken)
     {
-        string fileName = $"{prefix}{toolNumber}.g";
-        if (!await macroRunner.TryRunAsync(channel, fileName, startCode, cancellationToken: cancellationToken))
+        if (!await macroRunner.TryRunAsync(channel, $"{prefix}{toolNumber}.g", startCode, cancellationToken: cancellationToken)
+            && !await macroRunner.TryRunAsync(channel, $"{prefix}.g", startCode, cancellationToken: cancellationToken))
         {
-            logger.LogDebug("No {File} for tool {Tool}", fileName, toolNumber);
+            logger.LogDebug("No {Prefix} macro for tool {Tool}", prefix, toolNumber);
         }
     }
 }

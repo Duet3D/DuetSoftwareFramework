@@ -27,7 +27,6 @@ public class M569Point7Tests : BenchFixture
     /// because the board it is sent to is the board it is on
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7BindsTheBrakePort()
     {
         const byte board = DriversRig.ClosedLoopBoard;
@@ -73,7 +72,6 @@ public class M569Point7Tests : BenchFixture
     /// </summary>
     /// <remarks>Duet3Expansion Move::ProcessM569Point7 sets the delay to DefaultDelayAfterBrakeOn whenever C is given</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7PortWithoutDelayRestoresTheDefaultDelay()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -98,7 +96,6 @@ public class M569Point7Tests : BenchFixture
     /// disable after it, so releasing it has to work
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7NilReleasesTheBrakePort()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -123,7 +120,6 @@ public class M569Point7Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF CanInterface.cpp ConfigureRemoteDriver case 7</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point7PortOnAnotherBoardIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -136,6 +132,101 @@ public class M569Point7Tests : BenchFixture
             Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point7>(), Is.Empty);
             Assert.That(await bench.Host.ReadModelAsync(model => model.FindBoard(DriversRig.ClosedLoopBoard)!.Drivers![0].Config.Brake.Port),
                         Is.Null);
+        });
+    }
+
+    /// <summary>M569.7 does not wait for the machine to stop</summary>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver case 7 sends the code at once</remarks>
+    [Test]
+    public async Task M569Point7DoesNotWaitForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(
+            timeline, $"M569.7 P{DriversRig.ClosedLoopDriver(0)} C\"{Expansion.Out(DriversRig.ClosedLoopBoard, 0)}\" S20");
+        Assert.That(answered, Is.True, "M569.7 answers without waiting for the X move");
+        Assert.That(reply, Reply.IsEmpty);
+    }
+
+    /// <summary>Ports that start with an inversion or pull-up modifier and name another board, and the name the driver's board is sent</summary>
+    private static readonly object[] ModifiedPortsOnAnotherBoard =
+    [
+        new object[] { $"!{Expansion.Out(DriversRig.MainDriverBoard, 3)}", "!out3" },
+        new object[] { $"^{Expansion.Out(DriversRig.MainDriverBoard, 3)}", "^out3" },
+    ];
+
+    /// <summary>
+    /// A port whose board address follows a modifier is not checked against the driver's board, and reaches that board
+    /// with the address taken off and the modifier kept
+    /// </summary>
+    /// <remarks>
+    /// RRF CanInterface::ConfigureRemoteDriver case 7 checks the board only when the port starts with a digit, and
+    /// CanMessageGenericConstructor::PopulateFromCommand takes the address off a reduced string with IoPort::RemoveBoardAddress
+    /// </remarks>
+    [TestCaseSource(nameof(ModifiedPortsOnAnotherBoard))]
+    public async Task M569Point7PassesAModifiedPortOnAnotherBoard(string port, string sentName)
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.7 P{DriversRig.ClosedLoopDriver(0)} C\"{port}\"");
+
+        (byte sentTo, CanMessageM569Point7 sent) = bench.CanMaster.LastCanMessage<CanMessageM569Point7>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty, "the board took it");
+            Assert.That(sentTo, Is.EqualTo(DriversRig.ClosedLoopBoard), "the driver's board is sent it");
+            Assert.That(sent.C, Is.EqualTo(sentName));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.FindBoard(DriversRig.ClosedLoopBoard)!.Drivers![0].Config.Brake.Port),
+                        Is.EqualTo(port), "and the port is recorded as it was given");
+        });
+    }
+
+    /// <summary>
+    /// A delay longer than the message can carry is sent as the longest it can, and that is what the board takes
+    /// </summary>
+    /// <remarks>
+    /// CANlib M569Point7Params carries S as UINT16_PARAM, which RRF CanMessageGenericConstructor::PopulateFromCommand
+    /// limits to 65535 rather than refusing
+    /// </remarks>
+    [Test]
+    public async Task M569Point7LimitsALongDelayToWhatTheMessageCarries()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.ClosedLoopBoard;
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M569.7 P{Expansion.Driver(board, 0)} C\"{Expansion.Out(board, 0)}\" S70000");
+
+        Assert.That(reply, Reply.IsEmpty, "the board took it");
+        (_, CanMessageM569Point7 sent) = bench.CanMaster.LastCanMessage<CanMessageM569Point7>();
+        Assert.Multiple(async () =>
+        {
+            Assert.That(sent.S, Is.EqualTo(ushort.MaxValue));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.FindBoard(board)!.Drivers![0].Config.Brake.Delay),
+                        Is.EqualTo(ushort.MaxValue), "and the delay the board took is recorded");
+        });
+    }
+
+    /// <summary>S without C changes the delay alone, and the port stays bound</summary>
+    /// <remarks>Duet3Expansion Move::ProcessM569Point7 sets the delay from S whether or not C is given</remarks>
+    [Test]
+    public async Task M569Point7DelayWithoutPortKeepsThePort()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        const byte board = DriversRig.ClosedLoopBoard;
+        string port = Expansion.Out(board, 0);
+
+        await bench.Host.ExecuteCodeAsync($"M569.7 P{Expansion.Driver(board, 0)} C\"{port}\" S20");
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M569.7 P{Expansion.Driver(board, 0)} S50"), Reply.IsEmpty);
+
+        (_, CanMessageM569Point7 sent) = bench.CanMaster.LastCanMessage<CanMessageM569Point7>();
+        DriverBrake brake = await bench.Host.ReadModelAsync(model => model.FindBoard(board)!.Drivers![0].Config.Brake);
+        Assert.Multiple(() =>
+        {
+            Assert.That(sent.C, Is.Null, "no port is sent");
+            Assert.That(sent.S, Is.EqualTo(50));
+            Assert.That(brake.Port, Is.EqualTo(port), "the port stays bound");
+            Assert.That(brake.Delay, Is.EqualTo(50));
         });
     }
 

@@ -9,6 +9,7 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 - All drivers, heaters, fans, sensors and ports are on CAN expansion boards. Board 0 runs DuetCANMaster and has none.
 - A port has to name an expansion board: `io1.in` and `0.io1.in` are refused.
 - Not supported: `M954` (DSF is always the main board), `M576` (there is no DSF to RepRapFirmware SPI link), IOBits (`M670`) and main board stall detection. `M950 D` is refused, as RepRapFirmware refuses it in SBC mode.
+- There is currently no second CAN bus, so a Hangprinter cannot use ODrives: `M569.3` and `M569.8` are not supported, and `M569.4` drives only the closed loop drivers of expansion boards.
 - `M950 R` takes its ports on an expansion board, where RepRapFirmware requires the main board. Each port is created as an output, numbered down from the top of `state.gpOut[]`, and the board in front of the first port applies to the others.
 - `boards[0]` describes DuetCANMaster: `maxMotors` and `maxHeaters` are 0, `supportsDirectDisplay` is false, `timeout` is null, `firmwareFileName` is `DuetCANMaster_<board>.bin`, and `state` is the state of the link to it.
 - The SBC's network belongs to DuetPiManagementPlugin, which answers `M552`, `M553`, `M554`, `M587`, `M588` and `M589`. Without it they reply `reserved - requires DuetPiManagementPlugin`.
@@ -64,6 +65,7 @@ These are reported differently:
 - `M584` naming a driver that another drive uses.
 - `M584` naming a driver its board does not have, for an axis or an extruder. RepRapFirmware drops an axis' driver and does not check an extruder's.
 - `M584` with too many drivers for one drive, or more axes or drives than the machine can have. Nothing of the code is applied.
+- `M584` and `M915 P` with a driver numbered 16 or more, which no board can have. RepRapFirmware's `M584` keeps it until a move fails, and its `M915` sends the board no driver.
 - `M574` with more switches than an axis may have drivers.
 - `M669 N` outside 3 to 8 on a hangprinter.
 - Any bad parameter of `M669`. Nothing of the code is applied, where RepRapFirmware may already have selected the geometry.
@@ -84,6 +86,8 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 - `config-override.g` (`M501`) and `dsf-config.g` keep the interpreter state they finish with, as `config.g` does.
 - `G10 L2` and `G10 L20` take a rotary axis' origin in degrees under `G20`.
+- `G10 P` and `G10 L1` take a linear axis' tool offset in inches under `G20`, as `G10 L2` takes a workplace origin. RepRapFirmware takes tool offsets in mm whatever `G20` says.
+- `G10` does not set tool temperatures, which RepRapFirmware deprecates in favour of `M568`. A `G10` with `R` or `S` is refused and changes nothing, and `G10 P` reports the offsets only.
 - A faulted heater on an expansion board blocks extrusion.
 
 ### 5.1 There are no default axes, so X, Y and Z are found by letter
@@ -101,6 +105,8 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - `M290 S` is an error on a machine without Z.
 - `M851 Z` writes the offset of the axis lettered Z, where RepRapFirmware writes axis 2.
 - `M584 P` hides the axes created last.
+- `M584 E` with fewer drivers than there are extruders deletes the extruders past the end of the list, with their settings. One created again by a later `M584 E` starts from the defaults, where RepRapFirmware gives it back the settings it had.
+- `M569 P` takes as many drivers as there can be axes, where RepRapFirmware takes as many as there are visible axes.
 
 ### 5.2 Probing moves and skew
 
@@ -134,14 +140,16 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A stack overflow is the error reply of the code that caused it. RepRapFirmware reports a message and replies OK.
 - `M558` and `G30` carry on when a probe's board answers with a warning, and pass it on.
 - `G30 S-2` and `G30 S-3` change nothing when the probe does not trigger.
-- `M569.1` always waits for standstill.
 - `M569.4` sends each driver its own number, where RepRapFirmware sends the first driver's to every board.
 - `M584` reports a step mode reset that a board does not answer as an error.
+- `M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board.
 - An output that its board refuses is not recorded, as a refused heater or fan is not.
 - A fan is created when its board answers with a warning, as a heater is.
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
+- `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity.
+- `M567` refuses a negative mix ratio. RepRapFirmware takes it, which runs that drive backwards and can make an extruder-only move's feed rate zero or negative.
 
 ### 6.2 Replies
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using System.Threading;
@@ -34,11 +35,10 @@ internal sealed partial class GCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// G10 is several codes wearing one number. L chooses among them, as in RepRapFirmware's
-    /// GCodes2.cpp case 10: L1 sets a tool's offsets, L2 a workplace's origin and L20 a workplace's
-    /// origin such that the current position has the given coordinates. Without L, P names a tool
-    /// whose offsets are set, and with neither it is firmware retraction, which is the older meaning
-    /// and the one a slicer emits
+    /// G10 is several codes wearing one number, as in RepRapFirmware's GCodes2.cpp case 10. L chooses among them: L1
+    /// sets a tool's offsets, L2 a workplace's origin and L20 a workplace's origin such that the current position has
+    /// the given coordinates. Without L, a P, R, S or visible axis letter makes it a tool's offsets, of the current tool
+    /// when P is not given, and nothing of these is firmware retraction, the older meaning and the one a slicer emits
     /// </remarks>
     private async ValueTask<Message> HandleToolOffsetsAsync(Commands.Code code, CancellationToken cancellationToken)
     {
@@ -46,88 +46,120 @@ internal sealed partial class GCodeHandler
         {
             return form switch
             {
-                G10Form.ToolOffsets => await SetToolOffsetsAsync(code, cancellationToken),
+                G10Form.ToolOffsets => await SetOrReportToolOffsetsAsync(code, cancellationToken),
                 G10Form.WorkplaceOrigin => await SetWorkplaceOffsetsAsync(code, relativeToPosition: false, cancellationToken),
                 _ => await SetWorkplaceOffsetsAsync(code, relativeToPosition: true, cancellationToken)
             };
         }
 
-        if (!code.HasParameter('P'))
+        bool modifyingTool = code.HasParameter('P') || code.HasParameter('R') || code.HasParameter('S');
+        if (!modifyingTool)
+        {
+            using (await model.AccessReadOnlyAsync(cancellationToken))
+            {
+                for (int axis = 0; axis < AxisIndices.VisibleCount(model.Move) && !modifyingTool; axis++)
+                {
+                    modifyingTool = code.HasParameter(model.Move.Axes[axis].Letter);
+                }
+            }
+        }
+
+        if (!modifyingTool)
         {
             // TODO firmware retraction (G10 with no P, and G11) needs tools[].retraction acting on a
             // move rather than only being stored - M207 sets it and nothing reads it yet
             return new Message(MessageType.Warning,
                                "Firmware retraction is not supported yet; G10 without P does nothing");
         }
-        return await SetToolOffsetsAsync(code, cancellationToken);
+
+        // A simulated job does not change its tools (RRF GCodes2.cpp case 10)
+        if (jobController.IsSimulating(code) && !SetsTemperatures(code))
+        {
+            return new Message();
+        }
+        return await SetOrReportToolOffsetsAsync(code, cancellationToken);
     }
+
+    /// <summary>
+    /// Whether a G10 asks for a tool's temperatures, which only M568 sets (rrf-differences.md)
+    /// </summary>
+    private static bool SetsTemperatures(Commands.Code code) => code.HasParameter('R') || code.HasParameter('S');
 
     /// <summary>
     /// G10 P or G10 L1: set or report a tool's offsets
     /// </summary>
-    /// <param name="code">The code</param>
+    /// <param name="code">The code, whose P names the tool, or the current tool without it</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>The result</returns>
-    private async ValueTask<Message> SetToolOffsetsAsync(Commands.Code code, CancellationToken cancellationToken)
+    /// <returns>The report, or an error if the code was refused</returns>
+    /// <remarks>
+    /// RepRapFirmware's <c>GCodes::SetOrReportOffsets</c> for code 10, without the temperatures. The offsets move what
+    /// the selected tool's position is called, not the machine: <c>Tool::SetOffset</c>, then
+    /// <c>ToolOffsetInverseTransform</c>
+    /// </remarks>
+    private async ValueTask<Message> SetOrReportToolOffsetsAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        // TODO RRF's SetOrReportOffsets addresses the current tool when P is not given
-        if (!code.TryGetInt('P', out int toolNumber))
+        if (SetsTemperatures(code))
         {
-            return new Message(MessageType.Error, "Missing tool number");
+            return new Message(MessageType.Error, "G10 does not set tool temperatures, use M568");
         }
 
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            Tool? tool = toolManager.Find(toolNumber);
-            if (tool is null)
+            Tool tool = toolManager.GetSpecifiedOrCurrent(code);
+            int numVisibleAxes = AxisIndices.VisibleCount(model.Move);
+            float unitScale = MoveInterpreter.UnitScale(model.Inputs[code.Channel]);
+            bool fromConfigOverride = code.Flags.HasFlag(CodeFlags.IsFromConfigOverride);
+
+            // Every offset is read before any is set, so a code refused while reading changes nothing
+            List<(int Axis, float Offset)> offsets = [];
+            for (int axis = 0; axis < numVisibleAxes; axis++)
             {
-                return new Message(MessageType.Error, $"Tool {toolNumber} not found");
+                Axis axisConfig = model.Move.Axes[axis];
+                if (code.TryGetFloat(axisConfig.Letter, out float offset))
+                {
+                    // An offset follows G20 as a workplace origin does (rrf-differences.md)
+                    offsets.Add((axis, axisConfig.Rotational ? offset : offset * unitScale));
+                }
             }
 
-            InputChannel? input = model.Inputs[code.Channel];
-            float unitScale = MoveInterpreter.UnitScale(input);
+            if (offsets.Count == 0)
+            {
+                StringBuilder report = new();
+                report.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number}: offsets");
+                for (int axis = 0; axis < numVisibleAxes; axis++)
+                {
+                    float offset = (axis < tool.Offsets.Count) ? tool.Offsets[axis] : 0.0f;
+                    report.Append(CultureInfo.InvariantCulture, $" {model.Move.Axes[axis].Letter}{offset:F3}");
+                }
+                return new Message(MessageType.Success, report.ToString());
+            }
 
-            bool seen = false;
             using (planner.Lock())
             {
-                int numAxes = planner.Parameters.SharedAxisCount(model.Move);
-                while (tool.Offsets.Count < numAxes)
+                while (tool.Offsets.Count < model.Move.Axes.Count)
                 {
                     tool.Offsets.Add(0.0f);
                 }
-
-                for (int axis = 0; axis < numAxes; axis++)
+                foreach ((int axis, float offset) in offsets)
                 {
-                    Axis axisConfig = model.Move.Axes[axis];
-                    if (code.TryGetFloat(axisConfig.Letter, out float offset))
-                    {
-                        tool.Offsets[axis] = axisConfig.Rotational ? offset : offset * unitScale;
-                        seen = true;
+                    tool.Offsets[axis] = offset;
 
-                        // An offset config-override.g sets is one M500 has to write back, as RRF's
-                        // runningM501 marks it
-                        if (code.Flags.HasFlag(CodeFlags.IsFromConfigOverride))
-                        {
-                            tool.OffsetsProbed |= 1 << axis;
-                        }
+                    // An offset config-override.g sets is one M500 has to write back, as RRF's runningM501 marks it
+                    if (fromConfigOverride)
+                    {
+                        tool.OffsetsProbed |= 1 << axis;
                     }
                 }
 
-                if (seen && model.State.CurrentTool == toolNumber)
+                if (model.State.CurrentTool == tool.Number)
                 {
-                    // The offsets just moved, so where the interpreter thinks the nozzle is has moved
-                    // with them. The machine has not moved, so it is the user position that has to
-                    // follow - which is the direction the inverse transform exists for
                     moveInterpreter.SyncInterpreterToCoords();
                     planner.PublishCommittedPosition();
                 }
             }
-
-            if (!seen)
-            {
-                return new Message(MessageType.Success, DescribeOffsets(tool));
-            }
         }
+
+        // TODO RRF also writes the command to the event log at LogInfo level once it has changed an offset
         return new Message();
     }
 
@@ -200,20 +232,5 @@ internal sealed partial class GCodeHandler
             }
         }
         return new Message();
-    }
-
-    /// <summary>
-    /// Report a tool's offsets, as G10 with only a P does
-    /// </summary>
-    private string DescribeOffsets(Tool tool)
-    {
-        System.Text.StringBuilder builder = new();
-        builder.Append(System.Globalization.CultureInfo.InvariantCulture, $"Tool {tool.Number} offsets:");
-        for (int axis = 0; axis < tool.Offsets.Count && axis < model.Move.Axes.Count; axis++)
-        {
-            builder.Append(System.Globalization.CultureInfo.InvariantCulture,
-                           $" {model.Move.Axes[axis].Letter}{tool.Offsets[axis]:F2}");
-        }
-        return builder.ToString();
     }
 }

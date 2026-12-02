@@ -315,6 +315,41 @@ public class AsyncPauseTests : BenchFixture
     }
 
     /// <summary>
+    /// A pause inside an absolute extruding move records the virtual extruder position the line started from, which the
+    /// resume measures the line's E from again
+    /// </summary>
+    /// <remarks>
+    /// RRF DDARing::PauseMoves and DoAsynchronousPause record the interrupted move's moveStartVirtualExtruderPosition in
+    /// the pause restore point (extruderPos), and MovementState::ResumeAfterPause puts it back
+    /// </remarks>
+    [Test]
+    public async Task ThePauseRecordsTheExtruderPositionTheInterruptedLineStartedFrom()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, Machines.OneTool, Machines.Segmented, Machines.Xye.Homed)
+                                             .WithSd(sd =>
+            sd.WriteGCode("job.gcode", """
+                G90
+                M82
+                G92 E0
+                G1 X10 E5 F6000
+                G1 X90 E25 F3000
+                """)).StartAsync();
+
+        await PauseMidJobAsync(bench, "0:/gcodes/job.gcode", axis: 0, position: 30);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.MotionSystems[0].RestorePoints[1].ExtruderPos), Is.EqualTo(5.0f),
+                    "the interrupted line started at E5");
+
+        await bench.Host.ExecuteCodeAsync("M24");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(bench.CanMaster.ScheduledExtrusion(Machines.EDriver), Is.EqualTo(25 * Machines.EStepsPerMm).Within(1e-2f),
+                        "the job extruded its 25 mm");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.MotionSystems[0].VirtualEPos), Is.EqualTo(25.0f));
+        });
+    }
+
+    /// <summary>
     /// A pause on a bare modal line: seeking throws the parser's modal state away, so the pause
     /// records the modal G command and the feed rate the line was read with, and the resume puts
     /// both back before re-reading the line

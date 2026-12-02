@@ -419,22 +419,34 @@ public class G92Tests : BenchFixture
         return answered;
     }
 
-    /// <summary>G92 E sets the virtual extruder position</summary>
+    /// <summary>G92 E sets the virtual extruder position, which an absolute E is then measured from</summary>
     /// <remarks>
     /// RRF GCodes3.cpp SetPositions writes latestVirtualExtruderPosition, reported by RawMove.cpp as
-    /// move.motionSystems[0].virtualEPos. Reference g92-set-extruder-position: "G92 E0" after "G1 E5" takes
-    /// virtualEPos from 5 to 0
+    /// move.motionSystems[0].virtualEPos and by Move.cpp as the deprecated move.virtualEPos;
+    /// LoadExtrusionAndFeedrateFromGCode measures an absolute E from it. Reference g92-set-extruder-position:
+    /// "G92 E0" after "G1 E5" takes virtualEPos from 5 to 0
     /// </remarks>
     [Category("KnownGap")]
     [Test]
     public async Task G92ESetsTheVirtualExtruderPosition()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.OneTool);
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.OneTool, "M82");
 
         Assert.That(await bench.Host.ExecuteCodeAsync("G92 E5"), Reply.IsEmpty, "G92 E replies with nothing");
+#pragma warning disable CS0618
+        (float virtualEPos, float deprecatedVirtualEPos) = await bench.Host.ReadModelAsync(model =>
+            (model.Move.MotionSystems.Count > 0 ? model.Move.MotionSystems[0].VirtualEPos : float.NaN, model.Move.VirtualEPos));
+#pragma warning restore CS0618
 
-        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.MotionSystems.Count > 0 ? model.Move.MotionSystems[0].VirtualEPos : float.NaN),
-                    Is.EqualTo(5.0f).Within(1e-3f), "move.motionSystems[0].virtualEPos");
+        await bench.Host.ExecuteCodeAsync("G1 E7 F300");
+        await bench.Host.ExecuteCodeAsync("M400");
+        Assert.Multiple(() =>
+        {
+            Assert.That(virtualEPos, Is.EqualTo(5.0f).Within(1e-3f), "move.motionSystems[0].virtualEPos");
+            Assert.That(deprecatedVirtualEPos, Is.EqualTo(5.0f).Within(1e-3f), "the deprecated move.virtualEPos");
+            Assert.That(bench.CanMaster.ScheduledExtrusion(Machines.EDriver), Is.EqualTo(2 * Machines.EStepsPerMm).Within(1e-2f),
+                        "G1 E7 extrudes the 2 mm from E5");
+        });
     }
 
     /// <summary>G92 E leaves the extruders' own positions alone and sends nothing on the bus</summary>

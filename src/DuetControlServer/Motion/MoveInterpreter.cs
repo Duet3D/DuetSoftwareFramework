@@ -1147,6 +1147,28 @@ internal sealed class MoveInterpreter(
                 $"Wrong number of extrusion values: tool {tool.Number} has {tool.Extruders.Count} drives");
         }
 
+        // A single value is the filament the tool consumes, measured against the virtual extruder
+        // position when it is absolute. Values per drive have no position to be measured against
+        float toolExtrusion = 0.0f;
+        if (mixing)
+        {
+            float requested = extrusion[0] * unitScale;
+            if (input.DrivesRelative)
+            {
+                toolExtrusion = requested;
+                state.LatestVirtualExtruderPosition += requested;
+            }
+            else
+            {
+                toolExtrusion = requested - state.LatestVirtualExtruderPosition;
+                state.LatestVirtualExtruderPosition = requested;
+            }
+        }
+        else if (!input.DrivesRelative)
+        {
+            throw new GCodeException("Multiple E parameters in G1 commands are not supported in absolute extrusion mode");
+        }
+
         for (int index = 0; index < tool.Extruders.Count; index++)
         {
             int extruder = tool.Extruders[index];
@@ -1160,12 +1182,7 @@ internal sealed class MoveInterpreter(
             // A mixing tool splits one E value between its drives by the ratios M567 set, so the
             // slicer commands the filament the nozzle consumes and the machine decides where it
             // comes from
-            float share = mixing ? MixRatio(tool, index) : 1.0f;
-            float requestedMm = extrusion[mixing ? 0 : index] * unitScale * share;
-
-            // Absolute extrusion is a running total, so the movement is the difference from where
-            // the extruder was last told it had reached
-            float movement = input.DrivesRelative ? requestedMm : requestedMm - extruderConfig.RawPosition;
+            float movement = mixing ? toolExtrusion * MixRatio(tool, index) : extrusion[index] * unitScale;
 
             // Extrusion is an amount however the file expresses it, so a move that is already part
             // done owes only the rest of it. This is what RepRapFirmware gets by skipping whole
@@ -1174,19 +1191,11 @@ internal sealed class MoveInterpreter(
             // Why this scales where an absolute *axis* target does not: the resume puts the axes
             // right by moving their start, back to where the machine stopped, so what the line names
             // is already the rest of the move. An extruder has no such start to move - the resync is
-            // axes-only, because the engine carries the fraction of a step between moves - so
-            // RepRapFirmware moves the reference the other way instead, rewinding
-            // latestVirtualExtruderPosition to the extruder position at the *start* of the
-            // interrupted line (RestorePoint's virtualExtruderPosition). The difference below is
-            // then the whole line's extrusion, and this is the part of it still owed - which makes
-            // the two E modes behave identically, as they must.
-            //
-            // TODO that rewind does not happen yet, because nothing tracks the absolute extruder
-            // position at all: RawPosition is only ever written by G92 E and
-            // RestorePoint.VirtualExtruderPosition is hardwired to zero. Whoever lands that
-            // tracking has to restore it here to the value at the start of the interrupted line, not
-            // to where the machine stopped - restoring the stop point would count the same filament
-            // twice, once in the difference and once in this scale factor
+            // axes-only, because the engine carries the fraction of a step between moves - so the
+            // resume moves the reference the other way instead, rewinding the virtual extruder
+            // position to where it was at the *start* of the interrupted line (the restore point's
+            // VirtualExtruderPosition). The difference above is then the whole line's extrusion, and
+            // this is the part of it still owed - which makes the two E modes behave identically
             movement *= moveFraction;
             if (movement != 0.0f)
             {
@@ -1205,8 +1214,19 @@ internal sealed class MoveInterpreter(
             raw.Coords[MotionParameters.ExtruderToDrive(extruder)] =
                 raw.ApplyM220M221 ? movement * extruderConfig.Factor : movement;
 
-            // TODO track rawExtruderTotal and the virtual extruder position, which is what print
-            // progress and move.motionSystems[].virtualEPos report
+            // TODO track rawExtruderTotal, which is what print progress reports
+        }
+
+        // A total mix above 1 is several drives feeding at once, as a dual drive extruder does, so an
+        // extruder-only move speeds up to give each the feed rate (RRF LoadExtrusionAndFeedrateFromGCode)
+        if (mixing && !(raw.LinearAxesMentioned || raw.RotationalAxesMentioned) && raw.UsingStandardFeedrate)
+        {
+            float totalMix = 0.0f;
+            for (int index = 0; index < tool.Extruders.Count; index++)
+            {
+                totalMix += MixRatio(tool, index);
+            }
+            raw.FeedRateMmPerSec *= totalMix;
         }
 
         // TODO extruder endstops (G1 H1 E), which need the per-extruder speed calculation

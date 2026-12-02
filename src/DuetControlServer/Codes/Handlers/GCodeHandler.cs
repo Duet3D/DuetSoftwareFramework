@@ -165,13 +165,10 @@ internal sealed partial class GCodeHandler(
         }
 
         // A simulated job does not spend the time it is measuring. RepRapFirmware adds the dwell to
-        // its simulated time instead of waiting, for every channel but the daemon and triggers -
-        // neither of which is a file channel, so the file test is the whole of that condition here:
-        // M37 always names a file, which is RepRapFirmware's exitSimulationWhenFileComplete.
-        // TODO add the dwell to the simulated time once DuetControlServer accumulates one. It
-        // measures a simulation by the wall clock today, so a skipped dwell is time no estimate
-        // carries
-        if (code.IsFromFileChannel && jobController.State.IsSimulating)
+        // its simulated time instead of waiting, for every channel but the daemon and triggers.
+        // TODO skip the dwell of every such channel while M37 S has simulation on, not only the
+        // simulated file's, and add it to the simulated time once DuetControlServer accumulates one
+        if (jobController.IsSimulating(code))
         {
             return new Message();
         }
@@ -294,6 +291,9 @@ internal sealed partial class GCodeHandler(
         SegmentedMove segments = default;
         List<int> armedAxes = [];
         int submitted = 0;
+        // Where the virtual extruder position was before the move was built, which a move that never reaches the ring
+        // leaves it at
+        float virtualExtruderPositionBefore = 0.0f;
         // Where a stop dropping this move would send the job back to. A code read from the job file
         // names its own position; a code a macro the job invoked is running names the invocation,
         // because that is the only position in the job file that means anything
@@ -374,6 +374,7 @@ internal sealed partial class GCodeHandler(
                             // ring is too full to take the next one. Rebuilding would apply a relative
                             // move a second time, and cannot be done at all once a segment has gone out
                             float[] positionBeforeMove = ArrayPool<float>.Shared.Rent(MotionLimits.MaxAxes);
+                            virtualExtruderPositionBefore = state.LatestVirtualExtruderPosition;
                             try
                             {
                                 state.CurrentUserPosition.CopyTo(positionBeforeMove, 0);
@@ -384,6 +385,7 @@ internal sealed partial class GCodeHandler(
                             {
                                 logger.LogError(ex, "Could not build move for {Code}", code);
                                 positionBeforeMove.AsSpan(0, MotionLimits.MaxAxes).CopyTo(state.CurrentUserPosition);
+                                state.LatestVirtualExtruderPosition = virtualExtruderPositionBefore;
                                 throw;
                             }
                             finally
@@ -427,6 +429,8 @@ internal sealed partial class GCodeHandler(
                                     FeedRate = raw.OriginalFeedRate,
                                     AxesRelative = input.AxesRelative,
                                     DrivesRelative = input.DrivesRelative,
+                                    VirtualExtruderPositionAtStart = virtualExtruderPositionBefore,
+                                    VirtualExtruderPositionAtEnd = state.LatestVirtualExtruderPosition,
                                     FractionAtStart = fractionAtStart,
                                     FileState = code.FileState,
                                     SegmentCount = segments.Count
@@ -445,6 +449,8 @@ internal sealed partial class GCodeHandler(
                                     FeedRate = raw.OriginalFeedRate,
                                     AxesRelative = input.AxesRelative,
                                     DrivesRelative = input.DrivesRelative,
+                                    VirtualExtruderPositionAtStart = virtualExtruderPositionBefore,
+                                    VirtualExtruderPositionAtEnd = state.LatestVirtualExtruderPosition,
                                     FileState = invocation.FileState,
                                     SegmentCount = segments.Count,
                                     IsMacroInvocation = true
@@ -554,6 +560,11 @@ internal sealed partial class GCodeHandler(
                         // never make - and the next move built anywhere would start from them
                         moveInterpreter.SyncInterpreterToMachine();
                     }
+                    if (submitted == 0)
+                    {
+                        // As RRF's abandonMove puts back moveStartVirtualExtruderPosition
+                        state.LatestVirtualExtruderPosition = virtualExtruderPositionBefore;
+                    }
                 }
             }
         }
@@ -638,14 +649,11 @@ internal sealed partial class GCodeHandler(
                     }
                 }
 
-                // TODO RRF sets the virtual extruder position (move.virtualEPos) rather than every extruder's
-                // position, and clears the current tool's pending extrusion
+                // TODO RRF also clears the current tool's pending extrusion, which DSF does not keep
                 if (code.TryGetFloat('E', out float extruderPosition))
                 {
-                    foreach (Extruder extruder in model.Move.Extruders)
-                    {
-                        extruder.RawPosition = extruderPosition * unitScale;
-                    }
+                    state.LatestVirtualExtruderPosition = extruderPosition * unitScale;
+                    planner.PublishCommittedPosition();
                 }
             }
         }

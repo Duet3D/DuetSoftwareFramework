@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -67,12 +68,6 @@ internal partial class MCodeHandler
     /// <c>numTimings = ARRAY_SIZE(timings)</c> with padding)</remarks>
     private const int DriverStepTimings = 4;
 
-    /// <summary>Lowest input shaping frequency RepRapFirmware accepts, in Hz</summary>
-    private const float MinShapingFrequency = 1.0f;
-
-    /// <summary>Highest input shaping frequency RepRapFirmware accepts, in Hz</summary>
-    private const float MaxShapingFrequency = 1000.0f;
-
     /// <summary>Smallest speed or extrusion factor M220 and M221 accept, as a fraction</summary>
     private const float MinOverrideFactor = 0.01f;
 
@@ -110,66 +105,50 @@ internal partial class MCodeHandler
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
-    private async ValueTask<Message> HandleStepsPerMmAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleStepsPerMmAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        // S is the microstepping the given values are quoted at, which lets a configuration be
-        // written against one microstepping and used at another
-        code.TryGetUInt('S', out uint quotedAtMicrostepping);
-
         List<RemoteDrivers.DriverValue<(float, int, bool)>> toUpdate = [];
-        bool seen = false;
-        string? report = null;
-
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        return ApplyThenSendAsync(async () =>
         {
-            Move move = model.Move;
+            // S is the microstepping the given values are quoted at, which lets a configuration be
+            // written against one microstepping and used at another
+            code.TryGetUInt('S', out uint quotedAtMicrostepping);
+            bool seen = false;
 
-            foreach (Axis axis in move.Axes)
+            using (await model.AccessReadWriteAsync(cancellationToken))
             {
-                // Steps per millimetre is what every later move is planned against, so zero is
-                // refused rather than stored (RRF GCodes2.cpp case 92, GetPositiveFValue). The
-                // refusal leaves the code where it stands, with the axes read before it stored and
-                // the boards not told: the firmware stores each drive as it reads it and sends the
-                // remote update only once the whole line has been read
-                if (code.HasParameter(axis.Letter))
+                Move move = model.Move;
+
+                foreach (Axis axis in move.Axes)
                 {
-                    axis.StepsPerMm = ScaleForMicrostepping(code.GetPositiveFloat(axis.Letter),
-                                                            quotedAtMicrostepping, axis.Microstepping.Value);
-                    AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
+                    // Steps per millimetre is what every later move is planned against, so zero is
+                    // refused rather than stored (RRF GCodes2.cpp case 92, GetPositiveFValue)
+                    if (code.HasParameter(axis.Letter))
+                    {
+                        axis.StepsPerMm = ScaleForMicrostepping(code.GetPositiveFloat(axis.Letter),
+                                                                quotedAtMicrostepping, axis.Microstepping.Value);
+                        AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
+                        seen = true;
+                    }
+                }
+
+                if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.01f))
+                {
+                    for (int i = 0; i < extruderValues.Length; i++)
+                    {
+                        Extruder extruder = move.Extruders[i];
+                        extruder.StepsPerMm = ScaleForMicrostepping(extruderValues[i], quotedAtMicrostepping, extruder.Microstepping.Value);
+                        AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
+                    }
                     seen = true;
                 }
+
+                return seen ? null : new Message(MessageType.Success,
+                    ReportPerDrive(move, "Steps/mm: ",
+                                   axis => axis.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture),
+                                   extruder => extruder.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture)));
             }
-
-            if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.01f))
-            {
-                for (int i = 0; i < extruderValues.Length; i++)
-                {
-                    Extruder extruder = move.Extruders[i];
-                    extruder.StepsPerMm = ScaleForMicrostepping(extruderValues[i], quotedAtMicrostepping, extruder.Microstepping.Value);
-                    AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
-                }
-                seen = true;
-            }
-
-            if (!seen)
-            {
-                report = ReportPerDrive(move, "Steps/mm: ",
-                                        axis => axis.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture),
-                                        extruder => extruder.StepsPerMm.ToString("F3", CultureInfo.InvariantCulture));
-            }
-        }
-
-        if (!seen)
-        {
-            return new Message(MessageType.Success, report!);
-        }
-
-        if (!await planner.ReconfigureAsync(cancellationToken))
-        {
-            return MotionConfigRejected;
-        }
-
-        return await UpdateRemoteDriversAsync(toUpdate, cancellationToken);
+        }, token => UpdateRemoteDriversAsync(toUpdate, token), reconfigure: true, cancellationToken);
     }
 
     /// <summary>
@@ -302,7 +281,7 @@ internal partial class MCodeHandler
 
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            MotionSystem motionSystem = GetOrCreateMotionSystem(model.Move);
+            MotionSystem motionSystem = model.GetOrCreateMotionSystem();
 
             // S sets both, for Marlin compatibility. P and T are the ones to use, and either may
             // override what S just set
@@ -529,76 +508,64 @@ internal partial class MCodeHandler
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
-    private async ValueTask<Message> HandleMicrosteppingAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleMicrosteppingAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        bool interpolate = code.GetInt('I', defaultValue: 0) > 0;
         List<RemoteDrivers.DriverValue<(float, int, bool)>> toUpdate = [];
-        bool seen = false;
-        string? report = null;
-
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        return ApplyThenSendAsync(async () =>
         {
-            Move move = model.Move;
+            bool interpolate = code.GetInt('I', defaultValue: 0) > 0;
+            bool seen = false;
 
-            foreach (Axis axis in move.Axes)
+            using (await model.AccessReadWriteAsync(cancellationToken))
             {
-                if (code.TryGetInt(axis.Letter, out int microstepping, min: 1))
+                Move move = model.Move;
+
+                foreach (Axis axis in move.Axes)
                 {
-                    uint previousMicrostepping = (uint)axis.Microstepping.Value;
-                    axis.Microstepping.Value = microstepping;
-                    axis.Microstepping.Interpolated = interpolate;
+                    if (code.TryGetInt(axis.Letter, out int microstepping, min: 1))
+                    {
+                        uint previousMicrostepping = (uint)axis.Microstepping.Value;
+                        axis.Microstepping.Value = microstepping;
+                        axis.Microstepping.Interpolated = interpolate;
 
-                    // Re-quote the steps per mm at the new microstepping so the axis stays calibrated
-                    axis.StepsPerMm = ScaleForMicrostepping(axis.StepsPerMm, previousMicrostepping, microstepping);
+                        // Re-quote the steps per mm at the new microstepping so the axis stays calibrated
+                        axis.StepsPerMm = ScaleForMicrostepping(axis.StepsPerMm, previousMicrostepping, microstepping);
 
-                    // The position in microsteps no longer means what it did, and nothing has been
-                    // measured since, so the axis is no longer known to be where it says it is
-                    axis.Homed = false;
+                        // The position in microsteps no longer means what it did, and nothing has been
+                        // measured since, so the axis is no longer known to be where it says it is
+                        axis.Homed = false;
 
-                    AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
-                    seen = true;
+                        AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
+                        seen = true;
+                    }
                 }
-            }
 
-            int eCount = move.Extruders.Count;
-            // One value applies to every extruder, as RepRapFirmware reads it (GCodes2.cpp case 350,
-            // eCount = numExtruders with padding)
-            if (code.TryGetIntArray('E', eCount, out int[]? extruderValues, pad: true, min: 1))
-            {
-                for (int i = 0; i < eCount; i++)
+                int eCount = move.Extruders.Count;
+                // One value applies to every extruder, as RepRapFirmware reads it (GCodes2.cpp case 350,
+                // eCount = numExtruders with padding)
+                if (code.TryGetIntArray('E', eCount, out int[]? extruderValues, pad: true, min: 1))
                 {
-                    int microstepping = extruderValues[i];
+                    for (int i = 0; i < eCount; i++)
+                    {
+                        int microstepping = extruderValues[i];
 
-                    Extruder extruder = move.Extruders[i];
-                    uint previousMicrostepping = (uint)extruder.Microstepping.Value;
-                    extruder.Microstepping.Value = microstepping;
-                    extruder.Microstepping.Interpolated = interpolate;
-                    extruder.StepsPerMm = ScaleForMicrostepping(extruder.StepsPerMm, previousMicrostepping, microstepping);
-                    AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
-                    seen = true;
+                        Extruder extruder = move.Extruders[i];
+                        uint previousMicrostepping = (uint)extruder.Microstepping.Value;
+                        extruder.Microstepping.Value = microstepping;
+                        extruder.Microstepping.Interpolated = interpolate;
+                        extruder.StepsPerMm = ScaleForMicrostepping(extruder.StepsPerMm, previousMicrostepping, microstepping);
+                        AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
+                        seen = true;
+                    }
                 }
+
+                return seen ? null : new Message(MessageType.Success,
+                    ReportPerDrive(move, "Microstepping - ",
+                                   axis => Describe(axis.Microstepping),
+                                   extruder => Describe(extruder.Microstepping),
+                                   axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":"));
             }
-
-            if (!seen)
-            {
-                report = ReportPerDrive(move, "Microstepping - ",
-                                        axis => Describe(axis.Microstepping),
-                                        extruder => Describe(extruder.Microstepping),
-                                        axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":");
-            }
-        }
-
-        if (!seen)
-        {
-            return new Message(MessageType.Success, report!);
-        }
-
-        if (!await planner.ReconfigureAsync(cancellationToken))
-        {
-            return MotionConfigRejected;
-        }
-
-        return await UpdateRemoteDriversAsync(toUpdate, cancellationToken);
+        }, token => UpdateRemoteDriversAsync(toUpdate, token), reconfigure: true, cancellationToken);
     }
 
     /// <summary>
@@ -630,20 +597,17 @@ internal partial class MCodeHandler
     /// rejected whole and leaves the previous mapping in place. A letter given without drivers gives
     /// up the ones it had, which is the only way to free a driver for another drive to use
     /// </remarks>
-    private async ValueTask<Message> HandleDriveMappingAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleDriveMappingAsync(Commands.Code code, CancellationToken cancellationToken)
     {
         List<RemoteDrivers.DriverValue<(float, int, bool)>> toUpdate = [];
         List<Message> replies = [];
-        bool seen = false;
-        bool mappingChanged = false;
-
-        // R says how a newly created axis wraps and S whether it counts as rotational. Both apply
-        // only to axes this code creates; an existing axis keeps the type it was given
-        bool seenWrapType = code.TryGetInt('R', out int wrapType);
-        bool seenRotational = code.TryGetInt('S', out int rotational);
-
-        try
+        return ApplyThenSendAsync(async () =>
         {
+            // R says how a newly created axis wraps and S whether it counts as rotational. Both apply
+            // only to axes this code creates, and both are read before anything is mapped
+            AxisWrapType? wrapType = code.TryGetEnum('R', out AxisWrapType r) ? r : null;
+            bool? rotational = code.TryGetInt('S', out int s, min: 0, max: 1) ? s == 1 : null;
+
             using (await model.AccessReadWriteAsync(cancellationToken))
             {
                 Move move = model.Move;
@@ -676,7 +640,19 @@ internal partial class MCodeHandler
                         CheckIsValidDriver(driver);
                     }
                 }
-                seen = axisMapping.Count > 0 || extruderDrivers is not null;
+                bool seen = axisMapping.Count > 0 || extruderDrivers is not null;
+
+                // RepRapFirmware ignores an axis past MaxAxes and drops an extruder to make room for a
+                // new axis; refusing either leaves the machine as it was (rrf-differences.md section 3.1)
+                int numAxes = move.Axes.Count + axisMapping.Count(mapping => !move.Axes.Any(axis => axis.Letter == mapping.Letter));
+                if (numAxes > Motion.Native.MotionLimits.MaxAxes)
+                {
+                    return new Message(MessageType.Error, "Too many axes");
+                }
+                if (numAxes + (extruderDrivers?.Length ?? move.Extruders.Count) > Motion.Native.MotionLimits.MaxAxesPlusExtruders)
+                {
+                    return new Message(MessageType.Error, "Too many axes and extruders");
+                }
 
                 string? conflict = FindDriverConflict(move, axisMapping, extruderDrivers);
                 if (conflict is not null)
@@ -684,22 +660,50 @@ internal partial class MCodeHandler
                     return new Message(MessageType.Error, conflict);
                 }
 
-                // From here on the mapping is being written, so the planner has to follow it even if
-                // the code goes on to fail
-                mappingChanged = seen;
+                // A phase stepping drive goes back to step/direction on the drivers it has before it
+                // is given new ones, else the old drivers stay phase stepping with nothing driving
+                // them (RRF GCodes3.cpp DoDriveMapping). What a board says about it is reported, but
+                // does not stop the mapping
+                foreach ((char letter, _) in axisMapping)
+                {
+                    if (move.Axes.FirstOrDefault(axis => axis.Letter == letter) is { PhaseStep: true } axis)
+                    {
+                        replies.Add(await SetStepModeAsync(axis, axis.Drivers, StepMode.StepDir, cancellationToken));
+                    }
+                }
+                if (extruderDrivers is not null)
+                {
+                    for (int i = 0; i < extruderDrivers.Length && i < move.Extruders.Count; i++)
+                    {
+                        if (move.Extruders[i] is { PhaseStep: true, Driver: DriverId driver } extruder)
+                        {
+                            replies.Add(await SetStepModeAsync(extruder, [driver], StepMode.StepDir, cancellationToken));
+                        }
+                    }
+                }
 
-                // The axes are created before any driver is reset, so that what the object model sizes
-                // by the axes follows them even if a reset then fails
-                int numAxes = move.Axes.Count;
+                // A new axis makes every axis visible, unless P says otherwise below
+                bool createdAxis = false;
                 foreach ((char letter, _) in axisMapping)
                 {
                     if (!move.Axes.Any(a => a.Letter == letter))
                     {
-                        move.Axes.Add(CreateAxis(letter, seenWrapType ? wrapType : null, seenRotational ? rotational == 1 : null));
+                        move.Axes.Add(CreateAxis(letter, wrapType, rotational));
+                        createdAxis = true;
                     }
                 }
-                if (move.Axes.Count != numAxes)
+                if (createdAxis)
                 {
+                    foreach (Axis axis in move.Axes)
+                    {
+                        axis.Visible = true;
+                    }
+
+                    // sensors.endstops is indexed by axis, with null for an axis M574 has not configured
+                    while (model.Sensors.Endstops.Count < move.Axes.Count)
+                    {
+                        model.Sensors.Endstops.Add(null);
+                    }
                     KinematicsConfigurator.WriteTo(planner.Geometry, move);
                 }
 
@@ -712,9 +716,6 @@ internal partial class MCodeHandler
                         axis.Drivers.Add(driver);
                     }
                     AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
-
-                    // Reset the new drivers
-                    replies.Add(await SetStepModeAsync(axis, axis.Drivers, StepMode.StepDir, cancellationToken));
                 }
 
                 if (extruderDrivers is not null)
@@ -732,55 +733,59 @@ internal partial class MCodeHandler
                     for (int i = 0; i < extruderDrivers.Length; i++)
                     {
                         Extruder extruder = move.Extruders[i];
-
                         extruder.Driver = extruderDrivers[i];
                         AddDriver(toUpdate, extruder.Driver, extruder.StepsPerMm, extruder.Microstepping);
-                
-                        replies.Add(await SetStepModeAsync(extruder, [extruder.Driver], StepMode.StepDir, cancellationToken));
                     }
+                    // TODO warn about filament monitors left on a drive that is no longer an extruder
+                    // (FilamentMonitor::CheckDriveAssignments) once filament monitors are supported
                 }
 
+                // A P out of range is refused without undoing the mapping, which RepRapFirmware has
+                // applied by the time it reads P
                 if (code.TryGetInt('P', out int visibleAxes))
                 {
                     seen = true;
-                    if (visibleAxes < 0 || visibleAxes > move.Axes.Count)
+                    if (visibleAxes < MinVisibleAxes || visibleAxes > move.Axes.Count)
                     {
-                        throw new GCodeException("Invalid number of visible axes");
+                        replies.Add(new Message(MessageType.Error, "Invalid number of visible axes"));
                     }
-                    bool visibilityChanged = false;
-                    for (int i = 0; i < move.Axes.Count; i++)
+                    else
                     {
-                        visibilityChanged |= move.Axes[i].Visible != i < visibleAxes;
-                        move.Axes[i].Visible = i < visibleAxes;
-                    }
-                    if (visibilityChanged)
-                    {
-                        KinematicsConfigurator.WriteTo(planner.Geometry, move);
+                        bool visibilityChanged = false;
+                        for (int i = 0; i < move.Axes.Count; i++)
+                        {
+                            visibilityChanged |= move.Axes[i].Visible != i < visibleAxes;
+                            move.Axes[i].Visible = i < visibleAxes;
+                        }
+                        if (visibilityChanged)
+                        {
+                            KinematicsConfigurator.WriteTo(planner.Geometry, move);
+                        }
                     }
                 }
 
-                if (!seen)
-                {
-                    return new Message(MessageType.Success, ReportDriveMapping(move));
-                }
+                return seen ? null : new Message(MessageType.Success, ReportDriveMapping(move));
             }
-        }
-        catch when (mappingChanged)
+        }, async token =>
         {
-            // A code that fails after writing the mapping - a P out of range or without a value, a
-            // cancelled step mode reset - still leaves the axes and drivers it wrote, which the
-            // planner has to follow
-            await planner.ReconfigureAsync(CancellationToken.None);
-            throw;
-        }
+            replies.Add(await UpdateRemoteDriversAsync(toUpdate, token));
+            return replies.ToMessage();
+        }, reconfigure: true, cancellationToken);
+    }
 
-        if (!await planner.ReconfigureAsync(cancellationToken))
-        {
-            return MotionConfigRejected;
-        }
+    /// <summary>Fewest axes M584 P may leave visible (RRF Configuration.h MinVisibleAxes)</summary>
+    private const int MinVisibleAxes = 2;
 
-        replies.Add(await UpdateRemoteDriversAsync(toUpdate, cancellationToken));
-        return replies.ToMessage();
+    /// <summary>
+    /// How an axis that M584 creates wraps, which is its R parameter
+    /// </summary>
+    private enum AxisWrapType
+    {
+        /// <summary>A linear axis, or a rotary one that does not wrap</summary>
+        NoWrap = 0,
+
+        /// <summary>A rotary axis whose position wraps at 360 degrees</summary>
+        WrapAt360 = 1
     }
 
     /// <summary>
@@ -793,101 +798,97 @@ internal partial class MCodeHandler
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
-    private async ValueTask<Message> HandleMotorCurrentsAsync(Commands.Code code, CancellationToken cancellationToken)
+    private ValueTask<Message> HandleMotorCurrentsAsync(Commands.Code code, CancellationToken cancellationToken)
     {
         // One entry per drive the code names, because that is what one message carries: RepRapFirmware
         // sets the current a drive at a time (Move2.cpp Move::SetMotorCurrent, called once per axis or
         // extruder) and each call sends its own request for that drive's drivers
         List<List<RemoteDrivers.DriverValue<float>>> perDrive = [];
-        bool seen = false;
-        string? report = null;
-
         int which = code.MajorNumber ?? 906;
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        return ApplyThenSendAsync(async () =>
         {
-            Move move = model.Move;
-
-            foreach (Axis axis in move.Axes)
+            bool seen = false;
+            using (await model.AccessReadWriteAsync(cancellationToken))
             {
-                if (code.TryGetFloat(axis.Letter, out float value, min: 0.0f))
-                {
-                    SetCurrent(axis, which, value);
-                    perDrive.Add([.. axis.Drivers.Select(
-                        driver => new RemoteDrivers.DriverValue<float>(driver, CurrentToSend(axis, which)))]);
-                    seen = true;
-                }
-            }
+                Move move = model.Move;
 
-            if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.0f))
-            {
-                for (int i = 0; i < extruderValues.Length; i++)
+                foreach (Axis axis in move.Axes)
                 {
-                    Extruder extruder = move.Extruders[i];
-                    SetCurrent(extruder, which, extruderValues[i]);
-                    if (extruder.Driver is not null)
+                    if (code.TryGetFloat(axis.Letter, out float value, min: 0.0f))
                     {
-                        perDrive.Add([new RemoteDrivers.DriverValue<float>(extruder.Driver, CurrentToSend(extruder, which))]);
+                        SetCurrent(axis, which, value);
+                        perDrive.Add([.. axis.Drivers.Select(
+                            driver => new RemoteDrivers.DriverValue<float>(driver, CurrentToSend(axis, which)))]);
+                        seen = true;
                     }
                 }
-                seen = true;
-            }
 
-            if (which == 906)
-            {
-                if (code.TryGetFloat('I', out float idleFactor, min: 0.0f, max: 100.0f))
+                if (code.TryGetFloatArray('E', move.Extruders.Count, out float[]? extruderValues, pad: true, min: 0.0f))
                 {
-                    // TODO send the idle current to drivers in the idle state
-                    move.Idle.Factor = idleFactor / 100.0f;
+                    for (int i = 0; i < extruderValues.Length; i++)
+                    {
+                        Extruder extruder = move.Extruders[i];
+                        SetCurrent(extruder, which, extruderValues[i]);
+                        if (extruder.Driver is not null)
+                        {
+                            perDrive.Add([new RemoteDrivers.DriverValue<float>(extruder.Driver, CurrentToSend(extruder, which))]);
+                        }
+                    }
                     seen = true;
                 }
-                // Zero would disable the motors the moment the machine stops, so the time-out is read
-                // the same way the current is (RRF GCodes2.cpp case 906, GetPositiveFValue). The
-                // refusal leaves the code where it stands, before the currents read ahead of it have
-                // been sent: this side collects them under the object model lock and sends once it
-                // is released, where the firmware sends each as it reads it
-                if (code.HasParameter('T'))
-                {
-                    move.Idle.Timeout = code.GetPositiveFloat('T');
-                    seen = true;
-                }
-            }
 
-            if (!seen)
-            {
+                if (which == 906)
+                {
+                    if (code.TryGetFloat('I', out float idleFactor, min: 0.0f, max: 100.0f))
+                    {
+                        // TODO send the idle current to drivers in the idle state
+                        move.Idle.Factor = idleFactor / 100.0f;
+                        seen = true;
+                    }
+                    // Zero would disable the motors the moment the machine stops, so the time-out is read
+                    // the same way the current is (RRF GCodes2.cpp case 906, GetPositiveFValue)
+                    if (code.HasParameter('T'))
+                    {
+                        move.Idle.Timeout = code.GetPositiveFloat('T');
+                        seen = true;
+                    }
+                }
+
+                if (seen)
+                {
+                    return null;
+                }
+
                 string prefix = which switch
                 {
                     913 => "Motor current % of normal - ",
                     917 => "Motor standstill current % of normal - ",
                     _ => "Motor current (mA) - "
                 };
-                report = ReportPerDrive(move, prefix,
-                                        axis => CurrentOf(axis, which).ToString(CultureInfo.InvariantCulture),
-                                        extruder => CurrentOf(extruder, which).ToString(CultureInfo.InvariantCulture),
-                                        axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":");
+                string report = ReportPerDrive(move, prefix,
+                                               axis => CurrentOf(axis, which).ToString(CultureInfo.InvariantCulture),
+                                               extruder => CurrentOf(extruder, which).ToString(CultureInfo.InvariantCulture),
+                                               axisSeparator: ":", extruderHeader: "E", firstExtruderSeparator: ":");
                 if (which == 906)
                 {
                     report += string.Format(CultureInfo.InvariantCulture, ", idle factor {0}%, timeout {1:F1} sec",
                                             (int)(move.Idle.Factor * 100.0f), move.Idle.Timeout);
                 }
+                return new Message(MessageType.Success, report);
             }
-        }
-
-        if (!seen)
+        }, async token =>
         {
-            return new Message(MessageType.Success, report!);
-        }
-
-        // The standstill percentage is its own setting on the driver; the other two both end up as
-        // the current the driver should run at
-        // TODO we could probably reduce the number of CAN messages sent by removing this for loop
-        List<Message> replies = [];
-        foreach (List<RemoteDrivers.DriverValue<float>> drive in perDrive.Where(drive => drive.Count > 0))
-        {
-            replies.AddRange(which == 917
-                ? await RemoteDrivers.SetStandstillCurrentFactorAsync(linkInterface, drive, cancellationToken)
-                : await RemoteDrivers.SetMotorCurrentsAsync(linkInterface, drive, cancellationToken));
-        }
-        return replies.ToMessage();
+            // The standstill percentage is its own setting on the driver; the other two both end up as
+            // the current the driver should run at
+            List<Message> replies = [];
+            foreach (List<RemoteDrivers.DriverValue<float>> drive in perDrive.Where(drive => drive.Count > 0))
+            {
+                replies.Add((which == 917
+                    ? await RemoteDrivers.SetStandstillCurrentFactorAsync(linkInterface, drive, token)
+                    : await RemoteDrivers.SetMotorCurrentsAsync(linkInterface, drive, token)).ToMessage());
+            }
+            return replies.ToMessage();
+        }, reconfigure: false, cancellationToken);
     }
 
     /// <summary>
@@ -974,8 +975,7 @@ internal partial class MCodeHandler
             return new Message();
         }
 
-        IList<Message> replies = await RemoteDrivers.SetDriverStatesAsync(linkInterface, toUpdate, cancellationToken);
-        return replies.ToMessage();
+        return (await RemoteDrivers.SetDriverStatesAsync(linkInterface, toUpdate, cancellationToken)).ToMessage();
     }
 
     /// <summary>
@@ -999,56 +999,159 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// M569: configure a stepper driver
+    /// M569 and its sub-codes: configure stepper drivers
     /// </summary>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// Every parameter of this code belongs to the driver rather than to this side, so the whole code
-    /// is repackaged into the CAN message its table describes and answered by the board that owns the
-    /// driver. The sub-codes are separate message types over the same mechanism
+    /// Every parameter of these codes belongs to the driver rather than to this side, so the code is
+    /// repackaged into the CAN message its table describes and answered by the board that owns the
+    /// driver; what the board took is recorded under <c>boards[].drivers[].config</c>. P is a list, but
+    /// as RepRapFirmware's GCodes::ConfigureDriver does, only the first driver is configured, except by
+    /// M569.4, which goes through the list until a driver does not take it
     /// </remarks>
     private async ValueTask<Message> HandleDriverConfigAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        // TODO this needs to handle a driver array
-        DriverId driver = code.GetDriverId('P');
-
-        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+        // Every sub-code refuses a missing P before anything else. RepRapFirmware reads as many drivers
+        // as there are visible axes; there are no default axes here, so as many as there can be
+        // (rrf-differences.md section 5.1)
+        code.MustSee('P');
+        code.TryGetDriverIdArray('P', Motion.Native.MotionLimits.MaxAxes, out DriverId[]? drivers);
 
         if (code.MinorNumber == ClosedLoopDataSubCommand)
         {
-            return await closedLoopDataCollector.StartAsync(driver, code, linkInterface, cancellationToken);
+            CheckDriverIsAddressable(drivers![0]);
+            return await closedLoopDataCollector.StartAsync(drivers[0], code, linkInterface, cancellationToken);
         }
 
-        // A register value with no register number to write it to would degenerate into a report,
-        // so M569.2 refuses it before anything is sent (RRF CanInterface.cpp ConfigureRemoteDriver
-        // case 2)
-        if (code.MinorNumber == 2 && code.HasParameter('V'))
+        List<Message> replies = [];
+        foreach (DriverId driver in drivers!)
         {
-            code.MustSee('R');
+            Message reply = await ConfigureDriverAsync(driver, code, cancellationToken);
+            replies.Add(reply);
+            if (code.MinorNumber != TorqueModeSubCommand || reply.Type != MessageType.Success)
+            {
+                break;
+            }
         }
+        return replies.ToMessage();
+    }
 
-        Message reply = code.MinorNumber switch
-        {
-            <= 0 => await SendDriverConfigAsync<CanMessageM569>(driver, code, cancellationToken),
-            1 => await SendDriverConfigAsync<CanMessageM569Point1>(driver, code, cancellationToken),
-            2 => await SendDriverConfigAsync<CanMessageM569Point2>(driver, code, cancellationToken),
-            4 => await SendDriverConfigAsync<CanMessageM569Point4>(driver, code, cancellationToken),
-            6 => await SendDriverConfigAsync<CanMessageM569Point6>(driver, code, cancellationToken),
-            7 => await SendDriverConfigAsync<CanMessageM569Point7>(driver, code, cancellationToken),
-            _ => throw new NotSupportedException($"M569.{code.MinorNumber} is not supported")
-        };
+    /// <summary>M569.4 puts drivers into torque mode, and is the one sub-code that configures every driver of its list</summary>
+    private const int TorqueModeSubCommand = 4;
 
-        // Only what a board took is recorded. A driver it refused - one past the end of the board, say
-        // - has no configuration to remember, and creating an entry for it would put a driver in the
-        // object model that the machine does not have (RRF GCodes3.cpp ConfigureDriver stores the
-        // direction and the mode under the same guard, `res <= GCodeResult::warning`)
-        if (code.MinorNumber <= 0 && reply.Succeeded())
+    /// <summary>M569.6 tunes a closed loop driver, which the board answers "not finished" to until it has a verdict</summary>
+    private const int TuningSubCommand = 6;
+
+    /// <summary>How long M569.6 waits before asking the board again whether its tuning has finished (RRF ConfigureRemoteDriver case 6)</summary>
+    private static readonly TimeSpan TuningPollInterval = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// Configure one driver with a form of M569, and record what its board took
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the board said</returns>
+    /// <remarks>RRF CanInterface::ConfigureRemoteDriver</remarks>
+    private async ValueTask<Message> ConfigureDriverAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        CheckDriverIsAddressable(driver);
+
+        Message reply;
+        switch (code.MinorNumber)
         {
-            await RecordDriverConfigAsync(driver, code, cancellationToken);
+            case <= 0:
+                // A mode that is not one is refused before the board is asked
+                code.TryGetEnum('D', out DriverMode? _);
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569>(driver, 'P', code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordDriverConfigAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            case 1:
+                code.TryGetEnum('T', out EncoderType? _);
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point1>(driver, 'P', code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordClosedLoopConfigAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            case 2:
+                // A register value with no register number to write it to would degenerate into a report
+                if (code.HasParameter('V'))
+                {
+                    code.MustSee('R');
+                }
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point2>(driver, 'P', code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordWaveformCorrectionAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            case TorqueModeSubCommand:
+                // Only a board that has said it does closed loop is asked; torque is a state of the
+                // driver, like its enable, so nothing is recorded
+                using (await model.AccessReadOnlyAsync(cancellationToken))
+                {
+                    if (model.FindBoard((byte)driver.Board)?.ClosedLoop is null)
+                    {
+                        // There are no ODrives on a second CAN bus to fall back to (rrf-differences.md section 1)
+                        return new Message(MessageType.Error, "not supported by this driver");
+                    }
+                }
+                return await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point4>(driver, 'P', code, cancellationToken);
+
+            case TuningSubCommand:
+                return await TuneDriverAsync(driver, code, cancellationToken);
+
+            case 7:
+                // The driver's board switches the brake, so a port that names a board has to name that one
+                if (code.TryGetString('C', out string? port) && port.Length > 0 && char.IsAsciiDigit(port[0])
+                    && IoPorts.RemoveBoardAddress(port, out _) != driver.Board)
+                {
+                    return new Message(MessageType.Error, "Brake port must be on same board as driver");
+                }
+                reply = await linkInterface.SendDriverCodeRequestAsync<CanMessageM569Point7>(driver, 'P', code, cancellationToken);
+                if (reply.Succeeded())
+                {
+                    await RecordBrakeAsync(driver, code, cancellationToken);
+                }
+                return reply;
+
+            default:
+                // M569.3 and M569.8 read ODrives on a second CAN bus, which DSF does not have (rrf-differences.md
+                // section 1), and M569.9 is the STM32 port's
+                return new Message(MessageType.Error, "Command is not supported");
         }
-        return reply;
+    }
+
+    /// <summary>
+    /// M569.6: start a tuning manoeuvre and wait for the board's verdict
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The verdict</returns>
+    /// <remarks>
+    /// A board that has started the manoeuvre answers "not finished", and is asked again for its status
+    /// with the driver alone, so that the manoeuvre is not started a second time
+    /// (RRF ConfigureRemoteDriver case 6, M569Point6Params_StatusOnly)
+    /// </remarks>
+    private async ValueTask<Message> TuneDriverAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        CanResponse response = await linkInterface.SendDriverCodeAsync<CanMessageM569Point6>(driver, 'P', code, cancellationToken: cancellationToken);
+        while (response.ResultCode == CodeResult.NotFinished)
+        {
+            await Task.Delay(TuningPollInterval, cancellationToken);
+            response = await linkInterface.SendDriverCodeAsync<CanMessageM569Point6StatusOnly>(driver, 'P', code, cancellationToken: cancellationToken);
+        }
+        return response.ToMessage();
     }
 
     /// <summary>
@@ -1075,17 +1178,30 @@ internal partial class MCodeHandler
             {
                 config.EnablePolarity = enablePolarity;
             }
-            if (code.TryGetInt('D', out int mode))
+            if (code.TryGetEnum('D', out DriverMode mode))
             {
-                config.Mode = Enum.IsDefined((DriverMode)mode) ? (DriverMode)mode : DriverMode.Unknown;
+                config.Mode = mode;
+            }
+            // C is the whole chopper control register, and F, B and Y change their fields of it, as the
+            // board applies them (Duet3Expansion TmcDriverState::SetRegister), so the model holds the
+            // register as the board has it
+            if (code.TryGetUInt('C', out uint chopperControl))
+            {
+                config.ChopperControl = chopperControl;
+                config.OffTime = (int)ChopperField(chopperControl, ChopperOffTimeShift, ChopperOffTimeMask);
+                config.BlankingTime = (int)ChopperField(chopperControl, ChopperBlankingTimeShift, ChopperBlankingTimeMask);
+                config.Hysteresis.Start = (int)ChopperField(chopperControl, ChopperHysteresisStartShift, ChopperHysteresisStartMask);
+                config.Hysteresis.End = (int)ChopperField(chopperControl, ChopperHysteresisEndShift, ChopperHysteresisEndMask);
             }
             if (code.TryGetInt('F', out int offTime))
             {
                 config.OffTime = offTime;
+                SetChopperField(config, ChopperOffTimeShift, ChopperOffTimeMask, offTime);
             }
             if (code.TryGetInt('B', out int blankingTime))
             {
                 config.BlankingTime = blankingTime;
+                SetChopperField(config, ChopperBlankingTimeShift, ChopperBlankingTimeMask, blankingTime);
             }
             if (code.TryGetInt('V', out int stealthChopThreshold))
             {
@@ -1102,9 +1218,11 @@ internal partial class MCodeHandler
             if (code.TryGetIntArray('Y', DriverHysteresis.ValueCount, out int[]? hysteresis, min: 0))
             {
                 config.Hysteresis.Start = hysteresis[0];
+                SetChopperField(config, ChopperHysteresisStartShift, ChopperHysteresisStartMask, hysteresis[0]);
                 if (hysteresis.Length > 1)
                 {
                     config.Hysteresis.End = hysteresis[1];
+                    SetChopperField(config, ChopperHysteresisEndShift, ChopperHysteresisEndMask, hysteresis[1]);
                 }
                 if (hysteresis.Length > 2)
                 {
@@ -1119,6 +1237,172 @@ internal partial class MCodeHandler
                 {
                     config.StepTiming.Add(i < timings.Length ? timings[i] : 0.0f);
                 }
+            }
+        }
+    }
+
+    // Fields of the TMC chopper control register (CHOPCONF) that M569 F, B and Y set
+    private const int ChopperOffTimeShift = 0, ChopperHysteresisStartShift = 4, ChopperHysteresisEndShift = 7, ChopperBlankingTimeShift = 15;
+    private const uint ChopperOffTimeMask = 0xF, ChopperHysteresisStartMask = 0x7, ChopperHysteresisEndMask = 0xF, ChopperBlankingTimeMask = 0x3;
+
+    /// <summary>Read a field of a chopper control register</summary>
+    private static uint ChopperField(uint register, int shift, uint mask) => (register >> shift) & mask;
+
+    /// <summary>Change a field of the recorded chopper control register, if one has been recorded</summary>
+    private static void SetChopperField(DriverConfig config, int shift, uint mask, int value)
+    {
+        if (config.ChopperControl is uint register)
+        {
+            config.ChopperControl = (register & ~(mask << shift)) | (((uint)value & mask) << shift);
+        }
+    }
+
+    /// <summary>
+    /// Record what M569.1 just set on a closed loop driver
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// Duet3Expansion ClosedLoop::ProcessM569Point1: T replaces the encoder, which is built from this
+    /// code's C, S and Y alone, and a negative B restores the automatic deadband. H is not part of
+    /// the message, so it is not recorded
+    /// </remarks>
+    private async ValueTask RecordClosedLoopConfigAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            DriverClosedLoopConfig config = GetOrCreateDriver(driver).Config.ClosedLoop;
+
+            if (code.TryGetEnum('T', out EncoderType encoderType))
+            {
+                config.EncoderType = encoderType;
+                config.CountsPerRev = code.TryGetFloat('C', out float countsPerRev) ? countsPerRev : null;
+                config.StepsPerRev = code.TryGetInt('S', out int stepsPerRev) ? stepsPerRev : null;
+                config.MagneticEncoderType = code.TryGetString('Y', out string? magneticEncoder) ? magneticEncoder : null;
+            }
+            if (code.TryGetFloat('R', out float kp))
+            {
+                config.Kp = kp;
+            }
+            if (code.TryGetFloat('I', out float ki))
+            {
+                config.Ki = ki;
+            }
+            if (code.TryGetFloat('D', out float kd))
+            {
+                config.Kd = kd;
+            }
+            if (code.TryGetFloat('V', out float velocityFeedForward))
+            {
+                config.VelocityFeedForward = velocityFeedForward;
+            }
+            if (code.TryGetFloat('A', out float accelerationFeedForward))
+            {
+                config.AccelerationFeedForward = accelerationFeedForward;
+            }
+            if (code.TryGetFloat('Q', out float torqueConstant))
+            {
+                config.TorqueConstant = torqueConstant;
+            }
+            if (code.TryGetFloatArray('E', 2, out float[]? thresholds))
+            {
+                config.WarningThreshold = thresholds[0];
+                if (thresholds.Length > 1)
+                {
+                    config.ErrorThreshold = thresholds[1];
+                }
+            }
+            if (code.TryGetFloat('B', out float deadband))
+            {
+                config.Deadband = deadband < 0.0f ? null : deadband;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Record a waveform correction M569.2 just set on a driver
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// One correction per harmonic, kept in harmonic order. A later code for the same harmonic changes
+    /// only what it carries, and J0 removes it (Duet3Expansion SmartDrivers::ConfigureLutCorrection)
+    /// </remarks>
+    private async ValueTask RecordWaveformCorrectionAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        if (!code.TryGetInt('S', out int harmonic))
+        {
+            return;
+        }
+
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            StaticModelCollection<DriverWaveformCorrection> corrections = GetOrCreateDriver(driver).Config.WaveformCorrection;
+            int index = corrections.ToList().FindIndex(correction => correction.Harmonic == harmonic);
+            bool seenMagnitude = code.TryGetFloat('J', out float magnitude);
+            if (seenMagnitude && magnitude == 0.0f)
+            {
+                if (index >= 0)
+                {
+                    corrections.RemoveAt(index);
+                }
+                return;
+            }
+
+            DriverWaveformCorrection correction;
+            if (index >= 0)
+            {
+                correction = corrections[index];
+            }
+            else
+            {
+                correction = new DriverWaveformCorrection { Harmonic = harmonic };
+                int position = corrections.TakeWhile(existing => existing.Harmonic < harmonic).Count();
+                corrections.Insert(position, correction);
+            }
+            if (seenMagnitude)
+            {
+                correction.Magnitude = magnitude;
+            }
+            if (code.TryGetFloat('O', out float phase))
+            {
+                correction.Phase = phase;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Record what M569.7 just set on a driver's brake
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <param name="code">The code</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// Duet3Expansion Move::ProcessM569Point7: C"nil" releases the port, and a port given without S
+    /// puts the delay back to the board's default. The voltage limit is kept whatever happens to the port
+    /// </remarks>
+    private async ValueTask RecordBrakeAsync(DriverId driver, Commands.Code code, CancellationToken cancellationToken)
+    {
+        using (await model.AccessReadWriteAsync(cancellationToken))
+        {
+            DriverBrake brake = GetOrCreateDriver(driver).Config.Brake;
+            // The message carries S in 16 bits, clamped as RepRapFirmware's CanMessageGenericConstructor does
+            bool seenDelay = code.TryGetInt('S', out int delay);
+            delay = Math.Min(delay, ushort.MaxValue);
+            if (code.TryGetString('C', out string? port))
+            {
+                brake.Port = IoPorts.IsNoPort(port) ? null : port;
+                brake.Delay = seenDelay ? delay : null;
+            }
+            else if (seenDelay)
+            {
+                brake.Delay = delay;
+            }
+            if (code.TryGetFloat('V', out float voltage))
+            {
+                brake.Voltage = voltage;
             }
         }
     }
@@ -1144,23 +1428,6 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// Repackage a code as a generic CAN message and send it to the board carrying the driver
-    /// </summary>
-    /// <typeparam name="TMessage">Type of the CAN message</typeparam>
-    /// <param name="driver">Driver the code addresses</param>
-    /// <param name="code">The code</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>What the board replied</returns>
-    /// <remarks>
-    /// A <see cref="DriverId"/> is a board and a port on it, and only the board half addresses a
-    /// message, so this is where that is said once rather than at each of the M569 sub-codes
-    /// </remarks>
-    private ValueTask<Message> SendDriverConfigAsync<TMessage>(DriverId driver, Commands.Code code,
-                                                               CancellationToken cancellationToken)
-        where TMessage : struct, ICanGenericMessage<TMessage>
-        => new(linkInterface.SendCodeRequestAsync<TMessage>((byte)driver.Board, code, cancellationToken));
-
-    /// <summary>
     /// M915: configure stall detection
     /// </summary>
     /// <param name="code">The code</param>
@@ -1179,11 +1446,9 @@ internal partial class MCodeHandler
 
         using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            // RRF bounds this by the number of local drivers but it will be changed to only take a single driver
-            if (code.TryGetDriverId('P', out DriverId? driver))
+            if (TryGetDriverList(code, 'P', MaxStallDetectionDrivers, out DriverId[]? listed))
             {
-                CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
-                drivers.Add(driver);
+                drivers.AddRange(listed);
             }
 
             foreach (Axis axis in model.Move.Axes)
@@ -1210,43 +1475,59 @@ internal partial class MCodeHandler
             }
         }
 
+        // Every value is read and limited before anything is sent, so that one that is refused changes
+        // nothing (Move::ConfigureStallDetection, TryGetLimitedIValue and TryGetLimitedUIValue). S is
+        // limited to what a TMC2209 takes, since a CAN bus may mix driver types
+        bool seen = code.TryGetInt('S', out int _, min: -128, max: 127);
+        seen |= code.TryGetBool('F', out bool _);
+        seen |= code.TryGetUInt('H', out uint _);
+        seen |= code.TryGetUInt('T', out uint _, max: ushort.MaxValue);
+        seen |= code.TryGetEnum('R', out StallAction? action);
+
+        // Naming no driver configures and reports nothing, which is not an error: RepRapFirmware's
+        // list of remote drivers is empty and its local drivers are not ported (rrf-differences.md section 1)
         if (drivers.Count == 0)
         {
-            return new Message(MessageType.Error, "No drivers specified");
+            return new Message();
         }
 
-        // Read before anything is sent, so that a value that is refused changes nothing
-        code.TryGetEnum('R', out StallAction? action);
-
-        List<Message> replies = [];
-        foreach (IGrouping<int, DriverId> board in drivers.GroupBy(driver => driver.Board))
+        // 'd' is lowercase in the table so that it is never taken from the code: it is the bitmap of
+        // the board's own driver numbers, which only this side can work out. Every board is told
+        // whether or not an earlier one refused, as SetRemoteDriverValues does for M350 and M906;
+        // RepRapFirmware's M915 loop alone stops at the first refusal (rrf-differences.md, Error handling)
+        RemoteDrivers.DriverReplies replies = await RemoteDrivers.SendPerBoardAsync(drivers, (board, bitmap) =>
         {
             CanMessageM915 message = default;
             message.FromCode(code);
-
-            // 'd' is lowercase in the table so that it is never taken from the code: it is the bitmap
-            // of the board's own driver numbers, which only this side can work out
-            ushort bitmap = 0;
-            foreach (DriverId driver in board)
-            {
-                bitmap |= (ushort)(1 << driver.Port);
-            }
             message.d = bitmap;
+            return linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
+        });
 
-            replies.Add(await linkInterface.SendCanRequestAsync((byte)board.Key, in message, cancellationToken));
+        if (seen)
+        {
+            await RecordStallDetectionAsync(drivers.Where(replies.Accepted), code, action, cancellationToken);
         }
-
-        await RecordStallDetectionAsync(drivers, code, action, cancellationToken);
         return replies.ToMessage();
     }
 
     /// <summary>
-    /// Record what M915 just set on a set of drivers
+    /// Most drivers M915 P may list, which is RepRapFirmware's NumDirectDrivers on the MB6HC: it reads
+    /// P into an array of that length (Move::ConfigureStallDetection)
     /// </summary>
-    /// <param name="drivers">Drivers the code addressed</param>
+    private const int MaxStallDetectionDrivers = 6;
+
+    /// <summary>
+    /// Record what M915 just set on the drivers whose boards took it
+    /// </summary>
+    /// <param name="drivers">Drivers whose boards took the code</param>
     /// <param name="code">The code</param>
     /// <param name="action">The code's R parameter, or null if it has none</param>
     /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// A board does not check M915's driver numbers against what it has (Duet3Expansion ProcessM915),
+    /// so a driver past the end of a board whose driver count is known is not recorded, as it is not
+    /// there to configure
+    /// </remarks>
     private async ValueTask RecordStallDetectionAsync(IEnumerable<DriverId> drivers, Commands.Code code, StallAction? action,
                                                       CancellationToken cancellationToken)
     {
@@ -1254,19 +1535,24 @@ internal partial class MCodeHandler
         {
             foreach (DriverId driver in drivers)
             {
+                if (model.FindBoard((byte)driver.Board) is { MaxMotors: > 0 } board && driver.Port >= board.MaxMotors)
+                {
+                    continue;
+                }
                 DriverStallDetection stall = GetOrCreateDriver(driver).Config.StallDetection;
 
                 if (code.TryGetInt('S', out int threshold))
                 {
                     stall.Threshold = threshold;
                 }
-                if (code.TryGetInt('F', out int filter))
+                if (code.TryGetBool('F', out bool filter))
                 {
-                    stall.Filter = filter != 0;
+                    stall.Filter = filter;
                 }
-                if (code.TryGetInt('H', out int minimumSpeed))
+                // The message carries H in 16 bits, clamped as RepRapFirmware's CanMessageGenericConstructor does
+                if (code.TryGetUInt('H', out uint minimumSpeed))
                 {
-                    stall.MinimumSpeed = minimumSpeed;
+                    stall.MinimumSpeed = (int)Math.Min(minimumSpeed, ushort.MaxValue);
                 }
                 if (code.TryGetInt('T', out int coolStep))
                 {
@@ -1674,7 +1960,7 @@ internal partial class MCodeHandler
         DriverId driver = code.GetDriverId('P');
         CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
 
-        return await SendDriverConfigAsync<CanMessageM970Point3>(driver, code, cancellationToken);
+        return await linkInterface.SendDriverCodeRequestAsync<CanMessageM970Point3>(driver, 'P', code, cancellationToken);
     }
 
     /// <summary>
@@ -1685,28 +1971,38 @@ internal partial class MCodeHandler
     /// <returns>The result</returns>
     private async ValueTask<Message> HandlePressureAdvanceAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        if (!code.TryGetFloatArray('S', ExtruderPressureAdvance.CoefficientCount, out float[]? given, min: 0.0f))
+        if (!code.TryGetFloatArray('S', ExtruderPressureAdvance.CoefficientCount, out float[]? given))
         {
+            // Every extruder whatever D says, as ExtruderShaper::AppendParameters writes each
             using (await model.AccessReadOnlyAsync(cancellationToken))
             {
-                StringBuilder report = new("Pressure advance ");
-                string separator = string.Empty;
+                StringBuilder report = new("Extruder pressure advance");
+                char separator = ':';
                 foreach (Extruder extruder in model.Move.Extruders)
                 {
-                    report.Append(separator).Append(extruder.PressAdv.K0.ToString("F3", CultureInfo.InvariantCulture));
-                    separator = ":";
+                    ExtruderPressureAdvance pa = extruder.PressAdv;
+                    report.Append(separator).Append(' ').Append(pa.D is float d
+                        ? string.Format(CultureInfo.InvariantCulture, "({0:F3} {1:F3} {2:F2})", pa.K0, pa.K1, d)
+                        : pa.K0.ToString("F3", CultureInfo.InvariantCulture));
+                    separator = ',';
                 }
-                return new Message(MessageType.Success, report.Append(" sec").ToString());
+                return new Message(MessageType.Success, report.ToString());
             }
         }
 
-        // S may carry a second coefficient, which applies above the extrusion speed named by L
-        float k0 = given[0], k1 = given.Length > 1 ? given[1] : given[0];
+        if (given.Any(k => k < 0.0f))
+        {
+            return new Message(MessageType.Error, "pressure advance values must be non-negative");
+        }
 
-        float? dk = null;
+        // A second coefficient applies above the extrusion speed L names; one value is single-slope,
+        // with the distance infinite, and L is not read (Move::ConfigurePressureAdvance)
+        float k0 = given[0], k1 = given.Length > 1 ? given[1] : given[0];
+        float dk = float.PositiveInfinity;
         if (given.Length > 1)
         {
-            dk = code.GetFloat('L', min: 0.0f, errorString: _ => "a second pressure advance coefficient needs a non-negative L parameter");
+            code.MustSee('L');
+            dk = code.GetFloat('L', min: 0.0f);
         }
 
         // The coefficient still goes to the boards, which apply it to the moves already in their own
@@ -1715,21 +2011,26 @@ internal partial class MCodeHandler
         // carry the value they were built with, so once the push is gone the Barrier class this code
         // is declared with can become Ordered
         // TODO revisit when pressure advance no longer has to be pushed to the drivers
+        ShortPressureAdvanceParameters sent = new();
+        sent.K[0] = (Half)k0;
+        sent.K[1] = (Half)k1;
+        sent.Dk = (Half)dk;
 
-        static void UpdateExtruder(Extruder e, ShortPressureAdvanceParameters p, List<RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>> toUpdate)
+        // The model holds the values as given rather than at the half precision the message carries.
+        // A first coefficient of zero turns pressure advance off whatever the rest say, so the distance
+        // reads as infinite, as ExtruderShaper::SetParameters makes it
+        void UpdateExtruder(Extruder e, List<RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>> toUpdate)
         {
-            if (e.Driver is null)
-            {
-                return;
-            }
-
 #pragma warning disable CS0618
-            e.PressureAdvance = (float)p.K[0];
+            e.PressureAdvance = k0;
 #pragma warning restore
-            e.PressAdv.K0 = (float)p.K[0];
-            e.PressAdv.K1 = (float)p.K[1];
-            e.PressAdv.D = (float)p.Dk;
-            toUpdate.Add(new RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>(e.Driver, p));
+            e.PressAdv.K0 = k0;
+            e.PressAdv.K1 = k1;
+            e.PressAdv.D = (k0 == 0.0f || float.IsInfinity(dk)) ? null : dk;
+            if (e.Driver is not null)
+            {
+                toUpdate.Add(new RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>(e.Driver, sent));
+            }
         }
 
         // The coefficient rides on each move built from here on, so the moves already queued keep the
@@ -1737,24 +2038,19 @@ internal partial class MCodeHandler
         List<RemoteDrivers.DriverValue<ShortPressureAdvanceParameters>> toUpdate = [];
         Message result = await UpdateMoveTuningAsync(move =>
         {
-            ShortPressureAdvanceParameters p = new();
-            p.K[0] = (Half)k0;
-            p.K[1] = (Half)k1;
-            p.Dk = (Half)(dk ?? 0.0);
-
-            // D names the extruders to change; without it every extruder is set
+            // D names the extruders to change; without it the selected tool's are set
             if (code.TryGetIntArray('D', Motion.Native.MotionLimits.MaxExtruders, out int[]? selected, min: 0, max: move.Extruders.Count - 1))
             {
                 foreach (int extruder in selected)
                 {
-                    UpdateExtruder(move.Extruders[extruder], p, toUpdate);
+                    UpdateExtruder(move.Extruders[extruder], toUpdate);
                 }
             }
             else if (toolManager.Current is Tool ct)
             {
                 foreach (int extruder in ct.Extruders)
                 {
-                    UpdateExtruder(move.Extruders[extruder], p, toUpdate);
+                    UpdateExtruder(move.Extruders[extruder], toUpdate);
                 }
             }
             else
@@ -1769,8 +2065,7 @@ internal partial class MCodeHandler
             return result;
         }
 
-        IList<Message> replies = await RemoteDrivers.SetPressureAdvanceAsync(linkInterface, toUpdate, cancellationToken);
-        return replies.ToMessage();
+        return (await RemoteDrivers.SetPressureAdvanceAsync(linkInterface, toUpdate, cancellationToken)).ToMessage();
     }
 
     /// <summary>
@@ -1831,56 +2126,144 @@ internal partial class MCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// The shaper's impulses are computed by the motion engine from the type, frequency and damping,
-    /// so what this writes is the configuration rather than the impulses themselves
+    /// RepRapFirmware's AxisShaper::Configure. The impulses are worked out here, recorded in
+    /// <c>move.shaping</c> and sent to every board that has drivers, which shape the moves; the planner
+    /// is told how long the shaping spreads a move over
     /// </remarks>
-    private ValueTask<Message> HandleInputShapingAsync(Commands.Code code, CancellationToken cancellationToken)
+    private async ValueTask<Message> HandleInputShapingAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        return UpdateMoveTuningAsync(move =>
+        float[] amplitudes = [];
+        uint[] delays = [];
+        bool configured = false;
+        Message result = await UpdateMoveTuningAsync(move =>
         {
-            bool seen = false;
             InputShaping shaping = move.Shaping;
+            bool seen = code.HasParameter('F') || code.HasParameter('S') || code.HasParameter('P')
+                        || code.HasParameter('H') || code.HasParameter('T');
 
-            // F and S are read before P, as RepRapFirmware reads them (AxisShaper.cpp Configure):
-            // a frequency or damping outside its limits refuses the code before the type it was
-            // written alongside has been stored
-            if (code.TryGetFloat('F', out float frequency, min: MinShapingFrequency, max: MaxShapingFrequency))
-            {
-                shaping.Frequency = frequency;
-                seen = true;
-            }
-            if (code.TryGetFloat('S', out float damping, min: 0.0f, max: 0.99f))
-            {
-                shaping.Damping = damping;
-                seen = true;
-            }
+            InputShapingType type = shaping.Type;
             if (code.TryGetString('P', out string? typeName))
             {
-                if (!Enum.TryParse(typeName, true, out InputShapingType type))
+                // The names are RepRapFirmware's InputShaperType, which are the members' names in lower case
+                string reduced = DuetAPI.Utility.ReducedString.Reduce(typeName);
+                InputShapingType? named = Enum.GetValues<InputShapingType>()
+                                              .Select(member => (InputShapingType?)member)
+                                              .FirstOrDefault(member => member!.Value.ToString().Equals(reduced, StringComparison.OrdinalIgnoreCase));
+                if (named is null)
                 {
-                    return new Message(MessageType.Error, $"Unknown input shaper type '{typeName}'");
+                    return new Message(MessageType.Error, $"Unknown input shaper type '{reduced}'");
                 }
-                shaping.Type = type;
-                seen = true;
+                type = named.Value;
             }
+            float frequency = code.GetFloat('F', shaping.Frequency, min: InputShaper.MinFrequency, max: InputShaper.MaxFrequency);
+            float damping = code.GetFloat('S', shaping.Damping, min: 0.0f, max: InputShaper.MaxDamping(type));
 
-            // Naming a frequency or damping without a type is how a shaper gets switched on
-            if (seen && shaping.Type == InputShapingType.None)
+            if (!seen)
             {
-                shaping.Type = InputShapingType.ZVD;
+                return new Message(MessageType.Success, ReportInputShaping(shaping));
             }
 
-            if (seen)
+            float[]? customAmplitudes = null;
+            uint[]? customDelays = null;
+            if (type == InputShapingType.Custom)
             {
-                return new Message();
+                code.MustSee('H');
+                customAmplitudes = code.GetFloatArray('H', InputShaper.MaxImpulses - 1);
+                if (code.TryGetFloatArray('T', InputShaper.MaxImpulses - 1, out float[]? rawDelays, pad: true))
+                {
+                    if (rawDelays.Length != customAmplitudes.Length)
+                    {
+                        return new Message(MessageType.Error, "Number of delays must be same as number of amplitudes");
+                    }
+                    for (int i = 0; i < rawDelays.Length; i++)
+                    {
+                        if (rawDelays[i] <= 0.0f || (i != 0 && rawDelays[i] <= rawDelays[i - 1]))
+                        {
+                            return new Message(MessageType.Error, "Delays must be positive and in strictly increasing order");
+                        }
+                    }
+                    customDelays = [.. rawDelays.Select(delay => (uint)MathF.Round(Motion.MotionUnits.ClocksFromSeconds(delay), MidpointRounding.ToEven))];
+                }
             }
 
-            return new Message(MessageType.Success,
-                               shaping.Type == InputShapingType.None
-                                   ? "Input shaping is disabled"
-                                   : string.Format(CultureInfo.InvariantCulture, "Input shaping '{0}' at {1:F1}Hz damping factor {2:F2}",
-                                                   shaping.Type.ToString().ToLowerInvariant(), shaping.Frequency, shaping.Damping));
+            (amplitudes, delays, float tookDamping) = InputShaper.Impulses(type, frequency, damping, customAmplitudes, customDelays);
+            shaping.Type = type;
+            shaping.Frequency = frequency;
+            shaping.Damping = tookDamping;
+            shaping.Amplitudes.Clear();
+            shaping.Delays.Clear();
+            for (int i = 0; i < amplitudes.Length; i++)
+            {
+                shaping.Amplitudes.Add(amplitudes[i]);
+                shaping.Delays.Add(delays[i] / Motion.Native.MotionLimits.StepClockRate);
+            }
+            configured = true;
+            return new Message();
         }, cancellationToken);
+
+        return configured ? await SendInputShapingAsync(amplitudes, delays, cancellationToken) : result;
+    }
+
+    /// <summary>
+    /// Tell every expansion board that has drivers the impulses to shape its moves with
+    /// </summary>
+    /// <param name="amplitudes">Amplitude of each impulse</param>
+    /// <param name="delays">Delay of each impulse, in step clocks</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the boards said</returns>
+    /// <remarks>
+    /// AxisShaper::UpdateRemoteInputShaping, which asks each board with drivers in address order,
+    /// whatever an earlier one said, and reports the worst. A board that has not announced its driver
+    /// count is not asked
+    /// </remarks>
+    private async ValueTask<Message> SendInputShapingAsync(float[] amplitudes, uint[] delays, CancellationToken cancellationToken)
+    {
+        List<byte> boards;
+        using (await model.AccessReadOnlyAsync(cancellationToken))
+        {
+            boards = [.. model.Boards.Where(board => board.CanAddress is int address && address != CanId.MasterAddress && board.MaxMotors > 0)
+                                     .Select(board => (byte)board.CanAddress!.Value)
+                                     .Order()];
+        }
+
+        List<Message> replies = [];
+        foreach (byte board in boards)
+        {
+            CanMessageSetInputShapingV1 message = new() { NumImpulses = (ushort)amplitudes.Length };
+            for (int i = 0; i < amplitudes.Length; i++)
+            {
+                message.Impulses[i].Coefficient = amplitudes[i];
+                message.Impulses[i].ImpulseDelay = delays[i];
+            }
+            replies.Add(await linkInterface.SendCanRequestAsync(board, in message, cancellationToken));
+        }
+        return replies.ToMessage();
+    }
+
+    /// <summary>What a bare M593 reports (AxisShaper::Configure)</summary>
+    private static string ReportInputShaping(InputShaping shaping)
+    {
+        if (shaping.Type == InputShapingType.None)
+        {
+            return "Input shaping is disabled";
+        }
+
+        StringBuilder report = new(string.Format(CultureInfo.InvariantCulture, "Input shaping '{0}' at {1:F1}Hz damping factor {2:F2}",
+                                                 shaping.Type.ToString().ToLowerInvariant(), shaping.Frequency, shaping.Damping));
+        if (shaping.Amplitudes.Count > 1)
+        {
+            report.Append(", impulses");
+            foreach (float amplitude in shaping.Amplitudes)
+            {
+                report.Append(CultureInfo.InvariantCulture, $" {amplitude:F3}");
+            }
+            report.Append(" with delays (ms)");
+            foreach (float delay in shaping.Delays)
+            {
+                report.Append(CultureInfo.InvariantCulture, $" {delay * 1000.0f:F2}");
+            }
+        }
+        return report.ToString();
     }
 
     /// <summary>
@@ -2924,33 +3307,17 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// The first motion system, adding one if the machine has none yet
-    /// </summary>
-    /// <param name="move">The move subsystem</param>
-    /// <returns>The motion system</returns>
-    /// <remarks>The caller must hold the object model write lock</remarks>
-    private static MotionSystem GetOrCreateMotionSystem(Move move)
-    {
-        // TODO handle multiple motion systems
-        if (move.MotionSystems.Count == 0)
-        {
-            move.MotionSystems.Add(new MotionSystem());
-        }
-        return move.MotionSystems[0];
-    }
-
-    /// <summary>
     /// Create an axis that has just been named for the first time
     /// </summary>
     /// <param name="letter">Its axis letter</param>
     /// <param name="wrapType">Wrap type from the R parameter, or null if it was not given</param>
     /// <param name="rotational">Whether it is rotational per the S parameter, or null if it was not given</param>
     /// <returns>The new axis</returns>
-    private static Axis CreateAxis(char letter, int? wrapType, bool? rotational)
+    private static Axis CreateAxis(char letter, AxisWrapType? wrapType, bool? rotational)
     {
         // A through D default to rotating, because that is what they conventionally are; every other
         // letter defaults to translating
-        bool continuous = wrapType.HasValue ? wrapType.Value == 1 : letter is >= 'A' and <= 'D';
+        bool continuous = wrapType.HasValue ? wrapType.Value == AxisWrapType.WrapAt360 : letter is >= 'A' and <= 'D';
 
         Axis axis = new()
         {
@@ -2991,13 +3358,54 @@ internal partial class MCodeHandler
     /// </remarks>
     private void CheckIsValidDriver(DriverId driver)
     {
-        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+        CheckDriverIsAddressable(driver);
 
         Board? board = model.FindBoard((byte)driver.Board);
         if (board is not null && board.MaxMotors > 0 && driver.Port >= board.MaxMotors)
         {
             throw new GCodeException($"Driver {driver} does not exist");
         }
+    }
+
+    /// <summary>
+    /// Refuse a driver that no request can reach: one on a board without drivers, or numbered past what
+    /// a board's driver bitmap holds
+    /// </summary>
+    /// <param name="driver">The driver</param>
+    /// <exception cref="GCodeException">The driver cannot be addressed</exception>
+    private static void CheckDriverIsAddressable(DriverId driver)
+    {
+        CanAddresses.CheckAddressHasHardware(driver.Board, $"Driver {driver}");
+        if (driver.Port > RemoteDrivers.MaxLocalDriver)
+        {
+            throw new GCodeException($"Driver {driver} does not exist");
+        }
+    }
+
+    /// <summary>
+    /// Read a list of drivers, which may be on several boards
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <param name="letter">Letter of the list</param>
+    /// <param name="maxLength">Most drivers the list may hold</param>
+    /// <param name="drivers">The drivers, in the order given</param>
+    /// <returns>True if the code has the letter</returns>
+    /// <exception cref="GCodeException">The list is too long, or names a driver that cannot be addressed</exception>
+    /// <remarks>
+    /// Whether a board has the driver is the board's to say, since config.g configures drivers before
+    /// every board has announced itself
+    /// </remarks>
+    private static bool TryGetDriverList(Commands.Code code, char letter, int maxLength, [NotNullWhen(true)] out DriverId[]? drivers)
+    {
+        if (!code.TryGetDriverIdArray(letter, maxLength, out drivers))
+        {
+            return false;
+        }
+        foreach (DriverId driver in drivers)
+        {
+            CheckDriverIsAddressable(driver);
+        }
+        return true;
     }
 
     /// <summary>
@@ -3239,6 +3647,60 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
+    /// Run a code that writes per-driver settings into the object model, then bring the planner and the
+    /// boards up to what it wrote, whether it ran to the end or was refused part way
+    /// </summary>
+    /// <param name="apply">Reads the code and writes the model. Returns the code's reply if it wrote
+    /// nothing, such as a report or a refusal, or null once it has written what the boards are to be sent</param>
+    /// <param name="send">Sends the boards what <paramref name="apply"/> wrote, and says what they made of it</param>
+    /// <param name="reconfigure">Whether the planner holds the settings too, and has to be told of them first</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The result</returns>
+    /// <remarks>
+    /// RepRapFirmware applies each drive as it reads it, so a value refused late in the line leaves the
+    /// drives before it applied. Those stand here too, and are sent like the rest, so that the object
+    /// model, the planner and the boards agree; the refusal is passed on afterwards, carrying anything
+    /// the boards said
+    /// </remarks>
+    private async ValueTask<Message> ApplyThenSendAsync(Func<ValueTask<Message?>> apply, Func<CancellationToken, ValueTask<Message>> send,
+                                                        bool reconfigure, CancellationToken cancellationToken)
+    {
+        Message? reply;
+        try
+        {
+            reply = await apply();
+        }
+        catch (Exception e) when (e is GCodeException or MissingParameterException or InvalidParameterTypeException)
+        {
+            Message sent = await ReconfigureThenSendAsync(send, reconfigure, CancellationToken.None);
+            if (!string.IsNullOrWhiteSpace(sent.Content))
+            {
+                throw new GCodeException(e.Message + "\n" + sent.Content, (e as GCodeException)?.Column ?? CodeParameter.NoColumn);
+            }
+            throw;
+        }
+
+        return reply ?? await ReconfigureThenSendAsync(send, reconfigure, cancellationToken);
+    }
+
+    /// <summary>
+    /// Bring the planner and then the boards up to what a code wrote, sending nothing if the planner refuses it
+    /// </summary>
+    /// <param name="send">Sends the boards what the code wrote, and says what they made of it</param>
+    /// <param name="reconfigure">Whether the planner holds the settings too, and has to be told of them first</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the boards said, or why the planner refused</returns>
+    private async ValueTask<Message> ReconfigureThenSendAsync(Func<CancellationToken, ValueTask<Message>> send, bool reconfigure,
+                                                              CancellationToken cancellationToken)
+    {
+        if (reconfigure && !await planner.ReconfigureAsync(cancellationToken))
+        {
+            return MotionConfigRejected;
+        }
+        return await send(cancellationToken);
+    }
+
+    /// <summary>
     /// Send the steps per mm and microstepping of the given drivers to the boards that carry them
     /// </summary>
     /// <param name="toUpdate">Drivers and their settings</param>
@@ -3252,8 +3714,7 @@ internal partial class MCodeHandler
             return new Message();
         }
 
-        IList<Message> replies = await RemoteDrivers.SetStepsPerMmAndMicrosteppingAsync(linkInterface, toUpdate, cancellationToken);
-        return replies.ToMessage();
+        return (await RemoteDrivers.SetStepsPerMmAndMicrosteppingAsync(linkInterface, toUpdate, cancellationToken)).ToMessage();
     }
 
     /// <summary>

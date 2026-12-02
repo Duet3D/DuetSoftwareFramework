@@ -200,6 +200,7 @@ class DDARing final
 		}
 	}
 
+	[[nodiscard]] static uint32_t PrepareAdvanceTime(const DDA& move, uint32_t minimum) noexcept;
 	[[nodiscard]] static bool IsTimeToPrepareMove(uint32_t prepareAdvanceTime, uint32_t moveTimeLeft) noexcept;
 	uint32_t PrepareMoves(DDA* firstUnpreparedMove,
 						  uint32_t prepareAdvanceTime,

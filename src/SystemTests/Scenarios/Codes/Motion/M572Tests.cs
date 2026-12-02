@@ -30,7 +30,6 @@ public class M572Tests : BenchFixture
     /// model reports as null
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572SetsPressureAdvance()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
@@ -80,7 +79,6 @@ public class M572Tests : BenchFixture
     /// ExtruderShaper::AppendParameters for each extruder
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572SendsBothFormsToTheExtrudersBoardAndReportsThem()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders, "M572 D0:1 S0");
@@ -131,7 +129,6 @@ public class M572Tests : BenchFixture
     /// SetRemoteDriverValues sends one message per board. The order the boards are told in does not matter
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572SendsOneMessagePerBoard()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config,
@@ -162,7 +159,6 @@ public class M572Tests : BenchFixture
     /// <c>M572 S0.1</c>
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572WithoutDSetsTheSelectedToolsExtruders()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders, "M563 P0 D0:1");
@@ -226,7 +222,6 @@ public class M572Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF Move::ConfigurePressureAdvance reads L only when S has two values</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572IgnoresLWithASingleValue()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -253,7 +248,6 @@ public class M572Tests : BenchFixture
     /// (ShortPressureAdvanceParameters(params)) and the board's own SetParameters does the same
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572WithAZeroFirstCoefficientIsSingleSlope()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -285,7 +279,6 @@ public class M572Tests : BenchFixture
     /// SetRemoteDriverValues carries on to the next board
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572ReportsABoardThatRefusesIt()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders);
@@ -311,11 +304,50 @@ public class M572Tests : BenchFixture
     /// <summary>A bare M572 on a machine with no extruders reports the heading alone</summary>
     /// <remarks>RRF Move::ConfigurePressureAdvance appends one ": value" or ", value" per extruder</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M572ReportsAMachineWithNoExtruders()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 E");
 
         Assert.That(await bench.Host.ExecuteCodeAsync("M572"), Reply.IsSuccess("Extruder pressure advance"));
+    }
+
+    /// <summary>
+    /// Setting pressure advance waits for the moves already queued, which keep the value they were planned with;
+    /// a report does not wait
+    /// </summary>
+    /// <remarks>RRF Move::ConfigurePressureAdvance calls LockCurrentMovementSystemAndWaitForStandstill only once S has been read</remarks>
+    [TestCase("M572 D0 S0.05", false)]
+    [TestCase("M572 S0.05:0.1 L2 D0", false)]
+    [TestCase("M572", true)]
+    [TestCase("M572 D0", true)]
+    public async Task M572WaitsForStandstillOnlyToSet(string code, bool answers)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xye).SteppedBy(timeline).StartAsync();
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.EqualTo(answers), answers ? $"{code} answers while the X move is held" : $"{code} waits for the X move, the timeline being frozen");
+            Assert.That(reply, Reply.IsNotError);
+        });
+    }
+
+    /// <summary>M572 in a file being simulated still sets the pressure advance</summary>
+    /// <remarks>RRF GCodes2.cpp HandleMcode skips most M-codes while simulating, but not M572</remarks>
+    [Test]
+    public async Task M572RunsWhileSimulating()
+    {
+        await using Bench bench = await Bench.With(DriversRig.Config)
+                                             .WithSd(sd => sd.WriteGCode("sim.gcode", "M572 D0 S0.05\n"))
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M37 P\"0:/gcodes/sim.gcode\" F0");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle, timeoutMs: 60_000);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].PressAdv.K0), Is.EqualTo(0.05f));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestShortPressureAdvanceParameters>().Select(m => m.Board),
+                        Is.EqualTo(new[] { DriversRig.ClosedLoopBoard }), "and the extruder's board is told");
+        });
     }
 }

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using DuetAPI;
 using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
+using DuetAPI.Utility;
 using DuetControlServer.Files;
 using DuetControlServer.Link.Native;
 using DuetControlServer.Link.Protocol.CanMessages;
@@ -277,6 +278,44 @@ public sealed partial class LinkInterface(
         message.FromCode(code);
         return SendCanRequestAsync(dstAddress, in message, cancellationToken);
     }
+
+    /// <summary>
+    /// Repackage a G-code as the generic CAN message its parameter table describes, addressed to one
+    /// driver, and send it to that driver's board
+    /// </summary>
+    /// <typeparam name="TReq">Type of the CAN message body</typeparam>
+    /// <param name="driver">The driver, whose local number replaces the drivers the code named</param>
+    /// <param name="driverLetter">Letter of the table's driver parameter</param>
+    /// <param name="code">The code whose parameters the message carries</param>
+    /// <param name="replyType">Expected reply type</param>
+    /// <param name="cancellationToken">Optional cancellation token</param>
+    /// <returns>Reassembled reply</returns>
+    /// <remarks>For a code that names a list of drivers and is sent one message per driver</remarks>
+    public Task<CanResponse> SendDriverCodeAsync<TReq>(DriverId driver, char driverLetter, Code code,
+                                                 CanMessageType replyType = CanMessageType.StandardReply,
+                                                 CancellationToken cancellationToken = default)
+        where TReq : struct, ICanGenericMessage<TReq>
+    {
+        TReq message = default;
+        message.FromCode(code);
+        message.SetLocalDriver(driverLetter, driver);
+        return SendCanMessageAsync((byte)driver.Board, in message, replyType, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Repackage a G-code as the generic CAN message its parameter table describes, addressed to one
+    /// driver, send it to that driver's board, and report back what the board made of it
+    /// </summary>
+    /// <typeparam name="TReq">Type of the CAN message body</typeparam>
+    /// <param name="driver">The driver, whose local number replaces the drivers the code named</param>
+    /// <param name="driverLetter">Letter of the table's driver parameter</param>
+    /// <param name="code">The code whose parameters the message carries</param>
+    /// <param name="cancellationToken">Optional cancellation token</param>
+    /// <returns>What the board said about the code</returns>
+    public async Task<Message> SendDriverCodeRequestAsync<TReq>(DriverId driver, char driverLetter, Code code,
+                                                          CancellationToken cancellationToken = default)
+        where TReq : struct, ICanGenericMessage<TReq>
+        => (await SendDriverCodeAsync<TReq>(driver, driverLetter, code, cancellationToken: cancellationToken)).ToMessage();
 
     /// <summary>
     /// Send a raw CAN message to an expansion board and wait for the (optional) reply

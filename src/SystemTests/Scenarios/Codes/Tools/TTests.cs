@@ -243,7 +243,6 @@ public class TTests : BenchFixture
     /// t-report-current-tool, m109-set-and-wait-with-r-and-tool
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ToolChangeRecordsCurrentNextAndPreviousTool()
     {
         await using Bench bench = await Bench.StartAsync(TwoBareToolsConfig);
@@ -278,7 +277,6 @@ public class TTests : BenchFixture
     /// and deliberately leaves the fans alone. Regression: t-select-without-macros, t-deselect-tool
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ToolChangeSavesRestorePoint2()
     {
         await using Bench bench = await Bench.With(Machines.Xyz, TwoBareToolsConfig)
@@ -323,7 +321,6 @@ public class TTests : BenchFixture
     /// t-select-with-t-parameter
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task TParameterSelectsTool()
     {
         await using Bench bench = await Bench.With(TwoBareToolsConfig).WithSd(WriteToolChangeMacros).StartAsync();
@@ -354,7 +351,6 @@ public class TTests : BenchFixture
     /// GCodes::HandleTcode reads ms.restorePoints[R].toolNumber. Regression: t-reselect-tool-after-pause
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task TR1SelectsTheToolOfThePauseRestorePoint()
     {
         await using Bench bench = await Bench.StartAsync(TwoBareToolsConfig + "\nT1\nG60 S1\nT0");
@@ -378,7 +374,6 @@ public class TTests : BenchFixture
     /// (RestorePoint.cpp) starts toolNumber at -1
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task TR1WithNoPauseDeselects()
     {
         await using Bench bench = await Bench.StartAsync("M563 P0 S\"OnlyTool\"\n");
@@ -402,7 +397,6 @@ public class TTests : BenchFixture
     /// <summary>T R past the visible restore points is refused and changes nothing</summary>
     /// <remarks>GCodes::HandleTcode reads R with GetLimitedUIValue('R', NumVisibleRestorePoints)</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task TRPastTheRestorePointsIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(TwoBareToolsConfig + "\nT0");
@@ -426,7 +420,6 @@ public class TTests : BenchFixture
     /// MovementState::SelectTool finds none and tpost needs a current tool. Regression: t-select-undefined-tool
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task UndefinedToolDeselectsTheCurrentTool()
     {
         await using Bench bench = await StartHeatedToolsAsync(sd => WriteLoggingMacros(sd, 0, 5));
@@ -459,7 +452,6 @@ public class TTests : BenchFixture
     /// "the command does nothing" is not what the source does
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ReselectingTheCurrentToolReactivatesIt()
     {
         await using Bench bench = await StartHeatedToolsAsync(sd => WriteLoggingMacros(sd, 0));
@@ -549,7 +541,8 @@ public class TTests : BenchFixture
         {
             Assert.That(await host.GlobalTextAsync("log"), Is.EqualTo("tpre0;tpost0;"), "tpre0 ran on past its error, then tpost0 ran");
             Assert.That(await host.ReadModelAsync(model => model.State.CurrentTool), Is.EqualTo(0), "tool 0 is selected");
-            Assert.That(await host.WaitForMessageAsync(MessageType.Error, "99"), Is.Not.Empty, "the failing code's error is reported");
+            Assert.That(await host.WaitForMessageAsync(MessageType.Error, "Invalid tool number"), Is.Not.Empty,
+                        "the failing code's error is reported (RRF GetSpecifiedOrCurrentTool)");
         });
     }
 
@@ -559,7 +552,6 @@ public class TTests : BenchFixture
     /// </summary>
     /// <remarks>toolChange0..2 (GCodes4.cpp) fall back to TFREE ".g", TPRE ".g" and TPOST ".g" when DoFileMacro finds no tool-specific file</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task GenericToolChangeMacrosStandInForMissingOnes()
     {
         await using Bench bench = await StartHeatedToolsAsync(sd =>
@@ -593,7 +585,6 @@ public class TTests : BenchFixture
     /// apply in tfree and tpost but not in tpre
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ToolOffsetsApplyFromSelectionToDeselection()
     {
         const float x = 50, y = 50, z = 10, offsetX = 5, offsetY = -3, offsetZ = 2;
@@ -634,7 +625,6 @@ public class TTests : BenchFixture
     /// </summary>
     /// <remarks>UpdateCurrentUserPosition after MovementState::SelectTool runs ToolOffsetInverseTransform with the new tool's map</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task SelectedToolsAxisMapDecidesWhatXIs()
     {
         const int uAxis = 3;
@@ -669,7 +659,6 @@ public class TTests : BenchFixture
     /// </summary>
     /// <remarks>MovementState::SavePosition records the current tool; T R1 is the line the wiki gives resume.g</remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ResumeReselectsTheToolThePauseRecorded()
     {
         await using Bench bench = await Bench.With(Machines.Xye, TwoBareToolsConfig, "global toolAfterResume = -2", Machines.Xye.Homed)
@@ -704,7 +693,6 @@ public class TTests : BenchFixture
     /// toolChange1 skip Tool::Standby and Tool::Activate
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task SimulatedToolChangeOnlySelects()
     {
         await using Bench bench = await StartHeatedToolsAsync(sd =>

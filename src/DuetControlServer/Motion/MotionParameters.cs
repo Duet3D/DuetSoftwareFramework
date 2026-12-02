@@ -205,6 +205,26 @@ internal sealed class MotionParameters
     /// <summary>How long the boards' input shaper spreads a move over, in step clocks</summary>
     public uint ShapingTimeClocks { get; set; }
 
+    /// <summary>How long before it starts a move is prepared, in step clocks</summary>
+    public uint PrepareAdvanceTime { get; set; } = MotionLimits.UsualMinimumPreparedTime;
+
+    /// <summary>An impulse delay of the input shaper in step clocks</summary>
+    private static uint ShapingClocks(float seconds) => (uint)MathF.Round(MotionUnits.ClocksFromSeconds(seconds), MidpointRounding.ToEven);
+
+    /// <summary>
+    /// How long before it starts a move has to be prepared for the boards to shape it: the longest gap between two
+    /// impulses plus the least preparation time, and never less than the usual (RRF AxisShaper::Configure)
+    /// </summary>
+    private static uint PrepareAdvanceTimeFor(IList<float> delays)
+    {
+        uint longestSegment = 0;
+        for (int i = 0; i + 1 < delays.Count; i++)
+        {
+            longestSegment = Math.Max(longestSegment, ShapingClocks(delays[i + 1]) - ShapingClocks(delays[i]));
+        }
+        return Math.Max(longestSegment + MotionLimits.AbsoluteMinimumPreparedTime, MotionLimits.UsualMinimumPreparedTime);
+    }
+
     private static Native.NonlinearExtrusion[] CreateNonlinearExtrusions()
     {
         Native.NonlinearExtrusion[] result = new Native.NonlinearExtrusion[MotionLimits.MaxExtruders];
@@ -437,7 +457,10 @@ internal sealed class MotionParameters
             Geometry = geometry,
             MaxPrintingAcceleration = MotionUnits.AccelerationFromMmPerSecSquared(motionSystem?.PrintingAcceleration ?? DefaultAcceleration),
             MaxTravelAcceleration = MotionUnits.AccelerationFromMmPerSecSquared(motionSystem?.TravelAcceleration ?? DefaultAcceleration),
-            MinFeedrate = MotionUnits.SpeedFromMmPerSec(move.MinSpeed)
+            MinFeedrate = MotionUnits.SpeedFromMmPerSec(move.MinSpeed),
+            // The last impulse's delay is how long after its nominal end a shaped move is still in flight
+            ShapingTimeClocks = move.Shaping.Delays.Count > 0 ? ShapingClocks(move.Shaping.Delays[^1]) : 0,
+            PrepareAdvanceTime = PrepareAdvanceTimeFor(move.Shaping.Delays)
         };
 
         uint linearAxes = 0, rotationalAxes = 0, continuousRotationAxes = 0;

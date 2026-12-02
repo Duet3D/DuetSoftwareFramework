@@ -26,7 +26,7 @@ namespace DuetControlServer.Motion.Native;
 /// at startup, exactly as it does for the link event records.
 /// </para>
 /// </remarks>
-[StructLayout(LayoutKind.Sequential, Pack = 1, Size = 40)]
+[StructLayout(LayoutKind.Sequential, Pack = 1, Size = 44)]
 internal struct MoveParamsHeader
 {
     /// <summary>
@@ -79,6 +79,9 @@ internal struct MoveParamsHeader
 
     /// <summary>How far to spread a backlash correction, as a multiple of the backlash itself</summary>
     public uint BacklashCorrectionDistanceFactor;
+
+    /// <summary>How long before it starts this move is prepared, in step clocks</summary>
+    public uint PrepareAdvanceTime;
 }
 
 /// <summary>

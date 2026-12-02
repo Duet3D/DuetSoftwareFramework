@@ -17,7 +17,6 @@ public class M82M83Tests : BenchFixture
     /// <summary>Extrusion starts out absolute, as after M82</summary>
     /// <remarks>RRF GCodeMachineState.cpp initialises drivesRelative to false, reported by
     /// GCodeBuffer.cpp inputs[].drivesRelative</remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task DrivesRelativeDefaultsToAbsolute()
     {
@@ -34,7 +33,6 @@ public class M82M83Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF GCodes2.cpp case 82/83 writes gb.LatestMachineState().drivesRelative, reported
     /// by GCodeBuffer.cpp inputs[].drivesRelative</remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task M82AndM83ToggleDrivesRelative()
     {

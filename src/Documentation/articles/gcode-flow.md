@@ -211,7 +211,7 @@ flowchart TD
   machine's homing macros, `G29`/`G30`/`G31` probe and build the height map, `G10`/`G53`/`G92` move
   the coordinate systems around, `G4` dwells after the machine has stopped, and only waits for it to
   stop on a channel that commanded motion of its own.
-- **T-codes**: `TCodeHandler` selects a tool and runs `tfree`/`tpre`/`tpost` around the change.
+- **T-codes**: `TCodeHandler` selects the tool the number, a `T` parameter (`T T1`, `T{expression}`) or a restore point (`T R1`) names, and `ToolManager` runs `tfree`/`tpre`/`tpost` around the change as RepRapFirmware does: restore point 2 and `previousTool` are recorded first, no tool is selected while `tpre` runs, the user position follows each change of tool without the machine moving, and a simulated job only changes the selection.
 - **M-codes**: `MCodeHandler` is the largest of the four, split across a file per subsystem
   (`MCodeHandler.Motion.cs`, `.Heat.cs`, `.Fans.cs`, `.Tools.cs`, `.Probes.cs`, `.Spindles.cs`,
   `.Ports.cs`, `.Compensation.cs`, `.ConfigOverride.cs`). A configuration code writes the

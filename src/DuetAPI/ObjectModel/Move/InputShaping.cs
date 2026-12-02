@@ -8,9 +8,9 @@ namespace DuetAPI.ObjectModel;
 public partial class InputShaping : ModelObject, IStaticModelObject
 {
     /// <summary>
-    /// Amplitudes of the input shaper
+    /// Amplitudes of the input shaper, one per impulse, adding up to 1
     /// </summary>
-    public ObservableCollection<float> Amplitudes { get; } = [];
+    public ObservableCollection<float> Amplitudes { get; } = [1F];
 
     /// <summary>
     /// Damping factor
@@ -20,12 +20,12 @@ public partial class InputShaping : ModelObject, IStaticModelObject
         get => _damping;
         set => SetPropertyValue(ref _damping, value);
     }
-    private float _damping = 0.1F;
+    private float _damping = 0.05F;
 
     /// <summary>
-    /// Input shaper delays (in s)
+    /// Input shaper delays (in s), one per impulse
     /// </summary>
-    public ObservableCollection<float> Delays { get; } = [];
+    public ObservableCollection<float> Delays { get; } = [0F];
 
     /// <summary>
     /// Frequency (in Hz)

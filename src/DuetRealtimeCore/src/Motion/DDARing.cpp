@@ -319,6 +319,12 @@ inline bool DDARing::NeedNewPlan(DDA* moveToPrepare) const noexcept
 
 #endif
 
+// How long before it starts a move is to be prepared: what the move asks for, but never less than the caller's minimum
+/*static*/ inline uint32_t DDARing::PrepareAdvanceTime(const DDA& move, uint32_t minimum) noexcept
+{
+	return max<uint32_t>(move.GetPrepareAdvanceTime(), minimum);
+}
+
 // Return true if it is time to prepare some moves
 /*static*/ inline bool DDARing::IsTimeToPrepareMove(uint32_t prepareAdvanceTime, uint32_t moveTimeLeft) noexcept
 {
@@ -336,7 +342,8 @@ uint32_t DDARing::PrepareMoves(DDA* firstUnpreparedMove,
 {
 	// If the already-prepared moves will execute in less than the minimum time, prepare another move.
 	// Try to avoid preparing deceleration-only moves too early
-	while (firstUnpreparedMove->IsProvisional() && IsTimeToPrepareMove(prepareAdvanceTime, moveTimeLeft) &&
+	while (firstUnpreparedMove->IsProvisional() &&
+		   IsTimeToPrepareMove(PrepareAdvanceTime(*firstUnpreparedMove, prepareAdvanceTime), moveTimeLeft) &&
 		   m_move->GetScheduleMoveBuilder().CanPrepareMove())
 	{
 #if SUPPORT_S_CURVE
@@ -359,9 +366,10 @@ uint32_t DDARing::PrepareMoves(DDA* firstUnpreparedMove,
 #  endif
 			}
 		}
-		firstUnpreparedMove->Prepare(*this, m_plannedProfile, prepareAdvanceTime, simulationMode);
+		firstUnpreparedMove->Prepare(*this, m_plannedProfile, PrepareAdvanceTime(*firstUnpreparedMove, prepareAdvanceTime),
+									 simulationMode);
 #else
-		firstUnpreparedMove->Prepare(*this, prepareAdvanceTime, simulationMode);
+		firstUnpreparedMove->Prepare(*this, PrepareAdvanceTime(*firstUnpreparedMove, prepareAdvanceTime), simulationMode);
 #endif
 		moveTimeLeft += firstUnpreparedMove->GetTimeLeft();
 		firstUnpreparedMove = firstUnpreparedMove->GetNext();
@@ -376,9 +384,9 @@ uint32_t DDARing::PrepareMoves(DDA* firstUnpreparedMove,
 			return 1;
 		}
 
+		// How long before we run out of prepared moves, less how far ahead the next one is to be prepared
 		const auto clocksTillWakeup =
-			(int32_t)(moveTimeLeft - prepareAdvanceTime); // calculate how long before we run out of prepared moves,
-														  // less the usual advance prepare time
+			(int32_t)(moveTimeLeft - PrepareAdvanceTime(*firstUnpreparedMove, prepareAdvanceTime));
 		return (clocksTillWakeup <= 0) ? 2
 									   : max<uint32_t>((uint32_t)clocksTillWakeup / (stepClockRate / 1000),
 													   2); // wake up at that time, but delay for at least 2 ticks

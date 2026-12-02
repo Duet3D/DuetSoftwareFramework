@@ -14,6 +14,9 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 ### A deferred code stalls the moves behind it
 - [ ] Found on hardware as a stutter whenever a deferred command is sent, with `Underruns [0, 96]` on the ring to go with it. A deferred code's handler runs on its channel's `ProcessInternally` stage, and the channel submits no further moves while it runs, so the ring drains. The `Movement delay` in the same report is the scheduling horizon and is constant; it is not this.
 
+### Simulation mode
+- [ ] `M37 S1` to `S3` only record and report the mode: moves, dwells, tool changes and the codes a simulated file skips still act on the machine, `M37 S0` does not put the position and tool back, and the move and other times `M37` reports are 0. `M37Tests.AMoveWhileM37SIsSimulatingIsNotMade`.
+
 ### Object Model
 - [ ] `om-default-boards` records `1`; DSF reports `true`.
 - [ ] Nothing sets `state.thisInput`, so `inputs[state.thisInput]` is an error.
@@ -74,12 +77,6 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 - [ ] `M557` accepts a radius between 0 and 1, which should be refused. `M557Tests.M557RefusesARadiusUnderOne`.
 - [ ] `move.compensation.probeGrid.radius` starts at 0; RepRapFirmware's `GridDefinition()` starts it at −1. `M557Tests.ProbeGridStartsUndefined`.
 - [ ] `M561` does not recompute the user position (`GCodes::ClearBedMapping`), so Z keeps reading the corrected height after the map is cleared. `M561Tests.M561KeepsTheHeadWhereItIs`, `M561RemovesTheMapFromTheUserPosition`.
-
-### Stall detection (M915)
-- [ ] `M915 P` takes a single driver; RepRapFirmware takes a list across boards. `M915Tests.M915PTakesADriverListAcrossBoards`.
-- [ ] `M915` forwards or clamps S outside −128..127, T ≥ 65536 and R ≥ 4 instead of refusing them before anything is sent. `M915Tests.M915RefusesAValueOutOfRange`.
-- [ ] `M915` naming no driver is an error; RepRapFirmware replies OK and sends nothing. `M915Tests.M915NamingNoDriverIsNotAnError`.
-- [ ] `M915` records its settings for drivers whose board refused them, and adds a `boards[].drivers[]` entry for a driver past the end of the board. `M915Tests.M915DoesNotRecordWhatABoardRefused`, `M915OnADriverPastTheEndOfABoardIsIgnoredByTheBoard`.
 
 ## DuetWebServer
 

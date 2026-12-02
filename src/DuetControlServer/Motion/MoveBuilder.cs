@@ -505,7 +505,8 @@ internal sealed class MoveBuilder(MotionParameters parameters)
             NumDrives = NumDrives,
             JerkPolicy = Parameters.JerkPolicy,
             ShapingTimeClocks = Parameters.ShapingTimeClocks,
-            BacklashCorrectionDistanceFactor = Parameters.BacklashCorrectionDistanceFactor
+            BacklashCorrectionDistanceFactor = Parameters.BacklashCorrectionDistanceFactor,
+            PrepareAdvanceTime = Parameters.PrepareAdvanceTime
         };
 
         FillTuning();

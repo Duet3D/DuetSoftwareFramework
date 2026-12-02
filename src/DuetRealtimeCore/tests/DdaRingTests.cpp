@@ -205,6 +205,38 @@ namespace
 	// moving and the log says only "move duration too long". Everything that writes an axis
 	// acceleration therefore has to keep it above zero, and everything that creates an axis has to
 	// give it one; this is the check that says why.
+	// A move from a standstill starts as far after it is prepared as it asks, which a shaper with impulses far apart
+	// needs to have its moves on the boards in time, and never sooner than the caller's minimum (RRF
+	// AxisShaper::GetPrepareAdvanceTime, passed to DDARing::Spin)
+	void TestAMoveIsPreparedAsFarAheadAsItAsks(DDARing& ring, RecordingSink& sink) noexcept
+	{
+		float x = 0.0F;
+		for (const uint32_t asked : { 0u, 93750u })
+		{
+			sink.Clear();
+			CHECK(Drain(ring), "the ring starts empty");
+
+			// Each case moves on from where the last ended, so that it has steps to send
+			MoveRecord move = MakeXMove(1, x, x + 10.0F);
+			x += 10.0F;
+			move.Header().prepareAdvanceTime = asked;
+			CHECK(ring.AddMove(move.Header()) == MovementError::Ok, "the move is queued");
+			for (int spins = 0; spins < 1000 && sink.headers.empty(); ++spins)
+			{
+				AdvanceTicks(stepClockRate / 1000);
+				(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, false, ring.ShouldStartMove());
+			}
+			const uint32_t preparedAt = StepTimer::GetMovementTimerTicks();
+			CHECK(!sink.headers.empty(), "the move was prepared");
+			if (!sink.headers.empty())
+			{
+				const uint32_t lead = sink.headers[0].whenToExecute - preparedAt;
+				CHECK(lead == std::max(asked, MoveTiming::usualMinimumPreparedTime), "the move starts as far ahead as it asked, and no sooner than usual");
+			}
+			CHECK(Drain(ring), "the ring drains");
+		}
+	}
+
 	// The point of carrying tuning on the move: a value changed between two moves takes effect on the
 	// move after it and not on the moves already queued, without the ring ever having to be empty.
 	//
@@ -733,6 +765,7 @@ int main()
 	TestForcedEndpointIsWhatTheNextMoveIsMeasuredFrom(ring, sink);
 	TestSimulationSendsNothing(ring, sink);
 	TestTuningAppliesFromTheMoveThatCarriesIt(ring, sink);
+	TestAMoveIsPreparedAsFarAheadAsItAsks(ring, sink);
 	TestZeroAccelerationIsRejected(ring, sink);
 	TestPauseMovesFindsNothingInAFastRun(ring, sink);
 	TestFeedholdStopsWhereAPauseCannot(ring, sink);

@@ -99,7 +99,6 @@ public class M569Point2Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-2-waveform-correction.yaml</c></remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M569Point2CorrectsTheWaveform()
     {
         string report = $"Driver {DriversRig.MainDriver(5)} waveform correction: S4 J1.280 O180.0";
@@ -161,6 +160,45 @@ public class M569Point2Tests : BenchFixture
         {
             Assert.That(reply, Reply.IsError(refusal));
             Assert.That(await ReadCorrectionsAsync(bench, DriversRig.MainDriverBoard, 5), Is.Empty, "nothing refused is recorded");
+        });
+    }
+
+    /// <summary>M569.2 with S corrects the waveform a moving motor follows, so it waits for the moves already queued</summary>
+    /// <remarks>RRF GCodes3.cpp ConfigureDriver calls LockAllMovementSystemsAndWaitForStandstill for M569.2 with S</remarks>
+    [Test]
+    public async Task M569Point2WithSWaitsForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, $"M569.2 P{DriversRig.MainDriver(3)} S4 J1");
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.False, "M569.2 S waits for the X move, the timeline being frozen");
+            Assert.That(reply, Reply.IsEmpty);
+        });
+    }
+
+    /// <summary>The register forms of M569.2 without S, a read or a write, do not wait for the moves already queued</summary>
+    private static readonly string[] RegisterForms =
+    [
+        $"M569.2 P{DriversRig.MainDriver(3)} R108",
+        $"M569.2 P{DriversRig.MainDriver(3)} R108 V335577173",
+    ];
+
+    /// <summary>A register read or write is sent while a move is in progress</summary>
+    /// <remarks>RRF GCodes3.cpp ConfigureDriver waits only when S is given, and CanInterface::ConfigureRemoteDriver case 2 not at all</remarks>
+    [TestCaseSource(nameof(RegisterForms))]
+    public async Task M569Point2RegisterAccessDoesNotWaitForStandstill(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(DriversRig.Config).SteppedBy(timeline).StartAsync();
+
+        (bool answered, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(answered, Is.True, $"{code} answers while the X move is held by the frozen timeline");
+            Assert.That(reply, Reply.IsEmpty);
         });
     }
 

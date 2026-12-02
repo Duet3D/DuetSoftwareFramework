@@ -63,11 +63,11 @@ internal sealed class JobSequences(
     /// Feed rate the head is moved back at when a job resumes, in mm/s
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's <c>DefaultFeedRate</c> of 3000 mm/min. The job may have paused during a very
-    /// slow move and the way back is not a printing move, so the paused feed rate is the wrong one to
-    /// travel at - it is restored afterwards, once the head is back
+    /// RepRapFirmware's <c>DefaultFeedRate</c>. The job may have paused during a very slow move and
+    /// the way back is not a printing move, so the paused feed rate is the wrong one to travel at -
+    /// it is restored afterwards, once the head is back
     /// </remarks>
-    private const float ResumeFeedRateMmPerSec = 3000.0f / 60.0f;
+    private const float ResumeFeedRateMmPerSec = InputChannel.DefaultFeedRate / MoveInterpreter.SecondsPerMinute;
 
     #region Selecting a file
 
@@ -167,6 +167,13 @@ internal sealed class JobSequences(
         if (fromStart)
         {
             ForgetRestartState();
+            using (await model.AccessReadWriteAsync(cancellationToken))
+            using (planner.Lock())
+            {
+                // RepRapFirmware's StartPrinting(fromStart): a fresh print's absolute E counts from zero
+                planner.State.LatestVirtualExtruderPosition = 0.0f;
+                planner.PublishCommittedPosition();
+            }
             await macroRunner.TryRunAsync(CodeChannel.File, "start.g", cancellationToken: cancellationToken);
         }
         else
@@ -386,6 +393,7 @@ internal sealed class JobSequences(
                     rp.FeedRate = point.FeedRate;
                     rp.AxesRelative = point.AxesRelative;
                     rp.DrivesRelative = point.DrivesRelative;
+                    rp.VirtualExtruderPosition = point.VirtualExtruderPosition;
                 }
                 planner.PublishRestorePoints();
             }
@@ -493,10 +501,15 @@ internal sealed class JobSequences(
         await RestoreInterpreterStateAsync(cancellationToken);
 
         // What a line the machine is already part-way through is owed, spent by the first move the
-        // resumed job reads. RepRapFirmware's ResumeAfterPause
+        // resumed job reads, and the extruder position that line's absolute E is measured from.
+        // RepRapFirmware's ResumeAfterPause
+        using (await model.AccessReadWriteAsync(cancellationToken))
         using (planner.Lock())
         {
-            planner.State.MoveFractionToSkip = planner.State.RestorePoints[RestorePoint.PauseNumber].ProportionDone;
+            RestorePoint rp = planner.State.RestorePoints[RestorePoint.PauseNumber];
+            planner.State.MoveFractionToSkip = rp.ProportionDone;
+            planner.State.LatestVirtualExtruderPosition = rp.VirtualExtruderPosition;
+            planner.PublishCommittedPosition();
         }
 
         logger.LogInformation("Printing resumed");

@@ -734,7 +734,8 @@ public partial class Code
             return false;
         }
 
-        char nextChar = state.NextCharLowerCase ? c : char.ToUpperInvariant(c);
+        // A quoted letter is a lower case axis, so a quoted G, M or T is a parameter rather than a code
+        char nextChar = state.NextCharLowerCase ? char.ToLowerInvariant(c) : char.ToUpperInvariant(c);
         return (nextChar == 'G' || nextChar == 'M' || nextChar == 'T') && result.Type != CodeType.None &&
             (result.Type != CodeType.GCode || result.MajorNumber != 53) &&
             (nextChar != 'T' || result.Type == CodeType.TCode || result.Parameters.Any(item => item.Letter == 'T'));

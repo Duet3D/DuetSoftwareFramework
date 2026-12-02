@@ -150,7 +150,7 @@ internal partial class MCodeHandler
         }
 
         // Deleted before CreateAsync validates the definition, so a definition it refuses leaves no tool
-        await toolManager.DeleteAsync(code.Channel, toolNumber, cancellationToken);
+        await toolManager.DeleteAsync(toolNumber, cancellationToken);
         if (!IsToolDeletion(definition) && await toolManager.CreateAsync(definition, cancellationToken) is string refusal)
         {
             return new Message(MessageType.Error, refusal);
@@ -170,7 +170,7 @@ internal partial class MCodeHandler
     /// </remarks>
     private ToolDefinition ReadToolDefinition(Commands.Code code, int toolNumber)
     {
-        int numVisibleAxes = model.Move.Axes.Count(axis => axis.Visible);
+        int numVisibleAxes = AxisIndices.VisibleCount(model.Move);
         int[] ReadAxisMap(char letter)
         {
             if (code.TryGetUIntArray(letter, numVisibleAxes, out uint[]? axes))
@@ -266,9 +266,9 @@ internal partial class MCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// The ratios say how one E value is divided between a tool's drives, so a slicer commands the
-    /// filament the nozzle consumes and the machine decides where it comes from. RepRapFirmware
-    /// normalises them, so <c>E0.5:0.5</c> and <c>E1:1</c> mean the same thing
+    /// The ratios say how one E value is divided between a tool's drives. They are stored as given, as
+    /// RepRapFirmware's <c>Tool::DefineMix</c> does: they need not add up to 1, and an extruder-only move
+    /// is sped up by their total so that each drive runs at the feed rate
     /// </remarks>
     private async ValueTask<Message> HandleMixRatiosAsync(Commands.Code code, CancellationToken cancellationToken)
     {
@@ -277,42 +277,31 @@ internal partial class MCodeHandler
             Tool tool = toolManager.GetSpecifiedOrCurrent(code);
 
             // One ratio per drive of the tool, as RepRapFirmware reads it (GCodes2.cpp case 567,
-            // eCount = tool->DriveCount())
-            if (!code.TryGetFloatArray('E', tool.Extruders.Count, out float[]? ratios) || ratios.Length == 0)
+            // eCount = tool->DriveCount()). A negative ratio is refused (rrf-differences.md)
+            if (!code.TryGetFloatArray('E', tool.Extruders.Count, out float[]? ratios, min: 0.0f) || ratios.Length == 0)
             {
                 StringBuilder report = new();
                 report.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number} mix ratios:");
+                char separator = ' ';
                 foreach (float ratio in tool.Mix)
                 {
-                    report.Append(CultureInfo.InvariantCulture, $" {ratio:F3}");
+                    report.Append(CultureInfo.InvariantCulture, $"{separator}{ratio:F3}");
+                    separator = ':';
                 }
                 return new Message(MessageType.Success, report.ToString());
             }
 
+            // RepRapFirmware answers too few values with a message at success severity, where too many and every other
+            // array of the wrong length is an error (rrf-differences.md)
             if (ratios.Length != tool.Extruders.Count)
             {
-                return new Message(MessageType.Error,
-                    $"Tool {tool.Number} has {tool.Extruders.Count} drives, so it needs that many mix ratios");
-            }
-
-            float total = 0.0f;
-            foreach (float ratio in ratios)
-            {
-                if (ratio < 0.0f)
-                {
-                    return new Message(MessageType.Error, "Mix ratios cannot be negative");
-                }
-                total += ratio;
-            }
-            if (total <= 0.0f)
-            {
-                return new Message(MessageType.Error, "Mix ratios cannot all be zero");
+                return new Message(MessageType.Error, "Setting mix ratios - wrong number of E drives");
             }
 
             tool.Mix.Clear();
             foreach (float ratio in ratios)
             {
-                tool.Mix.Add(ratio / total);
+                tool.Mix.Add(ratio);
             }
         }
         return new Message();
@@ -321,10 +310,21 @@ internal partial class MCodeHandler
     /// <summary>
     /// M568: set a tool's active and standby temperatures, its spindle speed, and whether it is on
     /// </summary>
+    /// <param name="code">The code, whose P names the tool, or the current tool without it</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The report, or an error if a setting was refused</returns>
     /// <remarks>
+    /// <para>
     /// The temperatures belong to the tool rather than to the heaters, which is the distinction M104
     /// cannot make: a tool carries what it should be at when it is in use and what it should idle at,
-    /// and selecting or deselecting it is what applies one or the other
+    /// and selecting or deselecting it is what applies one or the other.
+    /// </para>
+    /// <para>
+    /// RepRapFirmware's <c>GCodes::SetOrReportOffsets</c> for code 568: R and S are the standby and active
+    /// temperatures, one per heater of the tool, a single value standing for all of them, F the spindle speed and A the
+    /// heater state. With none of these it reports. Every parameter is read before anything is set, so a code refused
+    /// while reading changes nothing
+    /// </para>
     /// </remarks>
     private async ValueTask<Message> HandleToolSettingsAsync(Commands.Code code, CancellationToken cancellationToken)
     {
@@ -341,8 +341,6 @@ internal partial class MCodeHandler
             int hCount = tool.Heaters.Count;
             if (hCount > 0)
             {
-                // One temperature per heater of the tool, and a single value stands for all of them
-                // (RRF GCodes.cpp SetOrReportOffsets, hCount = tool->HeaterCount())
                 seen |= code.TryGetFloatArray('R', hCount, out standby, pad: true);
                 seen |= code.TryGetFloatArray('S', hCount, out active, pad: true);
             }
@@ -359,10 +357,11 @@ internal partial class MCodeHandler
 
             if (!seen)
             {
-                return ReportToolSettings(tool);
+                return new Message(MessageType.Success, DescribeToolSettings(tool));
             }
         }
 
+        // TODO RRF also writes the command to the event log at LogInfo level once it has changed a setting
         for (int index = 0; standby is not null && index < standby.Length; index++)
         {
             Message reply = await toolManager.SetToolHeaterTemperatureAsync(toolNumber, index, standby[index], false, cancellationToken);
@@ -389,7 +388,7 @@ internal partial class MCodeHandler
             }
         }
 
-        // A sets the heaters, not the tool's state (RRF GCodes.cpp SetOrReportOffsets)
+        // A sets the heaters, not the tool's state
         switch (heaterState)
         {
             case ToolHeaterState.Off:
@@ -406,32 +405,29 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// Report a tool's settings, as M568 with only P does
+    /// Report a tool's temperatures and spindle, as M568 with nothing to set does
     /// </summary>
-    private static Message ReportToolSettings(Tool tool)
+    /// <remarks>RepRapFirmware's report from <c>GCodes::SetOrReportOffsets</c> for code 568. The caller must hold the object model lock</remarks>
+    private static string DescribeToolSettings(Tool tool)
     {
         StringBuilder builder = new();
-        builder.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number} is {tool.State}");
-        if (tool.Active.Count > 0)
+        builder.Append(CultureInfo.InvariantCulture, $"Tool {tool.Number}");
+        char separator = ':';
+        if (tool.Heaters.Count > 0)
         {
-            builder.Append(", active temperatures:");
-            foreach (float temperature in tool.Active)
+            builder.Append(CultureInfo.InvariantCulture, $"{separator} active/standby temperature(s)");
+            separator = ',';
+            for (int heater = 0; heater < tool.Heaters.Count; heater++)
             {
-                builder.Append(CultureInfo.InvariantCulture, $" {temperature:F1}");
-            }
-        }
-        if (tool.Standby.Count > 0)
-        {
-            builder.Append(", standby temperatures:");
-            foreach (float temperature in tool.Standby)
-            {
-                builder.Append(CultureInfo.InvariantCulture, $" {temperature:F1}");
+                float activeTemperature = (heater < tool.Active.Count) ? tool.Active[heater] : 0.0f;
+                float standbyTemperature = (heater < tool.Standby.Count) ? tool.Standby[heater] : 0.0f;
+                builder.Append(CultureInfo.InvariantCulture, $" {activeTemperature:F1}/{standbyTemperature:F1}");
             }
         }
         if (tool.Spindle > -1)
         {
-            builder.Append(CultureInfo.InvariantCulture, $", spindle {tool.Spindle}@{tool.SpindleRpm}rpm");
+            builder.Append(CultureInfo.InvariantCulture, $"{separator} spindle {tool.Spindle}@{tool.SpindleRpm}rpm");
         }
-        return new Message(MessageType.Success, builder.ToString());
+        return builder.ToString();
     }
 }
