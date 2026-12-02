@@ -149,6 +149,19 @@ public class MoveBuilderTests
         return move;
     }
 
+    /// <summary>A move carries how far ahead it is to be prepared, from the input shaper's impulses</summary>
+    [Test]
+    public void AMoveCarriesItsPrepareAdvanceTime()
+    {
+        Move machine = CartesianMachine();
+        machine.Shaping.Delays.Clear();
+        machine.Shaping.Delays.Add(0.0f);
+        machine.Shaping.Delays.Add(0.1f);
+        (_, Submission? move) = Build(NewBuilder(machine), LinearMove(1, 10.0f, 0.0f, 0.0f));
+
+        Assert.That(move!.Header.PrepareAdvanceTime, Is.EqualTo(93750u), "100 ms between the impulses plus 25 ms");
+    }
+
     [Test]
     public void AMoveInXProducesTheExpectedEndpointAndDirection()
     {

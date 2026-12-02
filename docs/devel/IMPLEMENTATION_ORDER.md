@@ -54,7 +54,6 @@ Mechanism: one request per board for a set of drivers (`RemoteDrivers`). `M584` 
 2. `M906`, `M913` (fractional currents and percentages, idle factor to idle drivers) and `M915`.
 3. `M569` (the chopper register, driver lists, missing `P`), then `M569.1`, `.2` and `.7`. The object model classes for their settings exist already (`DriverClosedLoopConfig`, `DriverWaveformCorrection`, `DriverBrake`), so this is mostly recording and reporting. Then `.4` and `.6`, and the `Command is not supported` severity of `.3`, `.8` and `.9`.
 4. `M572`: store the value as given rather than at half precision, and the infinite distance and report cases.
-5. `M593`: the time moves are prepared ahead, which RepRapFirmware lengthens for a shaper whose impulses are far apart.
 
 ### Stage 4: M950 devices, heat and spindles
 

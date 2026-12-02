@@ -196,6 +196,7 @@ class DDA final
 		return m_tuning[drive];
 	}
 	[[nodiscard]] uint32_t GetShapingTimeClocks() const noexcept { return m_shapingTimeClocks; }
+	[[nodiscard]] uint32_t GetPrepareAdvanceTime() const noexcept { return m_prepareAdvanceTime; }
 
 	[[nodiscard]] uint32_t GetClocksNeeded() const noexcept { return m_clocksNeeded; }
 	[[nodiscard]] bool HasExpired(const Duet::Sbc::Motion::MotionSystem& move) const noexcept;
@@ -293,6 +294,7 @@ class DDA final
 	uint32_t m_jerkPolicy{};
 	uint32_t m_shapingTimeClocks{};
 	uint32_t m_backlashCorrectionDistanceFactor{};
+	uint32_t m_prepareAdvanceTime{};
 
 	float m_totalDistance{};   // How long is the move in hypercuboid space
 	float m_maxAcceleration{}; // The maximum acceleration and deceleration to use, always positive

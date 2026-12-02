@@ -348,6 +348,7 @@ MovementError DDA::InitFromParams(DDARing& ring, const Duet::Sbc::Motion::MovePa
 	m_jerkPolicy = params.jerkPolicy;
 	m_shapingTimeClocks = params.shapingTimeClocks;
 	m_backlashCorrectionDistanceFactor = params.backlashCorrectionDistanceFactor;
+	m_prepareAdvanceTime = params.prepareAdvanceTime;
 
 	m_flags.canPauseAfter = (params.flags & MoveFlags::canPauseAfter) != 0;
 

@@ -109,6 +109,9 @@ namespace Duet::Sbc::Motion
 		uint32_t shapingTimeClocks;
 		// How far to spread a backlash correction, as a multiple of the backlash itself
 		uint32_t backlashCorrectionDistanceFactor;
+		// How long before it starts this move is prepared, in step clocks. Longer than usual when the
+		// boards' input shaper has impulses far apart (RRF AxisShaper::GetPrepareAdvanceTime)
+		uint32_t prepareAdvanceTime;
 	};
 
 	// What one drive of this move is to be executed with. Everything here was read from a shared
@@ -136,7 +139,7 @@ namespace Duet::Sbc::Motion
 
 #pragma pack(pop)
 
-	static_assert(sizeof(MoveParamsHeader) == 40, "MoveParamsHeader must be 40 bytes");
+	static_assert(sizeof(MoveParamsHeader) == 44, "MoveParamsHeader must be 44 bytes");
 	static_assert(sizeof(MoveDriveTuning) == 28, "MoveDriveTuning must be 28 bytes");
 	static_assert(offsetof(MoveParamsHeader, totalDistance) == 12);
 	static_assert(offsetof(MoveParamsHeader, ringNumber) == 24);

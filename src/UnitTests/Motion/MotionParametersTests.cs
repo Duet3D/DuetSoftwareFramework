@@ -265,6 +265,26 @@ public class MotionParametersTests
         });
     }
 
+    /// <summary>
+    /// A move is prepared the longest gap between two impulses plus the least preparation time ahead, and never less
+    /// than the usual 50 ms (RRF AxisShaper::Configure)
+    /// </summary>
+    [TestCase(new[] { 0.0f }, 37500u)]
+    [TestCase(new[] { 0.0f, 0.01f, 0.02f }, 37500u)]
+    [TestCase(new[] { 0.0f, 0.1f }, 93750u)]
+    [TestCase(new[] { 0.0f, 0.02f, 0.12f }, 93750u)]
+    public void ThePrepareAdvanceTimeCoversTheLongestGapBetweenImpulses(float[] delays, uint expected)
+    {
+        Move move = MachineWithOneOfEach();
+        move.Shaping.Delays.Clear();
+        foreach (float delay in delays)
+        {
+            move.Shaping.Delays.Add(delay);
+        }
+
+        Assert.That(KinematicsAxes.Snapshot(move).PrepareAdvanceTime, Is.EqualTo(expected));
+    }
+
     [Test]
     public void TheRingConfigurationComesFromTheQueue()
     {

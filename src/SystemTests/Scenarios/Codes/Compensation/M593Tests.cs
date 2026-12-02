@@ -417,16 +417,16 @@ public class M593Tests : BenchFixture
     /// <remarks>
     /// RRF AxisShaper::Configure sets prepareAdvanceTime to the longest gap between impulses plus
     /// AbsoluteMinimumPreparedTime, at least UsualMinimumPreparedTime, and DDA::Prepare starts a move from a standstill
-    /// that far ahead. A custom shaper with one gap of 100 ms makes that 125 ms. The move is seen a few timeline steps
+    /// that far ahead. A custom shaper whose longest gap is 100 ms makes that 125 ms. The move is seen a few timeline steps
     /// after it was prepared, so the lead measured is a little short of the lead it was given
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task AShaperWithImpulsesFarApartPreparesMovesFurtherAhead()
     {
         const float gapSeconds = 0.1f, absoluteMinimumPreparedSeconds = 0.025f, measuringSlackSeconds = 0.01f;
         using SteppedTimeline timeline = new();
-        await using Bench bench = await Bench.With(Machines.Xye, $"M593 P\"custom\" H0.5 T{gapSeconds}").SteppedBy(timeline).StartAsync();
+        await using Bench bench = await Bench.With(Machines.Xye, "M593 P\"custom\" H0.4:0.3 T0.02:0.12")
+                                             .SteppedBy(timeline).StartAsync();
         await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G91"));
 
         await bench.Host.ExecuteCodeAsync("G1 X10 F600");
