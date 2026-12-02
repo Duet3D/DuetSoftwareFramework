@@ -160,23 +160,18 @@ public class CanGenericFromCodeTests
     }
 
     /// <summary>
-    /// RepRapFirmware's G-code parser reads an unsigned value with <c>strtoul</c>, which wraps a negative
-    /// literal around to a huge unsigned value rather than rejecting it; a uint8/uint16 field then clamps
-    /// that the same way it clamps an oversized positive value.
+    /// A negative value for an unsigned field is refused, as RepRapFirmware's unsigned reader takes no sign
     /// </summary>
-    [Test]
-    public void WrapsNegativeValuesForUnsignedFieldsInsteadOfThrowing()
+    [TestCase("M915 F-1", 'F')]
+    [TestCase("M915 H-1", 'H')]
+    [TestCase("M950 E0 U10 Q-1", 'Q')]
+    public void RefusesANegativeValueForAnUnsignedField(string text, char letter)
     {
-        Code code = new("M915 F-1 H-1");
-        CanMessageGeneric m915 = default;
-        CanGenericWriter.FromCode(ref m915, CanGenericTables.M915Params, code);
-        Assert.That(CanGenericParser.GetUInt(m915, CanGenericTables.M915Params, 'F'), Is.EqualTo(255u), "F is a uint8, clamped after wrapping");
-        Assert.That(CanGenericParser.GetUInt(m915, CanGenericTables.M915Params, 'H'), Is.EqualTo(65535u), "H is a uint16, clamped after wrapping");
-
-        Code uint32Code = new("M950 E0 U10 Q-1");
-        CanMessageGeneric led = default;
-        CanGenericWriter.FromCode(ref led, CanGenericTables.M950LedParams, uint32Code);
-        Assert.That(CanGenericParser.GetUInt(led, CanGenericTables.M950LedParams, 'Q'), Is.EqualTo(uint.MaxValue), "Q is a uint32 with no field-width clamp");
+        Code code = new(text);
+        CanMessageGeneric message = default;
+        ImmutableArray<CanParamDescriptor> table = text.StartsWith("M915") ? CanGenericTables.M915Params : CanGenericTables.M950LedParams;
+        Assert.That(() => CanGenericWriter.FromCode(ref message, table, code),
+                    Throws.InstanceOf<CanGenericParamException>().With.Message.EqualTo($"parameter '{letter}' too low"));
     }
 
     /// <summary>

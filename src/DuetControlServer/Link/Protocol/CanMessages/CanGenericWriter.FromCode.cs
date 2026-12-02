@@ -63,15 +63,15 @@ public static partial class CanGenericWriter
                 break;
 
             case CanParamType.UInt32:
-                SetUInt(ref message, table, letter, ToUInt(parameter));
+                SetUInt(ref message, table, letter, ToUInt(letter, parameter));
                 break;
 
             case CanParamType.UInt16 or CanParamType.PwmFreq:
-                SetUInt(ref message, table, letter, Math.Min(ToUInt(parameter), ushort.MaxValue));
+                SetUInt(ref message, table, letter, Math.Min(ToUInt(letter, parameter), ushort.MaxValue));
                 break;
 
             case CanParamType.UInt8:
-                SetUInt(ref message, table, letter, Math.Min(ToUInt(parameter), byte.MaxValue));
+                SetUInt(ref message, table, letter, Math.Min(ToUInt(letter, parameter), byte.MaxValue));
                 break;
 
             case CanParamType.Int32:
@@ -135,14 +135,14 @@ public static partial class CanGenericWriter
     }
 
     /// <summary>
-    /// Convert a G-code integer parameter to <see cref="uint"/> the way RepRapFirmware's <c>strtoul</c>-based
-    /// parser does: a negative literal wraps around rather than being rejected (<c>(uint)parameter</c> would
-    /// throw <see cref="OverflowException"/> instead, since a negative value is stored as a signed
-    /// <see cref="int"/>). Callers then clamp the result to the field width, matching the firmware's
-    /// <c>min&lt;uint32_t&gt;(gb.GetUIValue(), ...)</c>.
+    /// Convert a G-code integer parameter to <see cref="uint"/>. A negative value is refused, as
+    /// RepRapFirmware's unsigned reader (<c>StrToU32</c>) takes no sign; callers then clamp the result to the
+    /// field width, matching the firmware's <c>min&lt;uint32_t&gt;(gb.GetUIValue(), ...)</c>.
     /// </summary>
-    private static uint ToUInt(CodeParameter parameter) =>
-        parameter.Type == typeof(int) ? unchecked((uint)(int)parameter) : (uint)parameter;
+    private static uint ToUInt(char letter, CodeParameter parameter) =>
+        parameter.Type != typeof(int) ? (uint)parameter
+        : (int)parameter >= 0 ? (uint)(int)parameter
+        : throw new CanGenericParamException($"parameter '{letter}' too low");
 
     private static string Text(char letter, CodeParameter parameter) =>
         (string?)parameter ?? throw new CanGenericParamException($"parameter '{letter}' expects a string");

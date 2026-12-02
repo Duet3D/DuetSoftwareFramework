@@ -455,7 +455,6 @@ public class M915Tests : BenchFixture
     /// first board is sent anything. The wording is left out, as for H
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public Task M915RefusesANegativeF() => AssertRefusedAsync("F-1");
 
     /// <summary>Every driver of the main driver board, as many as M915 P takes</summary>
