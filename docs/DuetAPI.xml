@@ -3012,6 +3012,12 @@
             Reserved for internal purposes, do not use
             </summary>
         </member>
+        <member name="P:DuetAPI.Commands.UninstallPlugin.ForRollback">
+            <summary>
+            Indicates that a failed installation is being rolled back, so the regular plugin service removes the files
+            even if the plugin requests super-user permissions. Reserved for internal purposes, do not use
+            </summary>
+        </member>
         <member name="M:DuetAPI.Commands.UninstallPlugin.UpdateFromJson(System.Text.Json.JsonElement)">
             <summary>
             Update this instance from a given JSON element
