@@ -8,6 +8,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace DuetPluginService.Commands
@@ -345,7 +346,28 @@ namespace DuetPluginService.Commands
                 using Process? process = Process.Start(startInfo);
                 if (process is not null)
                 {
-                    await process.WaitForExitAsync(Program.CancellationToken);
+                    try
+                    {
+                        await process.WaitForExitAsync(Program.CancellationToken);
+                    }
+                    catch (OperationCanceledException) when (!process.HasExited)
+                    {
+                        try
+                        {
+                            // The installer only cleans up after itself and marks the venv as incomplete if it gets SIGTERM
+                            LinuxApi.Commands.Kill(process.Id, LinuxApi.Signal.SIGTERM);
+
+                            // Do not link this CTS to the main CTS because we are shutting down at this point
+                            using CancellationTokenSource timeoutCts = new(Settings.StopTimeout);
+                            await process.WaitForExitAsync(timeoutCts.Token);
+                        }
+                        catch (Exception e) when (e is OperationCanceledException or ArgumentException)
+                        {
+                            process.Kill(true);
+                        }
+                        throw;
+                    }
+
                     if (process.ExitCode != 0)
                     {
                         throw new ArgumentException($"Failed to install packages for plugin {plugin}, package manager exited with code {process.ExitCode}");
