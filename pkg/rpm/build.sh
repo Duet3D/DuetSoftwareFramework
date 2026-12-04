@@ -52,11 +52,11 @@ pkg_meta() {
 		--define="%_build_type ${BUILD_TYPE}" --define="%_tversion $dsfver" -ba ${PACKAGER_DIR}/duetsoftwareframework.spec
 }
 
-[ $BUILD_PROGS -eq 1 ] && { [ $BUILD -eq 1 ] && build_progs || : ; } && [ $PKGS -eq 1 ] && pkg_progs
-[ $BUILD_PLUGINS -eq 1 ] && { [ $BUILD -eq 1 ] && build_plugins || : ; } && [ $PKGS -eq 1 ] && pkg_plugins
-[ $BUILD_SD -eq 1 ] && { [ $BUILD -eq 1 ] && build_sd || : ; } && [ $PKGS -eq 1 ] && pkg_sd
-[ $BUILD_DWC -eq 1 ] && { [ $BUILD -eq 1 ] && build_dwc || : ; } && [ $PKGS -eq 1 ] && pkg_dwc
-[ $BUILD_META -eq 1 ] && { [ $BUILD -eq 1 ] && build_meta || : ; } && [ $PKGS -eq 1 ] && pkg_meta
+make_package progs
+make_package plugins
+make_package sd
+make_package dwc
+make_package meta
 
 if [ $PKGS -eq 1 ] ; then
 	if [ -n "$SIGNING_KEY" ] ; then

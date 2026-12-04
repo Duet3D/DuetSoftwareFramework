@@ -230,8 +230,12 @@ build_sd() {
 	mkdir -p $DEST_DIR/duetsd_$sdver/opt/dsf/sd/macros
 	mkdir -p $DEST_DIR/duetsd_$sdver/opt/dsf/sd/menu
 	mkdir -p $DEST_DIR/duetsd_$sdver/opt/dsf/sd/sys
-	[ -d $COMMON_DIR/duetsd/ ] && $RSYNC $COMMON_DIR/duetsd/. $DEST_DIR/duetsd_$sdver/ || :
-	[ -d $PACKAGER_DIR/duetsd/ ] && $RSYNC $PACKAGER_DIR/duetsd/. $DEST_DIR/duetsd_$sdver/ || :
+	if [ -d $COMMON_DIR/duetsd/ ] ; then
+		$RSYNC $COMMON_DIR/duetsd/. $DEST_DIR/duetsd_$sdver/
+	fi
+	if [ -d $PACKAGER_DIR/duetsd/ ] ; then
+		$RSYNC $PACKAGER_DIR/duetsd/. $DEST_DIR/duetsd_$sdver/
+	fi
 }
 
 build_dwc() {
@@ -273,8 +277,27 @@ build_meta() {
 
 	rm -rf $DEST_DIR/duetsoftwareframework_$dsfver
 	mkdir -p $DEST_DIR/duetsoftwareframework_$dsfver
-	[ -d $COMMON_DIR/duetsoftwareframework/ ] && $RSYNC $COMMON_DIR/duetsoftwareframework/. $DEST_DIR/duetsoftwareframework_$dsfver/ || :
-	[ -d $PACKAGER_DIR/duetsoftwareframework/ ] && $RSYNC $PACKAGER_DIR/duetsoftwareframework/. $DEST_DIR/duetsoftwareframework_$dsfver/ || :
+	if [ -d $COMMON_DIR/duetsoftwareframework/ ] ; then
+		$RSYNC $COMMON_DIR/duetsoftwareframework/. $DEST_DIR/duetsoftwareframework_$dsfver/
+	fi
+	if [ -d $PACKAGER_DIR/duetsoftwareframework/ ] ; then
+		$RSYNC $PACKAGER_DIR/duetsoftwareframework/. $DEST_DIR/duetsoftwareframework_$dsfver/
+	fi
+}
+
+# Builds and packages one package type if it was selected. Call it as a plain command: bash ignores
+# set -e in a function that runs as part of a && or || list, so a failed build would be packaged anyway
+make_package() {
+	local selected=BUILD_${1^^}
+	if [ ${!selected} -eq 0 ] ; then
+		return
+	fi
+	if [ $BUILD -eq 1 ] ; then
+		build_$1
+	fi
+	if [ $PKGS -eq 1 ] ; then
+		pkg_$1
+	fi
 }
 
 cleanup_tmp() {
@@ -293,5 +316,7 @@ cleanup_tmp() {
 		rm -rf $DEST_DIR/duetwebcontrol_$dwcver
 		rm -rf $DEST_DIR/DuetWebControl
 	fi
-	[ $BUILD_META -eq 1 ] && rm -rf $DEST_DIR/duetsoftwareframework_$dsfver
+	if [ $BUILD_META -eq 1 ] ; then
+		rm -rf $DEST_DIR/duetsoftwareframework_$dsfver
+	fi
 }

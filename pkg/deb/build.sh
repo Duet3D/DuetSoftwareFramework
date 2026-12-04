@@ -90,11 +90,11 @@ pkg_meta() {
 	dpkg-deb --build -Zxz $DEST_DIR/duetsoftwareframework_$dsfver $DEST_DIR/
 }
 
-[ $BUILD_PROGS -eq 1 ] && { [ $BUILD -eq 1 ] && build_progs || : ; } && [ $PKGS -eq 1 ] && pkg_progs
-[ $BUILD_PLUGINS -eq 1 ] && { [ $BUILD -eq 1 ] && build_plugins || : ; } && [ $PKGS -eq 1 ] && pkg_plugins
-[ $BUILD_SD -eq 1 ] && { [ $BUILD -eq 1 ] && build_sd || : ; } && [ $PKGS -eq 1 ] && pkg_sd
-[ $BUILD_DWC -eq 1 ] && { [ $BUILD -eq 1 ] && build_dwc || : ; } && [ $PKGS -eq 1 ] && pkg_dwc
-[ $BUILD_META -eq 1 ] && { [ $BUILD -eq 1 ] && build_meta || : ; } && [ $PKGS -eq 1 ] && pkg_meta
+make_package progs
+make_package plugins
+make_package sd
+make_package dwc
+make_package meta
 
 if [ $PKGS -eq 1 ] ; then
 	echo "Completing package creation"
@@ -118,4 +118,6 @@ else
 	echo "Built $DEST_DIR"
 	du -sch --time $DEST_DIR/*
 fi
-[ $CLEANUP -eq 1 ] && cleanup_tmp
+if [ $CLEANUP -eq 1 ] ; then
+	cleanup_tmp
+fi
