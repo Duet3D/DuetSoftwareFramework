@@ -16,6 +16,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    strategy:
+      matrix:
+        include:
+          - target: dwc
+            arch: armhf
+            packages: dwc
+          - target: armhf
+            arch: armhf
+            packages: progs,plugins,sd
+          - target: arm64
+            arch: arm64
+            packages: progs,plugins,sd
+    name: build (${{ matrix.target }})
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7
@@ -49,101 +65,126 @@ jobs:
       - name: Build DSF packages
         run: |
           cd pkg
-          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=armhf --dest-dir=./out
-          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=arm64 --dest-dir=./out
+          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=${{ matrix.arch }} --packages=${{ matrix.packages }} --dest-dir=./out
 
-      # The resolved NuGet closure, as a CycloneDX software BOM. Test projects and development
-      # dependencies are left out because their code is not in the packages
-      - name: Generate software BOM
-        run: |
-          version=$(xmllint --xpath "string(//Version)" src/Directory.Build.props)
-          dotnet tool install --global CycloneDX
-          dotnet CycloneDX src/DuetSoftwareFramework.sln --output sbom --exclude-test-projects --exclude-dev \
-            --set-version "$version" --output-format Json --spec-version 1.6 --filename "DuetSoftwareFramework-$version-sbom.json"
-
-      - name: Attach software BOM
+      - name: Attach DWC package
+        if: matrix.target == 'dwc'
         uses: actions/upload-artifact@v7
         with:
-          name: sbom
+          name: dwc
+          path: pkg/out/binary-${{ matrix.arch }}/*.deb
+          if-no-files-found: error
+          retention-days: 1
+
+      # The meta package and the software BOM need the DWC package, which the dwc job builds at the same time
+      - name: Wait for DWC package
+        if: matrix.target != 'dwc'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=dwc" -q .total_count)" -gt 0 ]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The DWC package was not built within 10 minutes"
+          exit 1
+
+      - name: Download DWC package
+        if: matrix.target != 'dwc'
+        uses: actions/download-artifact@v8
+        with:
+          name: dwc
+          path: pkg/out/binary-${{ matrix.arch }}
+
+      - name: Build meta package
+        if: matrix.target != 'dwc'
+        run: |
+          cd pkg
+          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=${{ matrix.arch }} --packages=meta --dest-dir=./out
+
+      # BSI TR-03183-2 software BOM read from the signed packages. It needs this job's NuGet cache,
+      # so it cannot move to the deploy job
+      - name: Generate software BOM
+        if: matrix.target != 'dwc'
+        run: |
+          sudo curl -fsSL -o /usr/local/bin/cyclonedx https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64
+          sudo chmod +x /usr/local/bin/cyclonedx
+          python3 pkg/sbom.py pkg/out -o sbom
+
+      - name: Attach software BOM
+        if: matrix.target != 'dwc'
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom-${{ matrix.arch }}
           path: ./sbom/DuetSoftwareFramework-*-sbom.json
+          if-no-files-found: error
 
-      # Upload packages to dev feed
+      - name: Attach packages
+        if: matrix.target != 'dwc'
+        uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ matrix.arch }}
+          path: pkg/out/binary-${{ matrix.arch }}/*.deb
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      # Each artifact lands in a directory named after it, which restores the binary-<arch> layout
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: binary-*
+          path: pkg/out
+
+      - name: Merge software BOMs
+        uses: actions/upload-artifact/merge@v7
+        with:
+          name: sbom
+          pattern: sbom-*
+          delete-merged: true
+
+      # The host key is pinned, so a changed key fails the upload instead of being trusted
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.PKG_DEPLOY_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$KEY" > ~/.ssh/pkg_deploy)
+          echo 'pkg.duet3d.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx8fRQrknblBJ6x41/L06akEsaPG4mlzEy6V4ScYS8M' > ~/.ssh/known_hosts
+          printf '%s\n' 'Host pkg' '  HostName pkg.duet3d.com' '  User pkg' '  IdentityFile ~/.ssh/pkg_deploy' '  IdentitiesOnly yes' '  StrictHostKeyChecking yes' '  BatchMode yes' > ~/.ssh/config
+
       - name: Upload packages to dev feed
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/dev/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/dev/armv7/
 
-      # Update package lists on dev feed
       - name: Update package lists on dev feed
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: pkg.duet3d.com
-          username: pkg
-          key: ${{ secrets.PKG_DEPLOY_KEY }}
-          script: sudo update-pkg-feed dev
+        run: ssh pkg sudo update-pkg-feed dev
 
-      # Upload stable packages to stable feed
       - name: Upload stable packages to stable feed
         if: startsWith(inputs.target, 'stable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/stable/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/stable/armv7/
 
-      # Upload (un)stable packages to unstable feed
       - name: Upload (un)stable packages to unstable feed
         if: startsWith(inputs.target, 'stable') || startsWith(inputs.target, 'unstable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/unstable/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/unstable/armv7/
 
-      # Upload stable packages to specific stable feed
       - name: Upload stable packages to specific stable feed
         if: startsWith(inputs.target, 'stable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/${{ inputs.target }}/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/${{ inputs.target }}/armv7/
 
-      # Upload stable packages to specific unstable feed
       - name: Upload stable packages to specific unstable feed
         if: startsWith(inputs.target, 'stable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/un${{ inputs.target }}/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/un${{ inputs.target }}/armv7/
 
-      # Upload unstable packages to specific unstable feed
       - name: Upload unstable packages to specific unstable feed
         if: startsWith(inputs.target, 'unstable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/${{ inputs.target }}/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/${{ inputs.target }}/armv7/
+
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f ~/.ssh/pkg_deploy
 
