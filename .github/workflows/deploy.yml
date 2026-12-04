@@ -16,10 +16,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
     strategy:
       matrix:
-        arch: [armhf, arm64]
-    name: build (${{ matrix.arch }})
+        include:
+          - target: dwc
+            arch: armhf
+            packages: dwc
+          - target: armhf
+            arch: armhf
+            packages: progs,plugins,sd
+          - target: arm64
+            arch: arm64
+            packages: progs,plugins,sd
+    name: build (${{ matrix.target }})
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7
@@ -53,17 +65,56 @@ jobs:
       - name: Build DSF packages
         run: |
           cd pkg
-          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=${{ matrix.arch }} --dest-dir=./out
+          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=${{ matrix.arch }} --packages=${{ matrix.packages }} --dest-dir=./out
+
+      - name: Attach DWC package
+        if: matrix.target == 'dwc'
+        uses: actions/upload-artifact@v7
+        with:
+          name: dwc
+          path: pkg/out/binary-${{ matrix.arch }}/*.deb
+          if-no-files-found: error
+          retention-days: 1
+
+      # The meta package and the software BOM need the DWC package, which the dwc job builds at the same time
+      - name: Wait for DWC package
+        if: matrix.target != 'dwc'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=dwc" -q .total_count)" -gt 0 ]; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The DWC package was not built within 10 minutes"
+          exit 1
+
+      - name: Download DWC package
+        if: matrix.target != 'dwc'
+        uses: actions/download-artifact@v8
+        with:
+          name: dwc
+          path: pkg/out/binary-${{ matrix.arch }}
+
+      - name: Build meta package
+        if: matrix.target != 'dwc'
+        run: |
+          cd pkg
+          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=${{ matrix.arch }} --packages=meta --dest-dir=./out
 
       # BSI TR-03183-2 software BOM read from the signed packages. It needs this job's NuGet cache,
       # so it cannot move to the deploy job
       - name: Generate software BOM
+        if: matrix.target != 'dwc'
         run: |
           sudo curl -fsSL -o /usr/local/bin/cyclonedx https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64
           sudo chmod +x /usr/local/bin/cyclonedx
           python3 pkg/sbom.py pkg/out -o sbom
 
       - name: Attach software BOM
+        if: matrix.target != 'dwc'
         uses: actions/upload-artifact@v7
         with:
           name: sbom-${{ matrix.arch }}
@@ -71,6 +122,7 @@ jobs:
           if-no-files-found: error
 
       - name: Attach packages
+        if: matrix.target != 'dwc'
         uses: actions/upload-artifact@v7
         with:
           name: binary-${{ matrix.arch }}

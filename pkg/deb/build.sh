@@ -76,6 +76,12 @@ pkg_dwc() {
 pkg_meta() {
 	echo "- Packaging meta..."
 
+	# Without a DWC build in the same run, depend on the duetwebcontrol package already in the destination
+	if [ -z "$dwcver" ] ; then
+		dwcver=$(dpkg-deb --field $DEST_DIR/binary-$TARGET_ARCH/duetwebcontrol_*.deb Version 2>/dev/null || :)
+		[ -z "$dwcver" ] && { echo "No DWC version: build dwc too or put its package into $DEST_DIR/binary-$TARGET_ARCH" ; exit 1 ; }
+	fi
+
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetsoftwareframework_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetsoftwareframework_$dsfver/DEBIAN/control
 	sed -i "s/SDVER/$(echo $sdver | sed -e 's/-/~/g')/g" $DEST_DIR/duetsoftwareframework_$dsfver/DEBIAN/control
