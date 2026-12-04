@@ -65,83 +65,43 @@ jobs:
           name: sbom
           path: ./sbom/DuetSoftwareFramework-*-sbom.json
 
-      # Upload packages to dev feed
+      # The host key is pinned, so a changed key fails the upload instead of being trusted
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.PKG_DEPLOY_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077 && printf '%s\n' "$KEY" > ~/.ssh/pkg_deploy)
+          echo 'pkg.duet3d.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGx8fRQrknblBJ6x41/L06akEsaPG4mlzEy6V4ScYS8M' > ~/.ssh/known_hosts
+          printf '%s\n' 'Host pkg' '  HostName pkg.duet3d.com' '  User pkg' '  IdentityFile ~/.ssh/pkg_deploy' '  IdentitiesOnly yes' '  StrictHostKeyChecking yes' '  BatchMode yes' > ~/.ssh/config
+
       - name: Upload packages to dev feed
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/dev/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/dev/armv7/
 
-      # Update package lists on dev feed
       - name: Update package lists on dev feed
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: pkg.duet3d.com
-          username: pkg
-          key: ${{ secrets.PKG_DEPLOY_KEY }}
-          script: sudo update-pkg-feed dev
+        run: ssh pkg sudo update-pkg-feed dev
 
-      # Upload stable packages to stable feed
       - name: Upload stable packages to stable feed
         if: startsWith(inputs.target, 'stable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/stable/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/stable/armv7/
 
-      # Upload (un)stable packages to unstable feed
       - name: Upload (un)stable packages to unstable feed
         if: startsWith(inputs.target, 'stable') || startsWith(inputs.target, 'unstable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/unstable/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/unstable/armv7/
 
-      # Upload stable packages to specific stable feed
       - name: Upload stable packages to specific stable feed
         if: startsWith(inputs.target, 'stable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/${{ inputs.target }}/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/${{ inputs.target }}/armv7/
 
-      # Upload stable packages to specific unstable feed
       - name: Upload stable packages to specific unstable feed
         if: startsWith(inputs.target, 'stable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/un${{ inputs.target }}/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/un${{ inputs.target }}/armv7/
 
-      # Upload unstable packages to specific unstable feed
       - name: Upload unstable packages to specific unstable feed
         if: startsWith(inputs.target, 'unstable')
-        uses: Creepios/sftp-action@v1.0.5
-        with:
-          host: pkg.duet3d.com
-          port: 22
-          username: pkg
-          privateKey: ${{ secrets.PKG_DEPLOY_KEY }}
-          localPath: ./pkg/out
-          remotePath: /var/www/pkg/dists/${{ inputs.target }}/armv7
+        run: scp -r pkg/out/* pkg:/var/www/pkg/dists/${{ inputs.target }}/armv7/
+
+      - name: Remove the deploy key
+        if: always()
+        run: rm -f ~/.ssh/pkg_deploy
 
