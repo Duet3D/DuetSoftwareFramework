@@ -16,6 +16,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        arch: [armhf, arm64]
+    name: build (${{ matrix.arch }})
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7
@@ -49,11 +53,11 @@ jobs:
       - name: Build DSF packages
         run: |
           cd pkg
-          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=armhf --dest-dir=./out
-          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=arm64 --dest-dir=./out
+          ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=${{ matrix.arch }} --dest-dir=./out
 
-      # One BSI TR-03183-2 software BOM per architecture, read from the signed packages
-      - name: Generate software BOMs
+      # BSI TR-03183-2 software BOM read from the signed packages. It needs this job's NuGet cache,
+      # so it cannot move to the deploy job
+      - name: Generate software BOM
         run: |
           sudo curl -fsSL -o /usr/local/bin/cyclonedx https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64
           sudo chmod +x /usr/local/bin/cyclonedx
@@ -62,8 +66,35 @@ jobs:
       - name: Attach software BOM
         uses: actions/upload-artifact@v7
         with:
-          name: sbom
+          name: sbom-${{ matrix.arch }}
           path: ./sbom/DuetSoftwareFramework-*-sbom.json
+          if-no-files-found: error
+
+      - name: Attach packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ matrix.arch }}
+          path: pkg/out/binary-${{ matrix.arch }}/*.deb
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      # Each artifact lands in a directory named after it, which restores the binary-<arch> layout
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: binary-*
+          path: pkg/out
+
+      - name: Merge software BOMs
+        uses: actions/upload-artifact/merge@v7
+        with:
+          name: sbom
+          pattern: sbom-*
+          delete-merged: true
 
       # The host key is pinned, so a changed key fails the upload instead of being trusted
       - name: Set up SSH
