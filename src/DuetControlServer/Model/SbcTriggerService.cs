@@ -3,6 +3,7 @@ using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Codes;
 using DuetControlServer.Link;
+using DuetControlServer.Utility;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nito.AsyncEx;
@@ -19,6 +20,7 @@ namespace DuetControlServer.Model;
 /// whose expressions reference SBC object model fields (which RRF cannot evaluate)
 /// </summary>
 /// <param name="codeFactory">Factory to create code instances</param>
+/// <param name="eventLogger">Event logger</param>
 /// <param name="expressions">Expression evaluator</param>
 /// <param name="linkInterface">Link interface</param>
 /// <param name="model">Object model</param>
@@ -26,6 +28,7 @@ namespace DuetControlServer.Model;
 /// <param name="logger">Logger</param>
 public sealed class SbcTriggerService(
     CodeFactory codeFactory,
+    EventLogger eventLogger,
     Codes.Meta.Expressions expressions,
     LinkInterface linkInterface,
     ObjectModel model,
@@ -156,8 +159,9 @@ public sealed class SbcTriggerService(
         await clearCode.ExecuteAsync(cancellationToken);
 
         // Evaluate the expression immediately to seed LastResult, so that a true expression
-        // at registration time does not cause a spurious trigger on the first OM change
-        bool initialResult = false;
+        // at registration time does not cause a spurious trigger on the first OM change.
+        // Like in RRF, a trigger whose expression cannot be evaluated is cleared and the code fails
+        bool initialResult;
         try
         {
             Commands.Code evalCode = codeFactory.Create();
@@ -167,7 +171,11 @@ public sealed class SbcTriggerService(
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            logger.LogWarning(e, "Failed to evaluate initial state of M581.1 expression '{Expression}'", triggerExpression);
+            lock (_triggers)
+            {
+                _triggers.Remove(triggerNumber);
+            }
+            return new Message(MessageType.Error, e.Message);
         }
 
         string[] watchedPaths = [.. expressions.ExtractFieldPaths(triggerExpression)];
@@ -291,7 +299,16 @@ public sealed class SbcTriggerService(
                 }
                 catch (Exception e)
                 {
-                    logger.LogWarning(e, "Failed to evaluate SBC trigger expression '{Expression}'", state.Expression);
+                    // Disable the trigger like RRF does, unless M581.1 has replaced it in the meantime
+                    bool disabled;
+                    lock (_triggers)
+                    {
+                        disabled = _triggers.TryGetValue(triggerNum, out TriggerState? current) && current == state && _triggers.Remove(triggerNum);
+                    }
+                    if (disabled)
+                    {
+                        await eventLogger.LogOutputAsync(MessageType.Error, $"{e.Message}\nTrigger {triggerNum} disabled", stoppingToken);
+                    }
                 }
             }
         }

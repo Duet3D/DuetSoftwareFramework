@@ -99,6 +99,14 @@ namespace DuetPiManagementPlugin
         private static readonly string InstallScript = Path.Combine(AppContext.BaseDirectory, "install-dsf.sh");
 
         /// <summary>
+        /// Packages from allowed origins that unattended-upgrade did not upgrade, written after every complete run
+        /// </summary>
+        /// <remarks>
+        /// unattended-upgrade exits with code 0 even when it keeps every package back
+        /// </remarks>
+        private const string KeptBackPackagesFile = "/var/lib/unattended-upgrades/kept-back";
+
+        /// <summary>
         /// APT source list holding the Duet3D package feed
         /// </summary>
         private const string PackageFeedFile = "/etc/apt/sources.list.d/duet3d.list";
@@ -724,6 +732,7 @@ namespace DuetPiManagementPlugin
                                     }
 
                                     string result = string.Empty;
+                                    MessageType resultType = MessageType.Error;
                                     if (code.TryGetString('V', out string? version))
                                     {
                                         // Install specific DSF/RRF version. The script prints status messages even when it succeeds,
@@ -741,6 +750,14 @@ namespace DuetPiManagementPlugin
                                         // and only while it is installing packages, so the download stage gets no share of the phase
                                         await reporter.BeginPhaseAsync("Installing available updates", UpdateListsProgress, 1f, 0f);
                                         UpgradeReporter.DeleteUnattendedUpgradeProgress();
+                                        try
+                                        {
+                                            File.Delete(KeptBackPackagesFile);
+                                        }
+                                        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                                        {
+                                            Console.WriteLine($"Failed to delete {KeptBackPackagesFile}: {e.Message}");
+                                        }
 
                                         using Process upgradeProcess = TransientUnit.Start(UpgradeReporter.UpgradeUnit, "/usr/bin/unattended-upgrade", string.Empty, false, new Dictionary<string, string>
                                         {
@@ -752,11 +769,16 @@ namespace DuetPiManagementPlugin
                                         {
                                             result = $"Update failed with exit code {upgradeProcess.ExitCode}, see /var/log/unattended-upgrades/unattended-upgrades.log";
                                         }
+                                        else if (File.Exists(KeptBackPackagesFile))
+                                        {
+                                            result = $"Packages kept back: {(await File.ReadAllTextAsync(KeptBackPackagesFile, CancelSource.Token)).Trim()}, see /var/log/unattended-upgrades/unattended-upgrades.log";
+                                            resultType = MessageType.Warning;
+                                        }
                                     }
 
                                     // Done
                                     await Connection.SetUpdateStatusAsync(false, CancelSource.Token);
-                                    await Connection.ResolveCodeAsync(string.IsNullOrEmpty(result) ? MessageType.Success : MessageType.Error, result, CancelSource.Token);
+                                    await Connection.ResolveCodeAsync(string.IsNullOrEmpty(result) ? MessageType.Success : resultType, result, CancelSource.Token);
                                 }
                                 catch (OperationCanceledException)
                                 {
