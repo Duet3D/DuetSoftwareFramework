@@ -52,14 +52,12 @@ jobs:
           ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=armhf --dest-dir=./out
           ./build.sh --signing-key=C406404B2459FE0B1C6CC19D3738126EDA91C86B --target-arch=arm64 --dest-dir=./out
 
-      # The resolved NuGet closure, as a CycloneDX software BOM. Test projects and development
-      # dependencies are left out because their code is not in the packages
-      - name: Generate software BOM
+      # One BSI TR-03183-2 software BOM per architecture, read from the signed packages
+      - name: Generate software BOMs
         run: |
-          version=$(xmllint --xpath "string(//Version)" src/Directory.Build.props)
-          dotnet tool install --global CycloneDX
-          dotnet CycloneDX src/DuetSoftwareFramework.sln --output sbom --exclude-test-projects --exclude-dev \
-            --set-version "$version" --output-format Json --spec-version 1.6 --filename "DuetSoftwareFramework-$version-sbom.json"
+          sudo curl -fsSL -o /usr/local/bin/cyclonedx https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64
+          sudo chmod +x /usr/local/bin/cyclonedx
+          python3 pkg/sbom.py pkg/out -o sbom
 
       - name: Attach software BOM
         uses: actions/upload-artifact@v7
