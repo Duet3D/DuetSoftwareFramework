@@ -59,6 +59,7 @@ Every setting is in the object model, even when the board is what acts on it. Re
 These are reported differently:
 
 - `sensors.analog[].type` of an expansion board's sensor is its own type, where RepRapFirmware reports `remote`, and `offsetAdj` and `slopeAdj` are what `M308` set, where RepRapFirmware reports 0.
+- `ledStrips[].pin` is kept by an `M950 E` that changes or reports the strip, where RepRapFirmware empties it.
 - `move.compensation.probeGrid` is exact, where RepRapFirmware rounds to one decimal place.
 - `move.kinematics.anchors` of a hangprinter has one entry per anchor, where RepRapFirmware always has eight.
 - `move.kinematics.ttSpeedMax` and `.ttAccMax` of a polar machine are in degrees, where RepRapFirmware uses internal units.

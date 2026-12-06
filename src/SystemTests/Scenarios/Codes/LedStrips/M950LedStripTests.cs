@@ -311,4 +311,58 @@ public class M950LedStripTests : BenchFixture
             Assert.That(strip?.Frequency, Is.Null);
         });
     }
+
+    /// <summary>
+    /// A board that creates a strip but warns about it has its warning reported, and the strip is recorded
+    /// </summary>
+    /// <remarks>
+    /// LedStripManager::CreateStrip keeps the new strip when Configure's result is at most a warning, and
+    /// RemoteLedStrip::Configure records it from the code in the same case. Duet3Expansion's
+    /// LocalLedStrip warns <c>Invalid color order K=9</c> and keeps its default colour order
+    /// </remarks>
+    [Test]
+    public async Task ABoardWarningAboutANewStripIsReportedAndTheStripCreated()
+    {
+        const string warning = "Invalid color order K=9";
+        await using Bench bench = await Bench.StartAsync();
+        bench.CanMaster.ReportWith<CanMessageM950Led>(warning, CodeResult.Warning);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 E0 C\"{StripPort}\" T1 K9 U3");
+        LedStrip? strip = await bench.Host.ReadModelAsync(model => model.LedStrips[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning), "the board's warning is the code's result");
+            Assert.That(strip?.Board, Is.EqualTo(Machines.DriverBoard), "and ledStrips[0] is created");
+            Assert.That(strip?.Pin, Is.EqualTo("io5.out"));
+            Assert.That(strip?.Type, Is.EqualTo(LedStripType.NeoPixel_RGB));
+            Assert.That(strip?.MaxLeds, Is.EqualTo(3));
+            Assert.That(strip?.ColorOrder, Is.EqualTo(LedStripColorOrder.GRB),
+                        "with the default colour order, since K9 names none");
+        });
+    }
+
+    /// <summary>
+    /// Changing or reporting a strip keeps ledStrips[].pin and .board, since the strip is still on that pin
+    /// </summary>
+    /// <remarks>
+    /// LedStripManager::CreateStrip calls Configure with no pin name for this form, and
+    /// RemoteLedStrip::Configure assigns that to the pin it reports, so RepRapFirmware's ledStrips[].pin
+    /// is emptied by a change it does not make. The strip keeps its pin here
+    /// </remarks>
+    [TestCase("M950 E0 K2")]
+    [TestCase("M950 E0")]
+    public async Task ChangingOrReportingAStripKeepsItsPin(string code)
+    {
+        await using Bench bench = await Bench.StartAsync(NeoPixelConfig);
+
+        string reply = await bench.Host.ExecuteCodeAsync(code);
+        LedStrip? strip = await bench.Host.ReadModelAsync(model => model.LedStrips[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsNotError);
+            Assert.That(bench.CanMaster.CanMessages<CanMessageM950Led>(), Has.Count.EqualTo(1), "the code went to the strip's board");
+            Assert.That(strip?.Pin, Is.EqualTo("io5.out"), "ledStrips[0].pin is kept");
+            Assert.That(strip?.Board, Is.EqualTo(Machines.DriverBoard), "and ledStrips[0].board");
+        });
+    }
 }
