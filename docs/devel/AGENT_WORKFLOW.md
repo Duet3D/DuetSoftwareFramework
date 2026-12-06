@@ -12,7 +12,7 @@ The rest of this file refers to these by name.
 | `<check>`          | Fast checks, run after every change (seconds), filtered to the relevant tests if applicable | See [Checks](#checks)                                                                                     |
 | `<full-check>`     | Everything CI runs, including slow tests; run before a PR and before merging                | See [Checks](#checks)                                                                                     |
 | `<worktrees>`      | Folder for worktrees, inside the repository and ignored by git                              | `.worktrees`                                                                                              |
-| `<agents-doc>`     | The project's build-and-test guide for agents                                               | [CLAUDE.md](../../CLAUDE.md)                                                                              |
+| `<agents-doc>`     | The project's build-and-test guide for agents                                               | [AGENTS.md](../../AGENTS.md)                                                                              |
 | `<user-docs>`      | Where user facing docs are stored                                                           | [src/Documentation/articles](../../src/Documentation/articles), published as the DSF wiki                |
 | `<developer-docs>` | Where developer docs are stored                                                             | [docs/devel](.), with environment setup in [DEVELOPER.md](../../DEVELOPER.md)                             |
 | `<decision-doc>`   | Decisions log                                                                               | [docs/devel/DECISIONS.md](DECISIONS.md)                                                                   |
@@ -22,7 +22,7 @@ The rest of this file refers to these by name.
 
 ### Checks
 
-`<check>` is a build of what changed followed by the tests that cover it, filtered as [CLAUDE.md](../../CLAUDE.md) describes under Tests:
+`<check>` is a build of what changed followed by the tests that cover it, filtered as [AGENTS.md](../../AGENTS.md) describes under Tests:
 
 ```bash
 scripts/build.py <target>                                              # what the change touches
@@ -84,7 +84,7 @@ Never use mannered prose.
   git worktree add <worktrees>/<description> -b experimental/<type>/<description> <main>
   ```
 
-  Then initialise its submodules as [CLAUDE.md](../../CLAUDE.md) describes for a new worktree. Remove it (`git worktree remove`) and delete the branch once merged.
+  Then initialise its submodules as [AGENTS.md](../../AGENTS.md) describes for a new worktree. Remove it (`git worktree remove`) and delete the branch once merged.
 - **Commits.** Commit as you go, each commit a step that passes `<check>`. The subject names the area and what changed (`parser: …`, `test(harness): …`, `docs(readme): …`); the body says why.
 - **No attribution trailers.** Commit messages and merge messages carry no `Co-Authored-By` or other co-author or attribution line, whatever the agent harness's own commit guidance says. This rule overrides it.
 

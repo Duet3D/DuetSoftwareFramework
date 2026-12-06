@@ -776,7 +776,7 @@ public class M915Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// RepRapFirmware keeps no copy, so the board is the only record and it refused. The object model
-    /// has to agree with the boards after a code that partly failed (CLAUDE.md, Implementing features)
+    /// has to agree with the boards after a code that partly failed (AGENTS.md, Implementing features)
     /// </remarks>
     [Test]
     public async Task M915DoesNotRecordWhatABoardRefused()
