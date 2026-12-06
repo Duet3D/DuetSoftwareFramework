@@ -599,6 +599,158 @@ public class M574Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// An empty P names no pin, so it is refused and the axis gets no endstop
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: SwitchEndstop::Configure reads P with GCodeBuffer::GetReducedString, whose
+    /// GetQuotedString refuses an empty string with "expected a non-empty string", so HandleM574 throws
+    /// before an endstop is stored
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task EmptyPortIsRefused()
+    {
+        await using Bench bench = await StartBenchAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync("M574 X1 S1 P\"\"");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("expected a non-empty string"));
+            Assert.That(await EndstopOf(bench, 0), Is.Null, "no endstop with an empty port is recorded");
+            Assert.That(MonitorTraffic(bench), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// An empty P on an axis that already has a switch is refused and leaves the switch as it was
+    /// </summary>
+    /// <remarks>
+    /// RRF's EndstopsManager::HandleM574 deletes the axis' endstop before SwitchEndstop::Configure
+    /// throws on the empty string, so RRF is left with no endstop. DSF refuses the code before
+    /// changing anything (WRITING_SYSTEM_TESTS.md, the state RRF leaves on the error path)
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task EmptyPortLeavesAnExistingSwitchAlone()
+    {
+        await using Bench bench = await StartBenchAsync();
+        await bench.Host.ExecuteCodeAsync(XEndstopLine);
+        bench.CanMaster.ClearCapture();
+
+        string reply = await bench.Host.ExecuteCodeAsync("M574 X1 S1 P\"\"");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("expected a non-empty string"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.Endstops[0]!.Port),
+                        Is.EqualTo(Expansion.GpioIn(Machines.DriverBoard, 0)), "the switch keeps its pin");
+            Assert.That(MonitorTraffic(bench), Is.Empty, "and its board is not asked to let go of it");
+        });
+    }
+
+    /// <summary>
+    /// P"nil" makes a switch endstop with no pin: it is accepted, no board is asked to watch anything,
+    /// and the endstop never reads triggered
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: SwitchEndstop::Configure takes "nil" as a port on its own board, and IoPort::Allocate
+    /// accepts NoPinName as NoLogicalPin, so the endstop is stored with one port that reads nothing.
+    /// "nil" names no pin on any board, so rrf-differences.md section 1 ("A port has to name an
+    /// expansion board") does not apply to it, as it does not to M950's C"nil"
+    /// (IoPorts.NoPortName)
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task NilPortMakesASwitchWithNoPin()
+    {
+        await using Bench bench = await StartBenchAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M574 X1 S1 P\"{IoPorts.NoPortName}\"");
+        Assert.That(reply, Reply.IsEmpty, "a pinless switch is accepted");
+
+        Endstop? endstop = await EndstopOf(bench, 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(endstop, Is.Not.Null, "X has an endstop");
+            Assert.That(endstop?.Type, Is.EqualTo(EndstopType.InputPin));
+            Assert.That(endstop?.HighEnd, Is.False);
+            Assert.That(endstop?.Triggered, Is.False, "a port with no pin never reads active");
+            Assert.That(endstop?.Port, Is.EqualTo(IoPorts.NoPortName), "the port is recorded as given");
+            Assert.That(MonitorTraffic(bench), Is.Empty, "there is no pin for any board to watch");
+        });
+    }
+
+    /// <summary>The several-axis lines without P in which Y, having no switch, is refused</summary>
+    private static readonly object[] SeveralAxesOneWithoutAPin =
+    [
+        new object[] { "M574 X2 Y2" },
+        new object[] { "M574 X0 Y1" }
+    ];
+
+    /// <summary>
+    /// Several axes without P, one of which has no switch to keep, are refused as a whole: the axis
+    /// that has a switch is not moved or removed, and no board is asked anything
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: EndstopsManager::HandleM574 walks the axes in order and refuses Y with "Pin name
+    /// needed for switch-type endstop on Y axis", after it has already moved X to the high end
+    /// (SetAtHighEnd) or deleted it (DeleteObject, releasing its pin). DSF applies none of the code
+    /// when any axis is refused (WRITING_SYSTEM_TESTS.md, the state RRF leaves on the error path)
+    /// </remarks>
+    [TestCaseSource(nameof(SeveralAxesOneWithoutAPin))]
+    [Category("KnownGap")]
+    public async Task SeveralAxesWithoutAPinAreRefusedAsAWhole(string line)
+    {
+        await using Bench bench = await StartBenchAsync();
+        await bench.Host.ExecuteCodeAsync(XEndstopLine);
+        bench.CanMaster.ClearCapture();
+
+        string reply = await bench.Host.ExecuteCodeAsync(line);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Y axis"), "Y has no switch whose pin could be kept");
+            Endstop? x = await EndstopOf(bench, 0);
+            Assert.That(x, Is.Not.Null, "X keeps its endstop");
+            Assert.That(x?.HighEnd, Is.False, "at the low end");
+            Assert.That(x?.Port, Is.EqualTo(Expansion.GpioIn(Machines.DriverBoard, 0)), "on its pin");
+            Assert.That(await EndstopOf(bench, 1), Is.Null, "Y is left without an endstop");
+            Assert.That(MonitorTraffic(bench), Is.Empty, "and no board is asked anything");
+        });
+    }
+
+    /// <summary>
+    /// A board that takes the pin but answers with a warning passes the warning back as the reply, and
+    /// the endstop is recorded with the state the board answered with
+    /// </summary>
+    /// <remarks>
+    /// RRF's SwitchEndstop::Configure treats any result but ok from CanInterface::CreateHandle as a
+    /// failure: it drops the endstop, so sensors.endstops[0] is null, while the board, which accepted
+    /// the request, goes on watching the pin under handle 0x1000 for an endstop RRF no longer has.
+    /// DSF keeps the endstop the board is watching. Duet3Expansion's InputMonitor::Create answers only
+    /// ok or error, so this is a board that does not exist yet
+    /// </remarks>
+    [Test]
+    public async Task BoardWarningOnCreateIsReportedAndTheEndstopKept()
+    {
+        const string warning = "Pin io1.in is shared";
+        await using Bench bench = await Bench.With(Machines.Xyz)
+                                             .WithController(canMaster => AnswerCreates(canMaster, _ => (CodeResult.Warning, warning, true)))
+                                             .StartAsync();
+
+        string port = Expansion.GpioIn(Machines.DriverBoard, 1);
+        string reply = await bench.Host.ExecuteCodeAsync($"M574 X1 S1 P\"{port}\"");
+        Endstop? endstop = await EndstopOf(bench, 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning), "the board's warning is the reply");
+            Assert.That(endstop, Is.Not.Null, "the endstop the board is watching is kept");
+            Assert.That(endstop?.Port, Is.EqualTo(port));
+            Assert.That(endstop?.Triggered, Is.True, "the state the board answered with is taken");
+            Assert.That(MonitorTraffic(bench), Is.EqualTo(new[] { (Machines.DriverBoard, Create, RemoteEndstops.HandleFor(0).All) }),
+                        "and the monitor is not given back");
+        });
+    }
+
     #endregion
 
     #region Other endstop types
@@ -663,6 +815,36 @@ public class M574Tests : BenchFixture
         {
             Assert.That(MonitorTraffic(bench), Is.EqualTo(new[] { (Machines.DriverBoard, Delete, RemoteEndstops.HandleFor(0).All) }));
             Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.Endstops[0]!.Type), Is.EqualTo(EndstopType.MotorStallAny));
+        });
+    }
+
+    /// <summary>
+    /// A stall endstop reads untriggered, even when it replaces a switch that was triggered
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: ReplaceObject in EndstopsManager::HandleM574 swaps the SwitchEndstop for a new
+    /// StallDetectionEndstop, whose Stopped() (the OM's "triggered", Endstop.cpp) is newStallReported
+    /// for drivers on expansion boards. That starts false, is set only by a stall reported during a
+    /// homing move that primed it, and is cleared when that move ends, so outside a homing move a stall
+    /// endstop is never triggered
+    /// </remarks>
+    [TestCaseSource(nameof(StallTypes))]
+    [Category("KnownGap")]
+    public async Task StallEndstopReplacingATriggeredSwitchIsNotTriggered(int type, EndstopType expected)
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz)
+                                             .WithController(canMaster => AnswerCreates(canMaster, _ => (CodeResult.Ok, "", true)))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync(XEndstopLine);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.Endstops[0]!.Triggered), Is.True,
+                    "the switch reads triggered to begin with");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 X1 S{type}"), Reply.IsEmpty);
+        Endstop? endstop = await EndstopOf(bench, 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(endstop?.Type, Is.EqualTo(expected));
+            Assert.That(endstop?.Triggered, Is.False, "a stall endstop is not triggered outside a homing move");
         });
     }
 
@@ -845,6 +1027,40 @@ public class M574Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// Position 0 with a P still removes the endstop: the old pin is given back and the new one is not
+    /// claimed
+    /// </summary>
+    /// <remarks>
+    /// RRF's EndstopsManager::HandleM574 handles P before looking at the position, so it builds a
+    /// SwitchEndstop at noEndStop that claims the new pin, and sensors.endstops[0] stays a low-end
+    /// switch. The wiki says position 0 deletes the endstop and frees its inputs ("M574 X0 will delete
+    /// the X endstop and free up any inputs that it was using"), and DSF follows the wiki
+    /// </remarks>
+    [Test]
+    public async Task PositionZeroWithAPortStillRemovesTheEndstop()
+    {
+        await using Bench bench = await StartBenchAsync();
+        await bench.Host.ExecuteCodeAsync(XEndstopLine);
+        bench.CanMaster.ClearCapture();
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 X0 P\"{Expansion.GpioIn(Machines.DriverBoard, 5)}\""), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await EndstopOf(bench, 0), Is.Null, "X has no endstop");
+            Assert.That(MonitorTraffic(bench), Is.EqualTo(new[] { (Machines.DriverBoard, Delete, RemoteEndstops.HandleFor(0).All) }),
+                        "the old pin is given back and the new one is not asked for");
+        });
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 Y0 P\"{Expansion.GpioIn(Machines.DriverBoard, 6)}\""), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await EndstopOf(bench, 1), Is.Null, "Y, which had none, still has none");
+            Assert.That(MonitorTraffic(bench), Is.Empty, "and no pin is claimed for it");
+        });
+    }
+
     #endregion
 
     #region Reports and other axes
@@ -955,6 +1171,69 @@ public class M574Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// S and K are not read without an axis: M574 alone reports and the E form reports the extruder,
+    /// whatever S and K say
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: EndstopsManager::HandleM574 reads S and K only after it has seen an axis, so with no
+    /// axis it goes straight to the E form or the report and S9 or K9, which an axis would have
+    /// refused ("invalid input type", GetLimitedUIValue against MaxZProbes), are never looked at
+    /// </remarks>
+    [TestCase("M574 S9", "Endstop configuration:")]
+    [TestCase("M574 K9", "Endstop configuration:")]
+    [TestCase("M574 E0 S9", "Extruder 0 endstop uses motor stall detection")]
+    [TestCase("M574 E0 K9", "Extruder 0 endstop uses motor stall detection")]
+    [Category("KnownGap")]
+    public async Task SAndKAreNotReadWithoutAnAxis(string line, string report)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(line), Reply.IsSuccess(report));
+        Assert.That(MonitorTraffic(bench), Is.Empty);
+    }
+
+    /// <summary>
+    /// S0 without an axis is not refused: M574 alone reports and the E form reports the extruder
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: EndstopsManager::HandleM574 refuses type 0 ("no longer supported") only once it has
+    /// seen an axis, after the E form and the report have returned
+    /// </remarks>
+    [TestCase("M574 S0", "Endstop configuration:")]
+    [TestCase("M574 E0 S0", "Extruder 0 endstop uses motor stall detection")]
+    public async Task TypeZeroWithoutAnAxisIsNotRefused(string line, string report)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(line), Reply.IsSuccess(report));
+    }
+
+    /// <summary>
+    /// The reports change nothing, so they answer without waiting for the machine to stop
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: EndstopsManager::HandleM574 calls LockAllMovementSystemsAndWaitForStandstill only
+    /// once it has seen an axis, or E with P; M574 alone and M574 E without P report straight away
+    /// </remarks>
+    [TestCase("M574")]
+    [TestCase("M574 E0")]
+    [Category("KnownGap")]
+    public async Task ReportsDoNotWaitForStandstill(string code)
+        => Assert.That(await AnswersWhileAMoveIsQueuedAsync(code), Is.True, $"{code} answers without waiting for the X move");
+
+    /// <summary>
+    /// Configuring an endstop, or an extruder's, waits for the machine to stop first
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: EndstopsManager::HandleM574 calls LockAllMovementSystemsAndWaitForStandstill before
+    /// it changes an axis' endstops or an extruder's input, because a move may be using them
+    /// </remarks>
+    [TestCase("M574 X1 S3")]
+    [TestCase("M574 E0 P-1")]
+    public async Task ConfiguringWaitsForStandstill(string code)
+        => Assert.That(await AnswersWhileAMoveIsQueuedAsync(code), Is.False, $"{code} waits for the X move, the timeline being frozen");
+
     #endregion
 
     #region Extruder endstops
@@ -1036,6 +1315,56 @@ public class M574Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// A G1 H1 or H4 move of an extruder with a filament endstop is armed to stop every driver when the
+    /// input becomes active
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: GCodes::LoadExtrusionAndFeedrateFromGCode calls EndstopsManager::EnableExtruderEndstops
+    /// for a type 1 or 4 move that extrudes, which adds a GpInPortEndstop on the bound input that stops
+    /// when the input reads active for a positive extrusion (GpInPortEndstop::AddInput) with
+    /// EndstopHitAction::stopAll (GpInPortEndstop::CheckTriggered). The wiki: "a G1 H1 or G1 H4
+    /// extruder-only move stops when the input reads active during positive extrusion". The input is
+    /// watched under its own gpIn handle (M950 J, GpInputPort::Configure), so that is the handle the
+    /// extruder's driver stops on. A negative extrusion stops on the input going inactive, which the
+    /// link's move format cannot express yet
+    /// </remarks>
+    [TestCase(1)]
+    [TestCase(4)]
+    [Category("KnownGap")]
+    public async Task FilamentEndstopStopsAnExtruderHomingMove(int moveType)
+    {
+        const int input = 0;
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.OneTool,
+                                                   $"M950 J{input} C\"{Expansion.GpioIn(Machines.DriverBoard, 2)}\"\nM574 E0 P{input}")
+                                             .StartRelativeAsync();
+        RemoteInputHandle inputHandle = default;
+        inputHandle.Type = (byte)RemoteInputHandle.TypeGpIn;
+        inputHandle.Major = input;
+
+        Task<string> loading = bench.Host.ExecuteCodeAsync($"G1 H{moveType} E50 F300");
+        await bench.CanMaster.WaitUntilAsync(() => loading.IsCompleted || bench.CanMaster.ScheduledMoves().Count > 0, 20_000,
+                                             "the extruder move");
+        Assert.That(bench.CanMaster.ScheduledMoves(), Is.Not.Empty, $"G1 H{moveType} E schedules a move; it replied {await loading}");
+        ScheduledMove move = bench.CanMaster.ScheduledMoves()[0];
+        ScheduleMoveDriver? extruder = move.DriverFor(Machines.DriverBoard, Machines.EDriver);
+        bool armed = move.Has(ScheduleMoveFlags.CheckEndstops);
+        if (armed)
+        {
+            bench.StopMove(move);
+        }
+        await loading;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(armed, Is.True, "the move watches an input");
+            Assert.That(extruder, Is.Not.Null, "the move turns the extruder");
+            Assert.That(extruder?.StopOnBoard, Is.EqualTo(Machines.DriverBoard), "the board carrying the input");
+            Assert.That(extruder?.StopOnHandle, Is.EqualTo(inputHandle.All), "the input's own gpIn handle");
+            Assert.That((StopAction?)extruder?.StopAction, Is.EqualTo(StopAction.All), "a trigger stops everything (stopAll)");
+        });
+    }
+
     #endregion
 
     #region Helpers
@@ -1076,6 +1405,14 @@ public class M574Tests : BenchFixture
             }
         }
         return traffic;
+    }
+
+    /// <summary>Whether a code finishes while an X move is held queued by a frozen timeline</summary>
+    private static async Task<bool> AnswersWhileAMoveIsQueuedAsync(string code)
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xye).SteppedBy(timeline).StartAsync();
+        return (await bench.RunWhileAMoveIsQueuedAsync(timeline, code)).AnsweredWhileMoving;
     }
 
     /// <summary>An axis' endstop, or null if it has none</summary>

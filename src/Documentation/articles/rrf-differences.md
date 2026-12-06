@@ -37,6 +37,8 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 - `M119` and homing use the state the boards report as it changes. No board is asked before a homing move.
 - `M574` reports a switch from the port it was given, without asking its board.
 - `M574` on an existing endstop recreates its monitor without deleting it first.
+- `M574` with an axis set to 0 removes that axis' endstop and frees its pins even when `P` is given. RepRapFirmware creates a switch at no position that claims the pin.
+- An endstop whose board answers the creation of its monitor with a warning is kept, and the warning is the reply. RepRapFirmware drops the endstop while the board goes on watching the pin.
 
 ### 2.4 Probe report rate
 
@@ -151,6 +153,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them.
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
 - An `M308` that changes an existing sensor and has a parameter refused, such as `U` or `V` out of range, changes nothing, including the name `A` gives. RepRapFirmware has already renamed the sensor.
+- `M574` is refused as a whole when any axis is refused, and `P""` is refused with the axis' endstop left as it was. RepRapFirmware may already have moved or deleted an earlier axis' endstop, and deletes the endstop before refusing `P""`.
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
 - `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity.
