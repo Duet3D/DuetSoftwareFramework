@@ -49,7 +49,7 @@ public class M950SpindleTests : BenchFixture
             Assert.That(await host.ReadModelAsync(model => model.Spindles[0]!.Max), Is.EqualTo(12000), "M950 L with two values sets spindles[0].max (RRF Spindle::Configure)");
         });
 
-        string reply = (await host.ExecuteCodeAsync("M950 R0")).Trim();
+        string reply = await host.ExecuteCodeAsync("M950 R0");
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsSuccess("Spindle 0"), "bare M950 R reports the spindle (RRF Spindle::Configure)");
@@ -116,7 +116,7 @@ public class M950SpindleTests : BenchFixture
             Assert.That(sent[0].Message.Q, Is.EqualTo(100), "the PWM output at the spindle's frequency");
         });
 
-        string report = (await bench.Host.ExecuteCodeAsync("M950 R0")).Trim();
+        string report = await bench.Host.ExecuteCodeAsync("M950 R0");
         Assert.That(report, Reply.IsSuccess(
             $"Spindle 0: type enaDir, enable pin {enablePort}, rpm pin {pwmPort} frequency 100Hz, rpm min 1000, max 12000"));
     }
@@ -194,12 +194,12 @@ public class M950SpindleTests : BenchFixture
         string pwm = Expansion.Out(Machines.DriverBoard, 4);
         await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{pwm}+{Expansion.LocalOut(5)}+{Expansion.LocalOut(6)}\" T1");
 
-        string report = (await bench.Host.ExecuteCodeAsync("M950 R0")).Trim();
+        string report = await bench.Host.ExecuteCodeAsync("M950 R0");
         Assert.Multiple(async () =>
         {
             Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Type), Is.EqualTo(SpindleType.FwdRev));
             Assert.That(report, Reply.IsSuccess("type fwdRev, forward pin out5, reverse pin out6"));
-            Assert.That(await bench.Host.ExecuteCodeAsync("M950 R0 T2"), Reply.IsError());
+            Assert.That(await bench.Host.ExecuteCodeAsync("M950 R0 T2"), Reply.IsError(CodeErrors.InvalidEnumValue<SpindleType>('T')));
         });
     }
 
@@ -370,5 +370,103 @@ public class M950SpindleTests : BenchFixture
             Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Frequency), Is.EqualTo(200));
             Assert.That(await bench.Host.ExecuteCodeAsync("M950 R0"), Reply.IsSuccess("frequency 200Hz"));
         });
+    }
+
+    /// <summary>
+    /// K with more than three values and L with more than two are refused, and the spindle is left as it was
+    /// </summary>
+    /// <remarks>
+    /// Spindle::Configure reads K into a three-value array and L into a two-value one, and
+    /// GCodeBuffer's array readers refuse a longer list with <c>array too long for parameter</c>
+    /// </remarks>
+    [TestCase("K0.1:0.2:0.3:0.4", 'K')]
+    [TestCase("L1000:2000:3000", 'L')]
+    public async Task M950RRefusesTooManyValues(string parameter, char letter)
+    {
+        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 {parameter}");
+        Spindle? spindle = await bench.Host.ReadModelAsync(model => model.Spindles[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.ArrayTooLong(letter)));
+            Assert.That(spindle?.MinPwm, Is.EqualTo(SpindleManager.DefaultMinPwm), "spindles[0].minPwm is unchanged");
+            Assert.That(spindle?.MaxPwm, Is.EqualTo(SpindleManager.DefaultMaxPwm), "and .maxPwm");
+            Assert.That(spindle?.IdlePwm, Is.EqualTo(SpindleManager.DefaultIdlePwm), "and .idlePwm");
+            Assert.That(spindle?.Min, Is.EqualTo(SpindleManager.DefaultMinRpm), "and .min");
+            Assert.That(spindle?.Max, Is.EqualTo(SpindleManager.DefaultMaxRpm), "and .max");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
+    /// <summary>
+    /// A T that names no spindle type is refused before the ports are touched, so a C in the same code
+    /// changes nothing
+    /// </summary>
+    /// <remarks>
+    /// Spindle::Configure reads T with <c>GetLimitedUIValue('T', 2)</c> after it has assigned the ports C
+    /// names, so RepRapFirmware moves the spindle to the new ports and then refuses the code. Here every
+    /// parameter is read before anything changes (rrf-differences.md section 6.1)
+    /// </remarks>
+    [Test]
+    public async Task ABadSpindleTypeChangesNothing()
+    {
+        string port = Expansion.Out(Machines.DriverBoard, 4);
+        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{port}\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 7)}\" T5");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.InvalidEnumValue<SpindleType>('T')));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "neither the old port is released nor the new one claimed");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Port), Is.EqualTo(port),
+                        "spindles[0].port is unchanged");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Type), Is.EqualTo(SpindleType.EnaDir),
+                        "and spindles[0].type");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[SpindleManager.PortNumberFor(0, 0)]?.Port),
+                        Is.EqualTo(port), "and the output the port was created as");
+        });
+    }
+
+    /// <summary>
+    /// A spindle does not take the output a user created under the number its port would have: the
+    /// output's pin is not overwritten, the board knows the two by different numbers, and M42 still
+    /// drives the output
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware keeps a spindle's ports in its Spindle (Spindle.cpp) and the outputs in
+    /// gpoutPorts[] (Platform.cpp), so M950 R cannot reach an output. DSF creates a spindle's ports as
+    /// outputs numbered down from the top of state.gpOut[] (rrf-differences.md section 1), which must not
+    /// take an output M950 P created there
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ASpindleDoesNotTakeAUsersOutput()
+    {
+        string outputPort = Expansion.Out(Machines.DriverBoard, 5);
+        string spindlePort = Expansion.Out(Machines.DriverBoard, 4);
+        int outputNumber = SpindleManager.PortNumberFor(0, 0);
+        await using Bench bench = await Bench.StartAsync($"M950 P{outputNumber} C\"{outputPort}\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{spindlePort}\"");
+        var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(sent.Select(m => m.Message.C), Is.EqualTo(new[] { "out4" }),
+                        "the spindle's pin is claimed and the output's is not released");
+            Assert.That(sent.Select(m => (int?)m.Message.P), Has.None.EqualTo(outputNumber),
+                        "under a number the board does not already know the output's pin by");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[outputNumber]?.Port), Is.EqualTo(outputPort),
+                        "state.gpOut[] keeps the output");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Port), Is.EqualTo(spindlePort));
+        });
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M42 P{outputNumber} S0.5"), Reply.IsEmpty);
+        Assert.That(bench.CanMaster.CanMessages<CanMessageWriteGpio>()
+                         .Select(w => (w.Board, (int)w.Message.PortNumber, w.Message.Pwm)),
+                    Is.EqualTo(new (byte, int, float)[] { (Machines.DriverBoard, outputNumber, 0.5f) }),
+                    "M42 drives the output under the number it was created with");
     }
 }
