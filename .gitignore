@@ -301,6 +301,9 @@ build/
 # container rebuild, never committed.
 .claude/
 
+# Worktrees, one per branch (docs/devel/AGENT_WORKFLOW.md)
+.worktrees/
+
 # Reference checkout of DuetRegressionTesting; not a submodule of this repo.
 lib/DuetRegressionTesting/
 
