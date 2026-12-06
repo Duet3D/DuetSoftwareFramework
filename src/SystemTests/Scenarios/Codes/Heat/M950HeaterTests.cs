@@ -140,14 +140,16 @@ public class M950HeaterTests : BenchFixture
     }
 
     /// <summary>
-    /// M950 H Q sets the PWM frequency, and one above MaxHeaterPwmFrequency is clamped to it
+    /// M950 H Q sets the PWM frequency, one above MaxHeaterPwmFrequency is clamped to it, and 0 is
+    /// raised to 1
     /// </summary>
     /// <remarks>
     /// Heat::ConfigureHeater: <c>min(gb.GetPwmFrequency(), MaxHeaterPwmFrequency)</c>, so the heater's
-    /// MOSFET is not switched faster than it can stand
+    /// MOSFET is not switched faster than it can stand, and GetPwmFrequency constrains Q to 1..65535
     /// </remarks>
     [TestCase(100, 100)]
     [TestCase(5000, 1000)]
+    [TestCase(0, 1)]
     public async Task M950QSetsTheHeaterFrequency(int requested, int expected)
     {
         await using Bench bench = await Bench.StartAsync(Sensors);
@@ -386,6 +388,136 @@ public class M950HeaterTests : BenchFixture
             Assert.That(refused, Reply.IsError(), "the board's refusal is the result");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]!.Frequency),
                         Is.EqualTo(100), "and heat.heaters[2].frequency keeps what the board still has");
+        });
+    }
+
+    /// <summary>
+    /// M950 H Q with no port limits the new frequency of an existing heater as it does a new heater's:
+    /// above MaxHeaterPwmFrequency to it, and 0 to 1
+    /// </summary>
+    /// <remarks>
+    /// GetPwmFrequency constrains Q to 1..65535. RRF's Heat::ConfigureHeater passes it to
+    /// RemoteHeater::SetPwmFrequency without MaxHeaterPwmFrequency; DSF limits it to 1000 Hz on an
+    /// existing heater too (rrf-differences.md section 6.1)
+    /// </remarks>
+    [TestCase(5000, 1000)]
+    [TestCase(0, 1)]
+    public async Task M950QLimitsTheFrequencyOfAnExistingHeater(int requested, int expected)
+    {
+        await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 H{HeaterNumber} Q{requested}");
+        (byte board, CanMessageM950Heater sent) = bench.CanMaster.LastCanMessage<CanMessageM950Heater>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.H, Is.EqualTo(HeaterNumber));
+            Assert.That(sent.Q, Is.EqualTo(expected), "the board is sent the limited frequency");
+            Assert.That(sent.C, Is.Null, "and the port is left alone");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]!.Frequency),
+                        Is.EqualTo(expected), "and heat.heaters[2].frequency records the same figure");
+        });
+    }
+
+    /// <summary>
+    /// M950 H with a port over an existing heater gives the number a new heater: the old heater's
+    /// model and monitors do not carry over, so heat.heaters[2] is back at a new heater's
+    /// </summary>
+    /// <remarks>
+    /// Heat::ConfigureHeater deletes the old heater and creates a new RemoteHeater, whose FopDt starts
+    /// at FopDt::Reset (DefaultToolHeaterModel, disabled) and whose monitors start disabled, so
+    /// GetHighestTemperatureLimit and GetLowestTemperatureLimit are BadErrorTemperature and ABS_ZERO
+    /// </remarks>
+    [Test]
+    public async Task ReplacingAHeaterResetsItsModelAndMonitors()
+    {
+        await using Bench bench = await Bench.StartAsync(SensorsAndHeater + $"""
+
+            M307 H{HeaterNumber} R2.5 K0.35:0.15 D6.5 E1.35 S0.8 B0
+            M143 H{HeaterNumber} S110
+            M143 H{HeaterNumber} P1 T{SensorNumber} A2 C1 S5
+            """);
+        Heater? configured = await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(configured?.Model.Enabled, Is.True, "the old heater has a model");
+            Assert.That(configured?.Monitors[0].Condition, Is.EqualTo(HeaterMonitorCondition.TooHigh), "and monitors");
+        });
+
+        string reply = await bench.Host.ExecuteCodeAsync(
+            $"M950 H{HeaterNumber} C\"{Expansion.Out(Machines.DriverBoard, 1)}\" T{SensorNumber}");
+        Heater? heater = await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(heater, Is.Not.Null);
+            Assert.That(heater!.Model.Enabled, Is.False, "the new heater's model is disabled (FopDt::Reset)");
+            Assert.That(heater.Model.HeatingRate, Is.EqualTo(2.43).Within(1e-4), "heatingRate is DefaultToolHeaterModel's");
+            Assert.That(heater.Model.CoolingRate, Is.EqualTo(0.56).Within(1e-4), "coolingRate is DefaultToolHeaterModel's");
+            Assert.That(heater.Model.FanCoolingRate, Is.EqualTo(0.0).Within(1e-4), "fanCoolingRate is DefaultToolHeaterModel's");
+            Assert.That(heater.Model.DeadTime, Is.EqualTo(5.5).Within(1e-4), "deadTime is DefaultToolHeaterModel's");
+            Assert.That(heater.Model.MaxPwm, Is.EqualTo(1.0).Within(1e-4), "maxPwm starts at 1 (FopDt::SetDefaultModel)");
+            Assert.That(heater.Monitors, Has.Count.EqualTo(3));
+            Assert.That(heater.Monitors.Select(monitor => monitor?.Condition),
+                        Is.All.EqualTo(HeaterMonitorCondition.Disabled), "every monitor of the new heater is disabled");
+            Assert.That(heater.Max, Is.EqualTo(2000).Within(0.01), "so heat.heaters[2].max is BadErrorTemperature");
+            Assert.That(heater.Min, Is.EqualTo(-273.15).Within(0.01), "and heat.heaters[2].min is ABS_ZERO");
+            Assert.That(heater.Port, Is.EqualTo(Expansion.Out(Machines.DriverBoard, 1)), "on the new port");
+        });
+    }
+
+    /// <summary>
+    /// A bad Q with a port over an existing heater refuses the code with the old heater kept whole
+    /// </summary>
+    /// <remarks>
+    /// Heat::ConfigureHeater reads T and B, deletes the old heater, and only then reads Q, so in RRF the
+    /// refusal leaves the number empty and the old pin released. DSF reads every parameter before it
+    /// touches the heater (rrf-differences.md section 6.1)
+    /// </remarks>
+    [Test]
+    public async Task ABadFrequencyWithAPortKeepsTheOldHeater()
+    {
+        await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
+
+        string reply = await bench.Host.ExecuteCodeAsync(
+            $"M950 H{HeaterNumber} C\"{Expansion.Out(Machines.DriverBoard, 1)}\" T{SensorNumber} Q-1");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(), "a negative frequency is refused");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]?.Port),
+                        Is.EqualTo(HeaterPort), "heater 2 keeps its port");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]?.Frequency),
+                        Is.EqualTo(Heater.DefaultFrequency), "and its frequency");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "and no board was told anything");
+        });
+    }
+
+    /// <summary>
+    /// A board that refuses to report a heater makes its refusal the reply, and the heater is kept
+    /// </summary>
+    /// <remarks>
+    /// RemoteHeater::ReportDetails returns what SendAndGetResponse returns. The board answers a heater it
+    /// does not hold with <c>Board N does not have heater N</c> (Duet3Expansion Heat::ConfigureHeater,
+    /// UnknownHeater)
+    /// </remarks>
+    [Test]
+    public async Task ABoardRefusingToReportTheHeaterIsTheReply()
+    {
+        string refusal = $"Board {Machines.DriverBoard} does not have heater {HeaterNumber}";
+        await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
+        bench.CanMaster.ReportWith<CanMessageM950Heater>(refusal, CodeResult.Error);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 H{HeaterNumber}");
+        (byte board, CanMessageM950Heater query) = bench.CanMaster.LastCanMessage<CanMessageM950Heater>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(refusal), "the board's refusal is the reply");
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(query.H, Is.EqualTo(HeaterNumber), "the query names the heater");
+            Assert.That(query.C, Is.Null, "and nothing else");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]?.Port),
+                        Is.EqualTo(HeaterPort), "a report changes nothing, refused or not");
         });
     }
 

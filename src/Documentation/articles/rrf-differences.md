@@ -153,6 +153,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A board that will not release the old pin of a general-purpose input adds a warning to the reply, as one that will not release an output's pin does. RepRapFirmware reports an error from that board as a separate error message.
 - A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them or does not answer.
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
+- `M950 H` with `C` and a bad `Q` is refused with the old heater still in place. RepRapFirmware has already deleted the old heater and released its pin.
 - An `M308` that changes an existing sensor and has a parameter refused, such as `U` or `V` out of range, changes nothing, including the name `A` gives. RepRapFirmware has already renamed the sensor.
 - `M574` is refused as a whole when any axis is refused, and `P""` is refused with the axis' endstop left as it was. RepRapFirmware may already have moved or deleted an earlier axis' endstop, and deletes the endstop before refusing `P""`.
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
