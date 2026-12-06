@@ -1,6 +1,6 @@
 # Agent workflow
 
-How AI agents (and the people working with them) organise, check and merge work in this repository. It covers process only: how to build and test this project, its architecture and its rules for the code itself live in the project's own docs (below). Where this file and the harness's own defaults disagree, this file wins.
+How AI agents (and the people working with them) organise, check and submit work in this repository. It covers process only: how to build and test this project, its architecture and its rules for the code itself live in the project's own docs (below). Where this file and the harness's own defaults disagree, this file wins.
 
 ## Project values
 
@@ -10,7 +10,7 @@ The rest of this file refers to these by name.
 | ------------------ | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `<main>`           | The integration branch                                                                      | `experimental/dev`                                                                                        |
 | `<check>`          | Fast checks, run after every change (seconds), filtered to the relevant tests if applicable | See [Checks](#checks)                                                                                     |
-| `<full-check>`     | Everything CI runs, including slow tests; run before a PR and before merging                | See [Checks](#checks)                                                                                     |
+| `<full-check>`     | Everything CI runs, including slow tests; run before opening a pull request                 | See [Checks](#checks)                                                                                     |
 | `<worktrees>`      | Folder for worktrees, inside the repository and ignored by git                              | `.worktrees`                                                                                              |
 | `<agents-doc>`     | The project's build-and-test guide for agents                                               | [AGENTS.md](../../AGENTS.md)                                                                              |
 | `<user-docs>`      | Where user facing docs are stored                                                           | [src/Documentation/articles](../../src/Documentation/articles), published as the DSF wiki                |
@@ -54,7 +54,7 @@ CI does not run the emulation tests: run `scripts/test.py emulation --build` as 
 
 - Work inside the project's devcontainer (`.devcontainer`), whose image CI also builds and runs in.
 - If you need a tool that isn't installed then ask for the container to be rebuilt, explaining why you need the new tool.
-- Run `<check>` after every change and `<full-check>` before opening a PR and before merging.
+- Run `<check>` after every change and `<full-check>` before opening a pull request.
 
 ## Where things are written down
 
@@ -84,34 +84,34 @@ Never use mannered prose.
   git worktree add <worktrees>/<description> -b experimental/<type>/<description> <main>
   ```
 
-  Then initialise its submodules as [AGENTS.md](../../AGENTS.md) describes for a new worktree. Remove it (`git worktree remove`) and delete the branch once merged.
+  Then initialise its submodules as [AGENTS.md](../../AGENTS.md) describes for a new worktree. Remove it and delete the branch once its pull request is merged.
 - **Commits.** Commit as you go, each commit a step that passes `<check>`. The subject names the area and what changed (`parser: …`, `test(harness): …`, `docs(readme): …`); the body says why.
-- **No attribution trailers.** Commit messages and merge messages carry no `Co-Authored-By` or other co-author or attribution line, whatever the agent harness's own commit guidance says. This rule overrides it.
+- **No attribution trailers.** Commit messages and pull request descriptions carry no `Co-Authored-By` or other co-author or attribution line, whatever the agent harness's own commit or pull request guidance says. This rule overrides it.
 
 ## Subagents
 
 - Give each separate piece of work its own worktree and its own subagent. Create the worktree yourself, as above, and point the subagent at it. Never use a harness option that creates worktrees itself (such as an agent tool's `isolation: "worktree"`): it generates names such as `worktree-agent-<id>`, and here it bases them on the repository's default branch rather than `<main>`.
 - A subagent knows only its brief. The brief names the worktree and branch, states the goal and what is already ruled out, and repeats the rules that apply to the work: no attribution trailers, the project's rules for scripts, reuse before adding, `<check>` after every change.
 
-## Merging
+## Pull requests
 
-Once you are satisfied a branch has no issues, ask the maintainer before merging it into `<main>`. With their go-ahead:
+Every branch reaches `<main>` through a pull request, which the maintainer merges. An agent never merges into `<main>` itself.
+
+Once you are satisfied a branch has no issues:
 
 1. Check its commit messages and reword any that has an attribution trailer.
 2. Rebase onto `<main>` and run `<full-check>` again on the result.
-3. Merge with one merge commit (`git merge --no-ff`): one merge per branch, never a branch merged in parts. A single-commit branch may be fast-forwarded instead, its commit message then carrying the full description below.
-4. Remove the worktree and delete the branch.
+3. Push the branch and open a pull request into `<main>` (`gh pr create --base <main>`).
 
-The merge commit's message is a full pull-request description:
+The pull request's title says what the branch brings, and its description covers:
 
-- Subject: `Merge branch '<branch>': <what it brings>`.
 - Why the change was needed (the bug or request behind it).
 - What changed.
 - Why this implementation was chosen over the alternatives.
 - How it was tested (including anything tried by hand or on real hardware).
 - What is left open: questions, limits, follow-ups.
 
-Where the project uses hosted PRs, merging also needs green CI and a maintainer's review.
+The maintainer merges it once CI is green and they have reviewed it. Then remove the worktree (`git worktree remove`) and delete the branch.
 
 ## Questions to the maintainer
 

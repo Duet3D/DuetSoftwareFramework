@@ -2,7 +2,7 @@
 
 This file provides guidance to AI agents working with code in this repository. Claude Code loads it through `CLAUDE.md`.
 
-How agents organise, check and merge work (worktrees, branches, commits, subagents, merging, questions to the maintainer) is in [docs/devel/AGENT_WORKFLOW.md](docs/devel/AGENT_WORKFLOW.md), imported here:
+How agents organise, check and submit work (worktrees, branches, commits, subagents, pull requests, questions to the maintainer) is in [docs/devel/AGENT_WORKFLOW.md](docs/devel/AGENT_WORKFLOW.md), imported here:
 
 @docs/devel/AGENT_WORKFLOW.md
 
