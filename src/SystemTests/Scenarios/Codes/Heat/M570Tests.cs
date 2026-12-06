@@ -190,4 +190,87 @@ public class M570Tests : BenchFixture
             Assert.That(heater!.MaxBadReadings, Is.EqualTo(3));
         });
     }
+
+    /// <summary>
+    /// The values a code gives are sent, the ones it leaves out are the heater's own, and the ends of each
+    /// range are accepted
+    /// </summary>
+    /// <remarks>
+    /// Heater::ConfigureFaultDetectionParameters reads each parameter over the heater's own value, with P and T
+    /// non-negative and R below 51, and RemoteHeater::UpdateFaultDetectionParameters sends all three
+    /// </remarks>
+    [TestCase("T20", 4.0f, 20.0f, 2u, TestName = "M570 T alone keeps the heater's P and R")]
+    [TestCase("R7", 4.0f, 12.0f, 7u, TestName = "M570 R alone keeps the heater's P and T")]
+    [TestCase("P0 T0 R0", 0.0f, 0.0f, 0u, TestName = "M570 accepts P0, T0 and R0")]
+    [TestCase("R50", 4.0f, 12.0f, 50u, TestName = "M570 accepts R50")]
+    public async Task M570SendsWhatItGivesAndTheHeatersOwnValuesForTheRest(string parameters, float faultTime, float excursion,
+                                                                           uint badReadings)
+    {
+        await using Bench bench = await Bench.StartAsync(HeatConfig, $"M570 H{HeaterNumber} P4 T12 R2");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M570 H{HeaterNumber} {parameters}");
+        (byte board, CanMessageSetHeaterFaultDetectionParameters sent) =
+            bench.CanMaster.LastCanMessage<CanMessageSetHeaterFaultDetectionParameters>();
+        Heater? heater = await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.Heater, Is.EqualTo(HeaterNumber));
+            Assert.That(sent.MaxFaultTime, Is.EqualTo(faultTime));
+            Assert.That(sent.MaxTempExcursion, Is.EqualTo(excursion));
+            Assert.That(sent.MaxBadTemperatureCount, Is.EqualTo(badReadings));
+            Assert.That(sent.Version35, Is.True);
+            Assert.That(heater!.MaxHeatingFaultTime, Is.EqualTo(faultTime), "heat.heaters[2].maxHeatingFaultTime");
+            Assert.That(heater!.MaxTempExcursion, Is.EqualTo(excursion), "heat.heaters[2].maxTempExcursion");
+            Assert.That(heater!.MaxBadReadings, Is.EqualTo(badReadings), "heat.heaters[2].maxBadReadings");
+        });
+    }
+
+    /// <summary>Settings the heater's board takes with a warning are recorded, and the warning is the result</summary>
+    /// <remarks>
+    /// RemoteHeater::UpdateFaultDetectionParameters returns the board's standard reply, and
+    /// Heater::ConfigureFaultDetectionParameters has already kept the new values
+    /// </remarks>
+    [Test]
+    public async Task AFaultDetectionChangeTheBoardWarnsAboutIsRecorded()
+    {
+        const string warning = "Heater 2 fault detection is not supported";
+        await using Bench bench = await Bench.StartAsync(HeatConfig);
+        bench.CanMaster.ReportWith<CanMessageSetHeaterFaultDetectionParameters>(warning, CodeResult.Warning);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M570 H{HeaterNumber} P4 T12 R2");
+        Heater? heater = await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning), "the board's warning is the result");
+            Assert.That(heater!.MaxHeatingFaultTime, Is.EqualTo(4.0f), "heat.heaters[2].maxHeatingFaultTime");
+            Assert.That(heater!.MaxTempExcursion, Is.EqualTo(12.0f), "heat.heaters[2].maxTempExcursion");
+            Assert.That(heater!.MaxBadReadings, Is.EqualTo(2), "heat.heaters[2].maxBadReadings");
+        });
+    }
+
+    /// <summary>A board that never answers fails the code, and nothing of it is recorded</summary>
+    /// <remarks>
+    /// CanInterface::SendRequestAndGetStandardReply returns a CAN response timeout. RepRapFirmware keeps the new
+    /// values all the same; DSF keeps the object model to what the board is known to have, as it does when the
+    /// board refuses them (rrf-differences.md section 6.1)
+    /// </remarks>
+    [Test]
+    public async Task AFaultDetectionChangeTheBoardNeverAnswersIsNotRecorded()
+    {
+        await using Bench bench = await Bench.StartAsync(HeatConfig);
+        bench.CanMaster.NeverAnswer<CanMessageSetHeaterFaultDetectionParameters>();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M570 H{HeaterNumber} P4 T12 R2");
+        Heater? heater = await bench.Host.ReadModelAsync(model => model.Heat.Heaters[HeaterNumber]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.CanResponseTimeout(Machines.DriverBoard,
+                                                                           CanMessageType.SetHeaterFaultDetection)));
+            Assert.That(heater!.MaxHeatingFaultTime, Is.EqualTo(5.0f), "heat.heaters[2] keeps its fault time");
+            Assert.That(heater!.MaxTempExcursion, Is.EqualTo(15.0f), "and its excursion");
+            Assert.That(heater!.MaxBadReadings, Is.EqualTo(3), "and its bad reading count");
+        });
+    }
 }
