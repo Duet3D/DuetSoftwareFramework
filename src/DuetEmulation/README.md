@@ -107,7 +107,7 @@ It listens on `127.0.0.1` unless given `--host`, an IP address or `localhost`, a
 
 ### The page
 
-Open `http://127.0.0.1:8770/` (VS Code forwards the port out of the devcontainer). With no session it offers a form for one (the stacks, the expansion boards, `config.g` and files on the SD card), the scenario files under `Scenarios` to start from, and the saved runs under `build/emulation` to look at without booting anything. **Stop before config.g** leaves `config.g` waiting once the boards are up: the steps sent meanwhile, such as a thermistor's temperature from a board's drawer, run before it, until **Run config.g**.
+Open `http://127.0.0.1:8770/` (VS Code forwards the port out of the devcontainer). With no session it offers a form for one (the stacks, the expansion boards, `config.g` and files on the SD card), the scenario files under `Scenarios` to start from, and the saved runs under `build/emulation` to look at without booting anything. **YAML** edits the session as a scenario file instead, steps included, and **Form** reads it back into the form; a scenario file picked while editing YAML shows as the file is written, comments included. **Stop before config.g** leaves `config.g` waiting once the boards are up: the steps sent meanwhile, such as a thermistor's temperature from a board's drawer, run before it, until **Run config.g**.
 
 Once the boards are up, the workspace shows:
 
@@ -170,6 +170,7 @@ Only the server's own page and scripts may use it, so that a page on another sit
 | `GET /api/board-types` | The expansion boards a session can have |
 | `POST /api/scenario` | The session as a scenario: `steps` to keep and `toConfig` to move to `config.g`, by number; with `path`, a YAML file under `src/DuetEmulation/Scenarios` given from the repository's root, saved there (`overwrite` to replace a file) |
 | `GET /api/scenarios` | The scenario files under `Scenarios`; `GET /api/scenarios/file?path=...` reads one |
+| `POST /api/scenarios/parse` | Read a scenario, given as YAML or JSON, without starting anything: `scenario` as `GET /api/scenarios/file` gives it, and `yaml` as a scenario file writes it |
 | `GET /api/runs` | The saved runs under `build/emulation`; `GET /api/runs/{kind}/{name}` gives one's captures, lined up when it has two |
 
 Sessions' files go in `build/emulation/sessions/<name>`. The page's files are in `src/DuetEmulator/wwwroot`, served as they are, so a change shows on reload; `scripts/test.py page` tests the parts that need no browser.
