@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -65,24 +66,40 @@ public sealed class SessionServer : IAsyncDisposable
     /// <summary>The port it listens on unless told otherwise</summary>
     public const int DefaultPort = 8770;
 
+    /// <summary>The address it binds to unless told otherwise</summary>
+    public const string DefaultHost = "127.0.0.1";
+
     /// <summary>Where the page's files are, served as they are so that a change shows on reload</summary>
     public static string PageDirectory => Path.Combine(RepositoryPaths.Root, "src", "DuetEmulator", "wwwroot");
 
     private readonly WebApplication _app;
     private readonly SessionHub _hub;
 
+    // Bound to a loopback address, so a request naming any other host can only come from a rebound name
+    private readonly bool _localOnly;
+
     /// <summary>Where it listens</summary>
     public string Prefix { get; }
 
-    /// <summary>Listen on <paramref name="port"/> on localhost, keeping each session's files under <paramref name="outputRoot"/></summary>
-    public SessionServer(int port, string outputRoot)
+    /// <summary>Whether it binds to every interface (0.0.0.0 or ::), so other machines can reach it</summary>
+    public bool ListensOnAllInterfaces { get; }
+
+    /// <summary>
+    /// Listen on <paramref name="port"/> at <paramref name="host"/>, an IP address or localhost, keeping each
+    /// session's files under <paramref name="outputRoot"/>
+    /// </summary>
+    /// <remarks>Bound to anything but a loopback address, it accepts requests naming any host</remarks>
+    public SessionServer(int port, string outputRoot, string host = DefaultHost)
     {
-        Prefix = $"http://127.0.0.1:{port}/";
+        IPAddress address = BindAddress(host);
+        _localOnly = IPAddress.IsLoopback(address);
+        ListensOnAllInterfaces = address.Equals(IPAddress.Any) || address.Equals(IPAddress.IPv6Any);
+        Prefix = $"http://{(address.AddressFamily == AddressFamily.InterNetworkV6 ? $"[{address}]" : address)}:{port}/";
         _hub = new SessionHub(outputRoot);
 
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = PageDirectory, WebRootPath = PageDirectory });
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        builder.WebHost.UseKestrel(options => options.Listen(IPAddress.Loopback, port));
+        builder.WebHost.UseKestrel(options => options.Listen(address, port));
         _app = builder.Build();
         _app.Use(RefuseOtherSites);
         _app.Use(RefusalsAsJson);
@@ -331,12 +348,12 @@ public sealed class SessionServer : IAsyncDisposable
 
     // What a page on another site could send: a host name other than this machine's (DNS rebinding), an
     // Origin other than the server's own, or a body of a type a browser sends cross-site without a preflight
-    private static async Task RefuseOtherSites(HttpContext context, RequestDelegate next)
+    private async Task RefuseOtherSites(HttpContext context, RequestDelegate next)
     {
         HttpRequest request = context.Request;
         string? origin = request.Headers.Origin;
         string? refusal =
-            !IsLoopback(request.Host) ? $"{request.Host} is not this machine"
+            _localOnly && !IsLoopback(request.Host) ? $"{request.Host} is not this machine"
             : origin is not null && origin != $"{request.Scheme}://{request.Host}" ? $"Requests from {origin} are not accepted"
             : HasBody(request) && !IsJsonOrYaml(request.ContentType) ? "A request body must be application/json or application/yaml"
             : null;
@@ -349,6 +366,11 @@ public sealed class SessionServer : IAsyncDisposable
         }
         await next(context);
     }
+
+    private static IPAddress BindAddress(string host) =>
+        host.Equals("localhost", StringComparison.OrdinalIgnoreCase) ? IPAddress.Loopback
+        : IPAddress.TryParse(host.Trim('[', ']'), out IPAddress? address) ? address
+        : throw new ArgumentException($"{host} is not an IP address or localhost");
 
     // Any port, since a forwarded port need not be the one listened on
     private static bool IsLoopback(HostString host) =>
