@@ -9,6 +9,7 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 - All drivers, heaters, fans, sensors and ports are on CAN expansion boards. Board 0 runs DuetCANMaster and has none.
 - A port has to name an expansion board: `io1.in` and `0.io1.in` are refused.
 - Not supported: `M954` (DSF is always the main board), `M576` (there is no DSF to RepRapFirmware SPI link), IOBits (`M670`) and main board stall detection. `M950 D` is refused, as RepRapFirmware refuses it in SBC mode.
+- The `current-loop` sensor type is deprecated and not supported: `M308 Y"current-loop"` is refused and creates no sensor.
 - There is currently no second CAN bus, so a Hangprinter cannot use ODrives: `M569.3` and `M569.8` are not supported, and `M569.4` drives only the closed loop drivers of expansion boards.
 - `M950 R` takes its ports on an expansion board, where RepRapFirmware requires the main board. Each port is created as an output, numbered down from the top of `state.gpOut[]`, and the board in front of the first port applies to the others. A later port that names another board is refused.
 - `boards[0]` describes DuetCANMaster: `maxMotors` and `maxHeaters` are 0, `supportsDirectDisplay` is false, `timeout` is null, `firmwareFileName` is `DuetCANMaster_<board>.bin`, and `state` is the state of the link to it.
@@ -149,6 +150,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A board that will not release the old pin of a general-purpose input adds a warning to the reply, as one that will not release an output's pin does. RepRapFirmware reports an error from that board as a separate error message.
 - A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them.
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
+- An `M308` that changes an existing sensor and has a parameter refused, such as `U` or `V` out of range, changes nothing, including the name `A` gives. RepRapFirmware has already renamed the sensor.
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
 - `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity.

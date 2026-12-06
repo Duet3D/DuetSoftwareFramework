@@ -154,6 +154,19 @@ public class M308Tests : BenchFixture
         new(Expansion.Dummy(Machines.DriverBoard), "thermopile_tpis.object", AnalogSensorType.ThermopileObject, "thermopiletpis.object"),
         new(Expansion.SensorOutput(Machines.DriverBoard, 1, 1), "thermopile_tpis.ambient", AnalogSensorType.ThermopileAmbient, "thermopiletpis.ambient"),
         new(Expansion.SensorOutput(Machines.DriverBoard, 1, 2), "thermopile_tpis.environment", AnalogSensorType.ThermopileEnvironment, "thermopiletpis.environment"),
+        new(Expansion.SpiCs(Machines.DriverBoard, 0), "ads131.chan0.u", AnalogSensorType.ADS131Chan0Unipolar, "ads131.chan0.u"),
+        new(Expansion.SpiCs(Machines.DriverBoard, 0), "ADS131.Chan0.B", AnalogSensorType.ADS131Chan0Bipolar, "ads131.chan0.b"),
+        new(Expansion.SensorOutput(Machines.DriverBoard, 1, 1), "ads131.chan1", AnalogSensorType.ADS131Chan1, "ads131.chan1"),
+        new(Expansion.GpioOut(Machines.DriverBoard, 0), "dht21", AnalogSensorType.DHT21, "dht21"),
+        new(Expansion.GpioOut(Machines.DriverBoard, 0), "dht22", AnalogSensorType.DHT22, "dht22"),
+        new(Expansion.SensorOutput(Machines.DriverBoard, 1, 1), "dht-humidity", AnalogSensorType.DHTHumidity, "dhthumidity"),
+        new(Expansion.SpiCs(Machines.DriverBoard, 0), "bme280", AnalogSensorType.BME280, "bme280"),
+        new(Expansion.SensorOutput(Machines.DriverBoard, 1, 1), "bme-pressure", AnalogSensorType.BME280Pressure, "bmepressure"),
+        new(Expansion.SensorOutput(Machines.DriverBoard, 1, 2), "bme-humidity", AnalogSensorType.BME280Humidity, "bmehumidity"),
+        new(Expansion.SpiCs(Machines.DriverBoard, 0), "bme68x", AnalogSensorType.BME68x, "bme68x"),
+        new(Expansion.SensorOutput(Machines.DriverBoard, 1, 1), "bme68x-pressure", AnalogSensorType.BME68xPressure, "bme68xpressure"),
+        new(Expansion.SensorOutput(Machines.DriverBoard, 1, 2), "bme68x-humidity", AnalogSensorType.BME68xHumidity, "bme68xhumidity"),
+        new(Expansion.SensorOutput(Machines.DriverBoard, 1, 3), "bme68x-gas", AnalogSensorType.BME68xGas, "bme68xgas"),
     ];
 
     /// <summary>
@@ -165,6 +178,10 @@ public class M308Tests : BenchFixture
     /// what CanMessageGenericConstructor sends: regression cases m308-linear-analog ("linearanalog"),
     /// m308-rtd-max31865, m308-thermocouple-max31856, m308-mcu-temp-sensor
     /// and m308-drivers-sensor ("dummy" port). The wiki says case, '-' and '_' are not significant.
+    /// The names are Duet3Expansion's SensorTypeDescriptors (Heating/Sensors/*.h); an additional output
+    /// (ads131.chan1, dht-humidity, bme-pressure, bme68x-gas, ...) takes the port S&lt;parent&gt;.&lt;output&gt;
+    /// (AdditionalOutputSensor::ConfigurePort). Duet3Expansion builds no DHT sensors (BoardDef.h
+    /// SUPPORT_DHT_SENSOR), but like RRF this side does not know what a board supports and leaves it to refuse.
     /// RRF itself reports "remote" for every expansion-board sensor (RemoteSensor.h "TODO save the
     /// actual type"); the object model has to say what the sensor is to recreate it
     /// </remarks>
@@ -186,6 +203,33 @@ public class M308Tests : BenchFixture
                         "sensors.analog[2].type is the type the name stands for");
             Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)?.Port), Is.EqualTo(port),
                         "sensors.analog[2].port is the port as written");
+        });
+    }
+
+    /// <summary>
+    /// The current loop sensor type is not supported: M308 refuses it, creates no sensor and sends nothing, however
+    /// the name is spelt
+    /// </summary>
+    /// <remarks>
+    /// A deliberate difference (rrf-differences.md): RRF's RemoteSensor forwards Y"currentloop" to the board, whose
+    /// CurrentLoopTemperatureSensor reads L, H, C and D
+    /// </remarks>
+    [TestCase("current-loop")]
+    [TestCase("currentloop")]
+    [TestCase("Current_Loop")]
+    [Category("KnownGap")]
+    public async Task M308RefusesTheCurrentLoopSensor(string typeName)
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(
+            $"M308 S{SensorNumber} P\"{Expansion.SpiCs(Machines.DriverBoard, 0)}\" Y\"{typeName}\" L0 H100");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(), "the type is refused");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "no board hears of it");
+            Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)), Is.Null, "and no sensor is created");
         });
     }
 
@@ -242,6 +286,51 @@ public class M308Tests : BenchFixture
             Assert.That(sensor?.Beta, Is.Null, "a linear analog sensor has no beta");
             Assert.That(sensor?.C, Is.Null, "nor a Steinhart-Hart C");
             Assert.That(sensor?.Filtered, Is.True, "F1 is sensors.analog[2].filtered");
+        });
+    }
+
+    /// <summary>The ADS131 daughter board's channels: the type and the port of each</summary>
+    private static readonly TestCaseData[] Ads131Channels =
+    [
+        new("ads131.chan0.u", AnalogSensorType.ADS131Chan0Unipolar, Expansion.SpiCs(Machines.DriverBoard, 0), Expansion.SpiCs(Machines.DriverBoard, 0)),
+        new("ads131.chan0.b", AnalogSensorType.ADS131Chan0Bipolar, Expansion.SpiCs(Machines.DriverBoard, 0), Expansion.SpiCs(Machines.DriverBoard, 0)),
+        // An additional output's port, written with a capital S as the wiki writes it, is recorded reduced
+        new("ads131.chan1", AnalogSensorType.ADS131Chan1, $"{Machines.DriverBoard}.S1.1", Expansion.SensorOutput(Machines.DriverBoard, 1, 1)),
+    ];
+
+    /// <summary>
+    /// An ADS131 channel's B and C are the readings at the two ends of its range; they reach the board as written
+    /// and are recorded as the channel's low and high readings, so that a board that reconnects can be given them again
+    /// </summary>
+    /// <remarks>
+    /// Duet3Expansion's AdcSensorADS131A02Chan0::Configure reads B and C into readingAtMin[0] and readingAtMax[0];
+    /// ads131.chan1 is an AdditionalOutputSensor on output 1 of its parent, whose ConfigureAdditionalOutput reads
+    /// them into readingAtMin[1] and readingAtMax[1]. RRF's RemoteSensor forwards them and keeps none
+    /// </remarks>
+    [TestCaseSource(nameof(Ads131Channels))]
+    [Category("KnownGap")]
+    public async Task M308RecordsTheAds131ReadingRange(string typeName, AnalogSensorType type, string port, string recordedPort)
+    {
+        const float low = -10.0f, high = 250.0f;
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(Invariant($"M308 S{SensorNumber} P\"{port}\" Y\"{typeName}\" B{low} C{high}"));
+
+        (byte board, CanMessageM308V1 sent) = bench.CanMaster.LastCanMessage<CanMessageM308V1>();
+        AnalogSensor? sensor = await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsNotError);
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard), "the M308 goes to the board named by the port");
+            Assert.That(sent.P, Is.EqualTo(recordedPort[(recordedPort.IndexOf('.') + 1)..]), "P travels reduced and without the board address");
+            Assert.That(sent.B, Is.EqualTo(low).Within(1e-3), "B is sent as written");
+            Assert.That(sent.C, Is.EqualTo(high).Within(1e-3), "C is sent as written");
+            Assert.That(sensor?.Type, Is.EqualTo(type));
+            Assert.That(sensor?.Port, Is.EqualTo(recordedPort), "sensors.analog[2].port is the reduced port");
+            Assert.That(sensor?.LowReading, Is.EqualTo(low).Within(1e-3), "B is sensors.analog[2].lowReading");
+            Assert.That(sensor?.HighReading, Is.EqualTo(high).Within(1e-3), "C is sensors.analog[2].highReading");
+            Assert.That(sensor?.Beta, Is.Null, "an ADS131 channel has no beta");
+            Assert.That(sensor?.C, Is.Null, "nor a Steinhart-Hart C");
         });
     }
 
@@ -480,6 +569,173 @@ public class M308Tests : BenchFixture
             Assert.That(sensor?.Beta, Is.EqualTo(Beta).Within(1e-3), "and so does beta");
             Assert.That(sensor?.OffsetAdj, Is.EqualTo(1.0f), "and the offset adjustment");
             Assert.That(sensor?.Name, Is.EqualTo("renamed"), "the name is set before the board is asked");
+        });
+    }
+
+    /// <summary>
+    /// An amendment refused for a bad parameter changes nothing, not even the name, and no board hears of it
+    /// </summary>
+    /// <remarks>
+    /// RRF's RemoteSensor::Configure sets the name (ConfigureCommonParameters) before TryGetLimitedFValue('U', -20, 20)
+    /// throws, so RRF renames the sensor and refuses the rest. DSF reads every parameter before it changes anything
+    /// (a deliberate difference, see rrf-differences.md)
+    /// </remarks>
+    [Test]
+    public async Task M308AmendmentRefusedForABadParameterKeepsTheName()
+    {
+        await using Bench bench = await Bench.StartAsync($"{ThermistorSensor} A\"Test sensor\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M308 S{SensorNumber} A\"renamed\" U50");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.ParameterTooHigh('U')), "U is outside -20 to 20");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "no board hears of it");
+            Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)?.Name), Is.EqualTo("Test sensor"),
+                        "sensors.analog[2].name is unchanged");
+            Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)?.OffsetAdj), Is.Zero,
+                        "and so is its offset adjustment");
+        });
+    }
+
+    /// <summary>
+    /// An amendment the board takes with a warning is applied: the warning is passed on and the object model
+    /// records the change
+    /// </summary>
+    /// <remarks>
+    /// RemoteSensor::Configure returns the board's result, and Heat::ConfigureSensor keeps the sensor whatever it
+    /// is; a warning is a success (Succeeded), so the board holds the new setting
+    /// </remarks>
+    [Test]
+    public async Task M308AmendmentTheBoardWarnsAboutIsApplied()
+    {
+        const string warning = "sensor reading is out of range";
+        const float newBeta = 3950.0f;
+        await using Bench bench = await Bench.With(ThermistorSensor)
+                                             .WithController(canMaster => canMaster.AnswerWith<CanMessageM308V1>(
+                                                 sent => sent.Y is null ? (CodeResult.Warning, warning) : (CodeResult.Ok, string.Empty)))
+                                             .StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(Invariant($"M308 S{SensorNumber} B{newBeta}"));
+
+        (byte board, CanMessageM308V1 sent) = bench.CanMaster.LastCanMessage<CanMessageM308V1>();
+        AnalogSensor? sensor = await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning), "the board's warning is a warning here, carrying the board's text");
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.B, Is.EqualTo(newBeta).Within(1e-3));
+            Assert.That(sensor?.Beta, Is.EqualTo(newBeta).Within(1e-3), "sensors.analog[2].beta records the change the board took");
+            Assert.That(sensor?.C, Is.Zero, "and B without C makes C 0");
+            Assert.That(sensor?.Type, Is.EqualTo(AnalogSensorType.Thermistor), "the sensor is kept");
+        });
+    }
+
+    /// <summary>
+    /// An amendment whose board never answers is an error; the sensor is kept, and what the object model records
+    /// about it stays as it was
+    /// </summary>
+    /// <remarks>
+    /// CanMessageGenericConstructor::SendAndGetResponse returns an error on a timeout. Heat::ConfigureSensor only
+    /// deletes a sensor it was creating, so an existing one stays
+    /// </remarks>
+    [Test]
+    public async Task M308AmendmentWhoseBoardNeverAnswersKeepsTheSensor()
+    {
+        const float newBeta = 3950.0f;
+        await using Bench bench = await Bench.With(ThermistorSensor)
+                                             .WithController(canMaster => canMaster.OnCanMessage(
+                (ushort)CanMessageType.M308V1, (fake, header, payload) =>
+                {
+                    // Only the creation in config.g is answered
+                    if (CanMessageSerializer.Deserialize<CanMessageM308V1>(payload).Y is not null)
+                    {
+                        fake.InjectStandardReply(header);
+                    }
+                })).StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(Invariant($"M308 S{SensorNumber} B{newBeta}"));
+
+        AnalogSensor? sensor = await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.CanResponseTimeout(Machines.DriverBoard, CanMessageM308V1.MessageType)), "a timeout is an error");
+            Assert.That(SentM308(bench), Has.Count.EqualTo(1), "the amendment is not followed by a release");
+            Assert.That(sensor?.Type, Is.EqualTo(AnalogSensorType.Thermistor), "the sensor is kept");
+            Assert.That(sensor?.Port, Is.EqualTo(ThermistorPort));
+            Assert.That(sensor?.Beta, Is.EqualTo(Beta).Within(1e-3), "with the beta no board confirmed changing");
+        });
+    }
+
+    /// <summary>
+    /// A new port on the same board that the board refuses is an error; the sensor is kept with the port and the ADC
+    /// corrections the object model had, and is not released
+    /// </summary>
+    /// <remarks>
+    /// Heat::ConfigureSensor passes a port on the sensor's own board to RemoteSensor::Configure, whose board answers
+    /// "Unknown pin name" from IoPort::Allocate; only a sensor being created is deleted on failure. Duet3Expansion's
+    /// IoPort::Allocate releases the old port before it looks the new one up
+    /// </remarks>
+    [Test]
+    public async Task M308KeepsTheSensorWhenItsBoardRefusesANewPort()
+    {
+        const string refusal = "Unknown pin name 'temp9'";
+        const int low = -10, high = 10;
+        string badPort = Expansion.Temp(Machines.DriverBoard, 9);
+        await using Bench bench = await Bench.With($"{ThermistorSensor} L{low} H{high}")
+                                             .WithController(canMaster => canMaster.AnswerWith<CanMessageM308V1>(
+                                                 sent => sent.P == "temp9" ? (CodeResult.Error, refusal) : (CodeResult.Ok, string.Empty)))
+                                             .StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M308 S{SensorNumber} P\"{badPort}\"");
+
+        AnalogSensor? sensor = await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber));
+        Assert.That(SentM308(bench), Has.Count.EqualTo(1), "one M308 goes out, and no release follows it");
+        (byte board, CanMessageM308V1 sent) = SentM308(bench)[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(refusal), "the board's refusal is the reply");
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.P, Is.EqualTo("temp9"));
+            Assert.That(sent.Y, Is.Null);
+            Assert.That(sensor?.Type, Is.EqualTo(AnalogSensorType.Thermistor), "the sensor is kept");
+            Assert.That(sensor?.Port, Is.EqualTo(ThermistorPort), "sensors.analog[2].port keeps the port it had");
+            Assert.That(sensor?.AdcLowOffset, Is.EqualTo(low), "and the ADC corrections are not cleared");
+            Assert.That(sensor?.AdcHighOffset, Is.EqualTo(high));
+        });
+    }
+
+    /// <summary>
+    /// L999 or H999 makes the board measure a thermistor's ADC correction: its reply, which states the correction,
+    /// is passed on, and the object model records the correction it measured
+    /// </summary>
+    /// <remarks>
+    /// Duet3Expansion's Thermistor::Configure answers "Measured L correction for port "temp0" is n" (or H) and keeps
+    /// n as adcLowOffset (adcHighOffset). RRF's RemoteSensor passes the reply on and keeps nothing; the object model
+    /// has to hold the value to give a board that reconnects
+    /// </remarks>
+    [TestCase('L', -3)]
+    [TestCase('H', 7)]
+    [Category("KnownGap")]
+    public async Task M308RecordsAMeasuredAdcCorrection(char letter, int correction)
+    {
+        string measured = Invariant($"Measured {letter} correction for port \"temp0\" is {correction}");
+        await using Bench bench = await Bench.With(ThermistorSensor)
+                                             .WithController(canMaster => canMaster.ReportWith<CanMessageM308V1>(
+                                                 sent => sent.L == 999 || sent.H == 999 ? measured : string.Empty))
+                                             .StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M308 S{SensorNumber} {letter}999");
+
+        (_, CanMessageM308V1 sent) = bench.CanMaster.LastCanMessage<CanMessageM308V1>();
+        AnalogSensor? sensor = await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsSuccess(measured), "the board's measurement reaches the caller");
+            Assert.That(letter == 'L' ? sent.L : sent.H, Is.EqualTo(999), "999 is sent as written");
+            Assert.That(letter == 'L' ? sensor?.AdcLowOffset : sensor?.AdcHighOffset, Is.EqualTo(correction),
+                        "the measured correction is recorded");
+            Assert.That(letter == 'L' ? sensor?.AdcHighOffset : sensor?.AdcLowOffset, Is.Null, "and the other one is untouched");
         });
     }
 
@@ -924,6 +1180,57 @@ public class M308Tests : BenchFixture
         Assert.That(adjusted, Reply.IsEmpty, "a change is not a report");
         Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, 3)?.OffsetAdj), Is.EqualTo(offset), "U is sensors.analog[3].offsetAdj");
         Assert.That(SentM308(bench), Is.Empty);
+    }
+
+    /// <summary>
+    /// M308 P"nil" deletes the main board's MCU temperature sensor without involving any board
+    /// </summary>
+    /// <remarks>
+    /// Heat::ConfigureSensor removes the board address, sees NoPinName and calls DeleteSensor; the sensor is a local
+    /// CpuTemperatureSensor, not a RemoteSensor, so no M308 P"nil" is sent
+    /// </remarks>
+    [TestCase("nil")]
+    [TestCase("0.nil")]
+    public async Task M308PNilDeletesTheMainBoardMcuTemperatureSensor(string nil)
+    {
+        await using Bench bench = await Bench.StartAsync("M308 S3 Y\"mcu-temp\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M308 S3 P\"{nil}\"");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "no board holds the sensor");
+            Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, 3)), Is.Null, "sensors.analog[3] is gone");
+        });
+    }
+
+    /// <summary>
+    /// The main board's MCU temperature sensor ignores a P naming board 0: it has no pin, so the port is not used
+    /// </summary>
+    /// <remarks>
+    /// Heat::ConfigureSensor creates a local CpuTemperatureSensor for a port on the main board, and
+    /// TemperatureSensor::Configure reads only A, U and V, so P"dummy" is accepted and ignored. The board-0 port
+    /// refusal in rrf-differences.md ("A port has to name an expansion board") is about ports that are used; this
+    /// sensor uses none and DSF creates it without P
+    /// </remarks>
+    [TestCase("dummy")]
+    [TestCase("0.dummy")]
+    [Category("KnownGap")]
+    public async Task M308AcceptsAndIgnoresAPortForTheMainBoardMcuTemperatureSensor(string port)
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M308 S3 P\"{port}\" Y\"mcu-temp\" A\"main MCU\"");
+
+        AnalogSensor? sensor = await bench.Host.ReadModelAsync(model => SensorAt(model, 3));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty, "the port is ignored");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "no expansion board is involved");
+            Assert.That(sensor?.Type, Is.EqualTo(AnalogSensorType.McuTemp), "sensors.analog[3] is the main board's MCU sensor");
+            Assert.That(sensor?.Name, Is.EqualTo("main MCU"));
+        });
     }
 
     /// <summary>Types that need a port, and the drivers sensor, which board 0 has no drivers for</summary>
