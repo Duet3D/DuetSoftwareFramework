@@ -371,6 +371,206 @@ public class M950PortTests : BenchFixture
     }
 
     /// <summary>
+    /// M950 P or S with C and Q creates the output at the frequency Q gives, on its board and in
+    /// state.gpOut[].freq
+    /// </summary>
+    /// <remarks>
+    /// GpOutputPort::Configure (GpOutPort.cpp): a seen Q replaces the default for either form, and the
+    /// board is sent P, Q, S and C
+    /// </remarks>
+    [TestCase('P', false)]
+    [TestCase('S', true)]
+    public async Task M950CreatesAnOutputAtTheFrequencyQGives(char letter, bool isServo)
+    {
+        const int frequency = 250;
+        await using Bench bench = await Bench.StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync(
+            $"M950 {letter}2 C\"{Expansion.Out(Machines.DriverBoard, 4)}\" Q{frequency}");
+        (byte board, CanMessageM950Gpio sent) = bench.CanMaster.LastCanMessage<CanMessageM950Gpio>();
+        GpOutputPort? output = await bench.Host.ReadModelAsync(model => model.State.GpOut[2]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(sent.P, Is.EqualTo(2));
+            Assert.That(sent.C, Is.EqualTo("out4"));
+            Assert.That(sent.Q, Is.EqualTo(frequency), "Q replaces the default frequency of either form");
+            Assert.That(sent.S, Is.EqualTo(isServo ? 1 : 0));
+            Assert.That(output?.Freq, Is.EqualTo(frequency), "state.gpOut[2].freq is the frequency Q gave");
+            Assert.That(output?.Servo, Is.EqualTo(isServo));
+        });
+    }
+
+    /// <summary>
+    /// A Q outside the range of a PWM frequency is clamped to it rather than refused, when an output is
+    /// created and when its frequency is changed
+    /// </summary>
+    /// <remarks>
+    /// GCodeBuffer::GetPwmFrequency constrains Q to 1..65535, and GpOutputPort::Configure reads Q with
+    /// it in both forms
+    /// </remarks>
+    [TestCase(0u, 1)]
+    [TestCase(70000u, 65535)]
+    public async Task M950ClampsQToTheRangeOfAPwmFrequency(uint q, int clamped)
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        string created = await bench.Host.ExecuteCodeAsync($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\" Q{q}");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(created, Reply.IsEmpty, "a Q out of range is not refused");
+            Assert.That(bench.CanMaster.LastCanMessage<CanMessageM950Gpio>().Message.Q, Is.EqualTo(clamped),
+                        "the board is sent the clamped frequency");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[0]!.Freq), Is.EqualTo(clamped),
+                        "and state.gpOut[0].freq records it");
+        });
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M950 P0 Q100"), Reply.IsEmpty);
+        string changed = await bench.Host.ExecuteCodeAsync($"M950 P0 Q{q}");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(changed, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.LastCanMessage<CanMessageM950Gpio>().Message.Q, Is.EqualTo(clamped),
+                        "a frequency change is clamped the same way");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[0]!.Freq), Is.EqualTo(clamped));
+        });
+    }
+
+    /// <summary>
+    /// A board that takes a new output but warns about it has its warning reported, and the output is
+    /// created
+    /// </summary>
+    /// <remarks>
+    /// GpOutputPort::Configure records the frequency when the board's reply Succeeded, which a warning
+    /// does, and returns the board's result and text
+    /// </remarks>
+    [Test]
+    public async Task ABoardWarningAboutANewOutputIsReportedAndTheOutputCreated()
+    {
+        const string warning = "out4 is shared with a fan";
+        await using Bench bench = await Bench.StartAsync();
+        bench.CanMaster.ReportWith<CanMessageM950Gpio>(warning, CodeResult.Warning);
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"");
+        GpOutputPort? output = await bench.Host.ReadModelAsync(model => model.State.GpOut[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning(warning), "the board's warning is the code's result");
+            Assert.That(output?.Port, Is.EqualTo(Expansion.Out(Machines.DriverBoard, 4)),
+                        "and state.gpOut[0] is created, since a warning is not a refusal");
+            Assert.That(output?.Freq, Is.EqualTo(GpOutputPort.DefaultFrequency));
+        });
+    }
+
+    /// <summary>
+    /// A board that refuses to report an output has its error passed on as the reply, and nothing changes
+    /// </summary>
+    /// <remarks>GpOutputPort::Configure returns the result of the report request as it is</remarks>
+    [Test]
+    public async Task ABoardErrorToAReportIsTheReply()
+    {
+        string error = $"Board {Machines.DriverBoard} does not have GPIO/servo port 3";
+        await using Bench bench = await Bench.StartAsync($"M950 P3 C\"{Expansion.Out(Machines.DriverBoard, 5)}\"");
+        bench.CanMaster.ReportWith<CanMessageM950Gpio>(error, CodeResult.Error);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M950 P3");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(error), "the board's error is the reply");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[3]?.Port),
+                        Is.EqualTo(Expansion.Out(Machines.DriverBoard, 5)), "state.gpOut[3] is kept");
+        });
+    }
+
+    /// <summary>
+    /// M950 P with a port on another board releases the pin on the old board and claims the new one on
+    /// the new board
+    /// </summary>
+    /// <remarks>
+    /// GpOutputPort::Configure sends P and C"nil" to the board that held the port, then P, Q, S and C to
+    /// the board the new port names, at the default frequency when there is no Q
+    /// </remarks>
+    [Test]
+    public async Task M950MovesAnOutputToAnotherBoard()
+    {
+        await using Bench bench = await Bench.StartAsync($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\" Q200");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 P0 C\"{Expansion.Out(DriversRig.ClosedLoopBoard, 5)}\"");
+        var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
+        GpOutputPort? output = await bench.Host.ReadModelAsync(model => model.State.GpOut[0]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(sent, Has.Count.EqualTo(2), "a release and a claim");
+            Assert.That(sent[0].Board, Is.EqualTo(Machines.DriverBoard), "the old board releases the pin");
+            Assert.That(sent[0].Message.P, Is.EqualTo(0));
+            Assert.That(sent[0].Message.C, Is.EqualTo("nil"));
+            Assert.That(sent[1].Board, Is.EqualTo(DriversRig.ClosedLoopBoard), "and the new board claims the new one");
+            Assert.That(sent[1].Message.P, Is.EqualTo(0));
+            Assert.That(sent[1].Message.C, Is.EqualTo("out5"));
+            Assert.That(sent[1].Message.Q, Is.EqualTo(GpOutputPort.DefaultFrequency),
+                        "at the default frequency, since C without Q resets it");
+            Assert.That(sent[1].Message.S, Is.Zero);
+            Assert.That(output?.Port, Is.EqualTo(Expansion.Out(DriversRig.ClosedLoopBoard, 5)),
+                        "state.gpOut[0].port names the new board");
+            Assert.That(output?.Freq, Is.EqualTo(GpOutputPort.DefaultFrequency));
+        });
+    }
+
+    /// <summary>
+    /// An output given the number of a spindle's port does not take the port from the spindle: the
+    /// spindle's pin is not released, the board knows the two by different numbers, and M3 drives the
+    /// spindle's pin and not the output's
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware keeps a spindle's ports in its Spindle (Spindle.cpp) and the outputs in
+    /// gpoutPorts[] (Platform.cpp), so M950 P cannot reach a spindle's ports. DSF creates a spindle's
+    /// ports as outputs numbered down from the top of state.gpOut[] (rrf-differences.md section 1),
+    /// which must not let an M950 P of the same number take them
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AnOutputDoesNotTakeASpindlesPort()
+    {
+        string spindlePort = Expansion.Out(Machines.DriverBoard, 4);
+        string outputPort = Expansion.Out(Machines.DriverBoard, 5);
+        const int outputNumber = GpioManager.MaxGpOutPorts - 1;
+        await using Bench bench = await Bench.StartAsync("M453");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{spindlePort}\""), Reply.IsEmpty);
+        int? spindlePwm = bench.CanMaster.LastCanMessage<CanMessageM950Gpio>().Message.P;
+        bench.CanMaster.ClearCapture();
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 P{outputNumber} C\"{outputPort}\"");
+        var sent = bench.CanMaster.CanMessages<CanMessageM950Gpio>();
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(sent.Select(m => m.Message.C), Is.EqualTo(new[] { "out5" }),
+                        "the output's pin is claimed and nothing of spindle 0's is released");
+            Assert.That(sent.Select(m => (int?)m.Message.P), Has.None.EqualTo(spindlePwm),
+                        "under a number the board does not already know spindle 0's pin by");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[outputNumber]?.Port), Is.EqualTo(outputPort),
+                        "state.gpOut[] has the output");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Port), Is.EqualTo(spindlePort),
+                        "and spindles[0].port is kept");
+        });
+
+        int? outputOnBoard = sent.Select(m => (int?)m.Message.P).FirstOrDefault();
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync("M3 P0 S5000"), Reply.IsEmpty);
+        var writes = bench.CanMaster.CanMessages<CanMessageWriteGpio>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(writes.Select(w => (int?)w.Message.PortNumber), Has.Some.EqualTo(spindlePwm),
+                        "M3 drives spindle 0's pin");
+            Assert.That(writes.Select(w => (int?)w.Message.PortNumber), Has.None.EqualTo(outputOnBoard),
+                        "and not the output's");
+        });
+    }
+
+    /// <summary>
     /// state.gpOut[].servo says whether the port was created by M950 S or by M950 P, which the board
     /// drives differently and which is needed to create it again
     /// </summary>
