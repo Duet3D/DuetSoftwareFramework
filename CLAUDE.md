@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+How agents organise, check and merge work (worktrees, branches, commits, subagents, merging, questions to the maintainer) is in [docs/devel/AGENT_WORKFLOW.md](docs/devel/AGENT_WORKFLOW.md), imported here:
+
+@docs/devel/AGENT_WORKFLOW.md
+
 ## What this tree is
 
 Duet Software Framework (DSF), a .NET 10 (C# 14) service stack for a Linux SBC, plus the native and firmware projects it now ships with. The tree is partway through a migration away from RepRapFirmware (RRF):
@@ -155,8 +159,6 @@ The object model (`src/DuetAPI/ObjectModel`) is the machine's configuration, not
 Two separate places, for two audiences:
 
 - **`src/Documentation/articles/`**: the published DSF wiki (docfx). Current behaviour only, with no history, plans or migration status. A change a user can observe (G/M-code semantics, object model, IPC, firmware link, REST API, file handling) updates the matching article in the same change. `rrf-differences.md` lists, as concise bullet points, only the deliberate differences from RRF that will remain once the migration is complete, whether or not they are implemented yet; gaps that will be migrated later belong in `docs/devel`. New articles need an entry in `toc.yml`.
-
-When writing Markdown, put each paragraph and each list item on a single line. Do not insert newlines to wrap prose at a column width. Blank lines between paragraphs, code blocks, tables and headings are unaffected.
 
 ## Porting from RepRapFirmware
 

@@ -6,6 +6,8 @@ This directory contains developer plans & implementation reasoning documents for
 
 [KNOWN_BUGS.md](KNOWN_BUGS.md) is a placeholder to prevent Github Issues getting overrun by experimental/dev issues.
 
+[AGENT_WORKFLOW.md](AGENT_WORKFLOW.md) is how agents organise, check and merge work. [DECISIONS.md](DECISIONS.md) logs the maintainer's decisions, [QUESTIONS.md](QUESTIONS.md) holds the ones still waiting, and [MANUAL_TESTING.md](MANUAL_TESTING.md) the checks automated tests can't judge.
+
 For documentation about the using DSF:
 - [Duet Wiki](https://docs.duet3d.com)
 
