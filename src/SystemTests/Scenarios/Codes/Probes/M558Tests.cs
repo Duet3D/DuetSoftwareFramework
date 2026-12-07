@@ -904,6 +904,49 @@ public class M558Tests : BenchFixture
     }
 
     /// <summary>
+    /// With M558 B1, a board that refuses to watch the probe fails the code, and the heaters suspended
+    /// for the tap are resumed, for G30 and for G29 alike
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: probingAtPoint3 and gridProbing3 (GCodes4.cpp) set "failed to enable probe" and retract
+    /// without resuming the heaters that probingAtPoint2b and gridProbing2b suspended, so they stay
+    /// suspended. DSF resumes them however the tap ended (DECISIONS.md 17, rrf-differences.md)
+    /// </remarks>
+    [TestCase("G30")]
+    [TestCase("G29 S0")]
+    public async Task M558B1ResumesTheHeatersWhenTheBoardRefusesToWatchTheProbe(string code)
+    {
+        const int heater = 0;
+        const string boardSays = "Board 1 does not have input handle 3000";
+        await using Bench bench = await StartBenchAsync(ProbeLine + $"""
+             B1 F300
+            G31 K0 Z1.5 P500
+            M308 S{heater} P"{Expansion.Temp(Machines.DriverBoard, 0)}" Y"thermistor"
+            M950 H{heater} C"{Expansion.Out(Machines.DriverBoard, 0)}" T{heater}
+            M557 X0:10 Y0:10 P2
+            G92 X0 Y0 Z10
+            """);
+        bench.CanMaster.ReportWith<CanMessageChangeInputMonitorV1>(boardSays, CodeResult.Error);
+
+        string reply = await bench.Host.ExecuteCodeAsync(code);
+
+        var commands = bench.CanMaster.CanMessages<CanMessageSetHeaterTemperatureV1>()
+                                      .Where(m => m.Message.Command is CanMessageSetHeaterTemperatureV1.CommandSuspend
+                                                                    or CanMessageSetHeaterTemperatureV1.CommandUnsuspend)
+                                      .Select(m => (m.Board, (int)m.Message.HeaterNumber, m.Message.Command))
+                                      .ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(boardSays), "the board's refusal fails the code");
+            Assert.That(commands, Is.EqualTo(new[]
+                        {
+                            (Machines.DriverBoard, heater, CanMessageSetHeaterTemperatureV1.CommandSuspend),
+                            (Machines.DriverBoard, heater, CanMessageSetHeaterTemperatureV1.CommandUnsuspend),
+                        }), "the heater is suspended for the tap and resumed after the refusal");
+        });
+    }
+
+    /// <summary>
     /// A load cell probe is accepted on an expansion board once it has its scale, is created as an
     /// analog monitor and tared at once; without V it is refused and nothing is left behind
     /// </summary>
