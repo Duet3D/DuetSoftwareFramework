@@ -135,35 +135,35 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 ### 6.1 Error handling
 
-- `M140` and `M141` change nothing when `H` is refused. RepRapFirmware goes on to apply `S` and `R`.
-- A refused `M207` changes nothing. RepRapFirmware keeps the values read before the refused one, and stops at the first tool.
-- `M207` checks its parameters when there are no tools. RepRapFirmware reads them only per tool.
-- `M140`, `M141`, `M190` and `M191` report every heater of the slot, where RepRapFirmware reports the last.
-- `M557` refuses fewer than 2 points along an axis and a third axis range.
-- A refused `M557` leaves the grid as it was. RepRapFirmware keeps a grid its check rejected.
-- `M915` tells every board when one refuses, as `M906` does. RepRapFirmware stops at the first.
-- `M121` with no `M120` of its own file is an error and pops nothing.
-- A stack overflow is the error reply of the code that caused it. RepRapFirmware reports a message and replies OK.
-- `M558` and `G30` carry on when a probe's board answers with a warning, and pass it on.
-- `G30 S-2` and `G30 S-3` change nothing when the probe does not trigger.
-- `M569.4` sends each driver its own number, where RepRapFirmware sends the first driver's to every board.
-- `M584` reports a step mode reset that a board does not answer as an error.
-- `M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board.
-- An output that its board refuses is not recorded, as a refused heater or fan is not.
-- A fan is created when its board answers with a warning, as a heater is.
-- A general-purpose input is created when its board answers `M950 J` with a warning, as a heater is.
-- A board that will not release the old pin of a general-purpose input adds a warning to the reply, as one that will not release an output's pin does. RepRapFirmware reports an error from that board as a separate error message.
-- A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them or does not answer.
+- `M140` and `M141` change nothing when `H` is refused. RepRapFirmware goes on to apply `S` and `R`. [M140M141Tests.ARefusedHChangesNothing](../../SystemTests/Scenarios/Codes/Heat/M140M141Tests.cs), [M140M141Tests.RefusesBadAssignment](../../SystemTests/Scenarios/Codes/Heat/M140M141Tests.cs)
+- A refused `M207` changes nothing. RepRapFirmware keeps the values read before the refused one, and stops at the first tool. [M207Tests.ARefusedM207ChangesNothing](../../SystemTests/Scenarios/Codes/Tools/M207Tests.cs)
+- `M207` checks its parameters when there are no tools. RepRapFirmware reads them only per tool. [M207Tests.M207WithNoToolsChecksItsParameters](../../SystemTests/Scenarios/Codes/Tools/M207Tests.cs)
+- `M140`, `M141`, `M190` and `M191` report every heater of the slot, where RepRapFirmware reports the last. [M140M141Tests.ReportsEveryHeaterOfSlot](../../SystemTests/Scenarios/Codes/Heat/M140M141Tests.cs), [M190M191Tests.ReportsEveryHeaterOfSlot](../../SystemTests/Scenarios/Codes/Heat/M190M191Tests.cs)
+- `M557` refuses fewer than 2 points along an axis and a third axis range. [M557Tests.M557RefusedByTheGridCheckLeavesItIntact](../../SystemTests/Scenarios/Codes/Compensation/M557Tests.cs), [M557Tests.M557RefusesThreeAxes](../../SystemTests/Scenarios/Codes/Compensation/M557Tests.cs)
+- A refused `M557` leaves the grid as it was. RepRapFirmware keeps a grid its check rejected. [M557Tests.M557RefusedByTheGridCheckLeavesItIntact](../../SystemTests/Scenarios/Codes/Compensation/M557Tests.cs)
+- `M915` tells every board when one refuses, as `M906` does. RepRapFirmware stops at the first. [M915Tests.M915ReportsABoardsRefusalAndStillTellsTheOthers](../../SystemTests/Scenarios/Codes/Drivers/M915Tests.cs)
+- `M121` with no `M120` of its own file is an error and pops nothing. [M120M121Tests.M121WithoutM120IsAnError](../../SystemTests/Scenarios/Codes/Files/M120M121Tests.cs), [M120M121Tests.M121InAMacroCannotPopTheCallersLevel](../../SystemTests/Scenarios/Codes/Files/M120M121Tests.cs)
+- A stack overflow is the error reply of the code that caused it. RepRapFirmware reports a message and replies OK. [M120M121Tests.M120BeyondTheStackLimitIsAnError](../../SystemTests/Scenarios/Codes/Files/M120M121Tests.cs), [M98Tests.NestingBeyondTheStackLimitAbortsEveryMacro](../../SystemTests/Scenarios/Codes/Files/M98Tests.cs)
+- `M558` and `G30` carry on when a probe's board answers with a warning, and pass it on. [M558Tests.M558PassesOnABoardWarningAndKeepsTheProbe](../../SystemTests/Scenarios/Codes/Probes/M558Tests.cs), [G30Tests.G30WithTheBoardWarningWhenToldToWatchTheProbeStillProbes](../../SystemTests/Scenarios/Codes/Probes/G30Tests.cs)
+- `G30 S-2` and `G30 S-3` change nothing when the probe does not trigger. [G30Tests.G30S2WithTheProbeNeverTriggeringLeavesTheToolOffset](../../SystemTests/Scenarios/Codes/Probes/G30Tests.cs), [G30Tests.G30S3WithTheProbeNeverTriggeringLeavesTheTriggerHeight](../../SystemTests/Scenarios/Codes/Probes/G30Tests.cs)
+- `M569.4` sends each driver its own number, where RepRapFirmware sends the first driver's to every board. [M569Point4Tests.M569Point4PutsEachDriverOfAListIntoTorqueMode](../../SystemTests/Scenarios/Codes/Drivers/M569Point4Tests.cs)
+- `M584` reports a step mode reset that a board does not answer as an error. [M584Tests.M584ReportsAStepModeResetThatWentUnanswered](../../SystemTests/Scenarios/Codes/Drivers/M584Tests.cs)
+- `M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board. [M92Tests.M92KeepsAndSendsWhatItReadWhenAValueIsRefused](../../SystemTests/Scenarios/Codes/Drivers/M92Tests.cs), [M350Tests.M350KeepsAndSendsWhatItReadWhenAValueIsRefused](../../SystemTests/Scenarios/Codes/Drivers/M350Tests.cs), [M584Tests.M584WithARefusedPStillSendsTheMappingToTheBoards](../../SystemTests/Scenarios/Codes/Drivers/M584Tests.cs)
+- An output that its board refuses is not recorded, as a refused heater or fan is not. [M950PortTests.APortThatIsInUseIsRefusedAndNotRecorded](../../SystemTests/Scenarios/Codes/Ports/M950PortTests.cs)
+- A fan is created when its board answers with a warning, as a heater is. [M950FanTests.ABoardWarningStillCreatesTheFan](../../SystemTests/Scenarios/Codes/Fans/M950FanTests.cs)
+- A general-purpose input is created when its board answers `M950 J` with a warning, as a heater is. [M950InputTests.ABoardWarningStillCreatesTheInput](../../SystemTests/Scenarios/Codes/Ports/M950InputTests.cs)
+- A board that will not release the old pin of a general-purpose input adds a warning to the reply, as one that will not release an output's pin does. RepRapFirmware reports an error from that board as a separate error message. [M950InputTests.ABoardRefusingToReleaseTheOldPinIsAWarning](../../SystemTests/Scenarios/Codes/Ports/M950InputTests.cs)
+- A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them or does not answer. [M570Tests.ARefusedFaultDetectionChangeIsNotRecorded](../../SystemTests/Scenarios/Codes/Heat/M570Tests.cs), [M570Tests.AFaultDetectionChangeTheBoardNeverAnswersIsNotRecorded](../../SystemTests/Scenarios/Codes/Heat/M570Tests.cs)
 - A refused `M143` changes nothing. RepRapFirmware keeps the new monitor when the heater's board refuses it or does not answer. [M143Tests.ARefusedMonitorIsNotRecorded](../../SystemTests/Scenarios/Codes/Heat/M143Tests.cs), [M143Tests.AMonitorTheBoardDoesNotAnswerForIsNotRecorded](../../SystemTests/Scenarios/Codes/Heat/M143Tests.cs)
-- `M950 H Q` is limited to 1000 Hz on an existing heater too.
-- `M950 H` with `C` and a bad `Q` is refused with the old heater still in place. RepRapFirmware has already deleted the old heater and released its pin.
-- A refused `M950 R` changes nothing. RepRapFirmware has already moved the spindle to the ports `C` names when it refuses a bad `T`, or a `K` or `L` with too many values.
-- An `M308` that changes an existing sensor and has a parameter refused, such as `U` or `V` out of range, changes nothing, including the name `A` gives. RepRapFirmware has already renamed the sensor.
-- `M574` is refused as a whole when any axis is refused, and `P""` is refused with the axis' endstop left as it was. RepRapFirmware may already have moved or deleted an earlier axis' endstop, and deletes the endstop before refusing `P""`.
-- A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
-- A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
-- `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity.
-- `M567` refuses a negative mix ratio. RepRapFirmware takes it, which runs that drive backwards and can make an extruder-only move's feed rate zero or negative.
+- `M950 H Q` is limited to 1000 Hz on an existing heater too. [M950HeaterTests.M950QLimitsTheFrequencyOfAnExistingHeater](../../SystemTests/Scenarios/Codes/Heat/M950HeaterTests.cs)
+- `M950 H` with `C` and a bad `Q` is refused with the old heater still in place. RepRapFirmware has already deleted the old heater and released its pin. [M950HeaterTests.ABadFrequencyWithAPortKeepsTheOldHeater](../../SystemTests/Scenarios/Codes/Heat/M950HeaterTests.cs)
+- A refused `M950 R` changes nothing. RepRapFirmware has already moved the spindle to the ports `C` names when it refuses a bad `T`, or a `K` or `L` with too many values. [M950SpindleTests.ABadSpindleTypeChangesNothing](../../SystemTests/Scenarios/Codes/Spindles/M950SpindleTests.cs), [M950SpindleTests.TooManyValuesWithAPortChangeNothing](../../SystemTests/Scenarios/Codes/Spindles/M950SpindleTests.cs)
+- An `M308` that changes an existing sensor and has a parameter refused, such as `U` or `V` out of range, changes nothing, including the name `A` gives. RepRapFirmware has already renamed the sensor. [M308Tests.M308AmendmentRefusedForABadParameterKeepsTheName](../../SystemTests/Scenarios/Codes/Heat/M308Tests.cs)
+- `M574` is refused as a whole when any axis is refused, and `P""` is refused with the axis' endstop left as it was. RepRapFirmware may already have moved or deleted an earlier axis' endstop, and deletes the endstop before refusing `P""`. [M574Tests.SeveralAxesWithoutAPinAreRefusedAsAWhole](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs), [M574Tests.EmptyPortLeavesAnExistingSwitchAlone](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
+- A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once. [SensorManagerTests.ANewSensorIsNotReadyAndHoldsItsNumber](../../UnitTests/Heaters/SensorManagerTests.cs), [SensorManagerTests.ANeverReadSensorTimesOutAfterTwoSeconds](../../UnitTests/Heaters/SensorManagerTests.cs)
+- A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`. [M997ExpansionBoardTests.AnOffsetPastTheEndIsAFailedUpdate](../../SystemTests/Scenarios/Codes/Firmware/M997ExpansionBoardTests.cs)
+- `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity. [M567Tests.M567WithTooFewRatiosChangesNothing](../../SystemTests/Scenarios/Codes/Tools/M567Tests.cs)
+- `M567` refuses a negative mix ratio. RepRapFirmware takes it, which runs that drive backwards and can make an extruder-only move's feed rate zero or negative. [M567Tests.M567WithANegativeRatioIsRefused](../../SystemTests/Scenarios/Codes/Tools/M567Tests.cs)
 
 ### 6.2 Replies
 

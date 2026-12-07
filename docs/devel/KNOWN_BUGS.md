@@ -67,7 +67,8 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 
 ### Endstops (M574)
 - [ ] When a board refuses an `M574` pin, or a later switch of a multi-pin endstop, the axis keeps an endstop naming the refused pin, and a handle never created is deleted; RepRapFirmware has already deleted the old endstop and leaves the axis with none. `M574Tests.BoardRefusingThePinLeavesTheAxisWithoutAnEndstop`, `RefusedReconfigurationRemovesTheOldEndstop`, `SecondSwitchRefusedGivesBackTheFirst`.
-- [ ] `M574 S1` without P on an axis with no switch creates an endstop with no port instead of "Pin name needed for switch-type endstop", and `M574 X2` on an existing switch recreates its monitor instead of only changing the end. `M574Tests.SwitchWithoutAPinNeedsOneAlreadyConfigured`, `PositionWithoutAPinMovesAnExistingSwitch`.
+- [ ] `M574 S1` without P on an axis with no switch creates an endstop with no port instead of "Pin name needed for switch-type endstop", and `M574 X2` on an existing switch recreates its monitor instead of only changing the end. `M574Tests.SwitchWithoutAPinNeedsOneAlreadyConfigured`, `PositionWithoutAPinMovesAnExistingSwitch`, `SeveralAxesWithoutAPinAreRefusedAsAWhole`.
+- [ ] `M574 P""` is accepted and leaves the axis with a switch on no port, replacing an existing switch; it should be refused with "expected a non-empty string" and change nothing. `M574Tests.EmptyPortIsRefused`, `EmptyPortLeavesAnExistingSwitchAlone`.
 - [ ] A switch replaced by a stall or Z-probe endstop keeps its `port`. `M574Tests.ReplacedSwitchTakesItsPortWithIt`.
 - [ ] An S2 endstop's `triggered` does not follow its probe (`ZProbeEndstop::Stopped`). `M574Tests.ZProbeEndstopReadsTriggeredFromItsProbe`.
 - [ ] `M574 S0` is accepted as type `unknown` instead of refused as no longer supported, and the report names an S5 endstop "unknown" instead of "motor stall (any motor)". `M574Tests.TypeZeroIsRefused`, `ReportDescribesAnEncoderEndstopAsAStall`.

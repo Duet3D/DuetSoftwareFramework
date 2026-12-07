@@ -428,6 +428,27 @@ public class M950SpindleTests : BenchFixture
         });
     }
 
+    /// <summary>A K or L with too many values is refused before the ports are touched, so a C in the same code changes nothing</summary>
+    /// <remarks>
+    /// Spindle::Configure reads K and L after it has assigned the ports C names, so RepRapFirmware moves the spindle to
+    /// the new ports and then refuses the code (rrf-differences.md section 6.1)
+    /// </remarks>
+    [TestCase("K0.1:0.2:0.3:0.4", 'K')]
+    [TestCase("L1000:2000:3000", 'L')]
+    public async Task TooManyValuesWithAPortChangeNothing(string parameter, char letter)
+    {
+        string port = Expansion.Out(Machines.DriverBoard, 4);
+        await using Bench bench = await Bench.StartAsync($"M950 R0 C\"{port}\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M950 R0 C\"{Expansion.Out(Machines.DriverBoard, 7)}\" {parameter}");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.ArrayTooLong(letter)));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "neither the old port is released nor the new one claimed");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Spindles[0]!.Port), Is.EqualTo(port), "spindles[0].port is unchanged");
+        });
+    }
+
     /// <summary>
     /// A spindle does not take the output a user created under the number its port would have: the
     /// output's pin is not overwritten, the board knows the two by different numbers, and M42 still

@@ -391,6 +391,39 @@ public class M207Tests : BenchFixture
         });
     }
 
+    /// <summary>A refused M207 changes nothing, not even the values read before the refused one, on any tool</summary>
+    /// <remarks>
+    /// Tool::SetFirmwareRetraction reads S, R, F, T and Z in turn into the first tool before a bad one throws, and stops
+    /// there, so RRF keeps the earlier values on tool 0 and leaves tool 1 alone; rrf-differences.md section 6.1
+    /// </remarks>
+    [Test]
+    public async Task ARefusedM207ChangesNothing()
+    {
+        await using Bench bench = await Bench.StartAsync(TwoToolsConfig);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M207 S3 Z");
+        Retraction first = await ReadRetractionAsync(bench, 0), second = await ReadRetractionAsync(bench, 1);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.ExpectedNumber('Z')));
+            AssertRetraction(first, Defaults, "tools[0] keeps its length");
+            AssertRetraction(second, Defaults, "tools[1] is untouched");
+        });
+    }
+
+    /// <summary>With no tools, M207 still checks its parameters</summary>
+    /// <remarks>
+    /// Tool::SetAllToolsFirmwareRetraction reads the parameters per tool, so with none RRF reads nothing and replies ok;
+    /// rrf-differences.md section 6.1
+    /// </remarks>
+    [Test]
+    public async Task M207WithNoToolsChecksItsParameters()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M207 S"), Reply.IsError(CodeErrors.ExpectedNumber('S')));
+    }
+
     /// <summary>M207 in a file being simulated still sets the values, so the simulation sees the Z hop the print would</summary>
     /// <remarks>GCodes2.cpp HandleMcode skips most M-codes while simulating, but not M207</remarks>
     [Test]

@@ -158,4 +158,29 @@ public class M190M191Tests : BenchFixture
             Assert.That(TemperatureMessages(bench), Is.Empty, "nothing is sent");
         });
     }
+
+    /// <summary>A warning from each heater of a slot is reported once the wait is over, not only the last</summary>
+    /// <remarks>RRF GCodes2.cpp case 190/191 keeps only the last heater's reply; rrf-differences.md section 6.1</remarks>
+    [TestCase("M190")]
+    [TestCase("M191")]
+    public async Task ReportsEveryHeaterOfSlot(string code)
+    {
+        await using Bench bench = await StartAsync($"{SetCode(code)} H3:4");
+        bench.CanMaster.AnswerWith<CanMessageSetHeaterTemperatureV1>(message => (CodeResult.Warning, $"heater {message.HeaterNumber} is still tuning"));
+        HeatManager heat = bench.Host.Services.GetRequiredService<HeatManager>();
+        await bench.ReportHeaterAsync(3, HeaterMode.Off, 25.0f);
+        await bench.ReportHeaterAsync(4, HeaterMode.Off, 25.0f);
+
+        Task<string> waiting = bench.Host.ExecuteCodeAsync($"{code} S50");
+        await bench.CanMaster.WaitUntilAsync(() => heat.IsWaitingForTemperatures, what: $"{code} waiting");
+        await bench.ReportHeaterAsync(3, HeaterMode.Stable, 50.0f);
+        await bench.ReportHeaterAsync(4, HeaterMode.Stable, 50.0f);
+
+        string reply = await waiting;
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning("heater 3 is still tuning"));
+            Assert.That(reply, Reply.IsWarning("heater 4 is still tuning"));
+        });
+    }
 }

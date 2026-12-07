@@ -464,4 +464,43 @@ public class M140M141Tests : BenchFixture
         Assert.That(await bench.Host.ExecuteCodeAsync("M141 P1"), Reply.IsSuccess("Chamber heaters for slot 1: 3 (21.5°C) 7 (-273.1°C)"),
                     "the slot's heaters");
     }
+
+    /// <summary>A refused H changes nothing, so S and R on the same line are not applied either</summary>
+    /// <remarks>RRF GCodes2.cpp case 140/141 reports the bad H and goes on to apply S and R; rrf-differences.md section 6.1</remarks>
+    [TestCase("M140 P1 H40 S50 R40", false)]
+    [TestCase("M141 H40 S50 R40", true)]
+    public async Task ARefusedHChangesNothing(string code, bool chamber)
+    {
+        await using Bench bench = await StartAsync(chamber ? "M141 H4" : "M140 P1 H4");
+        Heater heater = await ReadHeaterAsync(bench, 4);
+        (float Active, float Standby, HeaterState State) before = (heater.Active, heater.Standby, heater.State);
+        int[][] mapping = await ReadMappingAsync(bench, chamber);
+
+        string reply = await bench.Host.ExecuteCodeAsync(code);
+        heater = await ReadHeaterAsync(bench, 4);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Invalid heater number '40'"));
+            Assert.That(TemperatureMessages(bench), Is.Empty, "no heater is switched on");
+            Assert.That((heater.Active, heater.Standby, heater.State), Is.EqualTo(before), "heater 4 keeps its temperatures");
+            Assert.That(await ReadMappingAsync(bench, chamber), Is.EqualTo(mapping), "and the slot its heaters");
+        });
+    }
+
+    /// <summary>A warning from each heater of a slot is reported, not only the last</summary>
+    /// <remarks>RRF GCodes2.cpp case 140/141 keeps only the last heater's reply; rrf-differences.md section 6.1</remarks>
+    [TestCase("M140")]
+    [TestCase("M141")]
+    public async Task ReportsEveryHeaterOfSlot(string code)
+    {
+        await using Bench bench = await StartAsync($"{code} H3:4");
+        bench.CanMaster.AnswerWith<CanMessageSetHeaterTemperatureV1>(message => (CodeResult.Warning, $"heater {message.HeaterNumber} is still tuning"));
+
+        string reply = await bench.Host.ExecuteCodeAsync($"{code} S50");
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsWarning("heater 3 is still tuning"));
+            Assert.That(reply, Reply.IsWarning("heater 4 is still tuning"));
+        });
+    }
 }
