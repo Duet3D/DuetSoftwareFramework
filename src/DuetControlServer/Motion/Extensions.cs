@@ -38,6 +38,8 @@ public static partial class ServiceCollectionExtensions
             // The height map in effect. Shared between the codes that load it and the move builder
             // that applies it, which is why it is not simply a field of either
             .AddSingleton<BedCompensation>()
+            // The bed probe points G30 P records, kept between codes until G32 or G30 S uses them
+            .AddSingleton<ProbePointSet>()
             // Turns a movement code into the move the engine is asked to run. Given the planner's
             // builder and interpreter position rather than the planner, because building a move
             // reads where the last one left the machine and nothing else the planner does
