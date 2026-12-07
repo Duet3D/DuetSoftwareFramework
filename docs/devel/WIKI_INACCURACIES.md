@@ -25,3 +25,108 @@ steps:
   - code: echo move.axes[0].machinePosition  # 50.000
   - code: echo move.axes[0].userPosition     # 30.000
 ```
+
+### M4: Spindle On, Counterclockwise
+
+[Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#m4-spindle-on-counterclockwise) gives P as "Spindle slot (CNC mode only)", while its own notes say that in FFF mode M4 controls a spindle as in CNC mode. RRF reads P in every mode but laser mode: [case 3/4](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L834-L848) branches only on laser mode, so `M4 P0` in FFF mode turns spindle 0 counterclockwise.
+
+```yaml
+name: wiki m4 p fff
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M950 R0 C"out4"
+steps:
+  - code: echo state.machineMode                         # FFF
+  - code: M4 P0 S1000
+  - code: echo spindles[0].state, spindles[0].current    # reverse 1000
+```
+
+### M5: Spindle Off
+
+[Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#m5-spindle-off) lists no parameters, and says M5 stops the current tool's spindle or every spindle. RRF also reads P, as M3 and M4 do: [case 5](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L884-L900) stops only spindle P when it is given, whatever the current tool.
+
+```yaml
+name: wiki m5 p
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M950 R0 C"out4"
+  M950 R1 C"out5"
+steps:
+  - code: M3 P0 S1000
+  - code: M3 P1 S1000
+  - code: M5 P1
+  - code: echo spindles[0].state, spindles[1].state      # forward stopped
+```
+
+### M570: Configure heater fault detection
+
+[Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#m570-configure-heater-fault-detection) does not give R's limit. RRF refuses an R above 50: [Heater::ConfigureFaultDetectionParameters](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L498) reads it with `TryGetLimitedUIValue('R', ..., 51)`.
+
+```yaml
+name: wiki m570 r
+stacks: [rrf]
+boards:
+  1: EXP3HC
+beforeConfig:
+  - thermistor: { board: 1, port: temp0, celsius: 25 }
+config: |
+  M308 S0 P"1.temp0" Y"thermistor"
+  M950 H0 C"1.out0" T0
+steps:
+  - code: M570 H0 R50                                    # (empty)
+  - code: M570 H0 R51                                    # error: M570: parameter 'R' too high
+  - code: M570 H0                                        # ... max 50 consecutive bad readings
+```
+
+### M574: Set endstop configuration
+
+[Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#m574-set-endstop-configuration) disagrees with RRF, or says nothing, in three places.
+
+- K is "only for S2". RRF reads K whatever the type once an axis is given, and [range checks it](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L489) against the number of Z probes, so `M574 X1 S3 K9` and `M574 X1 S1 P"..." K9` are refused.
+- "`M574 X0` will delete the X endstop and free up any inputs that it was using". With P as well, RRF [configures a switch](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L491-L514) without looking at the position: `M574 X0 P"1.io0.in"` claims the pin, and the endstop is reported as a low end switch. RRF is more likely to be wrong here than the wiki.
+- What `P"nil"` does is not documented. RRF's [SwitchEndstop::Configure](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L66) hands it to [IoPort::AssignPort](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L258), which takes `nil` as no pin, so `M574 X1 S1 P"nil"` creates a switch endstop that never triggers. `P"1.nil"` is sent to the expansion board, which refuses it ("Failed to activate input monitor on pin 255").
+
+```yaml
+name: wiki m574 k
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0
+steps:
+  - code: M574 X1 S3 K9                                  # error: M574: parameter 'K' too high
+  - code: M574 X1 S1 P"1.io0.in" K9                      # error: M574: parameter 'K' too high
+  - code: echo sensors.endstops[0] == null               # true
+```
+
+```yaml
+name: wiki m574 x0 p
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0
+steps:
+  - code: M574 X0 P"1.io0.in"                            # (empty), CreateInputMonitorV1 for io0.in to board 1
+  - code: echo sensors.endstops[0] == null               # false
+  - code: M574                                           # X: low end switch connected to pin 1.io0.in, min interval 30ms
+```
+
+```yaml
+name: wiki m574 nil
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1
+steps:
+  - code: M574 X1 S1 P"nil"                              # (empty), nothing on the bus
+  - code: echo sensors.endstops[0] == null               # false
+  - code: M574 Y1 S1 P"1.nil"                            # error: M574: Failed to activate input monitor on pin 255
+  - code: echo sensors.endstops[1] == null               # true
+  - code: M574                                           # X: low end switch connected to pin nil
+```
