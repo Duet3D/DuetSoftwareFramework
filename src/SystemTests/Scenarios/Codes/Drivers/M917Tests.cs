@@ -86,4 +86,31 @@ public class M917Tests : BenchFixture
             Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStandstillCurrentFactor>(), Is.Empty);
         });
     }
+
+    /// <summary>
+    /// M917 refused part way keeps the standstill percentage of the axes read before the refusal, and their boards were told
+    /// </summary>
+    /// <remarks>
+    /// As in RRF, whose Move::SetMotorCurrent sends each axis' standstill percentage as GCodes2.cpp case 917 reads it,
+    /// so X's board has it before Y is refused. The emulation bench shows it (docs/devel/DECISIONS.md, decision 9)
+    /// </remarks>
+    [Test]
+    public async Task M917RefusedPartWayKeepsAndSendsWhatItApplied()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        int? yBefore = await bench.Host.ReadModelAsync(model => model.Move.Axes[1].PercentStstCurrent);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M917 X40 Y-5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].PercentStstCurrent), Is.EqualTo(40));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[1].PercentStstCurrent), Is.EqualTo(yBefore), "Y was never applied");
+            var sent = bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStandstillCurrentFactor>();
+            Assert.That(sent.Select(message => (message.Board, message.Message.DriversToUpdate, message.Message.Values[0])),
+                        Is.EqualTo(new[] { (DriversRig.MainDriverBoard, (ushort)0b1, 40.0f) }),
+                        "X's board is told its standstill percentage");
+        });
+    }
 }
