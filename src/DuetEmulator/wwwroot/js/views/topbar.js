@@ -1,7 +1,7 @@
 // The bar along the top: the session, each stack's emulated time, what the server is doing, and the session's actions
 
 import { api } from '../api.js';
-import { h, icon, replace } from '../dom.js';
+import { download, h, icon, replace } from '../dom.js';
 import { differenceCount, hasSession, on, stacks, state } from '../store.js';
 
 export function mountTopbar(bar) {
@@ -36,6 +36,12 @@ export function mountTopbar(bar) {
       }
     }, 2500);
     return text;
+  });
+
+  const report = () => act('Writing the report', async () => {
+    const answer = await api.get('/report');
+    download(answer.fileName, answer.markdown, 'text/markdown');
+    return null;
   });
 
   const end = () => act('Ending the session', async () => {
@@ -81,6 +87,7 @@ export function mountTopbar(bar) {
                    differences === 0 ? 'No differences' : `${differences} difference${differences === 1 ? '' : 's'}`)
                : null,
              h('button', { class: 'button', type: 'button', onclick: save, disabled: busy }, icon('save'), 'Save captures'),
+             h('button', { class: 'button', type: 'button', onclick: report, disabled: busy, title: 'The steps so far as a Markdown report' }, 'Download report'),
              h('a', { class: 'button', href: '#/export' }, 'Save as scenario'),
              h('button', { class: 'button', type: 'button', disabled: busy, onclick: () => { confirming = 'restart'; render(); } }, 'Restart'),
              h('button', { class: 'button primary', type: 'button', disabled: busy, onclick: () => { confirming = 'end'; render(); } }, 'End session')];

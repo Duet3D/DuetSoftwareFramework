@@ -101,6 +101,13 @@ function flash(element, message) {
   }, 1200);
 }
 
+/** Download text as a file of this name */
+export function download(fileName, text, type) {
+  const link = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: fileName });
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 /** The value of something stored in the browser for this page, or a default if there is none */
 export function stored(key, fallback) {
   try {

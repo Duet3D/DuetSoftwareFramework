@@ -66,9 +66,10 @@ scripts/emulate.py run homing.yaml               # run on each stack, save the c
 scripts/emulate.py run homing.yaml --stack rrf   # on one stack
 scripts/emulate.py show build/emulation/scenarios/<name>/rrf
 scripts/emulate.py diff build/emulation/scenarios/<name>/rrf build/emulation/scenarios/<name>/dsf
+scripts/emulate.py report build/emulation/scenarios/<name> -o homing.md   # the run as a Markdown report, step by step
 ```
 
-A run's files go in `build/emulation/scenarios/<name>/<stack>`: the capture (`capture.jsonl`) and its report (`capture.txt`) beside the run's logs and traces, and `differences.txt` above them when both stacks ran.
+A run's files go in `build/emulation/scenarios/<name>/<stack>`: the capture (`capture.jsonl`) and its events as text (`capture.txt`) beside the run's logs and traces, and above them the run's report (`report.md`) and, when both stacks ran, `differences.txt`.
 
 **The capture** is JSON Lines: a header, then one event per line in emulated time order, each with its `kind` and its time `t` in seconds since the boards were created. Events at the same time are in the order they happened.
 
@@ -93,6 +94,8 @@ The object model leaves out what changes with time rather than with the machine 
 - the object model is compared by state: at the end of each step, every path either stack changed in it must have the same value in both, numbers within 0.1%;
 - CAN frames and pin changes are compared as one sequence each over the whole capture, aligned so that one missing frame is one difference, and a frame one stack sends a moment later than the other, in the next step, is still the same frame;
 - timing is ignored unless `--time-tolerance` is given.
+
+**The report** (`report.md`) is the run to read step by step, in Markdown: the boards and `config.g`, a table of the steps with each stack's reply and how many differences each has, then each step with its replies, the object model paths it changed (before → after on each stack, ≠ where they differ), its CAN frames and pin changes, and the inputs that changed by themselves. Of two captures, frames and pin changes are a `diff` block lined up as the comparison lines them up: unmarked where both stacks have one, shown as the first sent it, `-` where only the first has it and `+` where only the second has it. A step from which the steps no longer pair up lists each stack's events instead. It leaves out what the comparison leaves out, and says what; a capture of one stack shows its whole object model. `scripts/emulate.py report` writes one for any saved run, or for a single capture, with the comparison's options.
 
 By default the comparison leaves out the periodic CAN messages (TimeSync and the boards' status, driver, fan, heater and temperature reports), the fields each stack fills in its own way (`RequestId`, `WhenToExecute`, `When`) and the main board's description (`boards[0]`); `--ignore-path`, `--ignore-can-type` and `--no-pins` change that.
 
@@ -119,6 +122,8 @@ Once the boards are up, the workspace shows:
 
 **Compare frame by frame** shows one step on both stacks: the replies, the CAN frames and pin changes lined up as the comparison lines them up (a frame one stack did not send is marked, and any frame opens to its decoded fields), the object model paths the step changed with their values before and after, and everything each stack recorded. On a session of one stack it lists that stack's frames, object model changes and pins. A chip for each CAN message type in the step shows or hides it; the periodic ones (TimeSync and the boards' status, driver, fan, heater and temperature reports) start hidden. Its other options change what is compared, as `scripts/emulate.py diff` does.
 
+**Download report** downloads the steps so far as a Markdown report, the one `save` writes; a saved run's page has the same button.
+
 **Restart** boots the session's boards afresh with the same `config.g` and files, runs the steps it had run before `config.g` (or stops before `config.g` again, if it had not run yet), and can replay the steps it had run after it, which is the quick way to see a change to the firmware or to DSF on the same steps (DSF runs in the server, so a change to it needs the server restarted). **End session** saves the captures and returns to the start page.
 
 **Save as scenario** writes the session as a scenario that replays it: its boards, `config.g` and files, and the steps ticked, those run before `config.g` as `beforeConfig`. Queries and failed steps start unticked, and a code can be moved to the end of `config.g` instead of being a step. It saves to a path in the repository (asking before it replaces a file) or downloads the file.
@@ -138,7 +143,8 @@ scripts/emulate.py step '{drive: {board: 1, port: io0.in, level: high, afterStep
 scripts/emulate.py om move.axes                  # the object model at a key, on each stack
 scripts/emulate.py capture --text                # everything recorded so far
 scripts/emulate.py differences                   # how the stacks differ so far
-scripts/emulate.py save                          # save the captures and their differences
+scripts/emulate.py report -o session.md          # the session as a Markdown report (printed without -o)
+scripts/emulate.py save                          # save the captures, their differences and the report
 scripts/emulate.py export src/DuetEmulation/Scenarios/homing.yaml --skip 4   # save the session as a scenario, without step 4
 scripts/emulate.py restart --replay              # boot the boards afresh and run the steps again
 scripts/emulate.py stop
@@ -167,15 +173,16 @@ Only the server's own page and scripts may use it, so that a page on another sit
 | `GET /api/capture?since=N&format=text` | The events recorded, from the Nth on |
 | `GET /api/alignment` | The captures lined up step by step and event by event; `periodic=1`, `fields=1`, `pins=0` and `tolerance=S` change what is compared |
 | `GET /api/differences` | How the stacks' captures differ so far |
-| `POST /api/save` | Save the captures and their differences, answering where |
+| `GET /api/report` | The captures as a Markdown report step by step, compared when there are two: `markdown` and a `fileName` to save it as; `pins=0` and `tolerance=S` change what is compared |
+| `POST /api/save` | Save the captures, their differences and the report, answering where |
 | `GET /api/boards` | The session's expansion boards with their ports, and what their drivers and outputs have done |
 | `GET /api/board-types` | The expansion boards a session can have |
 | `POST /api/scenario` | The session as a scenario: `steps` to keep and `toConfig` to move to `config.g`, by number; with `path`, a YAML file under `src/DuetEmulation/Scenarios` given from the repository's root, saved there (`overwrite` to replace a file) |
 | `GET /api/scenarios` | The scenario files under `Scenarios`; `GET /api/scenarios/file?path=...` reads one |
 | `POST /api/scenarios/parse` | Read a scenario, given as YAML or JSON, without starting anything: `scenario` as `GET /api/scenarios/file` gives it, and `yaml` as a scenario file writes it |
-| `GET /api/runs` | The saved runs under `build/emulation`; `GET /api/runs/{kind}/{name}` gives one's captures, lined up when it has two |
+| `GET /api/runs` | The saved runs under `build/emulation`; `GET /api/runs/{kind}/{name}` gives one's captures, lined up when it has two, and `GET /api/runs/{kind}/{name}/report` its report |
 
-Sessions' files go in `build/emulation/sessions/<name>`. The page's files are in `src/DuetEmulator/wwwroot`, served as they are, so a change shows on reload; `scripts/test.py page` tests the parts that need no browser.
+Sessions' files go in `build/emulation/sessions/<name>`, laid out as a run's are. The page's files are in `src/DuetEmulator/wwwroot`, served as they are, so a change shows on reload; `scripts/test.py page` tests the parts that need no browser.
 
 ## Tests
 

@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from typing import Any
 from unittest import TestCase
@@ -30,6 +32,8 @@ class ToolCommandsTest(TestCase):
             (['diff', 'a', 'b', '--ignore-path', 'fans', '--ignore-can-type', 'TimeSync', '--no-pins'],
              ['diff', 'a', 'b', '--ignore-path', 'fans', '--ignore-can-type', 'TimeSync', '--no-pins']),
             (['show', 'capture.jsonl'], ['show', 'capture.jsonl']),
+            (['report', 'build/emulation/scenarios/homing', '-o', 'homing.md', '--no-pins'],
+             ['report', 'build/emulation/scenarios/homing', '--out', 'homing.md', '--no-pins']),
             (['serve'], ['serve', '--host', '127.0.0.1', '--port', '8770']),
             (['--port', '9000', 'serve'], ['serve', '--host', '127.0.0.1', '--port', '9000']),
             (['--host', '0.0.0.0', 'serve', '-o', 'out'], ['serve', '--host', '0.0.0.0', '--port', '8770', '--out', 'out']),
@@ -209,6 +213,26 @@ class SessionCommandsTest(TestCase):
         with patch.object(emulator, 'request', side_effect=fake):
             status, out = run('export')
         self.assertEqual((status, out), (0, 'name: homing\n'))
+
+    def test_the_session_report_is_printed(self) -> None:
+        status, out, sent = self.requests('report', answer={'fileName': 'homing-report.md', 'markdown': '# homing\n'})
+        self.assertEqual((status, out), (0, '# homing\n'))
+        self.assertEqual([(m, p) for m, p, _ in sent], [('GET', '/api/report')])
+
+    def test_the_session_report_passes_on_what_the_server_can_compare(self) -> None:
+        _, _, sent = self.requests('report', '--no-pins', '--time-tolerance', '0.01', answer={'markdown': ''})
+        self.assertEqual([(m, p) for m, p, _ in sent], [('GET', '/api/report?pins=0&tolerance=0.01')])
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.requests('report', '--ignore-path', 'fans')
+
+    def test_the_session_report_is_saved_to_a_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, 'session.md')
+            status, out, _ = self.requests('report', '-o', path, answer={'markdown': '# homing\n'})
+            with open(path, encoding='utf-8') as file:
+                self.assertEqual(file.read(), '# homing\n')
+        self.assertEqual(status, 0)
+        self.assertIn(f'Saved {path}', out)
 
     def test_export_refuses_a_list_that_is_not_of_numbers(self) -> None:
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
