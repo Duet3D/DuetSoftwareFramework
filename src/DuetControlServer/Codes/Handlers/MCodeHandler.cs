@@ -25,6 +25,7 @@ namespace DuetControlServer.Codes.Handlers;
 /// <summary>
 /// Class that processes M-codes in the control server
 /// </summary>
+/// <param name="codeFactory">Code factory</param>
 /// <param name="codeProcessor">Code processor</param>
 /// <param name="commandFactory">Command factory</param>
 /// <param name="eventLogger">Event logger</param>
@@ -41,6 +42,7 @@ namespace DuetControlServer.Codes.Handlers;
 /// <param name="lifetime">Host application lifetime</param>
 /// <param name="settings">Settings</param>
 public class MCodeHandler(
+    CodeFactory codeFactory,
     CodeProcessor codeProcessor,
     CommandFactory commandFactory,
     DiagnosticsProvider diagnosticsProvider,
@@ -85,23 +87,25 @@ public class MCodeHandler(
                     // Attempt to cancel the print from any channel other than File2
                     if (code.Channel != CodeChannel.File2)
                     {
-                        bool fileSelected, jobPaused;
+                        bool fileSelected, jobPaused, jobRunning;
                         using (await jobProcessor.LockAsync(cancellationToken))
                         {
                             fileSelected = jobProcessor.IsFileSelected;
                             jobPaused = jobProcessor.IsPaused;
+                            jobRunning = jobProcessor.IsJobRunning;
                         }
 
                         if (fileSelected)
                         {
-                            // M0/M1/M2 is permitted from inside a job file, but only permitted from elsewhere if the job is already paused or a feed hold has stopped it
+                            // M0/M1/M2 is permitted from inside a job file, but only permitted from elsewhere if the job is already paused or a feed hold
+                            // has stopped it. Like RRF, a feed hold only counts while the job is running, not when the file is merely selected
                             bool cancelledWhileHeld = false;
                             if (!code.IsFromFileChannel && !jobPaused)
                             {
                                 await model.WaitForFullUpdateAsync(cancellationToken);
                                 using (await model.AccessReadOnlyAsync(cancellationToken))
                                 {
-                                    if (model.State.Status != MachineStatus.Held)
+                                    if (model.State.Status != MachineStatus.Held || !jobRunning)
                                     {
                                         return new Message(MessageType.Error, "Pause the print before attempting to cancel it");
                                     }
@@ -283,21 +287,26 @@ public class MCodeHandler(
                 {
                     if (code.Channel != CodeChannel.File2)
                     {
-                        bool fileSelected;
+                        bool fileSelected, jobRunning, jobPaused;
                         using (await jobProcessor.LockAsync(cancellationToken))
                         {
                             fileSelected = jobProcessor.IsFileSelected;
+                            jobRunning = jobProcessor.IsJobRunning;
+                            jobPaused = jobProcessor.IsPaused;
                         }
 
-                        if (!fileSelected)
+                        // M24 also releases a feed hold, which needs no file and may stop a running job. Otherwise RRF would start the file again
+                        // in SBC mode if a job is already running. Wait for the object model so a hold requested a moment ago is visible
+                        bool printing = jobRunning && !jobPaused && !code.IsFromFileChannel;
+                        if (!fileSelected || printing)
                         {
-                            // M24 also releases a feed hold, which needs no file. Wait for the object model so a hold requested a moment ago is visible
                             await model.WaitForFullUpdateAsync(cancellationToken);
                             using (await model.AccessReadOnlyAsync(cancellationToken))
                             {
-                                if (model.State.Status != MachineStatus.Held)
+                                // RRF handles a resume request itself while a pause is still being processed
+                                if (model.State.Status != MachineStatus.Held && !(printing && model.State.Status is MachineStatus.Pausing or MachineStatus.Paused or MachineStatus.Resuming))
                                 {
-                                    return new Message(MessageType.Error, "Cannot print, because no file is selected!");
+                                    return new Message(MessageType.Error, printing ? "Cannot print, because a file is already being printed!" : "Cannot print, because no file is selected!");
                                 }
                             }
                         }
@@ -1155,10 +1164,35 @@ public class MCodeHandler(
 
             // Update the firmware
             case 997:
-                if (code.GetIntArray('S', [0]).Contains(0) && code.GetInt('B', 0) == 0)
+                int[] modules = code.GetIntArray('S', [0]);
+                if (modules.Contains(0) && code.GetInt('B', 0) == 0)
                 {
                     if (await codeProcessor.FlushAsync(code, cancellationToken: cancellationToken))
                     {
+                        // RRF updates the other modules, which it does before the main firmware like a combined M997 in standalone mode.
+                        // RRF completes the code only when they are done, so the main firmware update cannot interrupt them
+                        int[] otherModules = modules.Where(module => module != 0).ToArray();
+                        if (otherModules.Length > 0)
+                        {
+                            if (code.HasParameter('P'))
+                            {
+                                return new Message(MessageType.Error, "Filename can only be provided when updating exactly one module");
+                            }
+
+                            Commands.Code moduleCode = codeFactory.Create();
+                            moduleCode.Channel = CodeChannel.Trigger;
+                            moduleCode.Flags = CodeFlags.IsInternal;
+                            moduleCode.Type = CodeType.MCode;
+                            moduleCode.MajorNumber = 997;
+                            moduleCode.Parameters = [new('S', otherModules)];
+
+                            Message moduleResult = await moduleCode.ExecuteAsync(cancellationToken) ?? new Message();
+                            if (moduleResult.Type == MessageType.Error)
+                            {
+                                return moduleResult;
+                            }
+                        }
+
                         // Get the IAP and Firmware files
                         string? iapFile, firmwareFile;
                         using (await model.AccessReadOnlyAsync(cancellationToken))
@@ -1359,19 +1393,21 @@ public class MCodeHandler(
                 code.ResetCancellationToken();
                 cancellationToken = code.CancellationToken;
 
-                bool jobPaused;
+                bool jobPaused, jobRunning;
                 using (await jobProcessor.LockAsync(cancellationToken))
                 {
                     jobPaused = jobProcessor.IsPaused;
+                    jobRunning = jobProcessor.IsJobRunning;
                 }
 
-                if (jobPaused)
+                if (jobPaused || !jobRunning)
                 {
-                    // M24 only releases a feed hold while one is active, so RRF decides if the paused job has been resumed as well
+                    // M24 only releases a feed hold while one is active, so RRF decides if the paused job has been resumed or the selected file
+                    // started as well. Starting a file makes RRF report job.duration straight away
                     await model.WaitForFullUpdateAsync(cancellationToken);
                     using (await model.AccessReadOnlyAsync(cancellationToken))
                     {
-                        if (model.State.Status is MachineStatus.Held or MachineStatus.Resuming or MachineStatus.Pausing or MachineStatus.Paused)
+                        if (jobPaused ? model.State.Status is MachineStatus.Held or MachineStatus.Resuming or MachineStatus.Pausing or MachineStatus.Paused : model.Job.Duration is null)
                         {
                             break;
                         }

@@ -21,14 +21,14 @@ public partial class GCodeFileInfo : ModelObject, IStaticModelObject
     public ObservableCollection<float> Filament { get; } = [];
 
     /// <summary>
-    /// The filename of the G-code file
+    /// The filename of the G-code file or null if no file is being processed
     /// </summary>
-    public string FileName
+    public string? FileName
     {
         get => _fileName;
         set => SetPropertyValue(ref _fileName, value);
     }
-    private string _fileName = string.Empty;
+    private string? _fileName;
 
     /// <summary>
     /// Name of the application that generated this file

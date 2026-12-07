@@ -63,7 +63,7 @@ public partial class ObjectModel : ModelObject, IStaticModelObject
     /// List of configured LED strips
     /// </summary>
     /// <seealso cref="LedStrip"/>
-    public StaticModelCollection<LedStrip> LedStrips { get; } = [];
+    public StaticModelCollection<LedStrip?> LedStrips { get; } = [];
 
     /// <summary>
     /// Machine configuration limits

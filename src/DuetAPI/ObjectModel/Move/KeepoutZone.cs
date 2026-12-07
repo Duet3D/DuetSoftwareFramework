@@ -44,5 +44,5 @@ public partial class KeepoutZone : ModelObject, IStaticModelObject
     /// <summary>
     /// Minimum and maximum coordinates of this zone
     /// </summary>
-    public StaticModelCollection<KeepoutZoneCoordinates> Coords { get; } = [];
+    public StaticModelCollection<KeepoutZoneCoordinates?> Coords { get; } = [];
 }

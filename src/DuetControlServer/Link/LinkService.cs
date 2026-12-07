@@ -316,11 +316,12 @@ public sealed class LinkService(
             bool printStopped = false;
             using (linkInterface.PrintStateLock.Lock(stoppingToken))
             {
-                if (linkInterface.SetPrintInfoRequest is not null && linkAdapter.WritePrintFileInfo(model.Job.File))
+                if (linkInterface.SetPrintInfoRequest is not null && linkAdapter.WritePrintFileInfo(linkInterface.SetPrintInfoFile!))
                 {
                     // The packet providing file info has be sent first because it includes a time_t value that must reside on a 64-bit boundary!
                     linkInterface.SetPrintInfoRequest.SetResult();
                     linkInterface.SetPrintInfoRequest = null;
+                    linkInterface.SetPrintInfoFile = null;
                 }
                 else
                 {

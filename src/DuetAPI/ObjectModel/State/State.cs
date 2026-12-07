@@ -177,14 +177,14 @@ public partial class State : ModelObject, IStaticModelObject
     private bool _pluginsStarted;
 
     /// <summary>
-    /// Script to execute when the power fails
+    /// Script to execute when the power fails or null if none is configured
     /// </summary>
-    public string PowerFailScript
+    public string? PowerFailScript
     {
         get => _powerFailScript;
         set => SetPropertyValue(ref _powerFailScript, value);
     }
-    private string _powerFailScript = string.Empty;
+    private string? _powerFailScript;
 
     /// <summary>
     /// Number of the previous tool

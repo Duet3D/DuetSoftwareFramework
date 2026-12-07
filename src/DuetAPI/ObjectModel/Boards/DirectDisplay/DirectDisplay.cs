@@ -13,7 +13,7 @@ public partial class DirectDisplay : ModelObject, IStaticModelObject
         get => _encoder;
         set => SetPropertyValue(ref _encoder, value);
     }
-    private DirectDisplayEncoder? _encoder = new();
+    private DirectDisplayEncoder? _encoder;
 
     /// <summary>
     /// Screen information

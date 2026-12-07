@@ -71,6 +71,7 @@ public sealed partial class LinkInterface(
     // Print handling
     internal readonly AsyncLock PrintStateLock = new();
     internal TaskCompletionSource? SetPrintInfoRequest;
+    internal GCodeFileInfo? SetPrintInfoFile;
     internal PrintStoppedReason StopPrintReason;
     internal TaskCompletionSource? StopPrintRequest;
 
@@ -371,17 +372,20 @@ public sealed partial class LinkInterface(
     /// <summary>
     /// Update the print file info in the firmware
     /// </summary>
+    /// <param name="info">Information about the selected file</param>
     /// <param name="cancellationToken">Optional cancellation token</param>
     /// <returns>Task that completes when the print file info has been sent</returns>
     /// <exception cref="InvalidOperationException">Not connected over SPI</exception>
     /// <remarks>
     /// The returned task must not be awaited while the job processor is locked, because the link task
-    /// needs that lock to abort or pause a job before it gets to send the print file info
+    /// needs that lock to abort or pause a job before it gets to send the print file info.
+    /// The info is passed on rather than read from the object model, because an RRF update can reset the model's job file at any time
     /// </remarks>
-    public async Task<Task> SetPrintFileInfo(CancellationToken cancellationToken = default)
+    public async Task<Task> SetPrintFileInfo(GCodeFileInfo info, CancellationToken cancellationToken = default)
     {
         using (await PrintStateLock.LockAsync(cancellationToken))
         {
+            SetPrintInfoFile = info;
             SetPrintInfoRequest ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             return SetPrintInfoRequest.Task.WaitAsync(cancellationToken);
         }
@@ -601,6 +605,7 @@ public sealed partial class LinkInterface(
             {
                 SetPrintInfoRequest.SetCanceled();
                 SetPrintInfoRequest = null;
+                SetPrintInfoFile = null;
             }
             if (StopPrintRequest is not null)
             {
@@ -695,6 +700,7 @@ public sealed partial class LinkInterface(
             {
                 SetPrintInfoRequest.SetCanceled(cancellationToken);
                 SetPrintInfoRequest = null;
+                SetPrintInfoFile = null;
             }
             if (StopPrintRequest is not null)
             {

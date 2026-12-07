@@ -22,6 +22,7 @@ namespace DuetControlServer.Model;
 /// <param name="codeFactory">Factory to create code instances</param>
 /// <param name="eventLogger">Event logger</param>
 /// <param name="expressions">Expression evaluator</param>
+/// <param name="jobProcessor">Job processor</param>
 /// <param name="linkInterface">Link interface</param>
 /// <param name="model">Object model</param>
 /// <param name="observer">Object model observer</param>
@@ -30,6 +31,7 @@ public sealed class SbcTriggerService(
     CodeFactory codeFactory,
     EventLogger eventLogger,
     Codes.Meta.Expressions expressions,
+    Files.JobProcessor jobProcessor,
     LinkInterface linkInterface,
     ObjectModel model,
     Observer observer,
@@ -267,7 +269,7 @@ public sealed class SbcTriggerService(
                         state.LastResult = newResult;
                     }
 
-                    if (fire && await IsTriggerConditionMetAsync(state.Condition, stoppingToken))
+                    if (fire && IsTriggerConditionMet(state.Condition))
                     {
                         logger.LogInformation("SBC trigger {Number} fired (expression: '{Expression}')", triggerNum, state.Expression);
                         if (triggerNum == 0)
@@ -318,23 +320,14 @@ public sealed class SbcTriggerService(
     /// Returns true if the trigger condition (R parameter) allows firing given the current print status.
     /// </summary>
     /// <param name="condition">0 = always, 1 = only while printing, 2 = only while not printing</param>
-    /// <param name="cancellationToken">Optional cancellation token</param>
-    private async Task<bool> IsTriggerConditionMetAsync(int condition, CancellationToken cancellationToken)
+    /// <remarks>
+    /// This follows the job and not the machine status, which a feed hold hides.
+    /// The job processor is not locked because it stays locked while a file is being parsed
+    /// </remarks>
+    private bool IsTriggerConditionMet(int condition) => condition switch
     {
-        if (condition == 0)
-        {
-            return true;
-        }
-
-        using (await model.AccessReadOnlyAsync(cancellationToken))
-        {
-            // A feed hold hides the print state behind MachineStatus.Held, so a held machine counts as printing while a job file is loaded
-            bool isPrinting = model.State.Status is MachineStatus.Processing
-                or MachineStatus.Pausing
-                or MachineStatus.Paused
-                or MachineStatus.Resuming
-                || (model.State.Status is MachineStatus.Held && !string.IsNullOrEmpty(model.Job.File.FileName));
-            return condition == 1 ? isPrinting : !isPrinting;
-        }
-    }
+        1 => jobProcessor.IsJobRunning,
+        2 => !jobProcessor.IsJobRunning,
+        _ => true
+    };
 }

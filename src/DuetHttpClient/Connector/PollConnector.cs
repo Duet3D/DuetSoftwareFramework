@@ -270,6 +270,11 @@ internal partial class PollConnector : BaseConnector
     private string? _thumbnailFile = string.Empty;
 
     /// <summary>
+    /// Offsets and sizes of the thumbnails of <see cref="_thumbnailFile"/> that have been requested
+    /// </summary>
+    private string? _requestedThumbnails;
+
+    /// <summary>
     /// Maintain the HTTP session
     /// </summary>
     /// <returns>Asynchronous task</returns>
@@ -356,11 +361,29 @@ internal partial class PollConnector : BaseConnector
                                                     {
                                                         if (Model.UpdateFromFirmwareJson(keyName.GetString(), keyResult, offset, next == 0))
                                                         {
-                                                            if (keyName.GetString() == "job" &&
-                                                                Model.Job.File.Thumbnails.Count != 0 && _thumbnailFile != Model.Job.File.FileName)
+                                                            if (keyName.GetString() == "job")
                                                             {
-                                                                _thumbnailFile = Model.Job.File.FileName;
-                                                                fileInfoToUpdate = (GCodeFileInfo)Model.Job.File.Clone();
+                                                                if (_thumbnailFile != Model.Job.File.FileName)
+                                                                {
+                                                                    _thumbnailFile = Model.Job.File.FileName;
+                                                                    _requestedThumbnails = null;
+                                                                }
+
+                                                                // RRF parses the file info after the job has started, so the thumbnails of the new file may only arrive with a later
+                                                                // update. RRF does not report thumbnail data either, so drop the images fetched for other thumbnails
+                                                                string requestedThumbnails = string.Join(",", Model.Job.File.Thumbnails.Select(thumbnail => $"{thumbnail.Offset}:{thumbnail.Size}"));
+                                                                if (requestedThumbnails != _requestedThumbnails)
+                                                                {
+                                                                    _requestedThumbnails = requestedThumbnails;
+                                                                    foreach (ThumbnailInfo thumbnail in Model.Job.File.Thumbnails)
+                                                                    {
+                                                                        thumbnail.Data = null;
+                                                                    }
+                                                                    if (!string.IsNullOrEmpty(_thumbnailFile) && Model.Job.File.Thumbnails.Count != 0)
+                                                                    {
+                                                                        fileInfoToUpdate = (GCodeFileInfo)Model.Job.File.Clone();
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                         else

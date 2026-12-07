@@ -67,7 +67,7 @@ public partial class Spindle : ModelObject, IStaticModelObject
         get => _max;
         set => SetPropertyValue(ref _max, value);
     }
-    private int? _max = 10000;
+    private int? _max;
 
     /// <summary>
     /// Maximum PWM value when turned on (0..1)
@@ -78,7 +78,7 @@ public partial class Spindle : ModelObject, IStaticModelObject
         get => _maxPwm;
         set => SetPropertyValue(ref _maxPwm, value);
     }
-    private float? _maxPwm = 1F;
+    private float? _maxPwm;
 
     /// <summary>
     /// Minimum RPM when turned on
@@ -89,7 +89,7 @@ public partial class Spindle : ModelObject, IStaticModelObject
         get => _min;
         set => SetPropertyValue(ref _min, value);
     }
-    private int? _min = 60;
+    private int? _min;
 
     /// <summary>
     /// Minimum PWM value when turned on (0..1)
