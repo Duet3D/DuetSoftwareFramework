@@ -26,9 +26,8 @@ public class M119Tests : BenchFixture
     /// <remarks>
     /// RRF truth: EndstopsManager::GetM119report and TranslateEndStopResult (EndstopsManager.cpp):
     /// "at min stop" for a triggered low-end endstop, "not stopped" otherwise, "no endstop" for an
-    /// axis without one, and the current probe appended as "Z probe: ...". DSF keeps the state
-    /// current from the boards' change reports instead of fetching it per move, which is the
-    /// deviation documented in rrf-differences.md section 2.3; the reported value is the same
+    /// axis without one, and the current probe appended as "Z probe: ...". M119 and the object model
+    /// both read the state the boards' change reports keep current, in RRF as in DSF
     /// </remarks>
     [Test]
     public async Task EndstopTriggerIsLiveInTheModelAndM119()
@@ -53,7 +52,10 @@ public class M119Tests : BenchFixture
     }
 
     /// <summary>M119 reports the state the boards last reported, and asks no board for it</summary>
-    /// <remarks>DSF keeps the state current from the boards' change reports (rrf-differences.md section 2.3)</remarks>
+    /// <remarks>
+    /// As in RRF, whose SwitchEndstop::Stopped reads the state the board last reported for a remote switch
+    /// (SwitchEndstop.h IsTriggered)
+    /// </remarks>
     [Test]
     public async Task M119AsksNoBoard()
     {

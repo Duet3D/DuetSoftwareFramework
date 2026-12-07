@@ -34,7 +34,6 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 
 ### 2.3 Endstop state and reports
 
-- `M119` and homing use the state the boards report as it changes. No board is asked before a homing move. [M119Tests.EndstopTriggerIsLiveInTheModelAndM119](../../SystemTests/Scenarios/Codes/Probes/M119Tests.cs), [M119Tests.M119AsksNoBoard](../../SystemTests/Scenarios/Codes/Probes/M119Tests.cs), [ScheduleMoveEndstopTests.NoBoardIsAskedBeforeAHomingMove](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs)
 - `M574` reports a switch from the port it was given, without asking its board. [M574Tests.ReportListsEveryAxisWithoutAskingTheBoards](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
 - `M574` on an existing endstop recreates its monitor without deleting it first. [M574Tests.MovingASwitchToAnotherPinReplacesItsMonitor](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
 - `M574` with an axis set to 0 removes that axis' endstop and frees its pins even when `P` is given. RepRapFirmware creates a switch at no position that claims the pin. [M574Tests.PositionZeroWithAPortStillRemovesTheEndstop](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
