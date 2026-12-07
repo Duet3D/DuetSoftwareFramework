@@ -648,35 +648,40 @@ public class M574Tests : BenchFixture
         });
     }
 
+    /// <summary>"nil" alone and behind the switch's board address</summary>
+    private static readonly string[] NilPorts = [IoPorts.NoPortName, $"{Machines.DriverBoard}.{IoPorts.NoPortName}"];
+
     /// <summary>
-    /// P"nil" makes a switch endstop with no pin: it is accepted, no board is asked to watch anything,
-    /// and the endstop never reads triggered
+    /// P"nil" removes the axis' endstop as position 0 does: the board is told to stop watching the
+    /// old pin, nothing new is asked for, and an axis without an endstop is left without one
     /// </summary>
     /// <remarks>
-    /// RRF truth: SwitchEndstop::Configure takes "nil" as a port on its own board, and IoPort::Allocate
-    /// accepts NoPinName as NoLogicalPin, so the endstop is stored with one port that reads nothing.
-    /// "nil" names no pin on any board, so rrf-differences.md section 1 ("A port has to name an
-    /// expansion board") does not apply to it, as it does not to M950's C"nil"
-    /// (IoPorts.NoPortName)
+    /// RRF truth: SwitchEndstop::Configure hands "nil" to IoPort::AssignPort, which takes it as
+    /// NoLogicalPin, so RRF stores a switch endstop with one port that never triggers. Everywhere else
+    /// "nil" deletes (M950 C"nil", M308 P"nil"), so DSF follows that convention (DECISIONS.md,
+    /// decision 6)
     /// </remarks>
-    [Test]
-    [Category("KnownGap")]
-    public async Task NilPortMakesASwitchWithNoPin()
+    [TestCaseSource(nameof(NilPorts))]
+    public async Task NilPortRemovesTheEndstop(string nil)
     {
         await using Bench bench = await StartBenchAsync();
+        await bench.Host.ExecuteCodeAsync(XEndstopLine);
+        bench.CanMaster.ClearCapture();
 
-        string reply = await bench.Host.ExecuteCodeAsync($"M574 X1 S1 P\"{IoPorts.NoPortName}\"");
-        Assert.That(reply, Reply.IsEmpty, "a pinless switch is accepted");
-
-        Endstop? endstop = await EndstopOf(bench, 0);
-        Assert.Multiple(() =>
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 X1 S1 P\"{nil}\""), Reply.IsEmpty);
+        Assert.Multiple(async () =>
         {
-            Assert.That(endstop, Is.Not.Null, "X has an endstop");
-            Assert.That(endstop?.Type, Is.EqualTo(EndstopType.InputPin));
-            Assert.That(endstop?.HighEnd, Is.False);
-            Assert.That(endstop?.Triggered, Is.False, "a port with no pin never reads active");
-            Assert.That(endstop?.Port, Is.EqualTo(IoPorts.NoPortName), "the port is recorded as given");
-            Assert.That(MonitorTraffic(bench), Is.Empty, "there is no pin for any board to watch");
+            Assert.That(await EndstopOf(bench, 0), Is.Null, "X has no endstop");
+            Assert.That(MonitorTraffic(bench), Is.EqualTo(new[] { (Machines.DriverBoard, Delete, RemoteEndstops.HandleFor(0).All) }),
+                        "the old pin is given back and nothing new is asked for");
+        });
+
+        bench.CanMaster.ClearCapture();
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 Y1 S1 P\"{nil}\""), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await EndstopOf(bench, 1), Is.Null, "Y, which had none, still has none");
+            Assert.That(MonitorTraffic(bench), Is.Empty, "and no board is asked anything");
         });
     }
 

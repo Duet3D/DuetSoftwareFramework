@@ -2901,7 +2901,12 @@ internal partial class MCodeHandler
                     return new Message(MessageType.Error, "Invalid use of P parameter");
                 }
 
-                if (hasPort && ValidateEndstopPorts(port!, move.Axes[configured[0].Axis]) is string portError)
+                if (hasPort && IoPorts.IsNoPort(port!))
+                {
+                    // P"nil" gives up the axis' endstop as position 0 does, as nil deletes in M950 and M308
+                    configured[0] = (configured[0].Axis, EndstopPosition.None);
+                }
+                else if (hasPort && ValidateEndstopPorts(port!, move.Axes[configured[0].Axis]) is string portError)
                 {
                     return new Message(MessageType.Error, portError);
                 }

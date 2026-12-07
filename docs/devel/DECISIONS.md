@@ -50,3 +50,15 @@ Options:
 - **(d)** On a refusal, DSF deletes the sensor on the board and in the model.
 
 Decision: (d). After the board's refusal DSF sends the board `M308 S<n> P"nil"` and removes `sensors.analog[n]`, as it does for a sensor whose creation is refused; `M308Tests.M308DeletesTheSensorWhenItsBoardRefusesANewPort` pins it. A small change to the M308 amendment path in DSF, reusing the release a refused creation already sends, and not fragile; a user who mistypes the port has to configure the sensor again.
+
+## 6. `M574 P"nil"` removes the endstop
+
+RRF's `SwitchEndstop::Configure` hands each port name to `IoPort::AssignPort`, which takes `nil` as no pin, so `M574 X1 S1 P"nil"` creates a switch endstop with one port that never triggers. Everywhere else in RRF and DSF, `nil` deletes (`M950 C"nil"`, `M308 P"nil"`), and the wiki documents only `M574 X0` for deleting an endstop. DSF refused `nil` as a port on board 0.
+
+Options:
+
+- **(a)** Follow RRF: `P"nil"` makes a switch endstop with no pin that never triggers.
+- **(b)** Keep DSF's refusal, as a port that does not name an expansion board.
+- **(c)** Treat `P"nil"` as `M574 X0`: delete the axis' endstop and free its pins.
+
+Decision: (c), following the convention rather than the one code that differs. `P"nil"` and `P"<board>.nil"` take the position 0 path in the `M574` handler, recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortRemovesTheEndstop`. A small change, and not fragile.

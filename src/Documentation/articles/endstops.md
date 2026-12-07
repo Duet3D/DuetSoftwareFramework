@@ -143,7 +143,7 @@ the new configuration will not ask for again.
 
 Changing an endstop or a probe to a different pin under the **same** handle needs nothing: the board
 deletes the old monitor and frees its pin before assigning the new one. What has to be dropped is a
-handle that is *abandoned* — `M574 X0`, a switch changed to a stall, an endstop given fewer switches
+handle that is *abandoned* — `M574 X0` or `M574 X1 P"nil"`, a switch changed to a stall, an endstop given fewer switches
 than it had, `M558 P0`, or a port moved to a different board.
 
 The deletes go out **before** the creates. Only handles nothing wants are dropped, so a create that
