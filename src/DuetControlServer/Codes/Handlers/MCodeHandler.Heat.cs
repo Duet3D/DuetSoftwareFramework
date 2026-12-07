@@ -1047,7 +1047,9 @@ internal partial class MCodeHandler
                 return ReportHeaterMonitors(heaterNumber, heater);
             }
 
-            for (int index = 0; index < heater.Monitors.Count && index < CanHeaterMonitorArray7.Length; index++)
+            // The board applies only the first NumMonitors entries
+            message.NumMonitors = (byte)Math.Min(heater.Monitors.Count, CanHeaterMonitorArray7.Length);
+            for (int index = 0; index < message.NumMonitors; index++)
             {
                 HeaterMonitor monitor = heater.Monitors[index];
                 message.Monitors[index] = new CanHeaterMonitor

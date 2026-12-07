@@ -61,6 +61,7 @@ These are reported differently:
 
 - `sensors.analog[].type` of an expansion board's sensor is its own type, where RepRapFirmware reports `remote`, and `offsetAdj` and `slopeAdj` are what `M308` set, where RepRapFirmware reports 0.
 - `ledStrips[].pin` is kept by an `M950 E` that changes or reports the strip, where RepRapFirmware empties it.
+- `heat.heaters[].monitors[].limit` and `.action` of a disabled monitor are the ones it keeps for the next `M143`, where RepRapFirmware reports null. [M143Tests.ADisabledMonitorKeepsItsSettingsInTheObjectModel](../../SystemTests/Scenarios/Codes/Heat/M143Tests.cs)
 - `move.compensation.probeGrid` is exact, where RepRapFirmware rounds to one decimal place.
 - `move.kinematics.anchors` of a hangprinter has one entry per anchor, where RepRapFirmware always has eight.
 - `move.kinematics.ttSpeedMax` and `.ttAccMax` of a polar machine are in degrees, where RepRapFirmware uses internal units.
@@ -153,6 +154,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A general-purpose input is created when its board answers `M950 J` with a warning, as a heater is.
 - A board that will not release the old pin of a general-purpose input adds a warning to the reply, as one that will not release an output's pin does. RepRapFirmware reports an error from that board as a separate error message.
 - A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them or does not answer.
+- A refused `M143` changes nothing. RepRapFirmware keeps the new monitor when the heater's board refuses it or does not answer. [M143Tests.ARefusedMonitorIsNotRecorded](../../SystemTests/Scenarios/Codes/Heat/M143Tests.cs), [M143Tests.AMonitorTheBoardDoesNotAnswerForIsNotRecorded](../../SystemTests/Scenarios/Codes/Heat/M143Tests.cs)
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
 - `M950 H` with `C` and a bad `Q` is refused with the old heater still in place. RepRapFirmware has already deleted the old heater and released its pin.
 - A refused `M950 R` changes nothing. RepRapFirmware has already moved the spindle to the ports `C` names when it refuses a bad `T`, or a `K` or `L` with too many values.
