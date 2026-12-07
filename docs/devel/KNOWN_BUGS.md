@@ -31,6 +31,7 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 
 ### Expansion boards that reset
 - [ ] Nothing re-creates the input monitors of a board that has reset, and nothing fails if `expansion-reconnect.g` does not. RepRapFirmware's homing fails loudly, because it asks the board to prime each switch.
+- [ ] Nothing re-creates the heaters of a board that has reset, or sends them their model, fault detection and monitors (`M950 H`, `M307`, `M570`, `M143`) again, though the object model holds all of them (`M143Tests.TheObjectModelHoldsEveryMonitorSent`). RepRapFirmware leaves this to `expansion-reconnect.g` too.
 
 ### Probing and the move transforms
 - [ ] `G30` without P first moves Z to the dive height above the axis minimum (`ProbeStartHeight`) and dives from there; RepRapFirmware dives from where the head is (`ExecuteG30` goes straight to `probingAtPoint2a`). On the regression bench, where Z's minimum is −100, that is a 99 mm move down before the dive. KnownGap scenario `GeneratedMoveTransformTests.G30WithoutPDivesFromWhereTheHeadIs`.
@@ -77,6 +78,13 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 - [ ] `M557` accepts a radius between 0 and 1, which should be refused. `M557Tests.M557RefusesARadiusUnderOne`.
 - [ ] `move.compensation.probeGrid.radius` starts at 0; RepRapFirmware's `GridDefinition()` starts it at −1. `M557Tests.ProbeGridStartsUndefined`.
 - [ ] `M561` does not recompute the user position (`GCodes::ClearBedMapping`), so Z keeps reading the corrected height after the map is cleared. `M561Tests.M561KeepsTheHeadWhereItIs`, `M561RemovesTheMapFromTheUserPosition`.
+
+### Heater monitors (M143)
+- [ ] `M143` without H is refused for the missing heater number instead of configuring heater 1, and a bare `M143` with no heater 1 does not name heater 1. `M143Tests.M143WithoutHConfiguresHeater1`, `M143WithoutHAndNoHeater1IsRefused`.
+- [ ] `M143` with T, A or C but no S reports the monitors instead of setting the monitor with the limit it has, so `M143 H<n> P<m> C-1` does not disable a monitor. `M143Tests.M143WithoutSSetsTheMonitorWithItsLimit`.
+- [ ] `M143 H<n> P<m>` reports every monitor instead of monitor m alone. `M143Tests.M143WithPReportsThatMonitor`.
+- [ ] `M143` does not refuse P past the last monitor (it adds a fourth monitor to `heat.heaters[].monitors` and sends `NumMonitors` 4), T of `MaxSensors` or more (T200 is sent as sensor -56), or a limit at or below -10C or at or above 2000C ("Invalid temperature limit"), and an A or C outside its set is refused after S and T have been written to the monitor. `M143Tests.M143RefusesAMonitorIndexOutOfRange`, `M143RefusesASensorNumberOutOfRange`, `M143RefusesALimitOutOfRange`, `M143RefusesAnActionOrConditionOutsideTheSet`.
+- [ ] A monitor that the heater's board refuses, or does not answer for, is still recorded in `heat.heaters[].monitors` and `max`/`min`. `M143Tests.ARefusedMonitorIsNotRecorded`, `AMonitorTheBoardDoesNotAnswerForIsNotRecorded`.
 
 ## DuetWebServer
 
