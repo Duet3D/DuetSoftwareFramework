@@ -38,7 +38,7 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 - `M574` reports a switch from the port it was given, without asking its board.
 - `M574` on an existing endstop recreates its monitor without deleting it first.
 - `M574` with an axis set to 0 removes that axis' endstop and frees its pins even when `P` is given. RepRapFirmware creates a switch at no position that claims the pin.
-- `M574` with `P"nil"` removes the axis' endstop and frees its pins, as position 0 does and as `nil` deletes in `M950` and `M308`. RepRapFirmware creates a switch endstop with no pin, which never triggers.
+- `M574` with `P"nil"` or `P"<board>.nil"` removes the axis' endstop and frees its pins, as position 0 does and as `nil` deletes in `M950` and `M308`. RepRapFirmware creates a switch endstop with no pin, which never triggers, for `P"nil"`, and the expansion board refuses `P"<board>.nil"`.
 - An endstop whose board answers the creation of its monitor with a warning is kept, and the warning is the reply. RepRapFirmware drops the endstop while the board goes on watching the pin.
 
 ### 2.4 Probe report rate
