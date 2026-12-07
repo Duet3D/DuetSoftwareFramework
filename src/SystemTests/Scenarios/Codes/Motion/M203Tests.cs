@@ -60,4 +60,20 @@ public class M203Tests : BenchFixture
             });
         }
     }
+
+    /// <summary>A negative E value refuses M203, and the extruder's maximum speed is left as it was</summary>
+    /// <remarks>RRF GCodes2.cpp case 203 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    [Test]
+    public async Task M203RefusesANegativeExtruderValue()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        float before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Speed);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M203 E-100");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Speed), Is.EqualTo(before));
+        });
+    }
 }

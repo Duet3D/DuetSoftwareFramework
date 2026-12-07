@@ -132,4 +132,21 @@ public class M92Tests : BenchFixture
             Assert.That(sent.Single().Message.Values[0].GetStepsPerUnit(), Is.EqualTo(200.0f).Within(1e-3));
         });
     }
+
+    /// <summary>A negative E value refuses M92, and the extruder's steps per mm is left as it was, and no board is told</summary>
+    /// <remarks>RRF GCodes2.cpp case 92 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    [Test]
+    public async Task M92RefusesANegativeExtruderValue()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        float before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].StepsPerMm);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M92 E-420");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].StepsPerMm), Is.EqualTo(before));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>(), Is.Empty);
+        });
+    }
 }

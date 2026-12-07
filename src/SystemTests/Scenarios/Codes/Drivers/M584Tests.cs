@@ -1034,4 +1034,24 @@ public class M584Tests : BenchFixture
                         Is.EqualTo(Extruder.DefaultStepsPerMm), "and its driver is told the default steps per mm");
         });
     }
+
+    /// <summary>
+    /// M584 X with no driver releases X's drivers, which another axis can then take, and X stays in move.axes[]
+    /// </summary>
+    /// <remarks>RRF GCodes3.cpp DoDriveMapping reads the drivers with GetDriverIdArray, which refuses a letter with none; rrf-differences.md section 3.1</remarks>
+    [Test]
+    public async Task M584XWithNoDriverReleasesItsDrivers()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        int axes = await bench.Host.ReadModelAsync(model => model.Move.Axes.Count);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M584 X"), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.EqualTo(axes), "the axis stays");
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.Drivers.Count), Is.Zero, "with no drivers");
+            Assert.That(await bench.Host.ExecuteCodeAsync($"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.XDriver)}"), Reply.IsEmpty,
+                        "X's driver is free for another axis");
+        });
+    }
 }

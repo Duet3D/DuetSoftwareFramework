@@ -69,4 +69,21 @@ public class M917Tests : BenchFixture
                     Reply.IsSuccess("Motor standstill current % of normal - X:71, Y:71, Z:71, E:50"),
                     "and the report carries every drive (m917-standstill-current-for-extruder.yaml)");
     }
+
+    /// <summary>A negative E value refuses M917, and the extruder's standstill current is left as it was, and no board is told</summary>
+    /// <remarks>RRF GCodes2.cpp case 917 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    [Test]
+    public async Task M917RefusesANegativeExtruderValue()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        int? before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].PercentStstCurrent);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M917 E-10");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].PercentStstCurrent), Is.EqualTo(before));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStandstillCurrentFactor>(), Is.Empty);
+        });
+    }
 }

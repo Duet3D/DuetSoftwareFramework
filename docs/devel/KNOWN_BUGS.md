@@ -24,7 +24,8 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 
 ### Kinematics
 - [ ] Delta kinematics can't set `NumTowers` using gcode
-- [ ] A hangprinter takes no `M669` parameters beyond `K`, and `M666` is refused: the spool buildup and flex compensation, and the steps per mm RepRapFirmware works out from them, are not ported. `M669Tests.M669HangprinterSetsTheLineMotorsStepsPerMm`.
+- [ ] A hangprinter takes no `M669` parameters beyond `K`, and `M666` is refused: the anchors, the spool buildup and flex compensation, and the steps per mm RepRapFirmware works out from them, are not ported, so `move.kinematics.anchors` keeps four entries and `N` outside 3 to 8 is not refused. `M669Tests.M669HangprinterSetsTheLineMotorsStepsPerMm`, `M669ConfiguresAHangprinter`, `M669RefusesABadHangprinterParameter`.
+- [ ] `M669 K7`, `K8` and `K9` select a polar machine, a rotary delta and a five-bar SCARA without their parameters: the polar and five-bar SCARA reports and model leave them out, `K8` selects the linear delta's model, and an incomplete five-bar SCARA is not refused. `M669Tests.M669ConfiguresAPolarMachine`, `M669ConfiguresARotaryDelta`, `M669ConfiguresEveryFiveBarParameter`, `M669RefusesAnIncompleteFiveBarScara`.
 
 ### Babystepping
 - [ ] `M290` takes effect on the next move built; RepRapFirmware also pushes it into the moves already queued (`DDARing::PushBabyStepping`).
@@ -86,6 +87,7 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 - [ ] A monitor that the heater's board refuses, or does not answer for, is still recorded in `heat.heaters[].monitors` and `max`/`min`. `M143Tests.ARefusedMonitorIsNotRecorded`, `AMonitorTheBoardDoesNotAnswerForIsNotRecorded`.
 
 ### Sensors (M308)
+- [ ] `M308` does not record an ADS131 sensor's reading range (`B`, `C`), or the ADC correction a board measures for `L999` or `H999`, in the object model. `M308Tests.M308RecordsTheAds131ReadingRange`, `M308RecordsAMeasuredAdcCorrection`.
 - [ ] `M308 Y"current-loop"` is still accepted and sent to the board; the type is deprecated and should be refused with no sensor created (rrf-differences.md section 1). `M308Tests.M308RefusesTheCurrentLoopSensor`.
 
 ## DuetWebServer

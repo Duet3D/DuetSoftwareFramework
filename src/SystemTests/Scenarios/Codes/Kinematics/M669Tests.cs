@@ -611,6 +611,26 @@ public class M669Tests : BenchFixture
         });
     }
 
+    /// <summary>A geometry selected with a bad parameter is refused as a whole: the machine keeps the geometry it had</summary>
+    /// <remarks>
+    /// RRF GCodes2.cpp case 669 selects the new kinematics before Kinematics::Configure reads the rest, so a refusal
+    /// leaves the SCARA selected with its defaults; rrf-differences.md section 3.1
+    /// </remarks>
+    [Test]
+    public async Task M669RefusedWithAGeometryKeepsTheOldOne()
+    {
+        await using Bench bench = await StartXyzAsync();
+        DcsTestHost host = bench.Host;
+
+        string reply = await host.ExecuteCodeAsync("M669 K4 P300 A-90");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.WrongArrayLength(2)));
+            Assert.That(await host.ReadModelAsync(model => model.Move.Kinematics.Name), Is.EqualTo(KinematicsName.Cartesian));
+            Assert.That(await AllHomedAsync(host), Is.True);
+        });
+    }
+
     // ---- Polar ---------------------------------------------------------------------------------------
 
     /// <summary>

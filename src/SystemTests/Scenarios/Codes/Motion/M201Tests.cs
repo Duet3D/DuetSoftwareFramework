@@ -69,4 +69,20 @@ public class M201Tests : BenchFixture
         Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].ReducedAcceleration), Is.EqualTo(800).Within(1e-2),
                     "M201.1 X800 stores 800 even above the normal acceleration (RRF Move2.cpp SetAcceleration does not clamp)");
     }
+
+    /// <summary>A negative E value refuses M201, and the extruder's acceleration is left as it was</summary>
+    /// <remarks>RRF GCodes2.cpp case 201 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    [Test]
+    public async Task M201RefusesANegativeExtruderValue()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        float before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Acceleration);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M201 E-100");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Acceleration), Is.EqualTo(before));
+        });
+    }
 }
