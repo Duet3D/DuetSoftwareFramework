@@ -83,6 +83,7 @@ public class AxisLetterOrderTests : BenchFixture
                 .StartAsync();
 
     [TestCaseSource(nameof(Orders))]
+    [RrfDifference]
     public async Task EachLetterMovesTheDriverItIsMappedTo(string order)
     {
         await using Bench bench = await StartAsync(order);
@@ -227,6 +228,7 @@ public class AxisLetterOrderTests : BenchFixture
     }
 
     [TestCaseSource(nameof(Orders))]
+    [RrfDifference]
     public async Task CoreXYCouplesTheAxesLetteredXAndY(string order)
     {
         await using Bench bench = await StartAsync(order, after: "M669 K1");
@@ -280,6 +282,7 @@ public class AxisLetterOrderTests : BenchFixture
     }
 
     [TestCaseSource(nameof(Orders))]
+    [RrfDifference]
     public async Task ADeltaMovesTheSameWhicheverOrderItsTowersWereCreatedIn(string order)
     {
         // The move is compared driver by driver against the usual order
@@ -318,6 +321,7 @@ public class AxisLetterOrderTests : BenchFixture
     }
 
     [Test]
+    [RrfDifference]
     public async Task M669RefusesAMatrixItCannotInvert()
     {
         // Both rows turn the same two motors the same way, so no motor positions tell X from Y. The
@@ -341,6 +345,7 @@ public class AxisLetterOrderTests : BenchFixture
 
     [TestCase("M669 A1:0:0:0")]
     [TestCase("M669 X1:1:0:0 A1:0:0:0")]
+    [RrfDifference]
     public async Task M669RefusesARowForAnAxisTheMachineDoesNotHave(string code)
     {
         // config.g creates the axes before M669 describes them, so a row for a letter with no axis is
@@ -442,6 +447,7 @@ public class AxisLetterOrderTests : BenchFixture
             """);
 
     [Test]
+    [RrfDifference]
     public async Task M669RefusesAGeometryWhoseAxesTheMachineDoesNotHave()
     {
         // CoreXYU needs U and V. A machine whose fourth axis is A has neither: RepRapFirmware would
@@ -475,6 +481,7 @@ public class AxisLetterOrderTests : BenchFixture
     ];
 
     [TestCaseSource(nameof(CoreXyuCreations))]
+    [RrfDifference]
     public async Task CoreXYUDrivesTheMotorsOfItsLettersWhereverTheAxesAre(string creation, string order)
     {
         // RepRapFirmware's CoreXYU matrix: X turns the X and Y motors together, Y turns them apart and
@@ -570,6 +577,7 @@ public class AxisLetterOrderTests : BenchFixture
     }
 
     [Test]
+    [RrfDifference]
     public async Task WithoutZM290SIsAnError()
     {
         await using Bench bench = await Bench.StartAsync(NoZConfig);
@@ -587,6 +595,7 @@ public class AxisLetterOrderTests : BenchFixture
     }
 
     [Test]
+    [RrfDifference]
     public async Task WithoutZACartesianMachineStillMoves()
     {
         await using Bench bench = await Bench.StartAsync(NoZConfig);
@@ -620,6 +629,7 @@ public class AxisLetterOrderTests : BenchFixture
     }
 
     [Test]
+    [RrfDifference]
     public async Task WithoutZAScaraStillMovesItsArms()
     {
         // A pen plotter: a SCARA needs only its two joints, and its crosstalk onto Z has nothing to act

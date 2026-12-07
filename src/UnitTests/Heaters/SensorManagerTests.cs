@@ -45,6 +45,7 @@ public class SensorManagerTests
     }
 
     [Test]
+    [RrfDifference]
     public void ANewSensorIsNotReadyAndHoldsItsNumber()
     {
         AnalogSensor sensor = Create(3, "1.temp0");
@@ -144,6 +145,7 @@ public class SensorManagerTests
     /// (rrf-differences.md section 6.1)
     /// </summary>
     [Test]
+    [RrfDifference]
     public void ANeverReadSensorTimesOutAfterTwoSeconds()
     {
         AnalogSensor sensor = Create(2, "1.temp0");

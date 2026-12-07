@@ -1133,6 +1133,7 @@ public class MoveInterpreterTests
     }
 
     [Test]
+    [RrfDifference]
     public void AnAxisTheToolMapsAwayFromStaysWhereTheMachineIs()
     {
         // The tool transform gives X no coordinate, so the move has to keep it where it is - with the
@@ -1218,6 +1219,7 @@ public class MoveInterpreterTests
     }
 
     [Test]
+    [RrfDifference]
     public void TheInterpreterFollowsWhereAGeneratedMoveStoppedIntoTheToolsCoordinates()
     {
         // The skew came off the axis lettered X and not off U, and U and X are then the selected

@@ -57,6 +57,7 @@ public class M39Tests : BenchFixture
     /// <remarks>GCodes2.cpp case 39 reports as text for any S but 2; DSF refuses it instead</remarks>
     [TestCase(1)]
     [TestCase(3)]
+    [RrfDifference]
     public async Task M39RefusesAnSThatNamesNoFormat(int format)
     {
         await using Bench bench = await Bench.StartAsync();

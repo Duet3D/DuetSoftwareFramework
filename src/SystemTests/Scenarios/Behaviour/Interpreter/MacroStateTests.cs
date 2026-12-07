@@ -29,6 +29,7 @@ public class MacroStateTests : BenchFixture
     /// the Trigger channel for config.g at boot, and the invoking channel for M501 and dsf-config.g
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ConfigRetainsInterpreterState()
     {
         // config.g sets the feed rate (before G93, so F is stored not read as a duration), the

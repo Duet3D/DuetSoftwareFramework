@@ -24,6 +24,7 @@ public class M915Tests : BenchFixture
     /// <c>stallDetection</c> because stall configuration had no home at all
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M915PConfiguresOneDriver()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -654,6 +655,7 @@ public class M915Tests : BenchFixture
     /// past its last smart driver with "Invalid local drive number"
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M915RefusesADriverOnBoard0()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -678,6 +680,7 @@ public class M915Tests : BenchFixture
     /// </remarks>
     [TestCase("M915 E1 S5")]
     [TestCase("M915 X E1 S5")]
+    [RrfDifference]
     public async Task M915RefusesAnExtruderThatDoesNotExist(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -735,6 +738,7 @@ public class M915Tests : BenchFixture
     /// refuses a driver a board has said it does not have (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M915RefusesADriverNumberNoBoardCanHave()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -760,6 +764,7 @@ public class M915Tests : BenchFixture
     /// </remarks>
     [Test]
     [Category("NonCritical")]
+    [RrfDifference]
     public async Task M915ReportsABoardsRefusalAndStillTellsTheOthers()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

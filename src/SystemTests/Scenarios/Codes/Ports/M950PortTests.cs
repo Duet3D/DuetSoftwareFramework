@@ -68,6 +68,7 @@ public class M950PortTests : BenchFixture
     /// (GpOutPort.cpp) reports freq and pwm
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950CreatesGpOutPortWithDefaultFrequency()
     {
         await using Bench bench = await Bench.With($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"")
@@ -161,6 +162,7 @@ public class M950PortTests : BenchFixture
     /// recorded on a standalone board, where the slot is created
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950DIsRefusedOnAnSbc()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -228,6 +230,7 @@ public class M950PortTests : BenchFixture
     /// is not recorded (rrf-differences.md)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task APortThatIsInUseIsRefusedAndNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync($"M950 P4 C\"{Expansion.Out(Machines.DriverBoard, 6)}\"");
@@ -575,6 +578,7 @@ public class M950PortTests : BenchFixture
     /// drives differently and which is needed to create it again
     /// </summary>
     [Test]
+    [RrfDifference]
     public async Task TheObjectModelRecordsWhetherAnOutputIsAServo()
     {
         await using Bench bench = await Bench.StartAsync(

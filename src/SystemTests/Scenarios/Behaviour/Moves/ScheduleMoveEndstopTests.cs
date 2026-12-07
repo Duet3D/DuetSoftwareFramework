@@ -57,6 +57,7 @@ public class ScheduleMoveEndstopTests : BenchFixture
     }
 
     [Test]
+    [RrfDifference]
     public async Task HomingMoveIsFlaggedAndTellsEachDriveWhichSwitchStopsIt()
     {
         await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"\nM574 Y1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 1)}\"")
@@ -257,6 +258,7 @@ public class ScheduleMoveEndstopTests : BenchFixture
     /// the report would read much further on
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task AMoveStoppedByASwitchEndsWhereTheSwitchFired()
     {
         const float firedAt = 10.0f, reportedAt = 40.0f;
@@ -367,6 +369,7 @@ public class ScheduleMoveEndstopTests : BenchFixture
     /// the last G30 left it at (rrf-differences.md section 2.4)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task HomingOnAProbeHasItsBoardReportQuickly()
     {
         await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M558 K0 P8 C\"{Expansion.GpioIn(Machines.DriverBoard, 2)}\" F300 H5\nM574 Z1 S2")

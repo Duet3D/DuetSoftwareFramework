@@ -136,6 +136,7 @@ public class JobEdgeCaseTests : BenchFixture
     /// </remarks>
     [TestCaseSource(nameof(Loops))]
     [Category("LongRunning")]
+    [RrfDifference]
     public async Task PauseInsideWhileLoop(string loop)
     {
         await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, Machines.Xye.Homed)
@@ -158,6 +159,7 @@ public class JobEdgeCaseTests : BenchFixture
 
     /// <summary>The local variables of an iteration are put back by a pause that no move of the job comes before</summary>
     [Test]
+    [RrfDifference]
     public async Task PauseInsideWhileLoopBeforeTheFirstMove()
     {
         const string job = """

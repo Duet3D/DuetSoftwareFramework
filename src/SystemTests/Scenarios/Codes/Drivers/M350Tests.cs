@@ -287,6 +287,7 @@ public class M350Tests : BenchFixture
     /// <summary>A negative E entry refuses the code, and no extruder is changed or told</summary>
     /// <remarks>RRF GCodes2.cpp case 350 skips the extruder instead; see rrf-differences.md section 3.1</remarks>
     [Test]
+    [RrfDifference]
     public async Task M350RefusesANegativeExtruderValue()
     {
         await using Bench bench = await Bench.StartAsync(
@@ -314,6 +315,7 @@ public class M350Tests : BenchFixture
     /// value is too long
     /// </remarks>
     [TestCaseSource(nameof(RefusedLines))]
+    [RrfDifference]
     public async Task M350KeepsAndSendsWhatItReadWhenAValueIsRefused(string config, string code)
     {
         await using Bench bench = await Bench.StartAsync(config);

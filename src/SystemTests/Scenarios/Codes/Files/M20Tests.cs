@@ -60,6 +60,7 @@ public class M20Tests : BenchFixture
     /// <remarks>GCodes2.cpp case 20 lists as text for any S but 2 and 3; DSF refuses it instead</remarks>
     [TestCase(1)]
     [TestCase(4)]
+    [RrfDifference]
     public async Task M20RefusesAnSThatNamesNoFormat(int format)
     {
         await using Bench bench = await Bench.StartAsync();

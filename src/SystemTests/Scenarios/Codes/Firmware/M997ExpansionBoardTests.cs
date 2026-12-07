@@ -465,6 +465,7 @@ public class M997ExpansionBoardTests : BenchFixture
     /// there, so this deliberately stops at the first answer; rrf-differences.md records it
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task AnOffsetPastTheEndIsAFailedUpdate()
     {
         byte[] image = Image(10);

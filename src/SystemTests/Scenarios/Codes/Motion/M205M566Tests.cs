@@ -236,6 +236,7 @@ public class M205M566Tests : BenchFixture
     /// <summary>A negative extruder jerk refuses the code and leaves the extruder's jerk as it was</summary>
     /// <remarks>RRF GCodes2.cpp case 566 clamps it to the minimum instead; see rrf-differences.md section 3.1</remarks>
     [Test]
+    [RrfDifference]
     public async Task M566RefusesANegativeExtruderJerk()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
@@ -310,6 +311,7 @@ public class M205M566Tests : BenchFixture
     /// suppresses the report. RRF keeps the policy out of its object model; DSF reports it as move.jerkPolicy
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M566PSetsTheJerkPolicy()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
@@ -483,6 +485,7 @@ public class M205M566Tests : BenchFixture
     /// <summary>A negative E value refuses M205, and the extruder's jerk is left as it was</summary>
     /// <remarks>RRF GCodes2.cpp case 205 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
     [Test]
+    [RrfDifference]
     public async Task M205RefusesANegativeExtruderValue()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);

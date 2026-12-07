@@ -24,6 +24,7 @@ public class M552Tests : BenchFixture
     /// </remarks>
     [TestCase("M552")]
     [TestCase("M552 S1")]
+    [RrfDifference]
     public async Task M552IsLeftToTheManagementPlugin(string code)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -44,6 +45,7 @@ public class M552Tests : BenchFixture
     [TestCase("M587.2")]
     [TestCase("M588 S\"ssid\"")]
     [TestCase("M589 S\"ssid\" P\"password\"")]
+    [RrfDifference]
     public async Task TheOtherNetworkCodesAreLeftToTheManagementPlugin(string code)
     {
         await using Bench bench = await Bench.StartAsync();

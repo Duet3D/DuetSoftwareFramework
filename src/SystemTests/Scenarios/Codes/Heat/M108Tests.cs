@@ -59,6 +59,7 @@ public class M108Tests : BenchFixture
     [TestCase("M140 S60", "M116", 4)]
     [TestCase("", "M190 S60", 4)]
     [TestCase("", "M191 S60", 5)]
+    [RrfDifference]
     public async Task EndsWait(string setup, string code, int heaterNumber)
     {
         (Bench bench, HeatManager heat) = await StartAsync(setup);
@@ -84,6 +85,7 @@ public class M108Tests : BenchFixture
     /// <summary>One M108 ends the waits of every channel</summary>
     /// <remarks>RRF truth: GCodes::CancelWaitForTemperatures(false) cancels every GCodeBuffer that is waiting</remarks>
     [Test]
+    [RrfDifference]
     public async Task EndsWaitsOnEveryChannel()
     {
         (Bench bench, HeatManager heat) = await StartAsync("M141 S60");

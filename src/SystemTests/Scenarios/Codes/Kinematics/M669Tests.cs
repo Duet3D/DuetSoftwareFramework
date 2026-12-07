@@ -617,6 +617,7 @@ public class M669Tests : BenchFixture
     /// leaves the SCARA selected with its defaults; rrf-differences.md section 3.1
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M669RefusedWithAGeometryKeepsTheOldOne()
     {
         await using Bench bench = await StartXyzAsync();
@@ -643,6 +644,7 @@ public class M669Tests : BenchFixture
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresAPolarMachine()
     {
         await using Bench bench = await StartXyzAsync();
@@ -751,6 +753,7 @@ public class M669Tests : BenchFixture
     /// <remarks>FiveBarScaraKinematics::Configure</remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresEveryFiveBarParameter()
     {
         await using Bench bench = await StartXyzAsync();
@@ -808,6 +811,7 @@ public class M669Tests : BenchFixture
     /// <remarks>FiveBarScaraKinematics::Configure: MustSee X, Y, P and D, then the L and D checks</remarks>
     [TestCaseSource(nameof(IncompleteFiveBarScaras))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669RefusesAnIncompleteFiveBarScara(string code, string error)
     {
         await using Bench bench = await StartXyzAsync();
@@ -846,6 +850,7 @@ public class M669Tests : BenchFixture
     /// <remarks>RotaryDeltaKinematics::Configure, cases 669 and 666</remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresARotaryDelta()
     {
         await using Bench bench = await StartXyzAsync();
@@ -971,6 +976,7 @@ public class M669Tests : BenchFixture
     /// <remarks>HangprinterKinematics::Configure, case 669; ANCHOR_CHARS "ABCDIJLO"</remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresAHangprinter()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, UAxis, VAxis);
@@ -1008,6 +1014,7 @@ public class M669Tests : BenchFixture
     /// </remarks>
     [TestCaseSource(nameof(BadHangprinterParameters))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669RefusesABadHangprinterParameter(string code, string error)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, UAxis, VAxis);

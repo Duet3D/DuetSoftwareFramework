@@ -469,6 +469,7 @@ public class M140M141Tests : BenchFixture
     /// <remarks>RRF GCodes2.cpp case 140/141 reports the bad H and goes on to apply S and R; rrf-differences.md section 6.1</remarks>
     [TestCase("M140 P1 H40 S50 R40", false)]
     [TestCase("M141 H40 S50 R40", true)]
+    [RrfDifference]
     public async Task ARefusedHChangesNothing(string code, bool chamber)
     {
         await using Bench bench = await StartAsync(chamber ? "M141 H4" : "M140 P1 H4");
@@ -491,6 +492,7 @@ public class M140M141Tests : BenchFixture
     /// <remarks>RRF GCodes2.cpp case 140/141 keeps only the last heater's reply; rrf-differences.md section 6.1</remarks>
     [TestCase("M140")]
     [TestCase("M141")]
+    [RrfDifference]
     public async Task ReportsEveryHeaterOfSlot(string code)
     {
         await using Bench bench = await StartAsync($"{code} H3:4");

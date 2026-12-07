@@ -15,6 +15,7 @@ public class M954Tests : BenchFixture
     /// RRF GCodes2.cpp case 954 turns a main board into an expansion board; DSF always runs the main board (rrf-differences.md section 1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M954IsNotSupported()
     {
         await using Bench bench = await Bench.StartAsync();

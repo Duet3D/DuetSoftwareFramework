@@ -397,6 +397,7 @@ public class M207Tests : BenchFixture
     /// there, so RRF keeps the earlier values on tool 0 and leaves tool 1 alone; rrf-differences.md section 6.1
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ARefusedM207ChangesNothing()
     {
         await using Bench bench = await Bench.StartAsync(TwoToolsConfig);
@@ -417,6 +418,7 @@ public class M207Tests : BenchFixture
     /// rrf-differences.md section 6.1
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M207WithNoToolsChecksItsParameters()
     {
         await using Bench bench = await Bench.StartAsync();

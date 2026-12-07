@@ -54,6 +54,7 @@ public class G10Tests : BenchFixture
     /// (rrf-differences.md)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task G10ReportsTheOffsets()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze, HeaterToolConfig);
@@ -97,6 +98,7 @@ public class G10Tests : BenchFixture
     [TestCase("G10 P0 R150")]
     [TestCase("G10 L1 P0 X2 S200")]
     [TestCase("G10 X2 S200")]
+    [RrfDifference]
     public async Task G10WithTemperaturesIsRefused(string code)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye, HeaterToolConfig, "T0");
@@ -152,6 +154,7 @@ public class G10Tests : BenchFixture
     /// </remarks>
     [TestCase("G10 P0 X1 A90")]
     [TestCase("G10 L1 P0 X1 A90")]
+    [RrfDifference]
     public async Task G10ToolOffsetsFollowTheDistanceUnits(string code)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}", "M563 P0 D0");
@@ -282,6 +285,7 @@ public class G10Tests : BenchFixture
     /// RRF converts a rotary axis too; DSF treats it as a move does (rrf-differences.md)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task G10L2FollowsTheDistanceUnits()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}");
@@ -304,6 +308,7 @@ public class G10Tests : BenchFixture
     /// move does (rrf-differences.md section 5)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task G10L20FollowsTheDistanceUnits()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}");

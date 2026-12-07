@@ -97,6 +97,7 @@ public class M569Point4Tests : BenchFixture
     /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569Point4PutsEachDriverOfAListIntoTorqueMode()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -119,6 +120,7 @@ public class M569Point4Tests : BenchFixture
     /// rrf-differences.md section 5.1
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569Point4TakesMoreDriversThanThereAreVisibleAxes()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 P1");

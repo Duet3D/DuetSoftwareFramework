@@ -31,6 +31,7 @@ public class M574Tests : BenchFixture
     /// recreate the machine)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M574ConfiguresLowEndSwitchEndstop()
     {
         await using Bench bench = await StartBenchAsync();
@@ -304,6 +305,7 @@ public class M574Tests : BenchFixture
     /// the axis). DSF follows the convention and refuses, as rrf-differences.md section 3.1 records
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task MoreSwitchesThanAnAxisCanHaveAreRefused()
     {
         await using Bench bench = await StartBenchAsync();
@@ -330,6 +332,7 @@ public class M574Tests : BenchFixture
     /// </remarks>
     [TestCase("io1.in")]
     [TestCase("0.io1.in")]
+    [RrfDifference]
     public async Task PortWithoutAnExpansionBoardIsRefused(string port)
     {
         await using Bench bench = await StartBenchAsync();
@@ -452,6 +455,7 @@ public class M574Tests : BenchFixture
     /// first") documents this
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task MovingASwitchToAnotherPinReplacesItsMonitor()
     {
         await using Bench bench = await StartBenchAsync();
@@ -632,6 +636,7 @@ public class M574Tests : BenchFixture
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task EmptyPortLeavesAnExistingSwitchAlone()
     {
         await using Bench bench = await StartBenchAsync();
@@ -662,6 +667,7 @@ public class M574Tests : BenchFixture
     /// decision 6)
     /// </remarks>
     [TestCaseSource(nameof(NilPorts))]
+    [RrfDifference]
     public async Task NilPortRemovesTheEndstop(string nil)
     {
         await using Bench bench = await StartBenchAsync();
@@ -704,6 +710,7 @@ public class M574Tests : BenchFixture
     /// </remarks>
     [TestCaseSource(nameof(SeveralAxesOneWithoutAPin))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task SeveralAxesWithoutAPinAreRefusedAsAWhole(string line)
     {
         await using Bench bench = await StartBenchAsync();
@@ -735,6 +742,7 @@ public class M574Tests : BenchFixture
     /// ok or error, so this is a board that does not exist yet
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task BoardWarningOnCreateIsReportedAndTheEndstopKept()
     {
         const string warning = "Pin io1.in is shared";
@@ -1043,6 +1051,7 @@ public class M574Tests : BenchFixture
     /// the X endstop and free up any inputs that it was using"), and DSF follows the wiki
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task PositionZeroWithAPortStillRemovesTheEndstop()
     {
         await using Bench bench = await StartBenchAsync();
@@ -1083,6 +1092,7 @@ public class M574Tests : BenchFixture
     /// rrf-differences.md section 2.3 documents
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ReportListsEveryAxisWithoutAskingTheBoards()
     {
         await using Bench bench = await StartBenchAsync();
@@ -1271,6 +1281,7 @@ public class M574Tests : BenchFixture
     /// M950 J creates it
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task FilamentEndstopBindsAnInputToAnExtruder()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze);

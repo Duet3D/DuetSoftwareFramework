@@ -37,6 +37,7 @@ public class MainBoardTests
     }
 
     [Test]
+    [RrfDifference]
     public async Task TheObjectModelHasTheMainBoard()
     {
         JsonNode? board = await _bench.GetObjectModelAsync("boards[0]");

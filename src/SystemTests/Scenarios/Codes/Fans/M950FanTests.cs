@@ -30,6 +30,7 @@ public class M950FanTests : BenchFixture
     /// RRF3Common.h
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950CreatesFanWithRrfDefaults()
     {
         await using Bench bench = await Bench.With(Fan0Config).KeepingConfigTraffic().StartAsync();
@@ -487,6 +488,7 @@ public class M950FanTests : BenchFixture
     /// any success; DSF keeps both (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABoardWarningStillCreatesTheFan()
     {
         const string warning = "Fan tacho pin is not interrupt capable";

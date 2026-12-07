@@ -50,6 +50,7 @@ public class M957Tests : BenchFixture
     /// </remarks>
     [TestCase("controller_disconnect", "controller-disconnect.g")]
     [TestCase("controller_reconnect", "controller-reconnect.g")]
+    [RrfDifference]
     public async Task M957RaisesALinkEventWithoutTouchingTheLink(string eventName, string macro)
     {
         await using Bench bench = await Bench.With("global eventRan = 0\n")
@@ -74,6 +75,7 @@ public class M957Tests : BenchFixture
     /// </summary>
     /// <remarks>rrf-differences.md section 4</remarks>
     [Test]
+    [RrfDifference]
     public async Task ControllerDisconnectWithoutAMacroIsLogged()
     {
         await using Bench bench = await Bench.StartAsync();

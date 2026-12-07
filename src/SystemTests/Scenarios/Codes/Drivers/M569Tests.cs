@@ -211,6 +211,7 @@ public class M569Tests : BenchFixture
     /// mark describes rc.1
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569CSetsTheChopperControlRegister()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -433,6 +434,7 @@ public class M569Tests : BenchFixture
     /// </remarks>
     [TestCase(0)]
     [TestCase(99)]
+    [RrfDifference]
     public async Task M569OnTheMainBoardIsRefused(int driver)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

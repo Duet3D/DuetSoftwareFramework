@@ -197,6 +197,7 @@ public class EndstopArmingTests
     }
 
     [Test]
+    [RrfDifference]
     public void TwoAxesSharingADriveCannotBeHomedTogether()
     {
         // X and Y of a CoreXY both need both motors, so each drive would have to watch both
@@ -359,6 +360,7 @@ public class EndstopArmingTests
     }
 
     [Test]
+    [RrfDifference]
     public void TwoIndependentlyCoupledAxesAreHomedTogether()
     {
         // G1 H1 X100 U100. X needs motors 0 and 1, U needs 2 and 3, and the two sets share nothing -
@@ -387,6 +389,7 @@ public class EndstopArmingTests
     }
 
     [Test]
+    [RrfDifference]
     public void TwoAxesOfTheSameCouplingCannotBeHomedTogether()
     {
         // G1 H1 X100 Y100 on the same machine. Both need motors 0 and 1, so each drive would have to

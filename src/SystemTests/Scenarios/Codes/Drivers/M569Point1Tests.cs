@@ -32,6 +32,7 @@ public class M569Point1Tests : BenchFixture
     /// <c>m569-1-error-thresholds.yaml</c>, <c>m569-1-torque-constant.yaml</c> and <c>m569-1-deadband.yaml</c>
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569Point1ConfiguresClosedLoopControl()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

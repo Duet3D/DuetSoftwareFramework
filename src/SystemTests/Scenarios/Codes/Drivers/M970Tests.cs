@@ -228,6 +228,7 @@ public class M970Tests : BenchFixture
     /// (rrf-differences.md section 3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheFeedforwardGainsAreRecordedInTheObjectModel()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

@@ -163,6 +163,7 @@ public class M190M191Tests : BenchFixture
     /// <remarks>RRF GCodes2.cpp case 190/191 keeps only the last heater's reply; rrf-differences.md section 6.1</remarks>
     [TestCase("M190")]
     [TestCase("M191")]
+    [RrfDifference]
     public async Task ReportsEveryHeaterOfSlot(string code)
     {
         await using Bench bench = await StartAsync($"{SetCode(code)} H3:4");

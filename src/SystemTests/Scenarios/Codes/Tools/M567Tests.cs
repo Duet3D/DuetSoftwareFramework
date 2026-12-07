@@ -51,6 +51,7 @@ public class M567Tests : BenchFixture
     /// (rrf-differences.md)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M567WithTooFewRatiosChangesNothing()
     {
         await using Bench bench = await Bench.StartAsync(MixConfig);
@@ -62,6 +63,7 @@ public class M567Tests : BenchFixture
     /// <summary>A negative ratio is refused and changes nothing</summary>
     /// <remarks>RRF Tool::DefineMix takes a negative ratio; refusing it is a deviation (rrf-differences.md)</remarks>
     [Test]
+    [RrfDifference]
     public async Task M567WithANegativeRatioIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(MixConfig);

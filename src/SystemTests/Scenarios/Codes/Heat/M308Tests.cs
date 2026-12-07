@@ -90,6 +90,7 @@ public class M308Tests : BenchFixture
     /// {S, P "temp0", Y "thermistor", T, B, C, R}
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308SendsAThermistorToItsBoardAndRecordsIt()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -186,6 +187,7 @@ public class M308Tests : BenchFixture
     /// actual type"); the object model has to say what the sensor is to recreate it
     /// </remarks>
     [TestCaseSource(nameof(SensorTypes))]
+    [RrfDifference]
     public async Task M308SendsTheReducedTypeNameAndRecordsTheType(string port, string typeName, AnalogSensorType type, string wireType)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -218,6 +220,7 @@ public class M308Tests : BenchFixture
     [TestCase("currentloop")]
     [TestCase("Current_Loop")]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M308RefusesTheCurrentLoopSensor(string typeName)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -266,6 +269,7 @@ public class M308Tests : BenchFixture
     /// are documented as the linear analog sensor's, and beta and c as the thermistor's
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308LinearAnalogRecordsItsRange()
     {
         const float low = 0.0f, high = 100.0f;
@@ -309,6 +313,7 @@ public class M308Tests : BenchFixture
     /// </remarks>
     [TestCaseSource(nameof(Ads131Channels))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M308RecordsTheAds131ReadingRange(string typeName, AnalogSensorType type, string port, string recordedPort)
     {
         const float low = -10.0f, high = 250.0f;
@@ -345,6 +350,7 @@ public class M308Tests : BenchFixture
     /// </remarks>
     [TestCase(4.0f, 4.0f)]
     [TestCase(5.0f, null)]
+    [RrfDifference]
     public async Task M308RecordsTheThermopileSettings(float exponent, float? recorded)
     {
         const float r25 = 100000.0f, beta = 4100.0f;
@@ -382,6 +388,7 @@ public class M308Tests : BenchFixture
     /// a single-character parameter (ParamDescriptor char_p)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308SendsTheSpiSensorParameters()
     {
         const float rtdReference = 400.0f;
@@ -582,6 +589,7 @@ public class M308Tests : BenchFixture
     /// </remarks>
     [TestCase("U50", 'U')]
     [TestCase("V0.25", 'V')]
+    [RrfDifference]
     public async Task M308AmendmentRefusedForABadParameterKeepsTheName(string parameter, char letter)
     {
         await using Bench bench = await Bench.StartAsync($"{ThermistorSensor} A\"Test sensor\"");
@@ -718,6 +726,7 @@ public class M308Tests : BenchFixture
     [TestCase('L', -3)]
     [TestCase('H', 7)]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M308RecordsAMeasuredAdcCorrection(char letter, int correction)
     {
         string measured = Invariant($"Measured {letter} correction for port \"temp0\" is {correction}");
@@ -750,6 +759,7 @@ public class M308Tests : BenchFixture
     /// for an expansion-board sensor; the object model here has to hold them to recreate the sensor
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308SendsAndRecordsTheReadingAdjustments()
     {
         const float offset = 1.5f, slope = -0.01f;
@@ -1097,6 +1107,7 @@ public class M308Tests : BenchFixture
     /// </remarks>
     [TestCase("temp0")]
     [TestCase("0.temp0")]
+    [RrfDifference]
     public async Task M308RefusesASensorPortOnBoardZero(string port)
     {
         await using Bench bench = await Bench.StartAsync();

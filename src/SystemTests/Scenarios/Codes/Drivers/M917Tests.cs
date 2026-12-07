@@ -73,6 +73,7 @@ public class M917Tests : BenchFixture
     /// <summary>A negative E value refuses M917, and the extruder's standstill current is left as it was, and no board is told</summary>
     /// <remarks>RRF GCodes2.cpp case 917 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
     [Test]
+    [RrfDifference]
     public async Task M917RefusesANegativeExtruderValue()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

@@ -15,6 +15,7 @@ public class M670Tests : BenchFixture
     /// RRF GCodes2.cpp case 670 configures IOBits, which DSF does not have (rrf-differences.md section 1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M670IsNotSupported()
     {
         await using Bench bench = await Bench.StartAsync();

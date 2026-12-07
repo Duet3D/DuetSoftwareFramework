@@ -31,6 +31,7 @@ public class M950LedStripTests : BenchFixture
     /// type NeoPixel_RGB
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950ECreatesANeoPixelStrip()
     {
         await using Bench bench = await Bench.With(NeoPixelConfig).KeepingConfigTraffic().StartAsync();
@@ -351,6 +352,7 @@ public class M950LedStripTests : BenchFixture
     /// </remarks>
     [TestCase("M950 E0 K2")]
     [TestCase("M950 E0")]
+    [RrfDifference]
     public async Task ChangingOrReportingAStripKeepsItsPin(string code)
     {
         await using Bench bench = await Bench.StartAsync(NeoPixelConfig);

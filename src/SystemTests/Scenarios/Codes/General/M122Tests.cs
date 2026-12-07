@@ -46,6 +46,7 @@ public class M122Tests : BenchFixture
     /// <remarks>RRF's M122 reports only the firmware's own diagnostics; rrf-differences.md section 6.2</remarks>
     [TestCase("M122")]
     [TestCase("M122 B0")]
+    [RrfDifference]
     public async Task M122IncludesADuetControlServerSection(string code)
     {
         await using Bench bench = await Bench.StartAsync();

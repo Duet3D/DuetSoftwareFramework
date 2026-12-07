@@ -66,6 +66,7 @@ public class M581Tests : BenchFixture
     /// <remarks>TriggerItem::Configure stores any R, and a trigger whose R is not 0, 1 or 2 never fires; DSF refuses it instead</remarks>
     [TestCase(3)]
     [TestCase(-1)]
+    [RrfDifference]
     public async Task M581Dot1RefusesAnRThatNamesNoCondition(int condition)
     {
         await using Bench bench = await Bench.StartAsync("global fireTrigger = false");

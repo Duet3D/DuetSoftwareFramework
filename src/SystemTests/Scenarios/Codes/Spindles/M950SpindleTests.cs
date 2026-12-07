@@ -93,6 +93,7 @@ public class M950SpindleTests : BenchFixture
     /// Its ports are on the main board there; here every port is on an expansion board
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950RConfiguresAndReportsASpindle()
     {
         string pwmPort = Expansion.Out(Machines.DriverBoard, 4);
@@ -126,6 +127,7 @@ public class M950SpindleTests : BenchFixture
     /// every M950 that takes several ports, and a third port makes the spindle reversible
     /// </summary>
     [Test]
+    [RrfDifference]
     public async Task TheFirstPortsBoardAppliesToTheOthers()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -289,6 +291,7 @@ public class M950SpindleTests : BenchFixture
     /// first port names (rrf-differences.md section 1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ASpindlePortOnAnotherBoardIsRefused()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -309,6 +312,7 @@ public class M950SpindleTests : BenchFixture
     /// and board 0 has no ports
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ASpindlePortOnBoardZeroIsRefused()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -331,6 +335,7 @@ public class M950SpindleTests : BenchFixture
     /// the spindle changes. The PWM output keeps the frequency Q gave it (PwmPort)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task NewPortsReplaceTheOldOnesAndKeepTheSettings()
     {
         await using Bench bench = await Bench.StartAsync(
@@ -409,6 +414,7 @@ public class M950SpindleTests : BenchFixture
     /// parameter is read before anything changes (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABadSpindleTypeChangesNothing()
     {
         string port = Expansion.Out(Machines.DriverBoard, 4);
@@ -435,6 +441,7 @@ public class M950SpindleTests : BenchFixture
     /// </remarks>
     [TestCase("K0.1:0.2:0.3:0.4", 'K')]
     [TestCase("L1000:2000:3000", 'L')]
+    [RrfDifference]
     public async Task TooManyValuesWithAPortChangeNothing(string parameter, char letter)
     {
         string port = Expansion.Out(Machines.DriverBoard, 4);

@@ -161,6 +161,7 @@ public class M557Tests : BenchFixture
     /// decimal place (10.0), DSF's holds the value itself (9.999), per rrf-differences.md section 3
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M557DerivesTheSpacingFromPointCounts()
     {
         await using Bench bench = await StartXyzAsync();
@@ -483,6 +484,7 @@ public class M557Tests : BenchFixture
     /// divides the range by P - 1 and accepts an infinite spacing (rrf-differences.md section 6.1)
     /// </remarks>
     [TestCaseSource(nameof(RefusedByTheGridCheck))]
+    [RrfDifference]
     public async Task M557RefusedByTheGridCheckLeavesItIntact(string code, string why)
     {
         await using Bench bench = await StartXyzAsync();
@@ -498,6 +500,7 @@ public class M557Tests : BenchFixture
     /// and its letter is written past the end of axesLetters[2]. DSF refuses, as the message intends
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M557RefusesThreeAxes()
     {
         await using Bench bench = await StartWithExtraAxesAsync("UVW");

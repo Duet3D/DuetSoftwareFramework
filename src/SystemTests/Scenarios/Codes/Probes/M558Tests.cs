@@ -50,6 +50,7 @@ public class M558Tests : BenchFixture
     /// m558-probe-travel-and-dive, m558-probe-tolerance and m558-report-probe
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M558ConfiguresProbeInObjectModel()
     {
         await using Bench bench = await StartBenchAsync();
@@ -265,6 +266,7 @@ public class M558Tests : BenchFixture
     [TestCase(9, 0)]
     [TestCase(1, 500)]
     [TestCase(11, 500)]
+    [RrfDifference]
     public async Task M558CreatesInputMonitorOnTheBoard(int type, int threshold)
     {
         await using Bench bench = await Bench.With(Machines.Xyz)
@@ -634,6 +636,7 @@ public class M558Tests : BenchFixture
     /// (MCodeHandler.Probes.cs, CreateProbeMonitorAsync), which is what this pins
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M558PassesOnABoardWarningAndKeepsTheProbe()
     {
         const string warning = "Pin io1.in has no pull-up";

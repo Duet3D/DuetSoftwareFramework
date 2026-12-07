@@ -27,6 +27,7 @@ public class M569Point7Tests : BenchFixture
     /// because the board it is sent to is the board it is on
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569Point7BindsTheBrakePort()
     {
         const byte board = DriversRig.ClosedLoopBoard;

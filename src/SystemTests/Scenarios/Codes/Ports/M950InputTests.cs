@@ -47,6 +47,7 @@ public class M950InputTests : BenchFixture
     /// and <c>sensors.gpIn[1].value</c> 1 with <c>sensors.gpIn[0]</c> null
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950JWatchesThePinOnItsBoard()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -368,6 +369,7 @@ public class M950InputTests : BenchFixture
     /// as a heater is kept (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABoardWarningStillCreatesTheInput()
     {
         const string warning = "Pin io2.in has no pull-up";
@@ -392,6 +394,7 @@ public class M950InputTests : BenchFixture
     /// for an output (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABoardRefusingToReleaseTheOldPinIsAWarning()
     {
         const string refusal = "Handle not found";

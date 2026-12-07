@@ -170,6 +170,7 @@ public class EndstopPlannerTests
     /// probing path arms the drivers instead, through the list this returns
     /// </remarks>
     [Test]
+    [RrfDifference]
     public void AStallProbeWatchesEveryDriverThatMovesZ()
     {
         // On a CoreXZ, Z only comes down because both motors turn, so a stall probe has to watch both

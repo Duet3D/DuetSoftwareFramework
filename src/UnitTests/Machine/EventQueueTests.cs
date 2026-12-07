@@ -136,6 +136,7 @@ namespace UnitTests.Machine
         }
 
         [Test]
+        [RrfDifference]
         public void TheLeastUrgentIsDroppedWhenFull()
         {
             for (int i = 0; i < EventQueue.MaxEvents; i++)
@@ -157,6 +158,7 @@ namespace UnitTests.Machine
 
         /// <summary>The events of the link to DuetCANMaster are numbered after RepRapFirmware's own (rrf-differences.md section 4)</summary>
         [Test]
+        [RrfDifference]
         public void TheControllerEventsAreNumbered128And129()
         {
             Assert.That((int)EventType.ControllerDisconnect, Is.EqualTo(128));
@@ -167,6 +169,7 @@ namespace UnitTests.Machine
         /// At most 64 events wait, and the one dropped to make room is logged as a warning (rrf-differences.md section 4)
         /// </summary>
         [Test]
+        [RrfDifference]
         public void AnEventDroppedWhenFullIsAWarning()
         {
             WarningLog<EventQueue> log = new();
@@ -187,6 +190,7 @@ namespace UnitTests.Machine
         }
 
         [Test]
+        [RrfDifference]
         public void EveryEventTypeNamesItsMacro()
         {
             // A type added without a macro name would otherwise get a plausible file name nobody wrote

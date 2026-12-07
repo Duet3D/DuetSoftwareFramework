@@ -76,6 +76,7 @@ public class ColdExtrusionInterlockTests
     }
 
     [Test]
+    [RrfDifference]
     public void AHeaterFaultStopsTheToolHoweverHotItIs()
     {
         Machine machine = NewMachine(200.0f, out Tool tool);

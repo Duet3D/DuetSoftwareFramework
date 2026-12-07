@@ -135,6 +135,7 @@ public class M913Tests : BenchFixture
     /// </remarks>
     [TestCase("M913 X-10")]
     [TestCase("M913 E-10")]
+    [RrfDifference]
     public async Task M913RefusesANegativePercentage(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

@@ -25,6 +25,7 @@ public class M569Point8Tests : BenchFixture
     /// </summary>
     /// <remarks><c>m569-8-read-motor-force.yaml</c></remarks>
     [TestCaseSource(nameof(Forms))]
+    [RrfDifference]
     public async Task M569Point8IsNotSupported(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

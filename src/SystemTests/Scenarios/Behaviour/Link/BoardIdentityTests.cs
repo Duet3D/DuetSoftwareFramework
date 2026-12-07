@@ -180,6 +180,7 @@ public class BoardIdentityTests : BenchFixture
     /// caught all four publishing their defaults on every board
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task EachBoardReportsOnlyTheFieldsItsKindHas()
     {
         await using Bench bench = await Bench.With().WithController(controller =>
@@ -220,6 +221,7 @@ public class BoardIdentityTests : BenchFixture
     /// <c>running</c> it would say the controller is there while the link is down
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheControllerStateFollowsTheLink()
     {
         await using Bench bench = await Bench.With().WithSettings(new Dictionary<string, string?>
@@ -416,6 +418,7 @@ public class BoardIdentityTests : BenchFixture
     /// says nothing about itself still reports them correctly
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheControllerDrivesNoMotorHeaterOrDisplay()
     {
         await using Bench bench = await Bench.With().WithController(controller =>

@@ -54,6 +54,7 @@ public class M115Tests : BenchFixture
     /// </remarks>
     [TestCase("M115")]
     [TestCase("M115 B0")]
+    [RrfDifference]
     public async Task M115ReportsTheControllerAndDsf(string code)
     {
         await using Bench bench = await Bench.StartAsync();

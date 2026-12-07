@@ -29,6 +29,7 @@ public class M550Tests : BenchFixture
     /// <summary>The machine starts with the Linux hostname as its name</summary>
     /// <remarks>RRF starts with the name its config gives M550, or its board's default; rrf-differences.md section 1</remarks>
     [Test]
+    [RrfDifference]
     public async Task TheMachineNameIsTheHostname()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -46,6 +47,7 @@ public class M550Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF takes any name (reprap.SetName); rrf-differences.md section 1</remarks>
     [Test]
+    [RrfDifference]
     public async Task M550TakesANameThatSpellsTheHostname()
     {
         await using Bench bench = await Bench.StartAsync();

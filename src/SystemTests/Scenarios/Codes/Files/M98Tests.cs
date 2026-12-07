@@ -238,6 +238,7 @@ public class M98Tests : BenchFixture
     /// which a macro reports as a message
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task NestingBeyondTheStackLimitAbortsEveryMacro()
     {
         await using Bench bench = await Bench.StartAsync("global calls = 0\nglobal deepest = -1\nglobal unwound = 0");

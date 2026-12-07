@@ -105,6 +105,7 @@ public class M120M121Tests : BenchFixture
     /// <summary>M121 with no level to pop is an error and leaves the state as it was</summary>
     /// <remarks>RRF truth: GCodeBuffer::PopState fails at the base level. RRF reports it as a message and replies OK</remarks>
     [Test]
+    [RrfDifference]
     public async Task M121WithoutM120IsAnError()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -124,6 +125,7 @@ public class M120M121Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF pops the macro's own level instead, which ends the macro but leaves its buffered lines to run</remarks>
     [Test]
+    [RrfDifference]
     public async Task M121InAMacroCannotPopTheCallersLevel()
     {
         await using Bench bench = await Bench.StartAsync("global depth = -1\nglobal relative = false\nglobal after = 0");
@@ -287,6 +289,7 @@ public class M120M121Tests : BenchFixture
     /// <summary>The stack holds a fixed number of levels; M120 beyond it is an error and pushes nothing</summary>
     /// <remarks>RRF truth: GCodeBuffer::PushState fails once GetStackDepth reaches MaxStackDepth</remarks>
     [Test]
+    [RrfDifference]
     public async Task M120BeyondTheStackLimitIsAnError()
     {
         await using Bench bench = await Bench.StartAsync();

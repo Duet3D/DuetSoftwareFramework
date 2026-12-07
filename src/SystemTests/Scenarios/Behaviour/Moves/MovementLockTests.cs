@@ -207,6 +207,7 @@ public class MovementLockTests : BenchFixture
     /// file". DSF keeps it for every temperature wait, as rrf-differences.md section 5.4 records
     /// </remarks>
     [TestCaseSource(nameof(ToolChangeWaits))]
+    [RrfDifference]
     public async Task ATemperatureWaitInAToolChangeKeepsTheToolChangesLock(string wait, string config)
     {
         await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, config, Machines.Xye.Homed)

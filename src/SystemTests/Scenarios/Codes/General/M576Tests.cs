@@ -15,6 +15,7 @@ public class M576Tests : BenchFixture
     /// RRF GCodes2.cpp case 576 sets the parameters of its SPI link to DSF; there is no such link when DSF is the machine control (rrf-differences.md section 1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M576IsNotSupported()
     {
         await using Bench bench = await Bench.StartAsync();

@@ -37,6 +37,7 @@ public class AsyncPauseTests : BenchFixture
     /// </summary>
     [Test]
     [Category("LongRunning")]
+    [RrfDifference]
     public async Task PauseStopsMidMove()
     {
         const float feedrate = 50; // mm/s
@@ -89,6 +90,7 @@ public class AsyncPauseTests : BenchFixture
     /// </remarks>
     [Test]
     [Category("LongRunning")]
+    [RrfDifference]
     public async Task AnEventPauseStopsMidMove()
     {
         await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, Machines.Segmented, Machines.Xye.Homed)

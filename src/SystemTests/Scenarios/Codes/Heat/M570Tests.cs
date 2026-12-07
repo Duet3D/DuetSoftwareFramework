@@ -175,6 +175,7 @@ public class M570Tests : BenchFixture
     /// model and the board consistent (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ARefusedFaultDetectionChangeIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync(HeatConfig);
@@ -257,6 +258,7 @@ public class M570Tests : BenchFixture
     /// board refuses them (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task AFaultDetectionChangeTheBoardNeverAnswersIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync(HeatConfig);

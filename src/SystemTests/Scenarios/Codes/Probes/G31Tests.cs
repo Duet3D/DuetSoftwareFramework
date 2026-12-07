@@ -172,6 +172,7 @@ public class G31Tests : BenchFixture
     /// addition of rrf-differences.md section 3. Regression case g31-probe-temperature-compensation
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task G31SetsTemperatureCompensation()
     {
         await using Bench bench = await StartBenchAsync($"{CompensationSensorLine}\n{ProbeLine}");

@@ -188,6 +188,7 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// share, so the head stays on the line skew compensation says is vertical
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task AProbeDiveCarriesTheSkewCorrectionAndTheHeadStaysWhereItReads()
     {
         await using Bench bench = await Bench.StartAsync(XyzMachine + "\nM556 S100 X0 Y5 Z10");
@@ -638,6 +639,7 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// known-bad note on <c>m24-resume-with-tool-axis-mapping</c>; rrf-differences.md section 5.3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheMoveBackOnResumeIsMeasuredByTheToolsMap()
     {
         await using Bench bench = await Bench.With($"""
@@ -701,6 +703,7 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// carriage 8 steps and leaving U short of where the job left it (rrf-differences.md section 5.3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheMoveBackOnResumeIsSkewedThroughTheToolsMap()
     {
         await using Bench bench = await Bench.With($"""

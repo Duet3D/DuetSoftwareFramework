@@ -64,6 +64,7 @@ public class ConnectionTests : BenchFixture
 
     [Test]
     [Category("LongRunning")]
+    [RrfDifference]
     public async Task ControllerRebootReconnectsAndRunsConfigAgain()
     {
         await using Bench bench = await Bench.With().KeepingConfigTraffic().StartAsync();
@@ -96,6 +97,7 @@ public class ConnectionTests : BenchFixture
 
     [Test]
     [Category("LongRunning")]
+    [RrfDifference]
     public async Task WarmControllerResetReconnectsWithoutTheLinkDropping()
     {
         await using Bench bench = await Bench.With()
@@ -131,6 +133,7 @@ public class ConnectionTests : BenchFixture
     /// outage, so the model is cleared once for both
     /// </summary>
     [Test]
+    [RrfDifference]
     public async Task ReconnectMacroReplacesTheDefaultRecovery()
     {
         await using Bench bench = await Bench.With().KeepingConfigTraffic().WithSd(sd =>

@@ -105,6 +105,7 @@ public class AxisOrderTests
         => letter => letter switch { 'X' => xyz[0], 'Y' => xyz[1], 'Z' => xyz[2], 'U' => 7.0f, _ => -3.0f };
 
     [TestCaseSource(nameof(Geometries))]
+    [RrfDifference]
     public void PermutedAxesGiveTheSameMotorPositions(KinematicsName geometry, float[] xyz)
     {
         KinematicsEngine canonical = Create(geometry, Canonical);
@@ -390,6 +391,7 @@ public class AxisOrderTests
     }
 
     [Test]
+    [RrfDifference]
     public void ADeltasFurtherTowersAreTheAxesLetteredUVAndW()
     {
         // Five towers: A, B and C on X, Y and Z, the fourth on U and the fifth on V, wherever they are
@@ -430,6 +432,7 @@ public class AxisOrderTests
     /// </summary>
     /// <remarks>RepRapFirmware takes the anchors' motors by axis position; rrf-differences.md section 5.1</remarks>
     [Test]
+    [RrfDifference]
     public void AHangprintersFurtherAnchorsAreTheAxesLetteredUVWAAndB()
     {
         const string canonical = "XYZUVWAB", permuted = "BYAXWZVU";
@@ -472,6 +475,7 @@ public class AxisOrderTests
     }
 
     [Test]
+    [RrfDifference]
     public void OnlyTheLettersAGeometryNeedsHaveToExist()
     {
         Assert.Multiple(() =>
@@ -846,6 +850,7 @@ public class AxisOrderTests
     }
 
     [TestCaseSource(nameof(RepRapFirmwareMatrices))]
+    [RrfDifference]
     public void ANamedMatrixIsRepRapFirmwaresWhereverItsAxesAre(KinematicsName geometry, float[][] expected)
     {
         const string rrfOrder = "XYZUVA";
@@ -889,6 +894,7 @@ public class AxisOrderTests
     }
 
     [TestCaseSource(nameof(GeometriesSelectedWithoutTheirAxes))]
+    [RrfDifference]
     public void SelectingAGeometryWithoutItsAxesIsRefused(string code, string letters, string error)
     {
         KinematicsEngine current = KinematicsFactory.Create(KinematicsName.Cartesian, KinematicsAxes.NewMoveWithAxes(letters));
@@ -918,6 +924,7 @@ public class AxisOrderTests
     [TestCase("M665 R100")]
     [TestCase("M666 X0.5")]
     [TestCase("M669 S50")]
+    [RrfDifference]
     public void ConfiguringAGeometryWithoutItsAxesIsRefused(string code)
     {
         // A delta adopted from the object model on a machine whose config.g never created Z

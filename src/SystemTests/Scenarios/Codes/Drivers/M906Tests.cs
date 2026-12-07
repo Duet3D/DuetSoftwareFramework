@@ -217,6 +217,7 @@ public class M906Tests : BenchFixture
     [TestCase("M906 E-100")]
     [TestCase("M906 I101")]
     [TestCase("M906 I-1")]
+    [RrfDifference]
     public async Task M906RefusesAnOutOfRangeValue(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

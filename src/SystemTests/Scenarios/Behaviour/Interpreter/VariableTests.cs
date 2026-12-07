@@ -14,6 +14,7 @@ public class VariableTests : BenchFixture
     /// </remarks>
     [TestCase("var a = move.axes")]
     [TestCase("global a = move.axes")]
+    [RrfDifference]
     public async Task AVariableCannotHoldACollectionOfObjects(string code)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz);

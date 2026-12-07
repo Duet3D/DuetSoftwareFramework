@@ -129,6 +129,7 @@ public class M302Tests : BenchFixture
     /// coldRetractTemperature, which read 0 while cold extrusion is allowed (rrf-differences.md section 3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheObjectModelRecordsTheWholeInterlock()
     {
         await using Bench bench = await Bench.StartAsync();

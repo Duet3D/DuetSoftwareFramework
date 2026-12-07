@@ -91,6 +91,7 @@ public class M584Tests : BenchFixture
     /// sets numExtruders to the length of the list
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584MapsTheExtrudersAndTheirCountFollowsTheList()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -184,6 +185,7 @@ public class M584Tests : BenchFixture
     /// error where RRF reports it at OK severity (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584ReportsAStepModeResetThatWentUnanswered()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -241,6 +243,7 @@ public class M584Tests : BenchFixture
     /// <summary>The machine starts with no axes: move.axes[] is empty until M584 creates one</summary>
     /// <remarks>RRF starts with X, Y and Z on its first drivers (Move::Init); rrf-differences.md section 5.1</remarks>
     [Test]
+    [RrfDifference]
     public async Task TheMachineStartsWithNoAxes()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -254,6 +257,7 @@ public class M584Tests : BenchFixture
     /// here X, Y and Z are created like any other axis (rrf-differences.md section 5.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584PHidesTheAxesCreatedLast()
     {
         await using Bench bench = await Bench.StartAsync(
@@ -439,6 +443,7 @@ public class M584Tests : BenchFixture
     [TestCase('B', " R0", false, false)]
     [TestCase('U', " R0 S1", true, false)]
     [TestCase('A', " S0", false, true)]
+    [RrfDifference]
     public async Task M584RAndSSayWhatKindOfAxisIsCreated(char letter, string flags, bool rotational, bool continuous)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -658,6 +663,7 @@ public class M584Tests : BenchFixture
     /// </remarks>
     [TestCase('U', 9)]
     [TestCase('E', 21)]
+    [RrfDifference]
     public async Task M584RefusesTooManyDrivers(char letter, int count)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -719,6 +725,7 @@ public class M584Tests : BenchFixture
     /// refuses a list of too many drivers (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584RefusesMoreAxesThanTheMachineCanHave()
     {
         const int maxAxes = 30, maxDrives = 32;
@@ -762,6 +769,7 @@ public class M584Tests : BenchFixture
     [TestCase("U{0}")]
     [TestCase("U{1}:{0}")]
     [TestCase("E{0}")]
+    [RrfDifference]
     public async Task M584RefusesADriverTheBoardDoesNotHave(string mapping)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -793,6 +801,7 @@ public class M584Tests : BenchFixture
     /// </remarks>
     [TestCase("U{0}")]
     [TestCase("E{0}")]
+    [RrfDifference]
     public async Task M584RefusesADriverNumberNoBoardCanHave(string mapping)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -884,6 +893,7 @@ public class M584Tests : BenchFixture
     /// never shrinks a mapping)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584MapsCreatesAndReleasesAxes()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
@@ -975,6 +985,7 @@ public class M584Tests : BenchFixture
     /// another drive uses (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584RefusesAnAxisAndAnExtruderOnOneDriver()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -1039,6 +1050,7 @@ public class M584Tests : BenchFixture
     /// had. DSF deletes the extruder with its settings (rrf-differences.md section 5.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584RecreatesADeletedExtruderFromTheDefaults()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config,
@@ -1067,6 +1079,7 @@ public class M584Tests : BenchFixture
     /// </summary>
     /// <remarks>RRF GCodes3.cpp DoDriveMapping reads the drivers with GetDriverIdArray, which refuses a letter with none; rrf-differences.md section 3.1</remarks>
     [Test]
+    [RrfDifference]
     public async Task M584XWithNoDriverReleasesItsDrivers()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);

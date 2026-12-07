@@ -567,6 +567,7 @@ public class HeldMacroPauseTests : BenchFixture
     [TestCase("heater_fault", 1)]
     [TestCase("filament_error", 1)]
     [TestCase("driver_error", 0)]
+    [RrfDifference]
     public async Task EventInAPlainMacro(string eventName, int pauses)
     {
         await using Bench bench = await StartAsync(MacroAround("G4 P500"));
@@ -664,6 +665,7 @@ public class HeldMacroPauseTests : BenchFixture
 
     /// <summary>One pause serves an M25 that waits for the macro and an event that does not</summary>
     [Test]
+    [RrfDifference]
     public async Task EventWhileAnM25IsPending()
     {
         await using Bench bench = await StartAsync(MacroAround("G4 P500"));
@@ -682,6 +684,7 @@ public class HeldMacroPauseTests : BenchFixture
 
     /// <summary>An event that pauses the job in a macro leaves an M600 that waits for the macro to the end of it</summary>
     [Test]
+    [RrfDifference]
     public async Task EventWhileAnM600IsPending()
     {
         await using Bench bench = await StartAsync(MacroAround("M600\nset global.macroRuns = 2\nG4 P500\nset global.macroRuns = 1"));
@@ -708,6 +711,7 @@ public class HeldMacroPauseTests : BenchFixture
     /// <summary>An M600 takes the place of an M25 that waits for the same macro, and one pause serves both</summary>
     /// <remarks>RRF keeps the first request, so the M600 is lost although its comment says that it takes priority</remarks>
     [Test]
+    [RrfDifference]
     public async Task M600ReplacesAPendingM25()
     {
         await using Bench bench = await StartAsync(MacroAround("G4 P500\nM600"));

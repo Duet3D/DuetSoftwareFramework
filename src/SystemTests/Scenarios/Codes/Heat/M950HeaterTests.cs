@@ -50,6 +50,7 @@ public class M950HeaterTests : BenchFixture
     /// DSF addition (rrf-differences.md section 3, the object model must recreate the machine)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950CreatesHeaterBoundToSensor()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -121,6 +122,7 @@ public class M950HeaterTests : BenchFixture
     /// m950-heater-ambient-sensor records <c>{B: 3, C: "out0", H: 2, Q: 250, T: 2}</c>
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950BSetsTheAmbientSensor()
     {
         await using Bench bench = await Bench.StartAsync(Sensors);
@@ -150,6 +152,7 @@ public class M950HeaterTests : BenchFixture
     [TestCase(100, 100)]
     [TestCase(5000, 1000)]
     [TestCase(0, 1)]
+    [RrfDifference]
     public async Task M950QSetsTheHeaterFrequency(int requested, int expected)
     {
         await using Bench bench = await Bench.StartAsync(Sensors);
@@ -402,6 +405,7 @@ public class M950HeaterTests : BenchFixture
     /// </remarks>
     [TestCase(5000, 1000)]
     [TestCase(0, 1)]
+    [RrfDifference]
     public async Task M950QLimitsTheFrequencyOfAnExistingHeater(int requested, int expected)
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);
@@ -476,6 +480,7 @@ public class M950HeaterTests : BenchFixture
     /// touches the heater (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABadFrequencyWithAPortKeepsTheOldHeater()
     {
         await using Bench bench = await Bench.StartAsync(SensorsAndHeater);

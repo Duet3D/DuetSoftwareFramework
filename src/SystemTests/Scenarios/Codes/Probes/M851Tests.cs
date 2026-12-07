@@ -58,6 +58,7 @@ public class M851Tests : BenchFixture
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M851ZWritesTheOffsetOfTheAxisLetteredZ()
     {
         await using Bench bench = await Bench.StartAsync(

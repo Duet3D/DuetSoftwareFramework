@@ -201,6 +201,7 @@ public class M572Tests : BenchFixture
     [TestCase("M572 D0 S0.1:0.2:0.3 L1")]
     [TestCase("M572 D0:2 S0.1")]
     [TestCase("M572 D-1 S0.1")]
+    [RrfDifference]
     public async Task M572RefusesAMalformedCode(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders);

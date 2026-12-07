@@ -444,6 +444,7 @@ public class G30Tests : BenchFixture
     /// pins the convention
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task G30WithTheBoardWarningWhenToldToWatchTheProbeStillProbes()
     {
         const string boardSays = "probe input is noisy";
@@ -690,6 +691,7 @@ public class G30Tests : BenchFixture
     /// plain G30 and G30 P do, and is what this pins
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task G30S3WithTheProbeNeverTriggeringLeavesTheTriggerHeight()
     {
         await using Bench bench = await StartHomedAsync();
@@ -1020,6 +1022,7 @@ public class G30Tests : BenchFixture
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task G30S2WithTheProbeNeverTriggeringLeavesTheToolOffset()
     {
         const float toolZOffset = -0.5f;

@@ -73,6 +73,7 @@ public class M201Tests : BenchFixture
     /// <summary>A negative E value refuses M201, and the extruder's acceleration is left as it was</summary>
     /// <remarks>RRF GCodes2.cpp case 201 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
     [Test]
+    [RrfDifference]
     public async Task M201RefusesANegativeExtruderValue()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
