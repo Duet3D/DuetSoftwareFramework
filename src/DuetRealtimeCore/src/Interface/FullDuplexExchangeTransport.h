@@ -82,6 +82,7 @@ namespace Duet::Sbc
 		[[nodiscard]] int PacketsToRead() const noexcept override { return m_rxHeader.numPackets; }
 		[[nodiscard]] uint32_t RxMasterClock() const noexcept override { return m_rxHeader.masterClock; }
 		[[nodiscard]] uint32_t RxHiccupTime() const noexcept override { return m_rxHeader.hiccupTime; }
+		[[nodiscard]] uint16_t RxSequenceNumber() const noexcept override { return m_rxHeader.sequenceNumber; }
 		bool ReadNextPacket(proto::PacketHeader& packet) override;
 		[[nodiscard]] std::span<const uint8_t> PacketData() const noexcept override
 		{

@@ -431,21 +431,31 @@ namespace Duet::Sbc
 				// throws TransferTimeout to unwind on stop.
 				m_transport->PerformFullTransfer();
 
-				// Timestamp every transfer at the same point, from the same clock the step-time model
-				// is fitted against, and pair it with the reading the header carried. Doing it here
-				// rather than while walking the packets is what makes the pairing constant: a packet
-				// is reached after however long the ones before it took to process, and that
-				// variation is exactly what the fit cannot remove.
+				// Timestamp every transfer as it completes, from the clock the step-time model is
+				// fitted against. The header carries the controller's reading of when the previous
+				// transfer completed, so it pairs with this side's timestamp of that one, provided
+				// the sequence number shows it is the transfer this side completed last
+				const int64_t completedNs = LocalClock::NowNs();
+
 				// Everything staged into the transfer that has just completed is now the controller's
 				PostOutboundSeq(InboundEventType::OutboundDelivered, m_stagedSeq);
 
-				m_lastTransferNs = LocalClock::NowNs();
 				if (m_transport->IsConnected())
 				{
-					StepTimer::RecordMasterClockSample(m_transport->RxMasterClock(), m_lastTransferNs);
+					const uint16_t sequence = m_transport->RxSequenceNumber();
+					if (m_lastTransferNs != 0 && sequence == static_cast<uint16_t>(m_lastRxSequence + 1))
+					{
+						StepTimer::RecordMasterClockSample(m_transport->RxMasterClock(), m_lastTransferNs);
+					}
+					m_lastRxSequence = sequence;
+					m_lastTransferNs = completedNs;
 
 					// The controller reports its movement delay as a total, not a change
 					StepTimer::RaiseMovementDelayTo(m_transport->RxHiccupTime());
+				}
+				else
+				{
+					m_lastTransferNs = 0;
 				}
 
 				// Report jitter for a served request, if any

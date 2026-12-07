@@ -137,11 +137,15 @@ namespace Duet::Sbc
 
 		// --- Incoming --------------------------------------------------------------------------
 
-		// The controller's step clock as of the transfer just completed, and the movement delay it
-		// has accumulated. Both ride in the header rather than in a packet, so the gap between the
-		// reading and its local timestamp does not depend on what else the transfer carried.
+		// The controller's step clock when the transfer before the one just completed completed, and
+		// the movement delay it has accumulated. Both ride in the header rather than in a packet, so
+		// the gap between the reading and its local timestamp does not depend on what else the
+		// transfer carried.
 		[[nodiscard]] virtual uint32_t RxMasterClock() const = 0;
 		[[nodiscard]] virtual uint32_t RxHiccupTime() const = 0;
+
+		// The controller's sequence number of the transfer just completed, one more for each transfer
+		[[nodiscard]] virtual uint16_t RxSequenceNumber() const = 0;
 
 		// Read the next packet header, or false if none remain. Advances to the payload.
 		virtual bool ReadNextPacket(proto::PacketHeader& packet) = 0;

@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
+using DuetControlServer.Link.Protocol.CanMessages;
 using DuetEmulation;
 using DuetEmulation.Boards;
+using DuetEmulation.Can;
 using DuetEmulation.Traces;
 using NUnit.Framework;
 
@@ -45,6 +47,8 @@ public class ScriptedInputTests(Stack stack)
         await _bench.Io.DriveAsync(Address, "io0.in", false);
         await _bench.Io.DriveAfterStepsAsync(Address, 0, triggerAfterSteps, "io0.in", true);
         int inputsBefore = _bench.System.Io.Inputs.Count;
+        ulong stepsBefore = await _bench.Io.StepCountAsync(Address, 0);
+        _bench.Can.SetMark();
 
         // 100mm at 50mm/s would take 2s; the endstop is 25mm in
         TimeSpan start = _bench.System.Time;
@@ -52,11 +56,17 @@ public class ScriptedInputTests(Stack stack)
         await AssertSuccessAsync("M400");
 
         InputEvent triggered = _bench.System.Io.Inputs.Skip(inputsBefore).Single();
+        IReadOnlyList<CanFrame> reverts = _bench.Can.Find<CanMessageRevertPosition>(destination: Address);
+        ulong steps = await _bench.Io.StepCountAsync(Address, 0) - stepsBefore;
         Assert.Multiple(async () =>
         {
             Assert.That(triggered.Value, Is.EqualTo("high"));
             Assert.That(triggered.Ports, Does.Contain("io0.in"));
             Assert.That(_bench.System.Time - start, Is.LessThan(TimeSpan.FromSeconds(1.5)), "the move stopped short");
+            Assert.That(reverts, Has.Count.EqualTo(1), "the driver is wound back once");
+            Assert.That(reverts.Select(f => f.As<CanMessageRevertPosition>().FinalStepCounts[0]),
+                        Has.All.EqualTo(-triggerAfterSteps).Within(1), "to the steps it had taken when the endstop triggered");
+            Assert.That(steps, Is.LessThan(2 * triggerAfterSteps), "it winds back its overshoot, not the whole move");
             Assert.That((await _bench.GetObjectModelAsync("sensors.endstops[0].triggered"))!.GetValue<bool>(), Is.True);
             Assert.That((await _bench.GetObjectModelAsync("move.axes[0].homed"))!.GetValue<bool>(), Is.True);
         });

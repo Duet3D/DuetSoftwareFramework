@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
@@ -34,6 +35,17 @@ public class MainBoardTests
 
         Assert.That(reply.Severity, Is.EqualTo(MessageType.Success), reply.ToString());
         Assert.That(reply.Text, Does.Contain("Duet 3 MB6HC"));
+    }
+
+    /// <summary>
+    /// The SBC's model of the controller's step clock is trusted once it has its samples, which it needs
+    /// to place an endstop's trigger time
+    /// </summary>
+    [Test]
+    public async Task TheStepClockSynchronises()
+    {
+        await _bench.WaitUntilAsync(async () => (await _bench.SendCodeAsync("M122")).Text.Contains("Step clock: synchronised"),
+                                    TimeSpan.FromSeconds(10), "the step clock to synchronise");
     }
 
     /// <summary>boards[0] is the MB6HC, and the firmware it takes is DuetCANMaster's</summary>
