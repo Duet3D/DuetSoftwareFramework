@@ -62,6 +62,36 @@ steps:
   - code: echo spindles[0].state, spindles[1].state      # forward stopped
 ```
 
+### M143: Maximum heater temperature
+
+[Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#m143-maximum-heater-temperature) differs from RRF in three places:
+
+- It says "By default, monitor 0 is set up to generate a heater fault if a temperature limit is exceeded". RRF sets that monitor only when the heater is given a function, by `M140`, `M141` or a tool ([Heater::SetFunction](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L663-L687)); a heater with none reports all three monitors disabled.
+- Its order dependency says `M143` must come after the `M140` or `M141` that makes the heater a bed or chamber heater. RRF keeps the monitors of an `M143` that came first: `SetFunction` sets the default monitor only if `monitorsSetByUser` is false, which a successful `M143` sets ([Heater::ConfigureMonitor](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L547)).
+- It does not give S's range. RRF refuses a limit at or below -10C or at or above 2000C with "Invalid temperature limit" ([Heater::ConfigureMonitor](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L533-L539)).
+
+```yaml
+name: wiki m143
+stacks: [rrf]
+boards:
+  1: EXP3HC
+beforeConfig:
+  - thermistor: { board: 1, port: temp0, celsius: 25 }
+  - thermistor: { board: 1, port: temp1, celsius: 25 }
+config: |
+  M308 S0 P"1.temp0" Y"thermistor"
+  M308 S1 P"1.temp1" Y"thermistor"
+  M950 H0 C"1.out0" T0
+  M950 H1 C"1.out1" T1
+steps:
+  - code: M143 H0                                        # Heater 0 monitor 0 is disabled (and monitors 1 and 2)
+  - code: M143 H1 S100                                   # (empty)
+  - code: M141 H1                                        # (empty)
+  - code: echo heat.heaters[1].monitors[0].limit         # 100.0
+  - code: M143 H0 S-10                                   # error: M143: Invalid temperature limit
+  - code: M143 H0 S2000                                  # error: M143: Invalid temperature limit
+```
+
 ### M570: Configure heater fault detection
 
 [Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#m570-configure-heater-fault-detection) does not give R's limit. RRF refuses an R above 50: [Heater::ConfigureFaultDetectionParameters](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L498) reads it with `TryGetLimitedUIValue('R', ..., 51)`.
