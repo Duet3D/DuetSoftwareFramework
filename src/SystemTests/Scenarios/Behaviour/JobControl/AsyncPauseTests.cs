@@ -85,7 +85,7 @@ public class AsyncPauseTests : BenchFixture
     /// </summary>
     /// <remarks>
     /// RepRapFirmware's event pause stops only where the queue already slows down enough, so it usually runs out
-    /// everything queued (rrf-differences.md section 8)
+    /// everything queued (rrf-differences.md section 7)
     /// </remarks>
     [Test]
     [Category("LongRunning")]
