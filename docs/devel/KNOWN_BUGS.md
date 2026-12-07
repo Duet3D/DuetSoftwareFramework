@@ -109,6 +109,7 @@ Tracking known issues to keep Github issues from being spammed by issues for the
   ```
 
   The bench cannot show the refusal: an expansion board refuses only a handle it does not have, and the bench cannot reset a board to make it lose one. The refusal path is read from `SwitchEndstop::PrimeAxis`, which throws the reply of an `EnableHandle` that is not ok.
+- [ ] On the emulation bench, `move.axes[0].machinePosition` stays at -25 after `src/DuetEmulation/Scenarios/Examples/endstop-homing.yaml` homes X with `G1 H1`, through `M400` and the steps after it, while `userPosition` is 0 and the board was told the right revert; RepRapFirmware reports 0. The system bench reports 0 for the same sequence (`EndstopRevertTests.HomingStopWithATimestampRevertsToWhereTheSwitchClosed`), so the difference is in what the emulation bench runs: the pinned local clock, or how the engine's live snapshot is read under it. Not yet investigated.
 
 ### Probe grid and bed compensation (M557, M561)
 - [ ] `M557` caps the grid at 441 points; RepRapFirmware on the MB6HC allows 961. `M557Tests.M557AcceptsTheMb6hcGridPointLimit`.

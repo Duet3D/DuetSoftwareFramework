@@ -102,6 +102,8 @@ public class EndstopRevertTests : BenchFixture
 
         Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].Homed), Is.True, "X is homed");
         Assert.That(await XStepsAsync(bench), Is.Zero, "X is at its switch, the low end of the axis");
+        Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, 0.0), Is.Zero.Within(1e-3),
+                    "move.axes[0].machinePosition is the homed position too");
 
         var next = await bench.RunMoveAsync("G1 X10");
         Assert.That(next.Steps(Machines.XDriver), Is.EqualTo(10 * Machines.XyStepsPerMm),
