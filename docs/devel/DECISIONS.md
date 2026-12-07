@@ -183,3 +183,14 @@ Options:
 - **(b)** Every unsupported code is an error; change the fallback and the scenarios that assert a warning.
 
 Decision: (a). `WRITING_SYSTEM_TESTS.md` says a code with no handler asserts `Reply.IsWarning(CodeErrors.NotSupported)` and a declined form `Reply.IsError(CodeErrors.NotSupported)`, which the scenarios already do. A documentation change, not fragile.
+
+## 18. "A pause from inside the job file runs out the queue, as in RepRapFirmware"
+
+[rrf-differences.md](../../src/Documentation/articles/rrf-differences.md) section 7 listed that `M25`, `M226`, `M600` and `M601` from inside the job file run out the queue, as in RepRapFirmware. It states sameness, as a contrast with the asynchronous pause, so its tests ([PauseFromWithinTheFile](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L24), [M226AndM226P0](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L70), [M601ResumedWithM24P0](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L107), [M600RunsFilamentChangeMacro](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L140)) assert nothing that differs from RepRapFirmware.
+
+Options:
+
+- **(a)** Remove the bullet.
+- **(b)** Keep it as a contrast with the pause bullet before it.
+
+Decision: (a), the bullet is removed. A one-line documentation change, not fragile.
