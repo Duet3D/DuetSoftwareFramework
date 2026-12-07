@@ -341,6 +341,8 @@ public sealed class SpindleManager(Model.ObjectModel model, GpioManager gpioMana
             Message reply = await gpioManager.WriteAsync(port, value, isServo: false, cancellationToken);
             if (!reply.Succeeded())
             {
+                // TODO: the model keeps the state and speed asked for although the outputs were not all
+                // written; what it should hold instead is QUESTIONS.md question 5
                 return reply;
             }
             replies.Add(reply);
