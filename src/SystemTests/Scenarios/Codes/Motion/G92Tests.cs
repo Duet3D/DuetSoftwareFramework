@@ -113,12 +113,8 @@ public class G92Tests : BenchFixture
         });
     }
 
-    /// <summary>G92 reports the new position in the motion system's user position too, which with no offsets is the machine position</summary>
-    /// <remarks>
-    /// Reference g92-set-user-position: move.motionSystems[0].userPosition[0..2] follow the axes. On the emulation bench
-    /// it holds the machine position: 40, 55 after "G92 X50 Y50" with tool offsets X10 Y-5, and 50 after "G92 X50" with
-    /// workplace origin X20
-    /// </remarks>
+    /// <summary>G92 reports the new position in the motion system's user position too</summary>
+    /// <remarks>Reference g92-set-user-position: move.motionSystems[0].userPosition[0..2] follow the axes</remarks>
     [Category("KnownGap")]
     [Test]
     public async Task G92SetsTheMotionSystemUserPosition()
@@ -133,50 +129,31 @@ public class G92Tests : BenchFixture
     }
 
     /// <summary>
-    /// With a tool selected, the motion system's user position is the head position: the G92 position less the tool
-    /// offsets, as the machine position is
+    /// The motion system's user position is the axes' user position, so the workplace origin and the tool offset
+    /// move it as G92 sets it
     /// </summary>
     /// <remarks>
-    /// RRF RawMove.cpp reports motionSystems[].userPosition from raw.coords, which GCodes3.cpp SetPositions fills
-    /// through ToolOffsetTransform. On the emulation bench, with "G10 P0 X10 Y-5" and T0, "G92 X50 Y50" makes it 40, 55;
-    /// references g29-probe-on-mapped-tool-carriage and m24-resume-with-tool-axis-mapping report it equal to
-    /// machinePosition with a tool's offset and mapping in play
+    /// Deliberate deviation: RRF RawMove.cpp reports motionSystems[].userPosition from raw.coords, the head position in
+    /// machine coordinates, which is a bug (https://github.com/Duet3D/RepRapFirmware/issues/1352). On the emulation
+    /// bench, after "G10 L2 P1 X20", "G92 X50" makes it 50 while move.axes[0].userPosition is 30; with "G10 P0 X5" and
+    /// T0, "G92 X50" makes it 45; references g53-machine-coordinates, g68-rotate-coordinates and
+    /// g29-probe-on-mapped-tool-carriage record RRF's value
     /// </remarks>
     [Category("KnownGap")]
     [Test]
-    public async Task TheMotionSystemUserPositionIsTheToolHeadPosition()
+    public async Task TheMotionSystemUserPositionIsTheAxesUserPosition()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye, OffsetTool);
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X20 Y30");
 
-        await bench.Host.ExecuteCodeAsync("G92 X50 Y50");
+        await bench.Host.ExecuteCodeAsync("G92 X50 Y60");
 
         float[] position = await MotionSystemPositionAsync(bench);
         Assert.That(position, Has.Length.GreaterThanOrEqualTo(2), "move.motionSystems[0].userPosition holds the axes");
-        Assert.That(position[..2], Is.EqualTo(new[] { 50 - ToolXOffset, 50 - ToolYOffset }).Within(1e-3f),
-                    "move.motionSystems[0].userPosition is the position less the tool offsets");
-    }
-
-    /// <summary>
-    /// The motion system's user position is in machine coordinates, so the workplace origin does not move it as it
-    /// moves the axes' user position
-    /// </summary>
-    /// <remarks>
-    /// RRF RawMove.cpp reports motionSystems[].userPosition from raw.coords. On the emulation bench, after
-    /// "G10 L2 P1 X20", "G92 X50" makes it 50 while move.axes[0].userPosition is 30; reference g53-machine-coordinates
-    /// reports it equal to machinePosition with a workplace origin of X10 Y10
-    /// </remarks>
-    [Category("KnownGap")]
-    [Test]
-    public async Task TheMotionSystemUserPositionIgnoresTheWorkplaceOrigin()
-    {
-        await using Bench bench = await Bench.StartAsync(Machines.Xye);
-        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X20");
-
-        await bench.Host.ExecuteCodeAsync("G92 X50");
-
-        float[] position = await MotionSystemPositionAsync(bench);
-        Assert.That(position, Has.Length.GreaterThanOrEqualTo(1), "move.motionSystems[0].userPosition holds the axes");
-        Assert.That(position[0], Is.EqualTo(50.0f).Within(1e-3f), "move.motionSystems[0].userPosition[0] is the machine coordinate");
+        Assert.That(position[0], Is.EqualTo(30.0f).Within(1e-3f), "move.motionSystems[0].userPosition[0]");
+        Assert.That(position[1], Is.EqualTo(30.0f).Within(1e-3f), "move.motionSystems[0].userPosition[1]");
+        Assert.That(position[0], Is.EqualTo(await UserPositionAsync(bench, 0)).Within(1e-3f), "move.axes[0].userPosition");
+        Assert.That(position[1], Is.EqualTo(await UserPositionAsync(bench, 1)).Within(1e-3f), "move.axes[1].userPosition");
     }
 
     /// <summary>Only the axes G92 names count as homed</summary>

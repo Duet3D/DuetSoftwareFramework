@@ -59,6 +59,7 @@ These are reported differently:
 - `move.compensation.probeGrid` is exact, where RepRapFirmware rounds to one decimal place.
 - `move.kinematics.anchors` of a hangprinter has one entry per anchor, where RepRapFirmware always has eight.
 - `move.kinematics.ttSpeedMax` and `.ttAccMax` of a polar machine are in degrees, where RepRapFirmware uses internal units.
+- `move.motionSystems[].userPosition` is the user position, as `move.axes[].userPosition` reports it, where RepRapFirmware reports the commanded head position in machine coordinates, after the workplace origin, tool offsets and mapping, and `G68` rotation.
 
 ### 3.1 What DSF refuses and RepRapFirmware accepts
 
