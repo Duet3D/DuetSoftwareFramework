@@ -536,6 +536,74 @@ public class G92Tests : BenchFixture
         });
     }
 
+    /// <summary>The G68 rotation the rotation scenarios apply, 30° about the origin</summary>
+    private const string Rotated = "G68 X0 Y0 R30";
+
+    /// <summary>While G68 rotation is in effect, G92 naming X or Y is refused and changes nothing</summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions refuses X and Y while g68Angle is nonzero; on the emulation bench, after
+    /// "G68 X0 Y0 R30", "G92 X10" and "G92 Y10" are each an error "not supported when coordinate rotation is in effect"
+    /// </remarks>
+    [Category("KnownGap")]
+    [TestCase("X")]
+    [TestCase("Y")]
+    public async Task G92RefusesXOrYWhileRotated(string letter)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+        await bench.Host.ExecuteCodeAsync(Rotated);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"G92 {letter}10"), Reply.IsError("not supported when coordinate rotation is in effect"),
+                    $"G92 {letter}10 is refused while rotated");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 0, 0.0), Is.EqualTo(0.0).Within(1e-3), "move.axes[0].machinePosition is unchanged");
+            Assert.That(await MachinePositionAsync(bench, 1, 0.0), Is.EqualTo(0.0).Within(1e-3), "move.axes[1].machinePosition is unchanged");
+            Assert.That(await HomedAsync(bench, 0), Is.False, "move.axes[0].homed is unchanged");
+            Assert.That(await HomedAsync(bench, 1), Is.False, "move.axes[1].homed is unchanged");
+        });
+    }
+
+    /// <summary>While G68 rotation is in effect, G92 naming only Z sets it</summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions refuses only X and Y; on the emulation bench, after "G68 X0 Y0 R30", "G92 Z5"
+    /// replies with nothing and makes Z's machinePosition 5 and stepPos 2000, and homes it
+    /// </remarks>
+    [Test]
+    public async Task G92SetsZWhileRotated()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+        await bench.Host.ExecuteCodeAsync(Rotated);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G92 Z5"), Reply.IsEmpty, "G92 Z5 is accepted while rotated");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[2].machinePosition");
+            Assert.That(await StepsAsync(bench, 2, 5 * Machines.ZStepsPerMm), Is.EqualTo(5 * Machines.ZStepsPerMm), "move.axes[2].stepPos");
+            Assert.That(await HomedAsync(bench, 2), Is.True, "move.axes[2].homed");
+        });
+    }
+
+    /// <summary>G53 on the same line lifts the refusal while G68 rotation is in effect: G92 sets the machine coordinate</summary>
+    /// <remarks>
+    /// RRF GCodeBuffer::DoingCoordinateRotation is false while G53 is active; on the emulation bench, after
+    /// "G68 X0 Y0 R30", "G53 G92 X10" replies with nothing and makes X's machinePosition 10 and stepPos 800
+    /// </remarks>
+    [Test]
+    public async Task G92InMachineCoordinatesIsAllowedWhileRotated()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+        await bench.Host.ExecuteCodeAsync(Rotated);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G53 G92 X10"), Reply.IsEmpty, "G53 G92 X10 is accepted while rotated");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await StepPositionAsync(bench, 0, 10.0), Is.EqualTo(10 * Machines.XyStepsPerMm), "move.axes[0].stepPos");
+            Assert.That(await HomedAsync(bench, 0), Is.True, "move.axes[0].homed");
+        });
+    }
+
     /// <summary>The M579 scale factor applies: the machine position is the G92 position times the factor</summary>
     /// <remarks>
     /// RRF GCodes.cpp ToolOffsetTransform multiplies each coordinate by axisScaleFactors; on the emulation bench, after
@@ -586,6 +654,38 @@ public class G92Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// With a height map loaded, the position G92 sets goes through mesh compensation on its way to the motors: the
+    /// machine position is the G92 position, and Z's step position includes the map's height
+    /// </summary>
+    /// <remarks>
+    /// RRF RawMove.cpp MovementState::SetNewPositionOfOwnedAxes passes useBedCompensation to
+    /// Move::AxisAndBedTransform; on the emulation bench, with a map reading 0.1 everywhere, "G92 X100 Y100 Z5",
+    /// "M375", "G92 Z5" makes Z's machinePosition 5 and its stepPos 2040
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G92GoesThroughMeshCompensation()
+    {
+        const float centre = Machines.XyMax / 2;
+        await using Bench bench = await Bench.With(Machines.Xyz)
+                                             .WithSd(sd => sd.WriteSys("heightmap.csv", XyzSetup.HeightMapCsv))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X{centre} Y{centre} Z5"));
+        Assert.That(await bench.Host.ExecuteCodeAsync("M375"), Reply.IsNotError, "M375 loads the height map");
+
+        await bench.Host.ExecuteCodeAsync("G92 Z5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[2].machinePosition");
+            Assert.That(await StepsAsync(bench, 2, (5 + XyzSetup.HeightMapError) * Machines.ZStepsPerMm),
+                        Is.EqualTo((5 + XyzSetup.HeightMapError) * Machines.ZStepsPerMm).Within(0.5),
+                        "move.axes[2].stepPos includes the map's height");
+        });
+    }
+
     /// <summary>The board and driver of the U axis <see cref="MappedTool"/> maps X onto</summary>
     private const byte UBoard = 2, UDriver = 0;
 
@@ -629,6 +729,28 @@ public class G92Tests : BenchFixture
             Assert.That(await MachinePositionAsync(bench, 0, 0.0), Is.EqualTo(0.0).Within(1e-3), "the axis lettered X keeps its machine position");
             Assert.That(await HomedAsync(bench, 0), Is.True, "X, the axis named, counts as homed");
             Assert.That(await HomedAsync(bench, 3), Is.False, "U is not named, so it does not");
+        });
+    }
+
+    /// <summary>A hidden axis is ignored as a letter no axis has is: G92 replies with nothing and changes nothing</summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp SetPositions looks only at the first numVisibleAxes; on the emulation bench, with U hidden by
+    /// "M584 P3", "G92 U5" replies with nothing and changes nothing
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G92IgnoresAHiddenAxis()
+    {
+        await using Bench bench = await Bench.StartAsync(Xyzu, "M584 P3");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G92 U5"), Reply.IsEmpty, "G92 U5 replies with nothing");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 3), Is.EqualTo(0.0f).Within(1e-3f), "move.axes[3].userPosition is unchanged");
+            Assert.That(await MachinePositionAsync(bench, 3, 0.0), Is.EqualTo(0.0).Within(1e-3), "move.axes[3].machinePosition is unchanged");
+            Assert.That(await StepsAsync(bench, 3, 0), Is.Zero, "move.axes[3].stepPos is unchanged");
+            Assert.That(await HomedAsync(bench, 3), Is.False, "move.axes[3].homed is unchanged");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "G92 U5 puts nothing on the bus");
         });
     }
 
@@ -708,6 +830,12 @@ public class G92Tests : BenchFixture
         });
     }
 
+    /// <summary>The print radius (M665 B) and homed height (M665 H) of <see cref="Delta"/>, mm</summary>
+    private const float DeltaPrintRadius = 120.0f, DeltaHomedHeight = 350.0f;
+
+    /// <summary>Linear delta kinematics over X, Y and Z</summary>
+    private static readonly ConfigPart Delta = Invariant($"M665 L300 R150 B{DeltaPrintRadius} H{DeltaHomedHeight}");
+
     /// <summary>On a delta, G92 homes the towers only when it names X, Y and Z together</summary>
     /// <remarks>
     /// RRF LinearDeltaKinematics::AxesAssumedHomed drops X, Y and Z unless all three are named; on the emulation bench,
@@ -716,7 +844,7 @@ public class G92Tests : BenchFixture
     [Test]
     public async Task OnADeltaG92HomesOnlyWithXyzTogether()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M665 L300 R150 B120 H350");
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Delta);
 
         await bench.Host.ExecuteCodeAsync("G92 X0");
         Assert.Multiple(async () =>
@@ -732,6 +860,67 @@ public class G92Tests : BenchFixture
             Assert.That(await HomedAsync(bench, 0), Is.True, "G92 X0 Y0 Z100 homes X");
             Assert.That(await HomedAsync(bench, 1), Is.True, "and Y");
             Assert.That(await HomedAsync(bench, 2), Is.True, "and Z");
+        });
+    }
+
+    /// <summary>On a delta with the limits applied, G92 pulls a position outside the print radius back onto it</summary>
+    /// <remarks>
+    /// RRF LinearDeltaKinematics::LimitPosition scales X and Y onto the M665 B radius when applyM208Limits; on the
+    /// emulation bench, after "M665 L300 R150 B120 H350" with M564 S1, "G92 X200 Y0 Z100" makes X's userPosition and
+    /// machinePosition 120
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    public async Task OnADeltaG92ClampsToThePrintRadius()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Delta, Limited);
+
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X{DeltaPrintRadius + 80} Y0 Z100"));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(DeltaPrintRadius).Within(1e-3f), "move.axes[0].userPosition is on the print radius");
+            Assert.That(await MachinePositionAsync(bench, 0, DeltaPrintRadius), Is.EqualTo(DeltaPrintRadius).Within(1e-2),
+                        "move.axes[0].machinePosition is on the print radius");
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(100.0f).Within(1e-3f), "move.axes[2].userPosition keeps its value");
+        });
+    }
+
+    /// <summary>On a delta with the limits off, G92 takes a position outside the print radius as it is</summary>
+    /// <remarks>
+    /// RRF LinearDeltaKinematics::LimitPosition applies the print radius only with applyM208Limits; on the emulation
+    /// bench, after "M665 L300 R150 B120 H350" with M564 S0, "G92 X200 Y0 Z100" makes X's userPosition 200
+    /// </remarks>
+    [Test]
+    public async Task OnADeltaG92TakesAPositionOutsideThePrintRadiusWhenTheLimitsAreOff()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Delta);
+
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X{DeltaPrintRadius + 80} Y0 Z100"));
+
+        Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(DeltaPrintRadius + 80).Within(1e-3f), "move.axes[0].userPosition");
+    }
+
+    /// <summary>On a delta, G92 lowers a height the carriages cannot reach to the highest they can, whether or not the limits are applied</summary>
+    /// <remarks>
+    /// RRF LinearDeltaKinematics::LimitPosition limits the carriage heights to the homed heights without regard to
+    /// applyM208Limits; on the emulation bench, after "M665 L300 R150 B120 H350", "G92 X0 Y0 Z500" makes Z's
+    /// userPosition and machinePosition 350 with M564 S1 and with M564 S0
+    /// </remarks>
+    [Category("KnownGap")]
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task OnADeltaG92ClampsToTheReachableHeight(bool limited)
+    {
+        await using Bench bench = await Bench.StartAsync(limited ? [Machines.Xyz, Delta, Limited] : [Machines.Xyz, Delta]);
+
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{DeltaHomedHeight + 150}"));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(DeltaHomedHeight).Within(1e-2f), "move.axes[2].userPosition is the homed height");
+            Assert.That(await MachinePositionAsync(bench, 2, DeltaHomedHeight), Is.EqualTo(DeltaHomedHeight).Within(1e-2),
+                        "move.axes[2].machinePosition is the homed height");
         });
     }
 
