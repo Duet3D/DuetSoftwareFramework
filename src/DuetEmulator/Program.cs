@@ -115,17 +115,34 @@ showCommand.SetAction(result => Console.WriteLine(MachineCapture.Load(result.Get
 // serve
 Option<int> portOption = new("--port", "-p")
 {
-    Description = "The port to listen on, on localhost",
+    Description = "The port to listen on",
     DefaultValueFactory = _ => SessionServer.DefaultPort
 };
-Command serveCommand = new("serve", "Serve interactive sessions over HTTP on localhost: boot a bench once and drive it step by step")
+Option<string> hostOption = new("--host")
 {
-    portOption, outOption
+    Description = "The IP address to bind to, or localhost; any but a loopback address accepts requests naming any host",
+    DefaultValueFactory = _ => SessionServer.DefaultHost
+};
+Command serveCommand = new("serve", "Serve interactive sessions over HTTP, on localhost unless told otherwise: boot a bench once and drive it step by step")
+{
+    portOption, hostOption, outOption
 };
 serveCommand.SetAction(async (result, token) =>
 {
     string output = result.GetValue(outOption)?.FullName ?? Path.Combine(RepositoryPaths.Emulation, "sessions");
-    await using SessionServer server = new(result.GetValue(portOption), output);
+    SessionServer server;
+    try
+    {
+        server = new SessionServer(result.GetValue(portOption), output, result.GetRequiredValue(hostOption));
+    }
+    catch (ArgumentException e)
+    {
+        Console.Error.WriteLine($"--host: {e.Message}");
+        return 2;
+    }
+    await using SessionServer _ = server;
+    if (server.ListensOnAllInterfaces)
+        Console.Error.WriteLine("You are binding to an external interface. This may be insecure. Ensure your firewall prevents unauthorized access");
     Console.Error.WriteLine($"Listening on {server.Prefix}");
     await server.RunAsync(token);
     return 0;

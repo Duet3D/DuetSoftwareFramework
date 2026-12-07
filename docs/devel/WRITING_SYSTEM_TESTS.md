@@ -2,7 +2,7 @@
 
 System tests (`src/SystemTests`) run the real DuetControlServer and the real `libduet_realtime_core.so` against a scripted CAN controller (`ScriptedCanMaster`), which records every message DSF sends and answers it as an expansion board would. A scenario sends G-code and asserts on the reply, the object model and the CAN traffic.
 
-This guide covers what to test and how. For how to run the tests and the shared config parts, see [DEVELOPER.md](../../DEVELOPER.md#run-the-tests). The conventions are also summarised in [CLAUDE.md](../../CLAUDE.md#tests).
+This guide covers what to test and how. For how to run the tests and the shared config parts, see [DEVELOPER.md](../../DEVELOPER.md#run-the-tests). The conventions are also summarised in [AGENTS.md](../../AGENTS.md#tests).
 
 ## Where scenarios go
 
@@ -81,10 +81,10 @@ When porting a code from RepRapFirmware, the scenarios capture RRF's behaviour, 
 Check every reference that is available:
 
 - **The RRF source** in `src/RepRapFirmware/src` (read-only). Grep the call sites before concluding DSF differs.
-- **The regression suite references** for the cases that cover the code: real RRF hardware, recorded reply, CAN frames and object model change. See [CLAUDE.md](../../CLAUDE.md#regression-suite-real-hardware) for the API. Check `known_bad` before trusting a reference. The regression server may not be available.
+- **The regression suite references** for the cases that cover the code: real RRF hardware, recorded reply, CAN frames and object model change. See [AGENTS.md](../../AGENTS.md#regression-suite-real-hardware) for the API. Check `known_bad` before trusting a reference. The regression server may not be available.
 - **The G-code documentation** in the [Duet wiki source](https://github.com/Duet3D/wiki-content).
 
-If they disagree, one of them probably has a bug. Report it rather than choosing one silently.
+If they disagree, one of them probably has a bug. Report it rather than choosing one silently. Where the G-code documentation seems to disagree with RRF, or is unclear, confirm what RRF does on the emulation bench (step 2) before reporting it, then record it in [WIKI_INACCURACIES.md](WIKI_INACCURACIES.md).
 
 ### 2. Observe RRF on the emulation bench
 

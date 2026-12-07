@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetEmulation;
@@ -23,41 +24,57 @@ public class SessionServerTests
     /// <summary>The Origin a browser sends with a request made by a page on another site</summary>
     private const string OtherSite = "https://attacker.example";
 
-    private CancellationTokenSource _stop = null!;
-    private SessionServer _server = null!;
-    private Task _running = null!;
+    private Running _running = null!;
     private HttpClient _client = null!;
 
     [SetUp]
     public async Task StartAsync()
     {
-        _stop = new CancellationTokenSource();
-        _server = new SessionServer(FreePort(), Runs.Directory(this));
-        _running = _server.RunAsync(_stop.Token);
-        _client = new HttpClient { BaseAddress = new Uri(_server.Prefix), Timeout = TimeSpan.FromMinutes(5) };
-        for (int attempt = 0; ; attempt++)
-        {
-            try
-            {
-                (await _client.GetAsync("api/session")).EnsureSuccessStatusCode();
-                break;
-            }
-            catch (HttpRequestException) when (attempt < 100)
-            {
-                await Task.Delay(50);
-            }
-        }
+        _running = await Running.StartAsync(SessionServer.DefaultHost, Runs.Directory(this));
+        _client = _running.Client;
     }
 
     [TearDown]
-    public async Task StopAsync()
+    public async Task StopAsync() => await _running.DisposeAsync();
+
+    [TestCase("0.0.0.0")]
+    [TestCase("::")]
+    public async Task BoundToEveryInterfaceARequestNamingAnotherHostIsAccepted(string host)
     {
-        _client.Dispose();
-        await _stop.CancelAsync();
-        await _running;
-        await _server.DisposeAsync();
-        _stop.Dispose();
+        await using Running running = await Running.StartAsync(host, Runs.Directory(this));
+        using HttpRequestMessage request = new(HttpMethod.Get, "api/scenarios");
+        request.Headers.Host = $"emulator.example:{running.Client.BaseAddress!.Port}";
+        using HttpResponseMessage response = await running.Client.SendAsync(request);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), await response.Content.ReadAsStringAsync());
     }
+
+    [Test]
+    public async Task BoundToEveryInterfaceARequestFromAnotherSiteIsStillRefused()
+    {
+        await using Running running = await Running.StartAsync("0.0.0.0", Runs.Directory(this));
+        using HttpRequestMessage request = new(HttpMethod.Post, "api/save");
+        request.Headers.Host = $"emulator.example:{running.Client.BaseAddress!.Port}";
+        request.Headers.Add("Origin", OtherSite);
+        using HttpResponseMessage response = await running.Client.SendAsync(request);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), await response.Content.ReadAsStringAsync());
+    }
+
+    [TestCase("0.0.0.0", true)]
+    [TestCase("::", true)]
+    [TestCase("127.0.0.1", false)]
+    [TestCase("localhost", false)]
+    public async Task OnlyEveryInterfaceCountsAsAllInterfaces(string host, bool all)
+    {
+        await using SessionServer server = new(FreePort(), Runs.Directory(this), host);
+
+        Assert.That(server.ListensOnAllInterfaces, Is.EqualTo(all));
+    }
+
+    [Test]
+    public void AHostThatIsNotAnAddressIsRefused() =>
+        Assert.That(() => new SessionServer(FreePort(), Runs.Directory(this), "emulator.example"), Throws.ArgumentException);
 
     [Test]
     public async Task ARequestFromAnotherSiteIsRefused()
@@ -190,6 +207,66 @@ public class SessionServerTests
         }
     }
 
+    [Test]
+    public async Task AScenarioIsReadAndWrittenAsTheFormAndAsYaml()
+    {
+        using HttpResponseMessage response = await PostAsync("api/scenarios/parse", """
+            # Homes X
+            name: homing
+            boards:
+              1: EXP3HC
+            config: M584 X1.0
+            steps:
+              - code: G28 X
+            """, "application/yaml", origin: null);
+        JsonObject answer = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), answer.ToJsonString());
+            Assert.That(answer["scenario"]!["name"]!.GetValue<string>(), Is.EqualTo("homing"));
+            Assert.That(answer["scenario"]!["description"]!.GetValue<string>(), Is.EqualTo("Homes X"));
+            Assert.That(answer["scenario"]!["boards"]!["1"]!.GetValue<string>(), Is.EqualTo("EXP3HC"));
+            Assert.That(answer["scenario"]!["steps"]![0]!["code"]!.GetValue<string>(), Is.EqualTo("G28 X"));
+            Assert.That(answer["yaml"]!.GetValue<string>(), Is.EqualTo("""
+                # Homes X
+                name: homing
+                boards:
+                  1: EXP3HC
+                config: |
+                  M584 X1.0
+                steps:
+                  - code: G28 X
+
+                """.ReplaceLineEndings("\n")), "written as a scenario file is");
+        });
+    }
+
+    [Test]
+    public async Task AScenarioSentAsJsonKeepsTheCommentItStartsWithAsItsDescription()
+    {
+        using HttpResponseMessage response = await PostAsync("api/scenarios/parse", "# Homes X\n{\"name\":\"homing\",\"config\":\"M584 X1.0\\n\"}",
+                                                             "application/json", origin: null);
+        JsonObject answer = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+
+        Assert.That(answer["yaml"]?.GetValue<string>(), Is.EqualTo("# Homes X\nname: homing\nconfig: |\n  M584 X1.0\n"), answer.ToJsonString());
+    }
+
+    [TestCase("boards: { 1: EXP9ZZ }", "cannot emulate a EXP9ZZ")]
+    [TestCase("steps: [{ code: G1, wait: 1s }]", "step 1: a step can only do one thing")]
+    [TestCase("config: [", "session")]
+    public async Task AScenarioThatIsNotValidIsRefusedSayingWhy(string yaml, string reason)
+    {
+        using HttpResponseMessage response = await PostAsync("api/scenarios/parse", yaml, "application/yaml", origin: null);
+        string body = await response.Content.ReadAsStringAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), body);
+            Assert.That(JsonNode.Parse(body)?["error"]?.GetValue<string>(), Does.Contain(reason));
+        });
+    }
+
     // What fetch(url, {method: 'POST', mode: 'no-cors', body}) sends from a page on another site
     private Task<HttpResponseMessage> PostFromOtherSiteAsync(string path, string body) => PostAsync(path, body, "text/plain", OtherSite);
 
@@ -215,5 +292,49 @@ public class SessionServerTests
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
         return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    // A server on a free port, with a client that reaches it on 127.0.0.1 whatever it is bound to (:: is dual-stack)
+    private sealed class Running : IAsyncDisposable
+    {
+        private readonly CancellationTokenSource _stop = new();
+        private readonly SessionServer _server;
+        private readonly Task _running;
+
+        public HttpClient Client { get; }
+
+        private Running(SessionServer server, int port)
+        {
+            _server = server;
+            _running = server.RunAsync(_stop.Token);
+            Client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{port}/"), Timeout = TimeSpan.FromMinutes(5) };
+        }
+
+        public static async Task<Running> StartAsync(string host, string outputRoot)
+        {
+            int port = FreePort();
+            Running running = new(new SessionServer(port, outputRoot, host), port);
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    (await running.Client.GetAsync("api/session")).EnsureSuccessStatusCode();
+                    return running;
+                }
+                catch (HttpRequestException) when (attempt < 100)
+                {
+                    await Task.Delay(50);
+                }
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            Client.Dispose();
+            await _stop.CancelAsync();
+            await _running;
+            await _server.DisposeAsync();
+            _stop.Dispose();
+        }
     }
 }

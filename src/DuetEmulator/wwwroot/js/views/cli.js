@@ -11,6 +11,14 @@ export function quote(text) {
   return /^[A-Za-z0-9_./=:@%+-]+$/.test(text) ? text : `'${text.replaceAll("'", "'\\''")}'`;
 }
 
+/** A command given text on standard input, written as a here-document ended by a word that is not a line of the text */
+export function heredoc(command, text) {
+  const lines = new Set(text.split('\n'));
+  let end = 'EOF';
+  for (let n = 1; lines.has(end); n++) end = `EOF${n}`;
+  return `${command} <<'${end}'\n${text}${text.endsWith('\n') ? '' : '\n'}${end}`;
+}
+
 /** The command that runs a step: send for a code, the input commands where there is one, step for the rest */
 export function stepCommand(step, yaml) {
   const prefix = cliPrefix();

@@ -11,8 +11,9 @@ export class ApiError extends Error {
 async function request(method, path, body) {
   const options = { method, headers: {} };
   if (body !== undefined) {
+    // Text is YAML, which JSON also is
     options.body = typeof body === 'string' ? body : JSON.stringify(body);
-    options.headers['Content-Type'] = 'application/json';
+    options.headers['Content-Type'] = typeof body === 'string' ? 'application/yaml' : 'application/json';
   }
   let response;
   try {

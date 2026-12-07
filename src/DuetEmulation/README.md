@@ -100,11 +100,14 @@ A session boots the boards once and runs steps one at a time, on both stacks sid
 
 ```bash
 scripts/emulate.py serve &                       # the session server; its page is http://127.0.0.1:8770/
+scripts/emulate.py --host 0.0.0.0 --port 9000 serve &    # on every interface, on another port
 ```
+
+It listens on `127.0.0.1` unless given `--host`, an IP address or `localhost`, and on port 8770 unless given `--port`. The session commands take the same `--host` and `--port` to find it; a server on `0.0.0.0` or `::` is reached on this machine's loopback. Bound to `0.0.0.0` or `::`, other machines can reach it, and it warns so: keep it behind a firewall.
 
 ### The page
 
-Open `http://127.0.0.1:8770/` (VS Code forwards the port out of the devcontainer). With no session it offers a form for one (the stacks, the expansion boards, `config.g` and files on the SD card), the scenario files under `Scenarios` to start from, and the saved runs under `build/emulation` to look at without booting anything. **Stop before config.g** leaves `config.g` waiting once the boards are up: the steps sent meanwhile, such as a thermistor's temperature from a board's drawer, run before it, until **Run config.g**.
+Open `http://127.0.0.1:8770/` (VS Code forwards the port out of the devcontainer). With no session it offers a form for one (the stacks, the expansion boards, `config.g` and files on the SD card), the scenario files under `Scenarios` to start from, and the saved runs under `build/emulation` to look at without booting anything. **YAML** edits the session as a scenario file instead, steps included, and **Form** reads it back into the form; a scenario file picked while editing YAML shows as the file is written, comments included. **Stop before config.g** leaves `config.g` waiting once the boards are up: the steps sent meanwhile, such as a thermistor's temperature from a board's drawer, run before it, until **Run config.g**.
 
 Once the boards are up, the workspace shows:
 
@@ -139,13 +142,13 @@ scripts/emulate.py restart --replay              # boot the boards afresh and ru
 scripts/emulate.py stop
 ```
 
-A session needs no scenario file: `start` on its own boots both stacks with no expansion boards and an empty `config.g`, and `--board ADDRESS=TYPE` and `--config LINE` (each repeatable), `--stack` and `--name` describe the rest. `--json` prints the server's answers as they are, and `--port` reaches a server on another port.
+A session needs no scenario file: `start` on its own boots both stacks with no expansion boards and an empty `config.g`, and `--board ADDRESS=TYPE` and `--config LINE` (each repeatable), `--stack` and `--name` describe the rest. `--json` prints the server's answers as they are, and `--host` and `--port` reach a server on another address or port.
 
 ### The API
 
 The API is under `/api`. It takes JSON or YAML and answers JSON; a refusal is `{"error": ...}` with a status of 400, 404 or 409.
 
-Only this machine's pages and scripts may use it, so that a page on another site open in the browser cannot drive it or write to the repository. A request must name `localhost` or a loopback address as its host, on any port so that a forwarded port works, and an `Origin` must be the server's own. A body must be sent as `application/json` or `application/yaml`, which a page on another site cannot send without a CORS preflight. Anything else is refused with 403.
+Only the server's own page and scripts may use it, so that a page on another site open in the browser cannot drive it or write to the repository. A request must name `localhost` or a loopback address as its host, on any port so that a forwarded port works, unless the server was given a `--host` other than a loopback address; an `Origin` must be the server's own. A body must be sent as `application/json` or `application/yaml`, which a page on another site cannot send without a CORS preflight. Anything else is refused with 403.
 
 | Request | |
 | --- | --- |
@@ -167,6 +170,7 @@ Only this machine's pages and scripts may use it, so that a page on another site
 | `GET /api/board-types` | The expansion boards a session can have |
 | `POST /api/scenario` | The session as a scenario: `steps` to keep and `toConfig` to move to `config.g`, by number; with `path`, a YAML file under `src/DuetEmulation/Scenarios` given from the repository's root, saved there (`overwrite` to replace a file) |
 | `GET /api/scenarios` | The scenario files under `Scenarios`; `GET /api/scenarios/file?path=...` reads one |
+| `POST /api/scenarios/parse` | Read a scenario, given as YAML or JSON, without starting anything: `scenario` as `GET /api/scenarios/file` gives it, and `yaml` as a scenario file writes it |
 | `GET /api/runs` | The saved runs under `build/emulation`; `GET /api/runs/{kind}/{name}` gives one's captures, lined up when it has two |
 
 Sessions' files go in `build/emulation/sessions/<name>`. The page's files are in `src/DuetEmulator/wwwroot`, served as they are, so a change shows on reload; `scripts/test.py page` tests the parts that need no browser.

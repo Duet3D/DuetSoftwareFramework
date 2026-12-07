@@ -267,7 +267,7 @@ h2 { font-size: 15px; }
 .file-row { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .file-row > div { display: flex; gap: 8px; align-items: center; }
 .cli { background: var(--surface-2); border: 1px solid var(--line-soft); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-.cli code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; line-height: 1.5; }
+.cli code { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; line-height: 1.5; white-space: pre-wrap; max-height: 18em; overflow-y: auto; }
 .list-button { text-align: left; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; cursor: pointer; width: 100%; }
 .list-button:hover, .list-button[aria-pressed="true"] { border-color: var(--ink); }
 .list-button .mono { font-weight: 600; }

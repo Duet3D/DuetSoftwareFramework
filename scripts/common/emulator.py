@@ -2,7 +2,8 @@
 """The emulation bench's command line tool and its session server: scripts/emulate.py.
 
 The tool (src/DuetEmulator) runs scenarios, compares captures and serves sessions; the session
-commands here are a client of that server's API (under /api), which listens on localhost.
+commands here are a client of that server's API (under /api), which listens on localhost unless
+serve is given --host.
 """
 
 from __future__ import annotations
@@ -10,13 +11,33 @@ from __future__ import annotations
 import json
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
 from common.repo import ROOT
 
 PROJECT = ROOT / 'src' / 'DuetEmulator' / 'DuetEmulator.csproj'
+DEFAULT_HOST = '127.0.0.1'
 DEFAULT_PORT = 8770
+
+# Where to reach a server bound to every interface, or by name, from this machine
+_REACHED_AT = {'0.0.0.0': '127.0.0.1', '::': '::1', 'localhost': '127.0.0.1'}
+
+
+@dataclass(frozen=True)
+class Server:
+    """Where the session server listens: the address and port serve was given."""
+
+    host: str = DEFAULT_HOST
+    port: int = DEFAULT_PORT
+
+    @property
+    def url(self) -> str:
+        """The server's base URL, with no trailing slash."""
+        host = self.host.strip('[]')
+        host = _REACHED_AT.get(host.lower(), host)
+        return f'http://[{host}]:{self.port}' if ':' in host else f'http://{host}:{self.port}'
 
 
 class SessionError(Exception):
@@ -33,10 +54,10 @@ def tool_command(arguments: list[str], configuration: str = 'Debug') -> list[str
     return ['dotnet', 'run', '--no-build', '--project', str(PROJECT), '-c', configuration, '--', *arguments]
 
 
-def request(port: int, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
+def request(server: Server, method: str, path: str, body: str | None = None, timeout: float = 3600) -> dict[str, Any]:
     """Send a request to the session server and return its JSON answer."""
     data = body.encode() if body is not None else None
-    req = urllib.request.Request(f'http://127.0.0.1:{port}{path}', data=data, method=method,
+    req = urllib.request.Request(f'{server.url}{path}', data=data, method=method,
                                  headers={'Content-Type': 'application/yaml'} if data is not None else {})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as response:
@@ -48,7 +69,7 @@ def request(port: int, method: str, path: str, body: str | None = None, timeout:
             message = str(e)
         raise SessionError(str(message)) from e
     except urllib.error.URLError as e:
-        raise SessionError(f'No session server on port {port}: start one with scripts/emulate.py serve ({e.reason})') from e
+        raise SessionError(f'No session server at {server.url}: start one with scripts/emulate.py serve ({e.reason})') from e
 
 
 def describe_event(event: dict[str, Any]) -> str:
