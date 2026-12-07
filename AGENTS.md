@@ -176,6 +176,8 @@ If these disagree with each other, one of them probably has a bug. Report the di
 
 A behaviour change is acceptable where RRF's behaviour is inconsistent with the way RRF handles similar cases (for example, one unknown G-code returning an error where the rest return a warning), or where RRF's implementation has a bug. Follow the convention, not the outlier, record the deviation in `src/Documentation/articles/rrf-differences.md`, and point it out when reporting the work. Any other departure from RRF needs approval first: say what RRF does, what does not fit, and what the options are.
 
+A suspected RRF bug, read from the source or a reference, is reproduced on the emulation bench before it is reported or used to justify a deviation. Include the scenario's YAML and the part of its capture that shows the bug in the document that records it (the `docs/devel/QUESTIONS.md` entry, the `docs/devel/KNOWN_BUGS.md` entry or the RRF issue), so the maintainer can rerun it with `scripts/emulate.py run`. A suspicion that the capture does not bear out is not a bug. If the bench cannot reproduce the case, say so in that document and say why.
+
 When a feature depends on another feature that is not implemented yet, write the feature in the structure its final implementation will have. Put a minimal shim in place of the missing piece only where one is needed, with a `// TODO` describing what has to be added. Do not build a temporary version of the feature around the gap: implementing something once only to reimplement it when the dependency lands is wasted work, and a substitute behaviour hides the gap that a `TODO` keeps visible.
 
 ## Implementing features
