@@ -101,7 +101,8 @@ Once you are satisfied a branch has no issues:
 
 1. Check its commit messages and reword any that has an attribution trailer.
 2. Rebase onto `<main>` and run `<full-check>` again on the result.
-3. Push the branch and open a pull request into `<main>` (`gh pr create --base <main>`).
+3. Write the pull request's title and description and have them approved, as [Publishing](#publishing) describes.
+4. Push the branch and open the pull request into `<main>` with the approved text (`gh pr create --base <main>`).
 
 The pull request's title says what the branch brings, and its description covers:
 
@@ -112,6 +113,16 @@ The pull request's title says what the branch brings, and its description covers
 - What is left open: questions, limits, follow-ups.
 
 The maintainer merges it once CI is green and they have reviewed it. Then remove the worktree (`git worktree remove`) and delete the branch.
+
+## Publishing
+
+Anything an agent submits to a shared service is published: a pull request, an issue, or a comment or review on either, in this repository or any other. Before submitting it:
+
+1. Write the whole text as it will be published: the repository, the title and the body, including any report or log it attaches.
+2. Show it to the maintainer and have it approved (in Claude Code, ask with the AskUserQuestion tool and give the path of the text file).
+3. Submit exactly the approved text. Any change to it, however small, is approved again first.
+
+When working without the maintainer, write the text to a file, list it in `<questions>` and submit nothing until it is approved.
 
 ## Questions to the maintainer
 
