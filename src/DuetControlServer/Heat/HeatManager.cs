@@ -823,6 +823,47 @@ public sealed class HeatManager(Model.ObjectModel model, LinkInterface linkInter
     }
 
     /// <summary>
+    /// Suspend every heater, or resume them, as a probe that M558 B1 configures needs around a probing move
+    /// </summary>
+    /// <param name="suspend">Whether to suspend rather than resume</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <remarks>
+    /// RepRapFirmware's <c>Heat::SuspendHeaters</c>: every heater is told, whatever its state, and a refusal
+    /// is not an error of the probing code
+    /// </remarks>
+    public async ValueTask SuspendAllAsync(bool suspend, CancellationToken cancellationToken)
+    {
+        List<(int Heater, float Target)> heaters = [];
+        using (await model.AccessReadOnlyAsync(cancellationToken))
+        {
+            for (int heaterNumber = 0; heaterNumber < model.Heat.Heaters.Count; heaterNumber++)
+            {
+                if (model.Heat.Heaters[heaterNumber] is Heater heater)
+                {
+                    heaters.Add((heaterNumber, GetTargetTemperature(heaterNumber, heater)));
+                }
+            }
+        }
+
+        byte command = suspend ? CanMessageSetHeaterTemperatureV1.CommandSuspend : CanMessageSetHeaterTemperatureV1.CommandUnsuspend;
+        foreach ((int heaterNumber, float target) in heaters)
+        {
+            try
+            {
+                Message reply = await SetTemperatureAsync(heaterNumber, target, command, cancellationToken);
+                if (!reply.Succeeded())
+                {
+                    logger.LogWarning("Could not {Action} heater {Heater}: {Error}", suspend ? "suspend" : "resume", heaterNumber, reply.Content);
+                }
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                logger.LogWarning(e, "Could not {Action} heater {Heater}", suspend ? "suspend" : "resume", heaterNumber);
+            }
+        }
+    }
+
+    /// <summary>
     /// Switch every heater off
     /// </summary>
     /// <param name="includingChamberAndBed">Whether the bed and chamber heaters go off too</param>
