@@ -1003,11 +1003,17 @@ public class MCodeHandler(
                 }
                 throw new OperationCanceledException();
 
-            // Configure external trigger (expression-based, SBC fields only)
+            // Configure external trigger
             case 581:
-                if (code.MinorNumber == 1)
+                if ((code.MinorNumber != 1 || !code.HasParameter('P')) && !sbcTriggerService.HasTriggers)
                 {
-                    if (await codeProcessor.FlushAsync(code, cancellationToken: cancellationToken))
+                    // Without SBC triggers only M581.1 with an expression concerns DSF, so don't flush
+                    break;
+                }
+
+                if (await codeProcessor.FlushAsync(code, cancellationToken: cancellationToken))
+                {
+                    if (code.MinorNumber == 1 && code.HasParameter('P'))
                     {
                         Message? result = await sbcTriggerService.ConfigureAsync(code, cancellationToken);
                         if (result != null)
@@ -1016,16 +1022,27 @@ public class MCodeHandler(
                             return result;
                         }
                         // Deleted trigger or no SBC fields in the expression - let RRF handle M581.1 natively
-                        break;
                     }
-                    throw new OperationCanceledException();
+                    else if (code.TryGetInt('T', out int m581TriggerNumber))
+                    {
+                        if (code.MinorNumber != 1 && code.Parameters.Any(parameter => parameter.Letter is not 'T' and not 'R' and not 'K' and not 'S'))
+                        {
+                            // M581 with inputs hands ownership back to RRF - clear any DSF-managed trigger for this slot
+                            await sbcTriggerService.RemoveAsync(m581TriggerNumber, cancellationToken);
+                        }
+                        else
+                        {
+                            // Enable condition and action apply to the trigger whichever code created it
+                            Message? result = await sbcTriggerService.UpdateAsync(m581TriggerNumber, code, cancellationToken);
+                            if (result is not null)
+                            {
+                                return result;
+                            }
+                        }
+                    }
+                    break;
                 }
-                // Plain M581 hands ownership back to RRF — clear any DSF-managed trigger for this slot
-                if (code.TryGetInt('T', out int m581TriggerNumber))
-                {
-                    sbcTriggerService.Remove(m581TriggerNumber);
-                }
-                break;
+                throw new OperationCanceledException();
 
             // Configure network protocols
             case 586:

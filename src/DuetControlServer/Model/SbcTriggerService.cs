@@ -41,10 +41,12 @@ public sealed class SbcTriggerService(
     {
         public required string Expression { get; init; }
         public required string[] WatchedPaths { get; init; }
-        public int Condition { get; init; }
-        public bool EmergencyStop { get; init; }
+        public int Condition { get; set; }
+        public int Action { get; set; }
         public bool LastResult { get; set; }
     }
+
+    private static readonly string[] _actionNames = ["emergency stop", "pause", "run macro", "feed hold", "feed hold and abort"];
 
     /// <summary>
     /// Builds a dot-notation path string from an observer path array (uses property names and collection names).
@@ -91,6 +93,11 @@ public sealed class SbcTriggerService(
     private readonly AsyncAutoResetEvent _signal = new(false);
 
     /// <summary>
+    /// Serialises the evaluation and the stored state of triggers, so that a stale evaluation cannot overwrite a fresh seed
+    /// </summary>
+    private readonly DuetSharedLibrary.AsyncLock _evaluationLock = new();
+
+    /// <summary>
     /// Subscribes to OM change notifications when started
     /// </summary>
     public override Task StartAsync(CancellationToken cancellationToken)
@@ -131,10 +138,7 @@ public sealed class SbcTriggerService(
         // P-1 (integer) means delete/clear the trigger. RRF clears its slot too, which also resets the action
         if (pParam.Type == typeof(int) && (int)pParam == -1)
         {
-            lock (_triggers)
-            {
-                _triggers.Remove(triggerNumber);
-            }
+            await RemoveAsync(triggerNumber, cancellationToken);
             return null;
         }
 
@@ -146,7 +150,8 @@ public sealed class SbcTriggerService(
 
         if (!expressions.ContainsSbcFields(triggerExpression))
         {
-            // No SBC fields — let RRF handle M581.1 natively
+            // No SBC fields - let RRF handle M581.1 natively, which replaces any SBC trigger in this slot
+            await RemoveAsync(triggerNumber, cancellationToken);
             return null;
         }
 
@@ -156,48 +161,49 @@ public sealed class SbcTriggerService(
             return new Message(MessageType.Error, "K parameter must be between 0 and 4");
         }
 
-        int condition = code.TryGetInt('R', out int rParam) ? rParam : 0;
-
         // Clear any existing pin-based RRF trigger for this slot to avoid duplicate firing
         await ExecuteInternalM581Async(code, [new('T', triggerNumber), new('P', -1)], cancellationToken);
 
-        // Evaluate the expression immediately to seed LastResult, so that a true expression
-        // at registration time does not cause a spurious trigger on the first OM change.
-        // Like in RRF, a trigger whose expression cannot be evaluated is cleared and the code fails
-        bool initialResult;
-        try
+        string[] watchedPaths = [.. expressions.ExtractFieldPaths(triggerExpression)];
+        int condition;
+        using (await _evaluationLock.LockAsync(cancellationToken))
         {
-            Commands.Code evalCode = codeFactory.Create();
-            evalCode.Channel = CodeChannel.Trigger;
-            object? evalResult = await expressions.EvaluateExpressionToValueAsync(evalCode, triggerExpression, false, cancellationToken);
-            initialResult = evalResult is bool b && b;
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
+            // Evaluate the expression immediately to seed LastResult, so that a true expression
+            // at registration time does not cause a spurious trigger on the first OM change.
+            // Like in RRF, a trigger whose expression cannot be evaluated is cleared and the code fails
+            bool initialResult;
+            try
+            {
+                initialResult = await EvaluateAsync(triggerExpression, cancellationToken);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                lock (_triggers)
+                {
+                    _triggers.Remove(triggerNumber);
+                }
+                return new Message(MessageType.Error, e.Message);
+            }
+
+            // RRF performs the action of the slot when M582 fires it, but P-1 has reset that to the default
+            if (hasAction)
+            {
+                await ExecuteInternalM581Async(code, [new('T', triggerNumber), new('K', action)], cancellationToken);
+            }
+
             lock (_triggers)
             {
-                _triggers.Remove(triggerNumber);
+                // Like in RRF, a replaced trigger keeps its enable condition unless R is given
+                condition = code.TryGetInt('R', out int rParam) ? rParam : (_triggers.GetValueOrDefault(triggerNumber)?.Condition ?? 0);
+                _triggers[triggerNumber] = new TriggerState
+                {
+                    Expression = triggerExpression,
+                    WatchedPaths = watchedPaths,
+                    Condition = condition,
+                    Action = hasAction ? action : Math.Min(triggerNumber, 2),
+                    LastResult = initialResult
+                };
             }
-            return new Message(MessageType.Error, e.Message);
-        }
-
-        // RRF performs the action of the slot when M582 fires it, but P-1 has reset that to the default
-        if (hasAction)
-        {
-            await ExecuteInternalM581Async(code, [new('T', triggerNumber), new('K', action)], cancellationToken);
-        }
-
-        string[] watchedPaths = [.. expressions.ExtractFieldPaths(triggerExpression)];
-        lock (_triggers)
-        {
-            _triggers[triggerNumber] = new TriggerState
-            {
-                Expression = triggerExpression,
-                WatchedPaths = watchedPaths,
-                Condition = condition,
-                EmergencyStop = hasAction ? action == 0 : triggerNumber == 0,
-                LastResult = initialResult
-            };
         }
 
         logger.LogInformation("Registered SBC trigger {Number} with expression '{Expression}' (condition {Condition})", triggerNumber, triggerExpression, condition);
@@ -224,19 +230,119 @@ public sealed class SbcTriggerService(
     }
 
     /// <summary>
-    /// Remove a DSF-managed trigger, if one is registered for the given slot.
-    /// Called when plain M581 (re)configures or deletes a trigger so RRF takes back ownership.
+    /// Whether any DSF-managed trigger is registered
     /// </summary>
-    /// <param name="triggerNumber">Trigger number (0–31)</param>
-    public void Remove(int triggerNumber)
+    public bool HasTriggers
     {
-        lock (_triggers)
+        get
         {
-            if (_triggers.Remove(triggerNumber))
+            lock (_triggers)
             {
-                logger.LogInformation("Removed SBC trigger {Number} (superseded by M581)", triggerNumber);
+                return _triggers.Count > 0;
             }
         }
+    }
+
+    /// <summary>
+    /// Remove a DSF-managed trigger, if one is registered for the given slot.
+    /// Called when M581 or M581.1 (re)configures or deletes a trigger so RRF takes back ownership.
+    /// </summary>
+    /// <param name="triggerNumber">Trigger number (0-31)</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    public async Task RemoveAsync(int triggerNumber, CancellationToken cancellationToken)
+    {
+        using (await _evaluationLock.LockAsync(cancellationToken))
+        {
+            lock (_triggers)
+            {
+                if (_triggers.Remove(triggerNumber))
+                {
+                    logger.LogInformation("Removed SBC trigger {Number}", triggerNumber);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Apply the enable condition and action of an M581 or M581.1 without inputs or expression to a DSF-managed trigger,
+    /// or report it if neither is given
+    /// </summary>
+    /// <param name="triggerNumber">Trigger number (0-31)</param>
+    /// <param name="code">M581 or M581.1 code with optional R and K parameters</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Result message, or null to pass the code on to RRF</returns>
+    public async Task<Message?> UpdateAsync(int triggerNumber, Commands.Code code, CancellationToken cancellationToken)
+    {
+        bool hasAction = code.TryGetInt('K', out int action);
+        if (hasAction && action is < 0 or > 4)
+        {
+            // RRF rejects the code without changing anything
+            return null;
+        }
+
+        using (await _evaluationLock.LockAsync(cancellationToken))
+        {
+            TriggerState? state;
+            lock (_triggers)
+            {
+                if (!_triggers.TryGetValue(triggerNumber, out state))
+                {
+                    return null;
+                }
+            }
+
+            bool hasCondition = code.TryGetInt('R', out int condition);
+            if (hasCondition)
+            {
+                // Seed the expression result again like RRF, so that re-enabling the trigger does not fire on a change while it was disabled
+                try
+                {
+                    state.LastResult = await EvaluateAsync(state.Expression, cancellationToken);
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    lock (_triggers)
+                    {
+                        _triggers.Remove(triggerNumber);
+                    }
+                    return new Message(MessageType.Error, e.Message);
+                }
+                state.Condition = condition;
+            }
+
+            if (hasAction)
+            {
+                // RRF stores the action for M582 and sends no reply
+                state.Action = action;
+                return null;
+            }
+            if (hasCondition)
+            {
+                return new Message();
+            }
+
+            string conditionText = state.Condition switch
+            {
+                < 0 => "if enabled would fire",
+                1 => "fires only when printing",
+                2 => "fires only when not printing",
+                _ => "fires"
+            };
+            return new Message(MessageType.Success, $"Trigger {triggerNumber} (K{state.Action}, {_actionNames[state.Action]}) {conditionText} {((state.Condition > 0) ? "and" : "when")} expression {{{state.Expression}}} becomes true");
+        }
+    }
+
+    /// <summary>
+    /// Evaluate a trigger expression
+    /// </summary>
+    /// <param name="expression">Expression to evaluate</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Whether the expression is true</returns>
+    private async Task<bool> EvaluateAsync(string expression, CancellationToken cancellationToken)
+    {
+        Commands.Code evalCode = codeFactory.Create();
+        evalCode.Channel = CodeChannel.Trigger;
+        return await expressions.EvaluateExpressionToValueAsync(evalCode, expression, false, cancellationToken) is true;
     }
 
     /// <summary>
@@ -284,22 +390,31 @@ public sealed class SbcTriggerService(
             {
                 try
                 {
-                    Commands.Code evalCode = codeFactory.Create();
-                    evalCode.Channel = CodeChannel.Trigger;
-                    object? result = await expressions.EvaluateExpressionToValueAsync(evalCode, state.Expression, false, stoppingToken);
-                    bool newResult = result is bool b && b;
-
                     bool fire;
-                    lock (_triggers)
+                    int action;
+                    using (await _evaluationLock.LockAsync(stoppingToken))
                     {
-                        fire = newResult && !state.LastResult;
+                        // Skip a trigger that has been replaced or removed since the snapshot. Like in RRF, a disabled trigger is not evaluated either
+                        bool active;
+                        lock (_triggers)
+                        {
+                            active = _triggers.TryGetValue(triggerNum, out TriggerState? current) && current == state && state.Condition >= 0;
+                        }
+                        if (!active)
+                        {
+                            continue;
+                        }
+
+                        bool newResult = await EvaluateAsync(state.Expression, stoppingToken);
+                        fire = newResult && !state.LastResult && IsTriggerConditionMet(state.Condition);
                         state.LastResult = newResult;
+                        action = state.Action;
                     }
 
-                    if (fire && IsTriggerConditionMet(state.Condition))
+                    if (fire)
                     {
                         logger.LogInformation("SBC trigger {Number} fired (expression: '{Expression}')", triggerNum, state.Expression);
-                        if (state.EmergencyStop)
+                        if (action == 0)
                         {
                             // Request the emergency stop from the link directly so that it cannot wait behind other codes
                             await linkInterface.EmergencyStopAsync(stoppingToken);
@@ -346,15 +461,16 @@ public sealed class SbcTriggerService(
     /// <summary>
     /// Returns true if the trigger condition (R parameter) allows firing given the current print status.
     /// </summary>
-    /// <param name="condition">0 = always, 1 = only while printing, 2 = only while not printing</param>
+    /// <param name="condition">0 = always, 1 = only while printing, 2 = only while not printing, anything else = never</param>
     /// <remarks>
     /// This follows the job and not the machine status, which a feed hold hides.
     /// The job processor is not locked because it stays locked while a file is being parsed
     /// </remarks>
     private bool IsTriggerConditionMet(int condition) => condition switch
     {
+        0 => true,
         1 => jobProcessor.IsJobRunning,
         2 => !jobProcessor.IsJobRunning,
-        _ => true
+        _ => false
     };
 }
