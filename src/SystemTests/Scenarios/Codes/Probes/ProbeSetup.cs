@@ -94,12 +94,8 @@ internal static class ProbeSetup
     internal static async Task TriggerProbeAtAsync(Bench bench, ScheduledMove dive, float distance, int probeNumber = 0)
     {
         await WaitForClockSyncAsync(bench);
-        ScheduleMoveHeader header = dive.Header;
-        Assert.That(distance, Is.InRange(0.0f, header.DecelStartDistance), "the probe triggers before the dive decelerates");
-        double clocks = distance <= header.AccelDistance
-            ? Math.Sqrt(2.0 * distance / header.Acceleration)
-            : header.AccelClocks + ((distance - header.AccelDistance) / header.TopSpeed);
-        uint whenTriggered = header.WhenToExecute + (uint)Math.Round(clocks);
+        Assert.That(distance, Is.InRange(0.0f, dive.Header.DecelStartDistance), "the probe triggers before the dive decelerates");
+        uint whenTriggered = dive.WhenReaching(distance);
 
         await bench.CanMaster.WaitUntilAsync(() => (int)(bench.CanMaster.Clock.MasterClock - whenTriggered) > 0, 20_000,
                                              $"the dive reaching {distance} mm");

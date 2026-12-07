@@ -204,8 +204,8 @@ extern "C"
 	//
 	// `usedTimestamp` reports whether the answer came from evaluating at `whenTicks` or from where the
 	// drive is now. It is 0 when `whenTicks` is 0 - what a board using the older message reports - and
-	// when the step-clock fit is not yet trusted. Falling back leaves the overshoot uncorrected, which
-	// the caller has to be able to tell.
+	// when the step-clock fit is not yet trusted. Falling back leaves the travel between the trigger and
+	// the report uncorrected, which the caller has to be able to tell.
 	//
 	// Returns 1 on success, 0 if `drive` is out of range.
 	int32_t DuetRT_MotionGetPositionAt(DuetRTHandle* h,

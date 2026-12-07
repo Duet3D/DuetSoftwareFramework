@@ -505,10 +505,11 @@ decision, and it runs under the planner lock:
    belongs to exactly one drive; a report that maps to none, or to a drive this move did not arm, is
    refused and logged rather than acted on.
 3. **Ask where it was**, via `DuetRT_MotionGetPositionAt(drive, whenTriggered)`.
-   [MotionService::GetPositionAt](src/DuetRealtimeCore/src/SBC/MotionService.cpp) converts the
-   timestamp into the movement timebase and evaluates the drive's segment chain at that instant. It
-   reads the tracker as the motion thread last left it and does not advance it - advancing retires
-   and releases segments, and the segment freelist is not thread-safe.
+   [MotionSystem::GetPositionAt](src/DuetRealtimeCore/src/Motion/MotionSystem.cpp) converts the
+   timestamp into the movement timebase and evaluates the drive's segment chain at that instant, or
+   at the present when there is no usable timestamp, as RepRapFirmware does for a trigger without a
+   time. It reads the tracker as the motion thread last left it and does not advance it - advancing
+   retires and releases segments, and the segment freelist is not thread-safe.
 4. **Send the wind-back.** `CanMessageRevertPosition` says what the move should have amounted to, as
    **steps since the move began** - `position - positionAtMoveStart` - one message per board, because
    a message names drivers by their number on the board carrying them. It is sent with a reply type
@@ -660,9 +661,9 @@ The last two are where mistakes hide. A trigger timestamp is a reading of the **
 segment is timed in the **movement** timebase; evaluating one against the other reads the switch as
 having fired `movementDelay` later than it did. And until the fit is trusted, a controller timestamp
 means nothing at all on the SBC - `GetPositionAt` reports whether it used the timestamp or fell back
-to where the drives are now, so the caller knows which answer it got. Falling back leaves the
-overshoot the timestamp exists to remove, which is a small error; using an unsynchronised clock gives
-a position with no relation to where the move stopped.
+to where the drives are now, so the caller knows which answer it got. Falling back leaves the travel
+between the trigger and the report uncorrected, which is a small error; using an unsynchronised clock
+gives a position with no relation to where the move stopped.
 
 `M122` reports whether the clock is synchronised and how far the movement timebase lags, because
 nothing else shows either and an unfitted clock breaks nothing until an endstop fires.

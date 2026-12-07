@@ -197,15 +197,17 @@ bool MotionSystem::GetPositionAt(size_t drive, uint32_t whenTicks, int32_t& posi
 	// outside the move
 	const bool canUseTimestamp = whenTicks != 0 && StepTimer::GetClockStats().synced;
 
-	// A trigger timestamp is on the raw step clock and segments are timed in the movement timebase;
-	// evaluating one against the other would put the drive at the end of whatever phase it was in
-	const uint32_t whenInMovementTime = StepTimer::ConvertLocalToMovementTime(whenTicks);
+	// Without a usable timestamp the drive is located now, as RepRapFirmware's EndstopHitDetails::SetAction
+	// does. A trigger timestamp is on the raw step clock and segments are timed in the movement
+	// timebase; evaluating one against the other would put the drive at the end of whatever phase it
+	// was in
+	const uint32_t when = canUseTimestamp ? whenTicks : StepTimer::GetTimerTicks();
+	const uint32_t whenInMovementTime = StepTimer::ConvertLocalToMovementTime(when);
 
 	// Not advanced here: advancing releases segments, and the segment freelist belongs to the motion
 	// thread, which advances every tracker once a millisecond
 	const DriveTracker& tracker = m_trackers[drive];
-	position = canUseTimestamp ? lrintf(tracker.GetCurrentPosition(whenInMovementTime))
-							   : tracker.GetMotorPosition();
+	position = lrintf(tracker.GetCurrentPosition(whenInMovementTime));
 	positionAtMoveStart = tracker.GetPositionAtMoveStart();
 	usedTimestamp = canUseTimestamp;
 	return true;

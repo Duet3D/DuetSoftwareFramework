@@ -24,6 +24,19 @@ internal sealed record ScheduledMove(ScheduleMoveHeader Header, ScheduleMoveDriv
     /// <summary>How long the boards will take to run the move, in step clocks</summary>
     public uint TotalClocks => Header.AccelClocks + Header.SteadyClocks + Header.DecelClocks;
 
+    /// <summary>Master step clock reading at which a move from rest has travelled a distance (mm) short of its deceleration</summary>
+    public uint WhenReaching(float distance)
+    {
+        double clocks = distance <= Header.AccelDistance
+            ? Math.Sqrt(2.0 * distance / Header.Acceleration)
+            : Header.AccelClocks + ((distance - Header.AccelDistance) / Header.TopSpeed);
+        return Header.WhenToExecute + (uint)Math.Round(clocks);
+    }
+
+    /// <summary>How far (mm) a move from rest has travelled by a master step clock reading in its constant-speed phase</summary>
+    public double DistanceWhileCruisingAt(uint when)
+        => Header.AccelDistance + (Header.TopSpeed * (double)(int)(when - Header.WhenToExecute - Header.AccelClocks));
+
     /// <summary>Whether the header's flags byte carries the given flag</summary>
     public bool Has(ScheduleMoveFlags flag) => ((ScheduleMoveFlags)Header.Flags & flag) != 0;
 

@@ -517,9 +517,8 @@ internal sealed class EndstopCorrection(
             if (!usedTimestamp)
             {
                 Interlocked.Increment(ref _correctionsWithoutTimestamp);
-                // Either the board sent no timestamp or the step-clock fit is not yet trusted. The
-                // engine has fallen back to where the drives are now, which leaves the overshoot the
-                // timestamp exists to remove - a small error rather than a wild one
+                // The engine located the drive now rather than at the trigger, so the travel while
+                // the report was on its way is not reverted
                 logger.LogDebug("Reverting drive {Drive} without a trigger timestamp", drive);
             }
 

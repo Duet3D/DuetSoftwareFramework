@@ -193,10 +193,11 @@ namespace Duet::Sbc::Motion
 		// move began: what undoing an endstop overshoot needs, the position at the moment the switch
 		// fired rather than the one the stop message caught.
 		//
-		// `usedTimestamp` says whether the answer came from evaluating at `whenTicks` or from where
-		// the drive is now. It is false when `whenTicks` is zero, which is what a board using the
-		// older message reports, and when the step-clock fit is not yet trusted, because a controller
-		// timestamp then cannot be placed on this side's clock.
+		// `usedTimestamp` says whether the answer came from evaluating at `whenTicks` or at the
+		// present. It is false when `whenTicks` is zero, which is what a board using the older message
+		// reports, and when the step-clock fit is not yet trusted, because a controller timestamp then
+		// cannot be placed on this side's clock. The present is later than the trigger by the time
+		// the report took to arrive, so that answer includes the travel in between.
 		//
 		// Reads the trackers without advancing them, so it may be called from a thread other than the
 		// motion thread. Returns false if `drive` is out of range.
