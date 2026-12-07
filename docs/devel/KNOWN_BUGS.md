@@ -20,6 +20,7 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 ### Object Model
 - [ ] `om-default-boards` records `1`; DSF reports `true`.
 - [ ] Nothing sets `state.thisInput`, so `inputs[state.thisInput]` is an error.
+- [ ] `move.motionSystems[]` stays empty, so `userPosition` and `virtualEPos` are never reported. `userPosition` is to be the user position, as `move.axes[].userPosition` reports it, which deviates from RepRapFirmware: it reports `MovementState::raw.coords`, the commanded head position in machine coordinates, which is an RRF bug ([RepRapFirmware#1352](https://github.com/Duet3D/RepRapFirmware/issues/1352)) recorded in references `g53-machine-coordinates`, `g68-rotate-coordinates` and `g29-probe-on-mapped-tool-carriage`. `G92Tests.G92SetsTheMotionSystemUserPosition`, `TheMotionSystemUserPositionIsTheAxesUserPosition`, `G92ESetsTheVirtualExtruderPosition`.
 
 ### Kinematics
 - [ ] Delta kinematics can't set `NumTowers` using gcode
