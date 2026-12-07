@@ -189,6 +189,20 @@ namespace Duet::Sbc::Motion
 		// resynchronise against; this is what a live position display wants.
 		void GetLivePositions(std::span<int32_t> positions, uint32_t now) const noexcept;
 
+		// Where a drive was at `whenTicks` on the raw step clock, and where it was when its current
+		// move began: what undoing an endstop overshoot needs, the position at the moment the switch
+		// fired rather than the one the stop message caught.
+		//
+		// `usedTimestamp` says whether the answer came from evaluating at `whenTicks` or from where
+		// the drive is now. It is false when `whenTicks` is zero, which is what a board using the
+		// older message reports, and when the step-clock fit is not yet trusted, because a controller
+		// timestamp then cannot be placed on this side's clock.
+		//
+		// Reads the trackers without advancing them, so it may be called from a thread other than the
+		// motion thread. Returns false if `drive` is out of range.
+		bool GetPositionAt(size_t drive, uint32_t whenTicks, int32_t& position,
+						   int32_t& positionAtMoveStart, bool& usedTimestamp) const noexcept;
+
 		// Force motor positions, for homing and for resynchronising after a move that was cut short.
 		// Only the drives named in `drives` are taken, and only as far as `positions` reaches.
 		void SetMotorPositions(LogicalDrivesBitmap drives, std::span<const int32_t> positions) noexcept;

@@ -148,21 +148,8 @@ namespace Duet::Sbc
 		// False means the queue is full and the position was not taken - never a silent drop.
 		bool SetMotorPositions(uint32_t driveMask, std::span<const int32_t> positions);
 
-		// Where a drive was at a given step-clock time, and where it was when the current move began.
-		//
-		// This is the one question only this side can answer: it planned the motion and holds the
-		// segment chain, so it can evaluate the profile at an instant that has already passed. That is
-		// what undoing an endstop overshoot needs - the position at the moment the switch fired, not
-		// the position the stop message happened to catch.
-		//
-		// `usedTimestamp` says whether the answer came from evaluating at `whenTicks` or from where
-		// the drive is now. It is false when `whenTicks` is zero, which is what a board using the
-		// older message reports, and when the step-clock fit is not yet trusted - the two clocks then
-		// share nothing but their rate, so evaluating at a controller timestamp would extrapolate far
-		// outside the move. Falling back leaves the overshoot, which is a small error rather than a
-		// wild one. The caller has to know which it got, because it decides what to do about it.
-		//
-		// Returns false if `drive` is out of range.
+		// Where a drive was at a given step-clock time; see MotionSystem::GetPositionAt. Called from a
+		// managed thread, so it reads the trackers as the motion thread last left them.
 		bool GetPositionAt(size_t drive, uint32_t whenTicks, int32_t& position,
 						   int32_t& positionAtMoveStart, bool& usedTimestamp) const;
 
