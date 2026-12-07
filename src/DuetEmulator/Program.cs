@@ -80,9 +80,12 @@ runCommand.SetAction(async (result, token) =>
         Console.WriteLine();
     }
 
+    ComparisonOptions options = ComparisonFrom(result);
+    await File.WriteAllTextAsync(Path.Combine(output, CaptureReport.FileName), CaptureReport.Markdown(captures, options), token);
+    Console.WriteLine($"Report: {Path.Combine(output, CaptureReport.FileName)}");
     if (captures.Count == 2)
     {
-        IReadOnlyList<CaptureDifference> differences = CaptureComparison.Compare(captures[0], captures[1], ComparisonFrom(result));
+        IReadOnlyList<CaptureDifference> differences = CaptureComparison.Compare(captures[0], captures[1], options);
         string report = CaptureComparison.Report(differences, captures[0], captures[1]);
         await File.WriteAllTextAsync(Path.Combine(output, "differences.txt"), report, token);
         Console.WriteLine(report);
@@ -111,6 +114,34 @@ diffCommand.SetAction(result =>
 Argument<string> captureArgument = new("capture") { Description = "A capture, or the directory it is in" };
 Command showCommand = new("show", "Print a capture as readable text") { captureArgument };
 showCommand.SetAction(result => Console.WriteLine(MachineCapture.Load(result.GetRequiredValue(captureArgument)).Report()));
+
+// report
+Argument<string> runArgument = new("run")
+{
+    Description = "A saved run's directory, holding a capture for each stack (rrf, dsf), or one capture or the directory it is in"
+};
+Option<FileInfo?> reportOutOption = new("--out", "-o") { Description = "Write the report to this file rather than printing it" };
+Command reportCommand = new("report", "Write a saved run's captures as a Markdown report, step by step, compared when there are two")
+{
+    runArgument, reportOutOption, timeToleranceOption, ignorePathOption, ignoreCanTypeOption, noPinsOption
+};
+reportCommand.SetAction(async (result, token) =>
+{
+    string run = result.GetRequiredValue(runArgument);
+    IReadOnlyList<MachineCapture> captures = Directory.Exists(run) && RepositoryFiles.RunCaptures(run) is { Count: > 0 } stacks
+        ? [.. stacks.Values]
+        : [MachineCapture.Load(run)];
+    string report = CaptureReport.Markdown(captures, ComparisonFrom(result));
+    if (result.GetValue(reportOutOption) is FileInfo file)
+    {
+        await File.WriteAllTextAsync(file.FullName, report, token);
+        Console.Error.WriteLine($"Report: {file.FullName}");
+    }
+    else
+    {
+        Console.Write(report);
+    }
+});
 
 // serve
 Option<int> portOption = new("--port", "-p")
@@ -150,6 +181,6 @@ serveCommand.SetAction(async (result, token) =>
 
 RootCommand root = new("Run the Duet emulation bench: scenarios, captures and interactive sessions on RepRapFirmware and DSF")
 {
-    runCommand, diffCommand, showCommand, serveCommand
+    runCommand, diffCommand, showCommand, reportCommand, serveCommand
 };
 return await root.Parse(args).InvokeAsync();

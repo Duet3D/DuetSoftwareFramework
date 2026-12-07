@@ -10,6 +10,8 @@ captured: every code and reply, CAN frame, object model change and pin change, i
     scripts/emulate.py run homing.yaml --stack rrf              on one stack
     scripts/emulate.py diff build/emulation/scenarios/endstop-homing/rrf build/emulation/scenarios/endstop-homing/dsf
     scripts/emulate.py show build/emulation/scenarios/endstop-homing/dsf
+    scripts/emulate.py report build/emulation/scenarios/endstop-homing -o homing.md
+                                                                a saved run as a Markdown report, step by step
 
 A session boots the boards once and runs steps one at a time, on both stacks side by side:
 
@@ -27,7 +29,8 @@ A session boots the boards once and runs steps one at a time, on both stacks sid
     scripts/emulate.py om move.axes                             the object model at a key
     scripts/emulate.py capture --text                           everything recorded so far
     scripts/emulate.py differences                              how the stacks differ so far
-    scripts/emulate.py save                                     save the captures
+    scripts/emulate.py report -o session.md                     the session as a Markdown report, step by step
+    scripts/emulate.py save                                     save the captures, their differences and report
     scripts/emulate.py export src/DuetEmulation/Scenarios/homing.yaml --skip 4    save the session as a scenario, without step 4
     scripts/emulate.py restart --replay                         boot the boards afresh and run the steps again
     scripts/emulate.py stop                                     end the session
@@ -108,6 +111,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     show_capture = commands.add_parser('show', help='print a capture as text')
     show_capture.add_argument('capture')
 
+    report = commands.add_parser('report', help='the captures as a Markdown report, step by step: the session\'s, or a saved run\'s')
+    report.add_argument('run', nargs='?',
+                        help='a saved run\'s directory, such as build/emulation/scenarios/<name>, or one capture (default: the session\'s)')
+    report.add_argument('-o', '--out', metavar='FILE', help='write it to this file rather than printing it')
+    comparison_arguments(report)
+
     serve = commands.add_parser('serve', help='serve sessions, on localhost unless given --host')
     serve.add_argument('-o', '--out', metavar='DIR', help='where sessions\' files go (default: build/emulation/sessions)')
 
@@ -153,7 +162,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     capture.add_argument('--since', type=int, help='from this event on')
     capture.add_argument('--text', action='store_true', help='as text')
     commands.add_parser('differences', help='how the stacks differ so far')
-    commands.add_parser('save', help='save the captures and their differences')
+    commands.add_parser('save', help='save the captures, their differences and their report')
     export = commands.add_parser('export', help='the session as a scenario: printed, or saved in the repository')
     export.add_argument('path', nargs='?', help='where to save it, a YAML file under src/DuetEmulation/Scenarios given from the repository\'s root (default: print it)')
     export.add_argument('--name', help='the scenario\'s name (default: the session\'s)')
@@ -172,6 +181,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return tool(['diff', args.first, args.second] + comparison_flags(args))
     if command == 'show':
         return tool(['show', args.capture])
+    if command == 'report' and args.run is not None:
+        return tool(['report', args.run] + (['--out', args.out] if args.out else []) + comparison_flags(args))
     if command == 'serve':
         return tool(['serve', '--host', args.host, '--port', str(args.port)] + (['--out', args.out] if args.out else []))
 
@@ -218,6 +229,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif command == 'differences':
             answer = emulator.request(server, 'GET', '/api/differences')
             print(answer['report'] if not args.json else json.dumps(answer, indent=2))
+        elif command == 'report':
+            if args.ignore_path or args.ignore_can_type:
+                p.error('report: --ignore-path and --ignore-can-type apply to a saved run, not to the session')
+            query = '&'.join(q for q in ('pins=0' if args.no_pins else '',
+                                         f'tolerance={args.time_tolerance}' if args.time_tolerance is not None else '') if q)
+            answer = emulator.request(server, 'GET', '/api/report' + (f'?{query}' if query else ''))
+            if args.json:
+                show(answer, True)
+            elif args.out:
+                with open(args.out, 'w', encoding='utf-8') as file:
+                    file.write(answer['markdown'])
+                print(f'Saved {args.out}')
+            else:
+                print(answer['markdown'], end='')
         elif command == 'save':
             show(emulator.request(server, 'POST', '/api/save'), True)
         elif command == 'export':

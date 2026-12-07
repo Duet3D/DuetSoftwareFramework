@@ -51,7 +51,8 @@ namespace DuetEmulator;
 /// <item><term>GET /api/capture?since=N&amp;format=text</term><description>The events recorded, from the Nth on</description></item>
 /// <item><term>GET /api/alignment</term><description>The stacks' captures lined up; <c>periodic</c>, <c>fields</c>, <c>pins</c> and <c>tolerance</c> change what is compared</description></item>
 /// <item><term>GET /api/differences</term><description>How the stacks' captures differ so far, as a report</description></item>
-/// <item><term>POST /api/save</term><description>Save the captures and their differences</description></item>
+/// <item><term>GET /api/report</term><description>The captures as a Markdown report step by step, compared when there are two</description></item>
+/// <item><term>POST /api/save</term><description>Save the captures, their differences and their report</description></item>
 /// <item><term>GET /api/boards</term><description>The session's expansion boards, with their ports and what they have done</description></item>
 /// <item><term>GET /api/board-types</term><description>The expansion boards a session can have</description></item>
 /// <item><term>POST /api/scenario</term><description>The session as a scenario: the steps to keep, those to move to config.g; with <c>path</c>, saved there</description></item>
@@ -59,6 +60,7 @@ namespace DuetEmulator;
 /// <item><term>GET /api/scenarios/file?path=...</term><description>One scenario file, read</description></item>
 /// <item><term>GET /api/runs</term><description>The saved runs under build/emulation</description></item>
 /// <item><term>GET /api/runs/{kind}/{name}</term><description>A saved run's captures, lined up when it has two</description></item>
+/// <item><term>GET /api/runs/{kind}/{name}/report</term><description>A saved run's captures as a Markdown report</description></item>
 /// </list>
 /// </remarks>
 public sealed class SessionServer : IAsyncDisposable
@@ -200,6 +202,11 @@ public sealed class SessionServer : IAsyncDisposable
                 ["report"] = CaptureComparison.Report(differences, session.Stacks[0].Capture, session.Stacks[1].Capture)
             });
         });
+        app.MapGet("/api/report", (HttpRequest request) =>
+        {
+            Session session = _hub.Session;
+            return Json(Report(session.Scenario.Name, session.Report(Options(request))));
+        });
         app.MapPost("/api/save", () => Json(ApiJson.Node(_hub.Session.Save())));
 
         app.MapGet("/api/boards", () =>
@@ -251,7 +258,16 @@ public sealed class SessionServer : IAsyncDisposable
             }
             return Json(json);
         });
+        app.MapGet("/api/runs/{kind}/{name}/report", (string kind, string name, HttpRequest request) =>
+            Json(Report(name, CaptureReport.Markdown([.. RepositoryFiles.Run($"{kind}/{name}").Values], Options(request)))));
     }
+
+    // A report as the API answers it: the Markdown, and the name of a file to save it as
+    private static JsonObject Report(string name, string markdown) => new()
+    {
+        ["fileName"] = $"{Output.SafeName(name)}-report.md",
+        ["markdown"] = markdown
+    };
 
     // The session as a scenario, saved in the repository when the request gives a path
     private async Task<JsonObject> ExportAsync(string body)

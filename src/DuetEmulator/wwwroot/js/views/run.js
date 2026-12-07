@@ -2,7 +2,7 @@
 
 import { api } from '../api.js';
 import { splitSteps } from '../capture.js';
-import { h, icon, latestRequest, replace, stored } from '../dom.js';
+import { download, h, icon, latestRequest, replace, stored } from '../dom.js';
 import { optionsQuery } from './step.js';
 
 const cache = new Map();
@@ -55,7 +55,19 @@ function render(page, id, run) {
       h('h1', {}, run.name),
       h('span', { class: 'muted' }, `${id} · ${['MB6HC', ...boards].join(' · ')}`),
       run.alignment ? h('span', { class: `badge ${differences.length === 0 ? 'ok' : 'diff'}` },
-        differences.length === 0 ? 'No differences' : `${differences.length} difference${differences.length === 1 ? '' : 's'}`) : null),
+        differences.length === 0 ? 'No differences' : `${differences.length} difference${differences.length === 1 ? '' : 's'}`) : null,
+      h('button', { class: 'button', type: 'button', style: 'margin-left: auto', title: 'The run as a Markdown report', onclick: async e => {
+        const button = e.currentTarget;
+        button.disabled = true;
+        try {
+          const answer = await api.get(`/runs/${id}/report`);
+          download(answer.fileName, answer.markdown, 'text/markdown');
+        } catch (error) {
+          alert(error.message);
+        } finally {
+          button.disabled = false;
+        }
+      } }, 'Download report')),
     header.config ? h('details', { class: 'card' }, h('summary', { class: 'card-head', style: 'cursor: pointer; font-size: 13px; font-weight: 600' }, 'config.g'),
       h('pre', { class: 'event-list', style: 'margin: 0' }, header.config)) : null,
     h('section', { class: 'card scroll-x' }, h('div', { class: 'steps-table', style: `--stacks: ${names.length}` },
