@@ -115,8 +115,10 @@ The maintainer merges it once CI is green and they have reviewed it. Then remove
 
 ## Questions to the maintainer
 
-- When a decision is the maintainer's (a behaviour, a default, a name users will keep) and they are in the session, ask it as soon as it comes up, as a question of its own, with the options and the one you recommend (in Claude Code, the AskUserQuestion tool). Never leave it only inside a status report, where it gets lost: status reports report progress. If it is still open later, ask it again the same way rather than repeating it in prose.
-- When working without them, record it in `<questions>`, numbered after the last one, with its context, the options and the answer you assume, and carry on with that assumption.
+- A decision is the maintainer's when it sets a behaviour, a default or a name users will keep, or when it changes what was asked for, such as whether to change a test or a reference they did not ask about. Anything a report would phrase as a choice for them ("Decision for you", "Do you want…", "If you'd rather…", "Either way…") is such a question.
+- Record every such question in `<questions>` as soon as it comes up, numbered after the last one there and in `<decision-doc>`, with its context, the options as a lettered list (**(a)**, **(b)**, …, one per item, never run together with semicolons), the one you recommend and the answer you assume meanwhile, each named by its letter.
+- When the maintainer is in the session, also ask it as a question of its own, with the options and the one you recommend (in Claude Code, the AskUserQuestion tool). Never leave it only inside a status report or a final summary, where it gets lost: these report progress, and may mention a question only by its number in `<questions>`. If it is still open later, ask it again the same way rather than repeating it in prose.
+- When working without them, carry on with the assumed answer.
 - Each answer, asked or recorded, states how difficult it is to implement and how fragile the finished implementation would be, so the maintainer can judge whether to change it later.
 - If you are unsure of the answer, say so and carry on with the assumption that seems best.
 - Answered questions move to `<decision-doc>`'s decisions log.
