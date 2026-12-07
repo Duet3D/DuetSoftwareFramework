@@ -83,11 +83,9 @@ axis in it, and why arming a stall endstop is a separate step from arming a swit
 
 **DuetControlServer.** [CreateEndstopMonitorAsync](src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs)
 sends one `CanMessageCreateInputMonitorV1` per port named by `M574`, each under the handle that
-driver's moves will name. `minInterval` is **zero**, where RepRapFirmware uses 30 ms. The interval
-costs no accuracy either way — the board timestamps the change in its interrupt and the drives are
-corrected from that timestamp rather than from when the message arrived — so what a nonzero interval
-buys is a bound on how much a chattering switch can say, and what it costs is travel that then has to
-be reverted. Zero stops at the first edge and accepts the chatter.
+driver's moves will name. `minInterval` is 30 ms, as in RepRapFirmware, which bounds how much a
+chattering switch can say. It costs no accuracy: the board timestamps the change in its interrupt and
+the drives are corrected from that timestamp rather than from when the message arrived.
 
 *Why it must happen at all:* an endstop that is configured but never monitored is never reported, so
 the move would run its full length with nothing to stop it. The failure is silent and looks like a

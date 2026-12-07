@@ -76,17 +76,9 @@ internal partial class MCodeHandler
     private const float MaxRelativeBabystep = 1.0f;
 
     /// <summary>
-    /// Shortest interval in ms between an endstop reporting twice
+    /// Shortest interval in ms between an endstop reporting twice (RepRapFirmware's <c>SwitchEndstop::MinimumSwitchReportInterval</c>)
     /// </summary>
-    /// <remarks>
-    /// Zero, where RepRapFirmware's <c>SwitchEndstop::MinimumSwitchReportInterval</c> is 30. The
-    /// interval does not cost accuracy either way - the board timestamps the change in its interrupt
-    /// and <c>CommandProcessor</c> corrects the drives from that timestamp, not from when the message
-    /// arrived - so what 30 would buy is a bound on how much a bouncing switch can say, and what it
-    /// would cost is up to 30ms of travel that then has to be reverted. Zero trades an unbounded
-    /// message rate from a bad switch for stopping at the first edge
-    /// </remarks>
-    private const ushort EndstopMinReportInterval = 0;
+    private const ushort EndstopMinReportInterval = 30;
 
     /// <summary>
     /// The reply when the motion engine would not take the new machine description

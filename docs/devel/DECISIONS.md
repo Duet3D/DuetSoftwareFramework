@@ -63,6 +63,17 @@ Options:
 
 Decision: (c), following the convention rather than the one code that differs. `P"nil"` and `P"<board>.nil"` take the position 0 path in the `M574` handler, recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortRemovesTheEndstop`. A small change, and not fragile.
 
+## 7. Endstop switch input monitors use RRF's 30 ms minimum report interval, not 0
+
+RRF creates a switch endstop's input monitor with `SwitchEndstop::MinimumSwitchReportInterval`, 30 ms (`m574-endstop-switch-low` records `minInterval` 30). DSF sent 0, on the argument that it stops the move at the first edge and accepts the chatter. The interval does not delay the first edge, and the board timestamps the edge in its interrupt, so once the position at the trigger timestamp is used the revert lands on that edge whatever the interval.
+
+Options:
+
+- **(a)** Keep 0: every change is reported, with no bound on how often a bouncing switch reports.
+- **(b)** Match RRF: 30 ms.
+
+Decision: (b). `EndstopMinReportInterval` in `MCodeHandler.Motion.cs` is 30, pinned by `M574Tests.SwitchEndstopAsksTheBoardCarryingItsPinToWatchIt`. A one-line change, and not fragile.
+
 ## 9. Driver codes refused part way in rrf-differences.md
 
 rrf-differences.md section 6.1 said "`M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board." For `M584`, RepRapFirmware also sends what it applied: `DoDriveMapping` records a refused `P` and still sends the steps per mm of every drive it mapped. `M906` sends each drive as it reads it, so it matches too. `M913` and `M917` had not been checked.
