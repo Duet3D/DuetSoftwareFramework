@@ -855,25 +855,27 @@ public class M558Tests : BenchFixture
 
     /// <summary>
     /// With M558 B1 a probing move runs with every heater suspended, and the heaters are resumed once
-    /// it has stopped
+    /// it has stopped; without B1 nothing is suspended, but the heaters are still told to resume
     /// </summary>
     /// <remarks>
-    /// RRF truth: GCodes4.cpp's probing states call Heat::SuspendHeaters(true) before the probing move
-    /// when GetTurnHeatersOff() and SuspendHeaters(false) once it has finished; for a heater on an
-    /// expansion board RemoteHeater::Suspend sends CanMessageSetHeaterTemperatureV1 commandSuspend and
-    /// then commandUnsuspend, whether or not the heater is on. Regression case
-    /// m558-heaters-off-while-probing. The probing move itself is G30's
+    /// RRF truth: GCodes4.cpp probingAtPoint2b calls Heat::SuspendHeaters(true) before the probing move
+    /// when GetTurnHeatersOff(), and probingAtPoint4 calls SuspendHeaters(false) once it has finished
+    /// whatever B says; for a heater on an expansion board RemoteHeater::Suspend sends
+    /// CanMessageSetHeaterTemperatureV1 commandSuspend and then commandUnsuspend, whether or not the
+    /// heater is on. Regression cases m558-heaters-off-while-probing and g30-single-probe. The probing
+    /// move itself is G30's, which needs X and Y homed
     /// </remarks>
-    [Category("KnownGap")]   // DSF probes with the heaters as they were
-    [Test]
-    public async Task M558B1SuspendsHeatersAroundTheProbingMove()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task M558BSuspendsHeatersAroundTheProbingMove(bool suspend)
     {
         const int heater = 0;
         await using Bench bench = await StartBenchAsync(ProbeLine + $"""
-             B1 F300
+             B{(suspend ? 1 : 0)} F300
             G31 K0 Z1.5 P500
             M308 S{heater} P"{Expansion.Temp(Machines.DriverBoard, 0)}" Y"thermistor"
             M950 H{heater} C"{Expansion.Out(Machines.DriverBoard, 0)}" T{heater}
+            G92 X0 Y0
             """);
 
         Task<string> probeTask = bench.Host.ExecuteCodeAsync("G30");
@@ -885,7 +887,7 @@ public class M558Tests : BenchFixture
 
         bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
         StopMove(bench.CanMaster, dive);
-        await probeTask;
+        Assert.That(await probeTask, Reply.IsEmpty, "the probe triggered");
 
         var resumed = bench.CanMaster.CanMessages<CanMessageSetHeaterTemperatureV1>()
                                      .Where(m => m.Message.Command == CanMessageSetHeaterTemperatureV1.CommandUnsuspend)
@@ -893,11 +895,11 @@ public class M558Tests : BenchFixture
         Assert.Multiple(() =>
         {
             Assert.That(suspendedBeforeMove.Select(m => (m.Board, (int)m.Message.HeaterNumber)),
-                        Is.EqualTo(new[] { (Machines.DriverBoard, heater) }),
-                        "the heater is suspended before the probing move (RRF RemoteHeater::Suspend(true))");
+                        suspend ? Is.EqualTo(new[] { (Machines.DriverBoard, heater) }) : Is.Empty,
+                        "the heater is suspended before the probing move only with B1 (RRF RemoteHeater::Suspend(true))");
             Assert.That(resumed.Select(m => (m.Board, (int)m.Message.HeaterNumber)),
                         Is.EqualTo(new[] { (Machines.DriverBoard, heater) }),
-                        "and resumed once it has stopped (RRF RemoteHeater::Suspend(false))");
+                        "and resumed once it has stopped, with or without B1 (RRF RemoteHeater::Suspend(false))");
         });
     }
 

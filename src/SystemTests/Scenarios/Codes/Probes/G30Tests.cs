@@ -605,7 +605,6 @@ public class G30Tests : BenchFixture
     /// probingAtPoint5 subtracts the error, so Z reads H/2 above the start height
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30HMovesTheDatumThroughTheLaterTaps()
     {
         const float h = 0.3f;
@@ -832,8 +831,8 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// The G30 half of <c>g29-g30-retract-macro-position</c>, which has no reference yet: the retract
     /// macro lifts Z 5 mm relative, which comes out at 2000 steps when the position the macro starts
-    /// from is where the dive ended. The case uses retractprobe.g, which DSF's G30 does not fall back
-    /// to (<see cref="G30RunsTheUnnumberedProbeMacros"/>), so this uses retractprobe0.g
+    /// from is where the dive ended. The case uses retractprobe.g; this uses retractprobe0.g, which is
+    /// tried first (<see cref="G30RunsTheUnnumberedProbeMacros"/>)
     /// </remarks>
     [Test]
     public async Task RetractProbeAfterAFailedG30StartsFromWhereTheDiveLeftTheHead()
@@ -863,10 +862,9 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RRF truth: GCodes2.cpp case 30 checks <c>AxesToHomeBeforeProbing()</c>, X and Y on a Cartesian
     /// machine (Kinematics.h; all three towers on a delta), against the homed axes before anything
-    /// else, replying "Insufficient axes homed for bed probing". DSF does not check
+    /// else, replying "Insufficient axes homed for bed probing"
     /// </remarks>
     [TestCaseSource(nameof(NotEnoughHomed))]
-    [Category("KnownGap")]
     public async Task G30RefusesUntilXAndYAreHomed(string homed)
     {
         await using Bench bench = await StartBenchAsync(ProbeConfig() + "\n" + MacroCounters, CountingMacros("0"));
@@ -926,11 +924,9 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RRF truth: plain G30 goes from probingAtPoint4 to 4a whatever the tap's outcome, and 4a lifts to
     /// <c>GetStartingHeight</c>, measured from Z0 on the unchanged datum. <c>g30-single-probe</c> and
-    /// <c>g30-height-correction-and-probe-number</c> record the lift of 40800 steps from Z −101 to Z 1.
-    /// DSF returns the error straight after the dive
+    /// <c>g30-height-correction-and-probe-number</c> record the lift of 40800 steps from Z −101 to Z 1
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30LiftsBackToTheStartHeightWhenTheProbeNeverTriggers()
     {
         await using Bench bench = await StartHomedAsync();
@@ -956,12 +952,11 @@ public class G30Tests : BenchFixture
     /// RRF truth: probingAtPoint4 sends S-1, S-2 and S-3 straight to probingAtPoint7 after the first
     /// tap ("G30 S-1 command taps once"), skipping CheckIfMoreTapsNeeded and the lift of 4a.
     /// <c>g30-report-stopped-height</c> and <c>g30-set-probe-trigger-height</c> end at the bottom of
-    /// their dive. DSF taps up to M558 A times and lifts after each
+    /// their dive
     /// </remarks>
     [TestCase(-1)]
     [TestCase(-2)]
     [TestCase(-3)]
-    [Category("KnownGap")]
     public async Task TheSParametersTapOnceAndLeaveTheHeadWhereItStopped(int s)
     {
         await using Bench bench = await StartHomedAsync("A3 S0.03");
@@ -990,10 +985,9 @@ public class G30Tests : BenchFixture
     /// RRF truth: probingAtPoint7 calls <c>currentTool->SetOffset(Z_AXIS, -g30zHeightError, true)</c>,
     /// the height error being the stopped height less the trigger height, which sets bit Z of
     /// <c>offsetsProbed</c> (Tool.cpp), then <c>ToolOffsetInverseTransform</c>. <c>g30-set-tool-z-offset</c>
-    /// records <c>tools[0].offsetsProbed</c> going 0 to 4. DSF refuses S-2
+    /// records <c>tools[0].offsetsProbed</c> going 0 to 4
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30S2SetsTheSelectedToolsZOffset()
     {
         await using Bench bench = await StartHomedAsync();
@@ -1027,7 +1021,6 @@ public class G30Tests : BenchFixture
     /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     [RrfDifference]
     public async Task G30S2WithTheProbeNeverTriggeringLeavesTheToolOffset()
     {
@@ -1053,11 +1046,9 @@ public class G30Tests : BenchFixture
     /// <summary>A board that refuses to watch the probe is not then told to stop watching it</summary>
     /// <remarks>
     /// RRF truth: probingAtPoint3 abandons the code when <c>SetProbing(true)</c> fails and never calls
-    /// <c>SetProbing(false)</c>, so the board gets the one ChangeInputMonitor. DSF sends the idle rate
-    /// from its finally block however the tap ended
+    /// <c>SetProbing(false)</c>, so the board gets the one ChangeInputMonitor
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ABoardThatRefusesToWatchTheProbeIsToldNothingMore()
     {
         await using Bench bench = await StartHomedAsync();
@@ -1074,10 +1065,9 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RRF truth: <c>DeployZProbe</c> and <c>RetractZProbe</c> (GCodes3.cpp) run <c>deployprobe.g</c> and
     /// <c>retractprobe.g</c>, with the probe number in K, when <c>deployprobe&lt;K&gt;.g</c> and
-    /// <c>retractprobe&lt;K&gt;.g</c> do not exist. DSF's M401 and M402 fall back; its G30 does not
+    /// <c>retractprobe&lt;K&gt;.g</c> do not exist
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30RunsTheUnnumberedProbeMacros()
     {
         await using Bench bench = await StartHomedAsync(configExtra: MacroCounters, prepareSd: CountingMacros(""));
@@ -1095,11 +1085,9 @@ public class G30Tests : BenchFixture
     /// <summary>G30 leaves a probe deployed by M401 deployed</summary>
     /// <remarks>
     /// RRF truth: <c>DeployZProbe</c> and <c>RetractZProbe</c> do nothing while the probe is
-    /// <c>deployedByUser</c>, which M401 sets, so the probe stays down until M402. DSF runs both macros
-    /// regardless
+    /// <c>deployedByUser</c>, which M401 sets, so the probe stays down until M402
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30LeavesAProbeDeployedByM401Alone()
     {
         await using Bench bench = await StartHomedAsync(configExtra: MacroCounters, prepareSd: CountingMacros("0"));
@@ -1124,11 +1112,10 @@ public class G30Tests : BenchFixture
     /// RRF truth: ExecuteG30 deploys only a probe that is not a BLTouch; probingAtPoint2a deploys a
     /// BLTouch before every tap and probingAtPoint4 retracts it after every tap, and probingAtPoint5
     /// retracts any other probe once the reading is accepted. Each deploy appends 1 to the log and each
-    /// retract 2. DSF deploys every probe before every tap after the first as well, and retracts once
+    /// retract 2
     /// </remarks>
     [TestCase(8, 12)]
     [TestCase(9, 1212)]
-    [Category("KnownGap")]
     public async Task TheProbeIsDeployedAndRetractedAroundTheTapsAsItsTypeNeeds(int type, int expected)
     {
         string probe = Invariant($"M558 K0 P{type} C\"{Expansion.GpioIn(Machines.DriverBoard, 1)}\" H{DiveHeight} F{ProbeSpeed} T{TravelSpeed} A2 S0.03\nG31 K0 Z{TriggerHeight} P500");
@@ -1156,12 +1143,9 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RRF truth: probingAtPoint4 resets Z to the trigger height after the first tap (<c>tapsDone &lt;= 1</c>),
     /// so the second tap stops at the trigger height and its height error is zero; probingAtPoint4a lifts
-    /// to <c>GetStartingHeight</c> after every tap, and the second dive starts from there. DSF moves to its
-    /// start height before the second dive, measures both taps on the old datum and does not lift after
-    /// the tap that agrees
+    /// to <c>GetStartingHeight</c> after every tap, and the second dive starts from there
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30TapsFromTheLiftAndMeasuresTheSecondTapFromTheNewDatum()
     {
         await using Bench bench = await StartHomedAsync("A3 S0.03");
@@ -1192,11 +1176,9 @@ public class G30Tests : BenchFixture
     /// <c>g30zHeightErrorSum / tapsDone</c> and sets "Z probe readings not consistent" as the code's
     /// error (its comment calls it a warning, but SetError makes the reply an error). The first tap's
     /// error is zero, since it set the datum, so the mean is of both readings: 4.0 and 4.5 here, so Z
-    /// reads 0.25 below where the second tap's lift took it. DSF says nothing and lifts from the last tap
-    /// by its second dive height
+    /// reads 0.25 below where the second tap's lift took it
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30WithReadingsThatNeverAgreeUsesTheirMeanAndSaysSo()
     {
         const float secondBed = Bed + 0.5f;
@@ -1227,11 +1209,9 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RRF truth: <c>FastThenSlowProbing()</c> starts <c>tapsDone</c> at −1 (InitialiseTaps), so with
     /// M558 A1 there is a fast tap at the first speed (<c>GetProbingSpeed(-1)</c>) whose reading is not
-    /// accumulated, a lift, and the one counted tap at the second speed. DSF counts the fast tap as the
-    /// only one
+    /// accumulated, a lift, and the one counted tap at the second speed
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task FastThenSlowProbingTapsFastFirstAndCountsTheSlowTap()
     {
         const int fast = 600, slow = 120;
@@ -1263,7 +1243,7 @@ public class G30Tests : BenchFixture
     /// back to the start height and probingAtPoint5 records the height error (SetZBedProbePoint).
     /// <c>FinishedBedProbing</c> with S-1 replies "G32 bed probe heights:" with each error, the mean and
     /// the deviation from it, and Z's datum is untouched. <c>g30-probe-point</c> records the travel and the
-    /// dive. DSF refuses G30 P
+    /// dive. The travel to the second point comes out a step long (KNOWN_BUGS.md)
     /// </remarks>
     [Test]
     [Category("KnownGap")]
@@ -1307,10 +1287,9 @@ public class G30Tests : BenchFixture
     /// RRF truth: ExecuteG30 takes a Z above SILLY_Z_VALUE (−9999) as the height error itself
     /// (SetZBedProbePoint) and, with S −1 or more, calls FinishedBedProbing at once.
     /// RandomProbePointSet::ReportProbeHeights formats the report; FinishedBedProbing then clears the
-    /// heights, so the next report holds only what was set after it. DSF refuses G30 P
+    /// heights, so the next report holds only what was set after it
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30PWithAHeightRecordsItWithoutProbing()
     {
         await using Bench bench = await StartHomedAsync();
@@ -1331,17 +1310,40 @@ public class G30Tests : BenchFixture
     }
 
     /// <summary>
+    /// G30 P with a height and no S, or an S below −1, records the height and leaves the probe alone
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: ExecuteG30 returns after FinishedBedProbing only for S −1 or more; with any other S it
+    /// falls through to DeployZProbe with the state left at normal, so the probe is deployed and nothing
+    /// retracts it. DSF neither deploys nor retracts, which QUESTIONS.md 16 asks about (rrf-differences.md)
+    /// </remarks>
+    [TestCase("")]
+    [TestCase(" S-3")]
+    public async Task G30PWithAHeightRunsNoProbeMacro(string s)
+    {
+        await using Bench bench = await StartHomedAsync(configExtra: MacroCounters, prepareSd: CountingMacros("0"));
+
+        string reply = await bench.Host.ExecuteCodeAsync($"G30 P0 X10 Y20 Z0.3{s}");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await bench.Host.GlobalAsync("deployRan"), Is.Zero, "the probe is not deployed");
+            Assert.That(await bench.Host.GlobalAsync("retractRan"), Is.Zero, "nor retracted");
+        });
+    }
+
+    /// <summary>
     /// G30 P with S above zero asks for a calibration: too few points, or a Cartesian machine with no
     /// M671 leadscrews, is an error
     /// </summary>
     /// <remarks>
     /// RRF truth: Move::FinishedBedProbing replies "Bed calibration : %d factor calibration requested but
     /// only %d points provided" when S exceeds the points, and "This kinematics does not support
-    /// auto-calibration" when ZLeadscrewKinematics has fewer than two leadscrews. DSF refuses G30 P
+    /// auto-calibration" when ZLeadscrewKinematics has fewer than two leadscrews
     /// </remarks>
     [TestCase(3, "only 2 points")]
     [TestCase(2, "does not support auto-calibration")]
-    [Category("KnownGap")]
     public async Task G30PWithACalibrationTheMachineCannotDoIsAnError(int s, string reason)
     {
         await using Bench bench = await StartHomedAsync();
