@@ -158,7 +158,7 @@ The object model (`src/DuetAPI/ObjectModel`) is the machine's configuration, not
 
 Two separate places, for two audiences:
 
-- **`src/Documentation/articles/`**: the published DSF wiki (docfx). Current behaviour only, with no history, plans or migration status. A change a user can observe (G/M-code semantics, object model, IPC, firmware link, REST API, file handling) updates the matching article in the same change. `rrf-differences.md` lists, as concise bullet points, only the deliberate differences from RRF that will remain once the migration is complete, whether or not they are implemented yet; gaps that will be migrated later belong in `docs/devel`. New articles need an entry in `toc.yml`.
+- **`src/Documentation/articles/`**: the published DSF wiki (docfx). Current behaviour only, with no history, plans or migration status. A change a user can observe (G/M-code semantics, object model, IPC, firmware link, REST API, file handling) updates the matching article in the same change. `rrf-differences.md` lists, as concise bullet points, only the deliberate differences from RRF that will remain once the migration is complete, whether or not they are implemented yet; gaps that will be migrated later belong in `docs/devel`. Every bullet links to the unit test or system scenario that asserts DSF's behaviour (a `KnownGap` scenario while it is not implemented), with the fixture and test as the link text and a path relative to the article: `[M574Tests.NilPortRemovesTheEndstop](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)`. A new bullet is added in the same change as the test it links to. New articles need an entry in `toc.yml`.
 
 ## Porting from RepRapFirmware
 

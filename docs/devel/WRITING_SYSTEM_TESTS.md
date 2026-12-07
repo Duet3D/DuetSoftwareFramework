@@ -134,7 +134,7 @@ DSF must be able to reconfigure any expansion board that reconnects from the obj
 | The order of some CAN messages, or how they are split | Where a code addresses several boards (such as `M350`), the order between boards doesn't matter, and several messages can be combined into one. Assert what each board receives, with `Is.EquivalentTo` or per board, not the sequence. Use the emulation bench to confirm each board ends up configured the same where possible. |
 | Some severities | Where RRF is inconsistent (such as one unsupported code returning an error while the rest return a warning), DSF follows the convention, not the outlier. Assert DSF's severity (for an unsupported code, `Reply.IsError(CodeErrors.NotSupported)`). |
 
-Every deliberate difference that will remain once the migration is complete goes in [rrf-differences.md](../../src/Documentation/articles/rrf-differences.md), as a short bullet. Note it in the scenario's `<remarks>` too, so a reader comparing the scenario with RRF knows the difference is intended. A difference that doesn't fall under the list above needs approval before you write a scenario for it.
+Every deliberate difference that will remain once the migration is complete goes in [rrf-differences.md](../../src/Documentation/articles/rrf-differences.md), as a short bullet that links to the scenario asserting it, as [AGENTS.md](../../AGENTS.md#documentation-conventions) describes. Note it in the scenario's `<remarks>` too, so a reader comparing the scenario with RRF knows the difference is intended. A difference that doesn't fall under the list above needs approval before you write a scenario for it.
 
 ### 4. Write the scenarios, then the code
 
