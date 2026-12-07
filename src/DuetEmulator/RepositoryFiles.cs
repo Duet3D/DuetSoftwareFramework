@@ -123,10 +123,12 @@ internal static class RepositoryFiles
         {
             throw new ArgumentException($"\"{id}\" is not a saved run, such as scenarios/endstop-homing");
         }
-        string directory = Path.Combine(RepositoryPaths.Emulation, parts[0], parts[1]);
-        Dictionary<string, MachineCapture> captures = Stacks
-            .Where(s => File.Exists(Path.Combine(directory, s, MachineCapture.FileName)))
-            .ToDictionary(s => s, s => MachineCapture.Load(Path.Combine(directory, s)));
+        IReadOnlyDictionary<string, MachineCapture> captures = RunCaptures(Path.Combine(RepositoryPaths.Emulation, parts[0], parts[1]));
         return captures.Count > 0 ? captures : throw new FileNotFoundException($"There is no saved run {id}");
     }
+
+    /// <summary>The captures in a run's directory by stack name, rrf first; none if it has none</summary>
+    public static IReadOnlyDictionary<string, MachineCapture> RunCaptures(string directory) =>
+        Stacks.Where(s => File.Exists(Path.Combine(directory, s, MachineCapture.FileName)))
+              .ToDictionary(s => s, s => MachineCapture.Load(Path.Combine(directory, s)));
 }

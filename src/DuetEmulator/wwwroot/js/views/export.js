@@ -1,7 +1,7 @@
 // Saving the session as a scenario: the steps to keep, codes to move to config.g, and where it goes
 
 import { api, ApiError } from '../api.js';
-import { debounce, h, icon, latestRequest, replace } from '../dom.js';
+import { debounce, download, h, icon, latestRequest, replace } from '../dom.js';
 import { state } from '../store.js';
 import { cliPrefix, quote } from './cli.js';
 
@@ -91,9 +91,7 @@ export function mountExport(host) {
         render();
         return;
       }
-      const link = h('a', { href: URL.createObjectURL(new Blob([yaml], { type: 'application/yaml' })), download: fileName(form.name) });
-      link.click();
-      URL.revokeObjectURL(link.href);
+      download(fileName(form.name), yaml, 'application/yaml');
       close();
       return;
     }

@@ -463,8 +463,11 @@ public sealed class Session : IAsyncDisposable
         return scenario;
     }
 
-    /// <summary>Save each stack's capture in its directory, and their differences beside them</summary>
-    /// <returns>The files written, by stack name, and by "differences" for the comparison</returns>
+    /// <summary>The captures as they stand, as a Markdown report step by step, compared when there are two</summary>
+    public string Report(ComparisonOptions? options = null) => CaptureReport.Markdown([.. Stacks.Select(s => s.Capture)], options);
+
+    /// <summary>Save each stack's capture in its directory, and their differences and report beside them</summary>
+    /// <returns>The files written, by stack name, by "differences" for the comparison and by "report" for the report</returns>
     public IReadOnlyDictionary<string, string> Save()
     {
         Dictionary<string, string> saved = [];
@@ -478,6 +481,8 @@ public sealed class Session : IAsyncDisposable
             File.WriteAllText(path, CaptureComparison.Report(Align().Differences, Stacks[0].Capture, Stacks[1].Capture));
             saved["differences"] = path;
         }
+        saved["report"] = Path.Combine(Directory, CaptureReport.FileName);
+        File.WriteAllText(saved["report"], Report());
         return saved;
     }
 
