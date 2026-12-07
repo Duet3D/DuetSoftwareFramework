@@ -8,6 +8,7 @@ ones: the system command of scripts/test.py.
     scripts/test.py system --filter 'FullyQualifiedName~JobControl'     the scenarios a filter names
     scripts/test.py system --filter 'FullyQualifiedName~JobControl' --skip-long-running
     scripts/test.py system --code M140 --code M141                      the scenarios of the codes named
+    scripts/test.py system --rrf-differences                            the scenarios of deliberate differences from RRF
     scripts/test.py system --all --tag-long-running --slow 20           write LongRunning into the sources
     scripts/test.py system -- -p:Profiling=true                         pass the rest to dotnet test
 
@@ -24,7 +25,9 @@ followed by the tests marked LongRunning that came in under the threshold. --tag
 --tag-long-running write the differences into the sources instead.
 
 --code selects the scenarios of a G-, M- or T-code wherever they are: each scenario names the codes it
-specifies with [GCode], which makes them test categories.
+specifies with [GCode], which makes them test categories. --rrf-differences selects the scenarios marked
+[RrfDifference], each of which asserts a deliberate difference from RepRapFirmware that
+src/Documentation/articles/rrf-differences.md links to.
 """
 
 from __future__ import annotations
@@ -37,6 +40,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from common.nunit_filter import RRF_DIFFERENCE, all_of
 from common.repo import RESULTS, ROOT, call
 
 PROJECT = ROOT / 'src' / 'SystemTests' / 'SystemTests.csproj'
@@ -55,6 +59,7 @@ class Options:
     results_dir: str
     filter: str | None
     code: list[str]
+    rrf_differences: bool
     skip_known_gaps: bool | None
     skip_long_running: bool | None
     all: bool
@@ -76,6 +81,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument('--code', action='append', default=[], metavar='CODE',
                         help='the scenarios that specify this code, e.g. M140 or M569.5; may be repeated, and narrows '
                              '--filter when both are given')
+    parser.add_argument('--rrf-differences', action='store_true',
+                        help=f'the scenarios marked [{RRF_DIFFERENCE}], which assert a deliberate difference from '
+                             'RepRapFirmware; narrows --filter and --code when given with them')
     parser.add_argument('--skip-known-gaps', action='store_true', default=None,
                         help=f'leave out the {KNOWN_GAP} scenarios, which fail until the source they describe is '
                              'fixed. On by default for a run that named no filter')
@@ -97,15 +105,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def named_filter(options: Options) -> str | None:
-    """The filter --filter and --code name between them: the scenarios of any of the codes, within the
-    filter. Each part is parenthesised because it may be a disjunction, which the conjunction joining
-    them would otherwise bind tighter than."""
+    """The filter --filter, --code and --rrf-differences name between them: the scenarios of any of the
+    codes, and of the differences from RepRapFirmware, within the filter."""
     parts = [options.filter] if options.filter else []
     if options.code:
         parts.append('|'.join(f'TestCategory={code}' for code in options.code))
-    if len(parts) < 2:
-        return parts[0] if parts else None
-    return '&'.join(f'({part})' for part in parts)
+    if options.rrf_differences:
+        parts.append(f'TestCategory={RRF_DIFFERENCE}')
+    return all_of(parts)
 
 
 def test_filter(options: Options) -> str | None:
@@ -205,11 +212,16 @@ def read_trx(trx: Path) -> list[tuple[str, float, str]]:
 
 
 NAMESPACE = re.compile(r'^\s*namespace\s+([^\s;{]+)')
-# Nested types are not used, so the innermost class seen is the one a declaration belongs to. The whole
-# opening of the line has to match, or the word class in a comment would count as one.
+# Nested types with a body are not used, so the innermost class seen is the one a declaration belongs to,
+# except a positional record declared without one. The whole opening of the line has to match, or the word
+# class in a comment would count as one.
 CLASS = re.compile(r'^\s*(?:(?:public|internal|private|protected|abstract|sealed|static|partial|file)\s+)*'
                    r'(?:class|record|struct)\s+([A-Za-z_]\w*)')
 CATEGORY = re.compile(r'Category\("([^"]*)"\)')
+# [RrfDifference], alone or among other attributes, which adds its category as Category("...") does
+RRF_DIFFERENCE_ATTRIBUTE = re.compile(r'[\[,]\s*' + RRF_DIFFERENCE + r'\s*[\],(]')
+# The attributes that make a method a test, which a fixture's categories reach
+TEST_ATTRIBUTE = re.compile(r'[\[,]\s*(?:Test|TestCase|TestCaseSource|Theory)\s*[\],(]')
 TEST_NAME = re.compile(r'TestName\s*=\s*"([^"]*)"')
 # A TestCaseSource in the same class, named by nameof or by a string, and the names its cases give themselves
 CASE_SOURCE = re.compile(r'TestCaseSource\(\s*(?:nameof\(\s*(?:\w+\.)*(\w+)\s*\)|"(\w+)")\s*\)')
@@ -222,7 +234,8 @@ def declarations(sources: Path = SOURCES, root: Path = ROOT) -> dict[str, Declar
     """The tests in the sources, by fully qualified name. Neither the TRX nor the runner records where a
     test is written or which categories it carries, so both are resolved from the sources: the
     namespace and class enclosing a declaration make up the name the TRX reports, the line is the
-    method carrying it, and the categories are the attributes standing over it."""
+    method carrying it, and the categories are the attributes standing over it and, for a test, over its
+    fixture."""
     found: dict[str, Declaration] = {}
     # The names TestCaseData.SetName gives, by the class and member that build them, and the declarations
     # drawing their cases from a member; matched once every file is read, as a source may come after its test
@@ -235,15 +248,30 @@ def declarations(sources: Path = SOURCES, root: Path = ROOT) -> dict[str, Declar
         file = str(path.relative_to(root))
         namespace = cls = member = ''
         categories: list[str] = []
+        fixture: tuple[str, ...] = ()
+        is_test = False
+        # The class and fixture categories a type declared since replaced, until its body opens
+        enclosing: tuple[str, tuple[str, ...]] | None = None
         test_names: list[str] = []
         case_sources: list[str] = []
         for number, line in enumerate(path.read_text(errors='replace').splitlines(), 1):
             if match := NAMESPACE.match(line):
                 namespace = match[1]
                 continue
-            if match := CLASS.match(line):
-                cls, member = match[1], ''
-                categories, test_names, case_sources = [], [], []
+            declared = CLASS.match(line)
+            if declared:
+                enclosing = (cls, fixture)
+                cls, member = declared[1], ''
+                fixture = tuple(categories)
+                categories, test_names, case_sources, is_test = [], [], [], False
+            if enclosing is not None:
+                # A record that ends in a semicolon before any brace has no body, so what follows is the enclosing class'
+                if ';' in line.split('{', 1)[0]:
+                    cls, fixture = enclosing
+                    enclosing = None
+                elif '{' in line:
+                    enclosing = None
+            if declared:
                 continue
             prefix = f'{namespace}.{cls}' if namespace else cls
             # A member names itself just before its parameter list, its body or its initialiser
@@ -256,6 +284,8 @@ def declarations(sources: Path = SOURCES, root: Path = ROOT) -> dict[str, Declar
             # builds with SetName.
             if line.lstrip().startswith('['):
                 categories += CATEGORY.findall(line)
+                categories += [RRF_DIFFERENCE] if RRF_DIFFERENCE_ATTRIBUTE.search(line) else []
+                is_test = is_test or bool(TEST_ATTRIBUTE.search(line))
                 test_names += TEST_NAME.findall(line)
                 case_sources += [by_nameof or by_string for by_nameof, by_string in CASE_SOURCE.findall(line)]
             elif member and (names := SET_NAME.findall(line)):
@@ -269,11 +299,11 @@ def declarations(sources: Path = SOURCES, root: Path = ROOT) -> dict[str, Declar
             head = line[:line.index('(')]
             if '=' in head or not (match := MEMBER_NAME.search(head)):
                 continue
-            declaration = Declaration(file, number, tuple(categories))
+            declaration = Declaration(file, number, tuple(categories) + (fixture if is_test else ()))
             for name in [match[1], *test_names]:
                 found.setdefault(f'{prefix}.{name}', declaration)
             drawing += [(f'{prefix}.{source}', declaration) for source in case_sources]
-            categories, test_names, case_sources = [], [], []
+            categories, test_names, case_sources, is_test = [], [], [], False
     for source, declaration in drawing:
         prefix = source.rsplit('.', 1)[0]
         for name in set_names.get(source, []):
