@@ -84,7 +84,7 @@ Check every reference that is available:
 - **The regression suite references** for the cases that cover the code: real RRF hardware, recorded reply, CAN frames and object model change. See [AGENTS.md](../../AGENTS.md#regression-suite-real-hardware) for the API. Check `known_bad` before trusting a reference. The regression server may not be available.
 - **The G-code documentation** in the [Duet wiki source](https://github.com/Duet3D/wiki-content).
 
-If they disagree, one of them probably has a bug. Report it rather than choosing one silently.
+If they disagree, one of them probably has a bug. Report it rather than choosing one silently. Where the G-code documentation seems to disagree with RRF, or is unclear, confirm what RRF does on the emulation bench (step 2) before reporting it, then record it in [WIKI_INACCURACIES.md](WIKI_INACCURACIES.md).
 
 ### 2. Observe RRF on the emulation bench
 
