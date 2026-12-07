@@ -368,6 +368,7 @@ public class M143Tests : BenchFixture
     /// DSF reports what it keeps, since the object model is the only place it keeps them (rrf-differences.md section 3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ADisabledMonitorKeepsItsSettingsInTheObjectModel()
     {
         await using Bench bench = await Bench.StartAsync(MonitorConfig);
@@ -672,6 +673,7 @@ public class M143Tests : BenchFixture
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task ARefusedMonitorIsNotRecorded()
     {
         const string refusal = "Unknown heater 0";
@@ -698,6 +700,7 @@ public class M143Tests : BenchFixture
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task AMonitorTheBoardDoesNotAnswerForIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync(MonitorConfig);
