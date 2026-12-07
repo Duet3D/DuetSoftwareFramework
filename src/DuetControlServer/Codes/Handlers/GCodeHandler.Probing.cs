@@ -32,6 +32,11 @@ internal sealed partial class GCodeHandler
     private const float MinuteInSeconds = 60.0f;
 
     /// <summary>
+    /// How many lengths of the Z axis a dive on an unhomed Z goes, RepRapFirmware's homing move distance
+    /// </summary>
+    private const float UnhomedDiveFactor = 1.1f;
+
+    /// <summary>
     /// S values that mean something other than "set the Z origin"
     /// </summary>
     private const int ReportHeight = -1, SetToolOffset = -2, SetTriggerHeight = -3;
@@ -115,6 +120,8 @@ internal sealed partial class GCodeHandler
     /// <param name="TriggerHeight">Where the probe triggers relative to the nozzle, mm</param>
     /// <param name="RecoveryTime">How long to wait before each tap, seconds</param>
     /// <param name="ZMin">Lowest the Z axis may be driven to</param>
+    /// <param name="ZLength">Length of the Z axis, from its minimum to its maximum</param>
+    /// <param name="ZHomed">Whether Z is homed, without which the dive is a homing move</param>
     /// <param name="IsStallProbe">
     /// Whether the probe is the drivers of Z stalling rather than an input on a pin, which is what
     /// decides whether the drivers have to be armed before each tap
@@ -122,7 +129,7 @@ internal sealed partial class GCodeHandler
     private readonly record struct ProbeSettings(
         string? Refusal, int ZAxis, float[] DiveHeights, float[] Speeds, float TravelSpeed,
         int MaxTaps, float Tolerance, float TriggerHeight, float RecoveryTime, float ZMin,
-        bool IsStallProbe = false);
+        float ZLength = 0.0f, bool ZHomed = true, bool IsStallProbe = false);
 
     /// <summary>
     /// Read what a probing move needs to know
@@ -163,6 +170,8 @@ internal sealed partial class GCodeHandler
                 probe.TriggerHeight,
                 probe.RecoveryTime,
                 model.Move.Axes[zAxis].Min,
+                model.Move.Axes[zAxis].Max - model.Move.Axes[zAxis].Min,
+                model.Move.Axes[zAxis].Homed,
                 probe.Type == ProbeType.ZMotorStall);
         }
     }
@@ -212,10 +221,14 @@ internal sealed partial class GCodeHandler
             }
 
             // The first tap starts from the first dive height; the rest start from the second, which
-            // is what lets a machine take one long approach and then several short ones
+            // is what lets a machine take one long approach and then several short ones. Z that is not
+            // homed has no height to move to, so the only move is the armed dive from where it is
             int tapIndex = Math.Min(taps, 1);
-            await MoveToZAsync(settings.ZAxis, ProbeStartHeight(settings, tapIndex), settings.TravelSpeed,
-                               checkProbe: false, probeNumber, [], cancellationToken);
+            if (settings.ZHomed)
+            {
+                await MoveToZAsync(settings.ZAxis, ProbeStartHeight(settings, tapIndex), settings.TravelSpeed,
+                                   checkProbe: false, probeNumber, [], cancellationToken);
+            }
 
             // A stall probe has to have the drivers that move Z told what speed to expect, which is a
             // CAN round trip and so cannot happen while the move is being built. The speed is this
@@ -236,7 +249,11 @@ internal sealed partial class GCodeHandler
                 armProbe = probe is not null && ProbeArming.TryCapture(probe, probeNumber, out probeMonitor);
             }
 
-            float target = settings.ZMin - settings.DiveHeights[0] + settings.TriggerHeight;
+            // An unhomed Z is probed as a homing move, far enough to reach the bed from anywhere
+            // (RepRapFirmware's probingAtPoint3)
+            float target = settings.ZHomed
+                ? settings.ZMin - settings.DiveHeights[0] + settings.TriggerHeight
+                : -UnhomedDiveFactor * settings.ZLength;
             try
             {
                 // A board that refuses to arm throws, so what comes back here is whatever it had to
