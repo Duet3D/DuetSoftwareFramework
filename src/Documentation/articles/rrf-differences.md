@@ -20,30 +20,30 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 
 [Endstops](endstops.md) describes the path in full.
 
-- DuetCANMaster decides that an endstop stops a move, and DuetControlServer corrects the position from the time the switch fired.
+- DuetCANMaster decides that an endstop stops a move, and DuetControlServer corrects the position from the time the switch fired. [ScheduleMoveEndstopTests.HomingMoveIsFlaggedAndTellsEachDriveWhichSwitchStopsIt](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs), [ScheduleMoveEndstopTests.AMoveStoppedByASwitchEndsWhereTheSwitchFired](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs)
 - A switch reports every change, where RepRapFirmware limits it to one report in 30 ms.
 
 ### 2.1 Homing several axes in one move
 
-- Axes whose drives are coupled stop together, and separate groups stop separately: `G1 H1 X100 U100` on a CoreXYUV homes both pairs. RepRapFirmware stops every drive at the first switch.
-- Axes that share a drive cannot be homed in the same move.
+- Axes whose drives are coupled stop together, and separate groups stop separately: `G1 H1 X100 U100` on a CoreXYUV homes both pairs. RepRapFirmware stops every drive at the first switch. [EndstopArmingTests.TwoIndependentlyCoupledAxesAreHomedTogether](../../UnitTests/Motion/EndstopArmingTests.cs)
+- Axes that share a drive cannot be homed in the same move. [EndstopArmingTests.TwoAxesSharingADriveCannotBeHomedTogether](../../UnitTests/Motion/EndstopArmingTests.cs), [EndstopArmingTests.TwoAxesOfTheSameCouplingCannotBeHomedTogether](../../UnitTests/Motion/EndstopArmingTests.cs)
 
 ### 2.2 Motor stall probe
 
-- `M558 P10` works with drivers on expansion boards, where RepRapFirmware's never triggers.
+- `M558 P10` works with drivers on expansion boards, where RepRapFirmware's never triggers. [EndstopPlannerTests.AStallProbeWatchesEveryDriverThatMovesZ](../../UnitTests/Motion/EndstopPlannerTests.cs)
 
 ### 2.3 Endstop state and reports
 
-- `M119` and homing use the state the boards report as it changes. No board is asked before a homing move.
-- `M574` reports a switch from the port it was given, without asking its board.
-- `M574` on an existing endstop recreates its monitor without deleting it first.
-- `M574` with an axis set to 0 removes that axis' endstop and frees its pins even when `P` is given. RepRapFirmware creates a switch at no position that claims the pin.
-- `M574` with `P"nil"` or `P"<board>.nil"` removes the axis' endstop and frees its pins, as position 0 does and as `nil` deletes in `M950` and `M308`. RepRapFirmware creates a switch endstop with no pin, which never triggers, for `P"nil"`, and the expansion board refuses `P"<board>.nil"`.
-- An endstop whose board answers the creation of its monitor with a warning is kept, and the warning is the reply. RepRapFirmware drops the endstop while the board goes on watching the pin.
+- `M119` and homing use the state the boards report as it changes. No board is asked before a homing move. [M119Tests.EndstopTriggerIsLiveInTheModelAndM119](../../SystemTests/Scenarios/Codes/Probes/M119Tests.cs), [M119Tests.M119AsksNoBoard](../../SystemTests/Scenarios/Codes/Probes/M119Tests.cs), [ScheduleMoveEndstopTests.NoBoardIsAskedBeforeAHomingMove](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs)
+- `M574` reports a switch from the port it was given, without asking its board. [M574Tests.ReportListsEveryAxisWithoutAskingTheBoards](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
+- `M574` on an existing endstop recreates its monitor without deleting it first. [M574Tests.MovingASwitchToAnotherPinReplacesItsMonitor](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
+- `M574` with an axis set to 0 removes that axis' endstop and frees its pins even when `P` is given. RepRapFirmware creates a switch at no position that claims the pin. [M574Tests.PositionZeroWithAPortStillRemovesTheEndstop](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
+- `M574` with `P"nil"` or `P"<board>.nil"` removes the axis' endstop and frees its pins, as position 0 does and as `nil` deletes in `M950` and `M308`. RepRapFirmware creates a switch endstop with no pin, which never triggers, for `P"nil"`, and the expansion board refuses `P"<board>.nil"`. [M574Tests.NilPortRemovesTheEndstop](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
+- An endstop whose board answers the creation of its monitor with a warning is kept, and the warning is the reply. RepRapFirmware drops the endstop while the board goes on watching the pin. [M574Tests.BoardWarningOnCreateIsReportedAndTheEndstopKept](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
 
 ### 2.4 Probe report rate
 
-- A probe's board reports it every 25 ms, and every 2 ms only while a move may stop on it, including a homing move that uses it as an endstop. RepRapFirmware starts at 2 ms and slows down after the first probing move.
+- A probe's board reports it every 25 ms, and every 2 ms only while a move may stop on it, including a homing move that uses it as an endstop. RepRapFirmware starts at 2 ms and slows down after the first probing move. [M558Tests.M558CreatesInputMonitorOnTheBoard](../../SystemTests/Scenarios/Codes/Probes/M558Tests.cs), [G30Tests.G30SetsZToTheTriggerHeightWhereTheProbeStopped](../../SystemTests/Scenarios/Codes/Probes/G30Tests.cs), [ScheduleMoveEndstopTests.HomingOnAProbeHasItsBoardReportQuickly](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs)
 
 ## 3. The object model has to be able to recreate the machine
 

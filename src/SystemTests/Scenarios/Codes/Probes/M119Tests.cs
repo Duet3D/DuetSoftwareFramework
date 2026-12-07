@@ -52,6 +52,23 @@ public class M119Tests : BenchFixture
                     "M119 reports the released endstop as not stopped (RRF TranslateEndStopResult)");
     }
 
+    /// <summary>M119 reports the state the boards last reported, and asks no board for it</summary>
+    /// <remarks>DSF keeps the state current from the boards' change reports (rrf-differences.md section 2.3)</remarks>
+    [Test]
+    public async Task M119AsksNoBoard()
+    {
+        await using Bench bench = await StartBenchAsync(XEndstopLine);
+
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.Endstops.FirstOrDefault()?.Triggered, true, "sensors.endstops[0].triggered");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync("M119"), Reply.IsSuccess("X: at min stop"));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
+    }
+
     /// <summary>
     /// A triggered high-end endstop reports "at max stop" in M119
     /// </summary>

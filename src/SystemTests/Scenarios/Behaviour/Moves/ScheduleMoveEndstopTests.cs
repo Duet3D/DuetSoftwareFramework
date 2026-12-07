@@ -1,9 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Motion;
 using DuetControlServer.Motion.Native;
 using NUnit.Framework;
+using SystemTests.Scenarios.Codes.Probes;
 
 namespace SystemTests.Scenarios.Behaviour.Moves;
 
@@ -240,5 +243,99 @@ public class ScheduleMoveEndstopTests : BenchFixture
             Assert.That(move.Drivers.Single().Steps, Is.EqualTo(5 * Machines.XyStepsPerMm));
         });
         MoveCapture.AssertWatchesNothing(move.Drivers.Single(), "an H2 move stops on nothing");
+    }
+
+    /// <summary>
+    /// The controller stops a move on a switch, and the position is put where the axis was when the switch fired, not
+    /// where the report of the stop found it
+    /// </summary>
+    /// <remarks>
+    /// DuetCANMaster decides that a switch stops the move and reports the step clock it fired at; DSF corrects the
+    /// position from that time (endstops.md, rrf-differences.md section 2). RepRapFirmware decides on its main board
+    /// from the input change report. The report arrives here well after the switch fired, so a position taken from
+    /// the report would read much further on
+    /// </remarks>
+    [Test]
+    public async Task AMoveStoppedByASwitchEndsWhereTheSwitchFired()
+    {
+        const float firedAt = 10.0f, reportedAt = 40.0f;
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"")
+                                             .StartRelativeAsync();
+        await ProbeSetup.WaitForClockSyncAsync(bench);
+        Task<string> stopping = bench.Host.ExecuteCodeAsync("G1 H4 X-100 F3000");
+
+        ScheduledMove move = await WaitForArmedMoveAsync(bench, "the move arriving armed");
+        uint fired = ClockAt(move, firedAt), reported = ClockAt(move, reportedAt);
+        await bench.CanMaster.WaitUntilAsync(() => (int)(bench.CanMaster.Clock.MasterClock - reported) > 0, 20_000,
+                                             $"the move reaching {reportedAt} mm");
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+        bench.CanMaster.InjectMotionStopped(fired, move.MoveId, move.Drivers.Select(d => (d.BoardAddress, d.DriverNumber)).ToArray());
+
+        Assert.That(await stopping, Reply.IsEmpty);
+        Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, -firedAt),
+                    Is.EqualTo(-firedAt).Within(1.0 / Machines.XyStepsPerMm), "X is where the switch fired");
+    }
+
+    /// <summary>The step clock at which an armed move that starts from rest has covered a distance</summary>
+    private static uint ClockAt(ScheduledMove move, float distance)
+    {
+        ScheduleMoveHeader header = move.Header;
+        Assert.That(distance, Is.InRange(0.0f, header.DecelStartDistance), "the distance is reached before the move decelerates");
+        double clocks = distance <= header.AccelDistance
+            ? Math.Sqrt(2.0 * distance / header.Acceleration)
+            : header.AccelClocks + ((distance - header.AccelDistance) / header.TopSpeed);
+        return header.WhenToExecute + (uint)Math.Round(clocks);
+    }
+
+    /// <summary>A homing move goes out on the switch state the boards have reported, and no board is asked for it first</summary>
+    /// <remarks>
+    /// RepRapFirmware's SwitchEndstop::PrimeAxis asks each remote switch's board for its state before every homing move;
+    /// DSF keeps the state from the boards' change reports instead (rrf-differences.md section 2.3)
+    /// </remarks>
+    [Test]
+    public async Task NoBoardIsAskedBeforeAHomingMove()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"")
+                                             .StartRelativeAsync();
+        Task<string> homing = bench.Host.ExecuteCodeAsync("G1 H1 X-250 F3000");
+
+        ScheduledMove move = await WaitForArmedMoveAsync(bench, "the homing move arriving armed");
+        Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "nothing goes on the bus before the move");
+
+        bench.StopMove(move);
+        await homing;
+    }
+
+    /// <summary>
+    /// A homing move on a probe standing in for the endstop has the probe's board report every 2 ms while it runs, and
+    /// every 25 ms again once it has stopped
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's ZProbeEndstop::PrimeAxis leaves a remote probe's report interval alone, so it stays at whatever
+    /// the last G30 left it at (rrf-differences.md section 2.4)
+    /// </remarks>
+    [Test]
+    public async Task HomingOnAProbeHasItsBoardReportQuickly()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M558 K0 P8 C\"{Expansion.GpioIn(Machines.DriverBoard, 2)}\" F300 H5\nM574 Z1 S2")
+                                             .StartRelativeAsync();
+        Task<string> homing = bench.Host.ExecuteCodeAsync("G1 H1 Z-250 F600");
+
+        ScheduledMove move = await WaitForArmedMoveAsync(bench, "the homing move arriving armed");
+        uint[] whileMoving = [.. bench.CanMaster.CanMessages<CanMessageChangeInputMonitorV1>().Select(change => change.Message.Param)];
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
+        bench.StopMove(move);
+        await homing;
+
+        var changes = bench.CanMaster.CanMessages<CanMessageChangeInputMonitorV1>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileMoving, Is.EqualTo(new[] { ProbeArming.ActiveReportInterval }), "2 ms before the move goes out");
+            Assert.That(changes.Select(change => change.Board), Has.All.EqualTo(Machines.DriverBoard));
+            Assert.That(changes.Select(change => change.Message.Handle.All), Has.All.EqualTo(RemoteProbes.HandleFor(0).All));
+            Assert.That(changes.Select(change => change.Message.Action), Has.All.EqualTo(CanMessageChangeInputMonitorV1.ActionChangeMinInterval));
+            Assert.That(changes.Select(change => change.Message.Param),
+                        Is.EqualTo(new[] { ProbeArming.ActiveReportInterval, ProbeArming.InactiveReportInterval }), "and 25 ms once it has stopped");
+        });
     }
 }
