@@ -77,7 +77,7 @@ A run's files go in `build/emulation/scenarios/<name>/<stack>`: the capture (`ca
 | `code`, `reply` | A code sent, and its reply and severity once it finished |
 | `await`, `wait` | The script waiting for a code it started, or letting emulated time pass |
 | `can` | A CAN frame: source, destination, type, response, raw `data`, and the `message` decoded with DSF's generated CAN types (a generic message by parameter letter), less any fields and array entries past the end of the frame |
-| `om` | An object model value that changed (`path` as an M409 key, `old`, `new`), seen once the code that changed it has finished and the stack has refreshed its live values (under DSF, 50 ms of emulated time when the machine is idle; nothing extra while a move is queued), after each wait and before each input |
+| `om` | An object model value that changed (`path` as an M409 key, `old`, `new`), seen once the code that changed it, or config.g, has finished and the stack has refreshed its live values (under DSF, DuetControlServer's live position interval of emulated time unless a move is queued; nothing extra while one is), after each wait and before each input |
 | `pin` | An output pin with a port name changed what it drives: Low, High, Pwm (with duty and frequency), Peripheral or Input |
 | `input` | An input the script drove |
 | `input-change` | An input that changed by itself, as a script set it to (an endstop triggering after its steps, a tacho starting to pulse) |

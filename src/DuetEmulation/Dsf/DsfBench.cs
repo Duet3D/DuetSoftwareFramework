@@ -4,7 +4,9 @@ using System.IO;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using DuetControlServer.Motion;
 using DuetEmulation.Boards;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DuetEmulation.Dsf;
 
@@ -28,9 +30,6 @@ public sealed class DsfBench : Bench
 
     // Real time between moves of DuetControlServer's clock while it shuts down, when the emulation no longer runs
     private static readonly TimeSpan ShutdownTick = TimeSpan.FromMilliseconds(10);
-
-    // How often DuetControlServer republishes its live values (MotionService.LivePositionInterval)
-    private static readonly TimeSpan LiveRefreshInterval = TimeSpan.FromMilliseconds(50);
 
     private static int s_running;
 
@@ -159,16 +158,17 @@ public sealed class DsfBench : Bench
 
     /// <inheritdoc/>
     /// <remarks>
-    /// DuetControlServer republishes them on a timer that only emulated time moves on, and a code that needs
-    /// nothing from the controller takes none. The timer is given its interval only while the machine is idle:
-    /// a queued move lets the time pass itself, and waiting before the next code would keep that code's move
-    /// out of the lookahead
+    /// DuetControlServer republishes them every <see cref="MotionService.LivePositionInterval"/> on a timer
+    /// that only emulated time moves on, and a code that needs nothing from the controller takes none. The
+    /// timer is given its interval unless a move is queued, whatever the machine's status: a queued move lets
+    /// the time pass itself, and waiting before the next code would keep that code's move out of the lookahead
     /// </remarks>
     public override async Task RefreshLiveValuesAsync(CancellationToken cancellationToken = default)
     {
-        if (await ReadModelAsync(m => m.State.Status == DuetAPI.ObjectModel.MachineStatus.Idle, cancellationToken))
+        await _lockstep.CatchUpAsync(cancellationToken);
+        if (!Dcs.Services.GetRequiredService<MovePlanner>().IsMoving)
         {
-            await _lockstep.RunForAsync(LiveRefreshInterval, cancellationToken);
+            await _lockstep.RunForAsync(MotionService.LivePositionInterval, cancellationToken);
         }
     }
 

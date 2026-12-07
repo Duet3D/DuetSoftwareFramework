@@ -64,6 +64,7 @@
 	<ItemGroup>
 		<InternalsVisibleTo Include="UnitTests" />
 		<InternalsVisibleTo Include="SystemTests" />
+		<InternalsVisibleTo Include="DuetEmulation" />
 	</ItemGroup>
 
 	<!--

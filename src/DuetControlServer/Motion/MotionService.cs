@@ -43,7 +43,8 @@ internal sealed class MotionService(
     /// <summary>
     /// How often the live machine position is republished
     /// </summary>
-    private static readonly TimeSpan LivePositionInterval = TimeSpan.FromMilliseconds(50);
+    /// <remarks>The emulation bench lets this much emulated time pass after a code, so that a position the code changed is republished with it</remarks>
+    internal static readonly TimeSpan LivePositionInterval = TimeSpan.FromMilliseconds(50);
 
     /// <summary>Scratch buffers for the live position, so publishing does not allocate</summary>
     private readonly int[] _liveEndPoints = new int[MotionLimits.MaxAxesPlusExtruders];
