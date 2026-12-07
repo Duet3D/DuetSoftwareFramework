@@ -7444,7 +7444,7 @@
         </member>
         <member name="P:DuetAPI.ObjectModel.GCodeFileInfo.FileName">
             <summary>
-            The filename of the G-code file
+            The filename of the G-code file or null if no file is being processed
             </summary>
         </member>
         <member name="P:DuetAPI.ObjectModel.GCodeFileInfo.GeneratedBy">
@@ -17093,7 +17093,7 @@
         </member>
         <member name="P:DuetAPI.ObjectModel.State.PowerFailScript">
             <summary>
-            Script to execute when the power fails
+            Script to execute when the power fails or null if none is configured
             </summary>
         </member>
         <member name="P:DuetAPI.ObjectModel.State.PreviousTool">
