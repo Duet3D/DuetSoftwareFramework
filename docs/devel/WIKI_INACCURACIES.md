@@ -8,7 +8,7 @@ Each GCode that has an inaccuracy should have its own subheading that matches th
 
 ### G92: Set User Position
 
-[Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#g92-set-user-position) says "the machine position is updated as necessary taking into account tool offsets and workplace coordinate offsets", so with a workplace origin of X20, `G92 X50` would make the user position 50 and the machine position 70. RRF does not take the workplace offset into account: [SetPositions](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L91-L99) assigns the value to `currentUserPosition` as it is, so the machine position becomes 50 and the reported user position 30. Tool offsets are taken into account, as the wiki says.
+[Wiki](https://docs.duet3d.com/User_manual/Reference/Gcodes#g92-set-user-position) says "the machine position is updated as necessary taking into account tool offsets and workplace coordinate offsets", so with a workplace origin of X20, `G92 X50` would make the user position 50 and the machine position 70. RRF does not take the workplace offset into account: [SetPositions](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L91-L99) assigns the value to `currentUserPosition` as it is, so the machine position becomes 50 and the reported user position 30. Tool offsets are taken into account, as the wiki says. RRF is more likely to be wrong here than the wiki: reported as [RepRapFirmware#1353](https://github.com/Duet3D/RepRapFirmware/issues/1353).
 
 ```yaml
 name: g92 workplace origin

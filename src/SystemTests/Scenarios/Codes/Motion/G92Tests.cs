@@ -230,7 +230,8 @@ public class G92Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// RRF GCodes3.cpp SetPositions assigns currentUserPosition without the workplace offset; on the emulation bench,
-    /// after "G10 L2 P1 X20", "G92 X50" makes machinePosition 50 and userPosition 30
+    /// after "G10 L2 P1 X20", "G92 X50" makes machinePosition 50 and userPosition 30. The wiki says G92 takes the
+    /// workplace offset into account; reported as an RRF bug in https://github.com/Duet3D/RepRapFirmware/issues/1353
     /// </remarks>
     [Test]
     public async Task G92IgnoresTheWorkplaceOrigin()
