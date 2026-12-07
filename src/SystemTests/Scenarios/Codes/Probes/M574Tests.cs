@@ -1172,20 +1172,38 @@ public class M574Tests : BenchFixture
     }
 
     /// <summary>
-    /// S and K are not read without an axis: M574 alone reports and the E form reports the extruder,
-    /// whatever S and K say
+    /// An S outside the endstop types is refused even without an axis, so the report and the E form
+    /// do not run
     /// </summary>
     /// <remarks>
-    /// RRF truth: EndstopsManager::HandleM574 reads S and K only after it has seen an axis, so with no
-    /// axis it goes straight to the E form or the report and S9 or K9, which an axis would have
-    /// refused ("invalid input type", GetLimitedUIValue against MaxZProbes), are never looked at
+    /// RRF truth: EndstopsManager::HandleM574 reads S only after it has seen an axis, so M574 S9 reports
+    /// and M574 E0 S9 runs the E form. DSF refuses an enum value outside its set wherever it appears
+    /// (AGENTS.md, Implementing features)
     /// </remarks>
-    [TestCase("M574 S9", "Endstop configuration:")]
+    [TestCase("M574 S9")]
+    [TestCase("M574 E0 S9")]
+    public async Task TypeOutsideTheSetIsRefusedWithoutAnAxis(string line)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(line),
+                    Reply.IsError(CodeErrors.InvalidEnumValue<MCodeHandler.RrfEndstopType>('S')));
+        Assert.That(MonitorTraffic(bench), Is.Empty);
+    }
+
+    /// <summary>
+    /// K is not read without an axis: M574 alone reports and the E form reports the extruder, whatever
+    /// K says
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: EndstopsManager::HandleM574 reads K only after it has seen an axis, so with no axis it
+    /// goes straight to the E form or the report and K9, which an axis would have refused
+    /// (GetLimitedUIValue against MaxZProbes), is never looked at
+    /// </remarks>
     [TestCase("M574 K9", "Endstop configuration:")]
-    [TestCase("M574 E0 S9", "Extruder 0 endstop uses motor stall detection")]
     [TestCase("M574 E0 K9", "Extruder 0 endstop uses motor stall detection")]
     [Category("KnownGap")]
-    public async Task SAndKAreNotReadWithoutAnAxis(string line, string report)
+    public async Task ProbeNumberIsNotReadWithoutAnAxis(string line, string report)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze);
 
