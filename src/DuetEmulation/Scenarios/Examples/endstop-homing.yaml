@@ -15,5 +15,5 @@ steps:
   - code: G1 H1 X-100 F3000
     timeout: 20s
   - code: M400
-  - code: M114
+  - code: echo move.axes[0].userPosition
   - release: { board: 1, port: io0.in }
