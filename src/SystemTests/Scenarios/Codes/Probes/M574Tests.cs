@@ -1192,22 +1192,19 @@ public class M574Tests : BenchFixture
     }
 
     /// <summary>
-    /// K is not read without an axis: M574 alone reports and the E form reports the extruder, whatever
-    /// K says
+    /// A K past the last probe is refused even without an axis, so the report and the E form do not run
     /// </summary>
     /// <remarks>
-    /// RRF truth: EndstopsManager::HandleM574 reads K only after it has seen an axis, so with no axis it
-    /// goes straight to the E form or the report and K9, which an axis would have refused
-    /// (GetLimitedUIValue against MaxZProbes), is never looked at
+    /// RRF truth: EndstopsManager::HandleM574 reads K only after it has seen an axis, so M574 K9 reports
+    /// and M574 E0 K9 runs the E form. DSF checks K wherever it appears, as it checks S
     /// </remarks>
-    [TestCase("M574 K9", "Endstop configuration:")]
-    [TestCase("M574 E0 K9", "Extruder 0 endstop uses motor stall detection")]
-    [Category("KnownGap")]
-    public async Task ProbeNumberIsNotReadWithoutAnAxis(string line, string report)
+    [TestCase("M574 K9")]
+    [TestCase("M574 E0 K9")]
+    public async Task ProbeNumberPastTheLastIsRefusedWithoutAnAxis(string line)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze);
 
-        Assert.That(await bench.Host.ExecuteCodeAsync(line), Reply.IsSuccess(report));
+        Assert.That(await bench.Host.ExecuteCodeAsync(line), Reply.IsError());
         Assert.That(MonitorTraffic(bench), Is.Empty);
     }
 
