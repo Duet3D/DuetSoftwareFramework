@@ -168,13 +168,13 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 ### 6.2 Replies
 
 - The wording of reports and errors is not always RepRapFirmware's. Some is standardised, and some says more, such as the range a parameter takes.
-- `M115` and `M115 B0` report DSF and DuetCANMaster. `M122` and `M122 B0` include a `Duet Control Server` section.
+- `M115` and `M115 B0` report DSF and DuetCANMaster. `M122` and `M122 B0` include a `Duet Control Server` section. [M115Tests.M115ReportsTheControllerAndDsf](../../SystemTests/Scenarios/Codes/General/M115Tests.cs), [M122Tests.M122IncludesADuetControlServerSection](../../SystemTests/Scenarios/Codes/General/M122Tests.cs)
 
 ### 6.3 Meta G-code
 
-- A variable cannot hold an object model reference, such as `var a = move.axes`.
+- A variable cannot hold an object model reference, such as `var a = move.axes`. [VariableTests.AVariableCannotHoldACollectionOfObjects](../../SystemTests/Scenarios/Behaviour/Interpreter/VariableTests.cs)
 - A collection of objects, such as `move.axes`, has no value. A collection of scalars has.
-- An expression that cannot be evaluated is an error, not null.
+- An expression that cannot be evaluated is an error, not null. [LocalExpressionEvaluation.UnknownVariableIsAnError](../../UnitTests/Machine/LocalExpressionEvaluation.cs)
 
 ## 7. Input shaping
 
@@ -182,13 +182,13 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 ## 8. A pause stops the machine sooner than RepRapFirmware's does
 
-- `M25`, and a pause caused by an event, decelerates to a stop at the earliest segment boundary it can and drops the rest of the queue. RepRapFirmware stops only where the queue already slows down enough, so it usually runs out everything queued.
-- Segments already sent to the boards are not recalled.
-- A job paused inside a `while` loop carries on in the iteration it stopped in, with the local variables of that point. RepRapFirmware keeps the iteration count and the variables that it had read ahead to.
-- A pause from inside the job file (`M25`, `M226`, `M600` and `M601`) runs out the queue, as in RepRapFirmware.
-- An event that pauses the job in a macro that cannot be restarted runs out the queue and holds the macro at its next code, where the resume carries on. RepRapFirmware drops moves of the macro that it does not make after the resume.
-- `M600` takes the place of a pause that waits for a macro to end. RepRapFirmware keeps the first request and forgets the `M600`.
-- One pause serves every request made before it begins, except that a deferred `M600` still pauses the job when the macro ends. RepRapFirmware pauses again for a deferred request if the job was paused in the macro meanwhile.
+- `M25`, and a pause caused by an event, decelerates to a stop at the earliest segment boundary it can and drops the rest of the queue. RepRapFirmware stops only where the queue already slows down enough, so it usually runs out everything queued. [AsyncPauseTests.PauseStopsMidMove](../../SystemTests/Scenarios/Behaviour/JobControl/AsyncPauseTests.cs), [AsyncPauseTests.AnEventPauseStopsMidMove](../../SystemTests/Scenarios/Behaviour/JobControl/AsyncPauseTests.cs), [DdaRingTests.TestPauseMovesFindsNothingInAFastRun](../../DuetRealtimeCore/tests/DdaRingTests.cpp), [DdaRingTests.TestFeedholdStopsWhereAPauseCannot](../../DuetRealtimeCore/tests/DdaRingTests.cpp)
+- Segments already sent to the boards are not recalled. [DdaRingTests.TestFeedholdLeavesCommittedMovesAlone](../../DuetRealtimeCore/tests/DdaRingTests.cpp), [AsyncPauseTests.RestorePointIsWhereTheMachineStopped](../../SystemTests/Scenarios/Behaviour/JobControl/AsyncPauseTests.cs)
+- A job paused inside a `while` loop carries on in the iteration it stopped in, with the local variables of that point. RepRapFirmware keeps the iteration count and the variables that it had read ahead to. [JobEdgeCaseTests.PauseInsideWhileLoop](../../SystemTests/Scenarios/Behaviour/JobControl/JobEdgeCaseTests.cs), [JobEdgeCaseTests.PauseInsideWhileLoopBeforeTheFirstMove](../../SystemTests/Scenarios/Behaviour/JobControl/JobEdgeCaseTests.cs)
+- A pause from inside the job file (`M25`, `M226`, `M600` and `M601`) runs out the queue, as in RepRapFirmware. [SyncPauseTests.PauseFromWithinTheFile](../../SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs), [SyncPauseTests.M226AndM226P0](../../SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs), [SyncPauseTests.M600RunsFilamentChangeMacro](../../SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs), [SyncPauseTests.M601ResumedWithM24P0](../../SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs)
+- An event that pauses the job in a macro that cannot be restarted runs out the queue and holds the macro at its next code, where the resume carries on. RepRapFirmware drops moves of the macro that it does not make after the resume. [HeldMacroPauseTests.EventInAPlainMacro](../../SystemTests/Scenarios/Behaviour/JobControl/HeldMacroPauseTests.cs)
+- `M600` takes the place of a pause that waits for a macro to end. RepRapFirmware keeps the first request and forgets the `M600`. [HeldMacroPauseTests.M600ReplacesAPendingM25](../../SystemTests/Scenarios/Behaviour/JobControl/HeldMacroPauseTests.cs)
+- One pause serves every request made before it begins, except that a deferred `M600` still pauses the job when the macro ends. RepRapFirmware pauses again for a deferred request if the job was paused in the macro meanwhile. [HeldMacroPauseTests.EventWhileAnM25IsPending](../../SystemTests/Scenarios/Behaviour/JobControl/HeldMacroPauseTests.cs), [HeldMacroPauseTests.EventWhileAnM600IsPending](../../SystemTests/Scenarios/Behaviour/JobControl/HeldMacroPauseTests.cs)
 
 [Pausing and resuming a job](pause-and-resume.md) describes the mechanics.
 
