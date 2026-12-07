@@ -85,13 +85,13 @@ Never use mannered prose.
   ```
 
   Then initialise its submodules as [AGENTS.md](../../AGENTS.md) describes for a new worktree. Remove it and delete the branch once its pull request is merged.
-- **Commits.** Commit as you go, each commit a step that passes `<check>`. The subject names the area and what changed (`parser: …`, `test(harness): …`, `docs(readme): …`); the body says why.
+- **Commits.** Commit as you go, each commit a step that passes `<check>`. Every subject is `type(area): what changed`: `type` is one of the conventional-commit types the branches use (`feat`, `fix`, `docs`, `test`, `build`, `perf`, `refactor`, `ci`) and `area` is the part of the code it changes, which is never left out (`fix(heat): M143 sends the number of monitors it sets`, `test(g30): …`, `docs(known-bugs): …`). A subject without a type, such as `heat: …` or `tests: …`, is wrong. The body says why.
 - **No attribution trailers.** Commit messages and pull request descriptions carry no `Co-Authored-By` or other co-author or attribution line, whatever the agent harness's own commit or pull request guidance says. This rule overrides it.
 
 ## Subagents
 
 - Give each separate piece of work its own worktree and its own subagent. Create the worktree yourself, as above, and point the subagent at it. Never use a harness option that creates worktrees itself (such as an agent tool's `isolation: "worktree"`): it generates names such as `worktree-agent-<id>`, and here it bases them on the repository's default branch rather than `<main>`.
-- A subagent knows only its brief. The brief names the worktree and branch, states the goal and what is already ruled out, and repeats the rules that apply to the work: no attribution trailers, the project's rules for scripts, reuse before adding, `<check>` after every change.
+- A subagent knows only its brief. The brief names the worktree and branch, states the goal and what is already ruled out, and repeats the rules that apply to the work: the `type(area): …` commit subject form, no attribution trailers, the project's rules for scripts, reuse before adding, `<check>` after every change.
 
 ## Pull requests
 
@@ -99,7 +99,7 @@ Every branch reaches `<main>` through a pull request, which the maintainer merge
 
 Once you are satisfied a branch has no issues:
 
-1. Check its commit messages and reword any that has an attribution trailer.
+1. Check its commit messages and reword any whose subject is not `type(area): …` or that has an attribution trailer.
 2. Rebase onto `<main>` and run `<full-check>` again on the result.
 3. Write the pull request's title and description and have them approved, as [Publishing](#publishing) describes.
 4. Push the branch and open the pull request into `<main>` with the approved text (`gh pr create --base <main>`).
