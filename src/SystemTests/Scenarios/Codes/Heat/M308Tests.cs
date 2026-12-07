@@ -668,40 +668,40 @@ public class M308Tests : BenchFixture
     }
 
     /// <summary>
-    /// A new port on the same board that the board refuses is an error; the sensor is kept with the port and the ADC
-    /// corrections the object model had, and is not released
+    /// A new port on the same board that the board refuses is an error, and the sensor is deleted: its board is told
+    /// to release it and sensors.analog[] no longer holds it
     /// </summary>
     /// <remarks>
-    /// Heat::ConfigureSensor passes a port on the sensor's own board to RemoteSensor::Configure, whose board answers
-    /// "Unknown pin name" from IoPort::Allocate; only a sensor being created is deleted on failure. Duet3Expansion's
-    /// IoPort::Allocate releases the old port before it looks the new one up
+    /// Duet3Expansion's IoPort::Allocate releases the old port before it looks the new one up, so after the refusal
+    /// the board's sensor has no port. Deleting the sensor keeps the object model and the board in step
+    /// (DECISIONS.md, decision 4). RRF keeps the sensor, which it reports with no port
     /// </remarks>
     [Test]
-    public async Task M308KeepsTheSensorWhenItsBoardRefusesANewPort()
+    [Category("KnownGap")]
+    public async Task M308DeletesTheSensorWhenItsBoardRefusesANewPort()
     {
         const string refusal = "Unknown pin name 'temp9'";
-        const int low = -10, high = 10;
         string badPort = Expansion.Temp(Machines.DriverBoard, 9);
-        await using Bench bench = await Bench.With($"{ThermistorSensor} L{low} H{high}")
+        await using Bench bench = await Bench.With(ThermistorSensor)
                                              .WithController(canMaster => canMaster.AnswerWith<CanMessageM308V1>(
                                                  sent => sent.P == "temp9" ? (CodeResult.Error, refusal) : (CodeResult.Ok, string.Empty)))
                                              .StartAsync();
 
         string reply = await bench.Host.ExecuteCodeAsync($"M308 S{SensorNumber} P\"{badPort}\"");
 
-        AnalogSensor? sensor = await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber));
-        Assert.That(SentM308(bench), Has.Count.EqualTo(1), "one M308 goes out, and no release follows it");
-        (byte board, CanMessageM308V1 sent) = SentM308(bench)[0];
-        Assert.Multiple(() =>
+        IReadOnlyList<(byte Board, CanMessageM308V1 Message)> sent = SentM308(bench);
+        await Assert.MultipleAsync(async () =>
         {
             Assert.That(reply, Reply.IsError(refusal), "the board's refusal is the reply");
-            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
-            Assert.That(sent.P, Is.EqualTo("temp9"));
-            Assert.That(sent.Y, Is.Null);
-            Assert.That(sensor?.Type, Is.EqualTo(AnalogSensorType.Thermistor), "the sensor is kept");
-            Assert.That(sensor?.Port, Is.EqualTo(ThermistorPort), "sensors.analog[2].port keeps the port it had");
-            Assert.That(sensor?.AdcLowOffset, Is.EqualTo(low), "and the ADC corrections are not cleared");
-            Assert.That(sensor?.AdcHighOffset, Is.EqualTo(high));
+            Assert.That(sent.Select(s => (s.Board, (int?)s.Message.S, s.Message.P)),
+                        Is.EqualTo(new[]
+                        {
+                            (Machines.DriverBoard, (int?)SensorNumber, "temp9"),
+                            (Machines.DriverBoard, (int?)SensorNumber, "nil"),
+                        }), "the refused port is followed by a release to the same board");
+            Assert.That(sent[0].Message.Y, Is.Null, "the amendment names no type");
+            Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)), Is.Null,
+                        "and sensors.analog[2] no longer holds the sensor");
         });
     }
 
