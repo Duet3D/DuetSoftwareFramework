@@ -161,13 +161,13 @@ public sealed class SbcTriggerService(
             return new Message(MessageType.Error, "K parameter must be between 0 and 4");
         }
 
-        // Clear any existing pin-based RRF trigger for this slot to avoid duplicate firing
-        await ExecuteInternalM581Async(code, [new('T', triggerNumber), new('P', -1)], cancellationToken);
-
         string[] watchedPaths = [.. expressions.ExtractFieldPaths(triggerExpression)];
         int condition;
         using (await _evaluationLock.LockAsync(cancellationToken))
         {
+            // Clear any existing pin-based RRF trigger for this slot to avoid duplicate firing
+            await ExecuteInternalM581Async(code, [new('T', triggerNumber), new('P', -1)], cancellationToken);
+
             // Evaluate the expression immediately to seed LastResult, so that a true expression
             // at registration time does not cause a spurious trigger on the first OM change.
             // Like in RRF, a trigger whose expression cannot be evaluated is cleared and the code fails
