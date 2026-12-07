@@ -83,10 +83,10 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 ## 4. Events
 
-- `controller_disconnect` and `controller_reconnect` are raised when the link to DuetCANMaster drops and returns. They run `controller-disconnect.g` and `controller-reconnect.g`, and are numbered 128 and 129.
-- The default action of `controller_reconnect` is to run `config.g`. The default action of `controller_disconnect` is to log it.
-- `M957` may raise either. It does not touch the link.
-- At most 64 events are queued. The one with the lowest priority is dropped with a warning.
+- `controller_disconnect` and `controller_reconnect` are raised when the link to DuetCANMaster drops and returns. They run `controller-disconnect.g` and `controller-reconnect.g`, and are numbered 128 and 129. [ConnectionTests.ReconnectMacroReplacesTheDefaultRecovery](../../SystemTests/Scenarios/Behaviour/Link/ConnectionTests.cs), [ConnectionTests.WarmControllerResetReconnectsWithoutTheLinkDropping](../../SystemTests/Scenarios/Behaviour/Link/ConnectionTests.cs), [EventQueueTests.EveryEventTypeNamesItsMacro](../../UnitTests/Machine/EventQueueTests.cs), [EventQueueTests.TheControllerEventsAreNumbered128And129](../../UnitTests/Machine/EventQueueTests.cs)
+- The default action of `controller_reconnect` is to run `config.g`. The default action of `controller_disconnect` is to log it. [ConnectionTests.ControllerRebootReconnectsAndRunsConfigAgain](../../SystemTests/Scenarios/Behaviour/Link/ConnectionTests.cs), [M957Tests.ControllerDisconnectWithoutAMacroIsLogged](../../SystemTests/Scenarios/Codes/General/M957Tests.cs)
+- `M957` may raise either. It does not touch the link. [M957Tests.M957RaisesALinkEventWithoutTouchingTheLink](../../SystemTests/Scenarios/Codes/General/M957Tests.cs)
+- At most 64 events are queued. The one with the lowest priority is dropped with a warning. [EventQueueTests.TheLeastUrgentIsDroppedWhenFull](../../UnitTests/Machine/EventQueueTests.cs), [EventQueueTests.AnEventDroppedWhenFullIsAWarning](../../UnitTests/Machine/EventQueueTests.cs)
 
 ## 5. Interpreter and move path
 

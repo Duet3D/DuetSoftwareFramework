@@ -86,6 +86,9 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 - [ ] `M143` does not refuse P past the last monitor (it adds a fourth monitor to `heat.heaters[].monitors` and sends `NumMonitors` 4), T of `MaxSensors` or more (T200 is sent as sensor -56), or a limit at or below -10C or at or above 2000C ("Invalid temperature limit"), and an A or C outside its set is refused after S and T have been written to the monitor. `M143Tests.M143RefusesAMonitorIndexOutOfRange`, `M143RefusesASensorNumberOutOfRange`, `M143RefusesALimitOutOfRange`, `M143RefusesAnActionOrConditionOutsideTheSet`.
 - [ ] A monitor that the heater's board refuses, or does not answer for, is still recorded in `heat.heaters[].monitors` and `max`/`min`. `M143Tests.ARefusedMonitorIsNotRecorded`, `AMonitorTheBoardDoesNotAnswerForIsNotRecorded`.
 
+### Events
+- [ ] `M957` without `B`, or with `B0`, is refused with "CAN address out of range"; RepRapFirmware raises the event on the main board (`GCodes::RaiseEvent` takes `CanInterface::GetCanAddress()`). `M957Tests.M957WithoutBRaisesTheEventOnTheMainBoard`.
+
 ### Sensors (M308)
 - [ ] `M308` does not record an ADS131 sensor's reading range (`B`, `C`), or the ADC correction a board measures for `L999` or `H999`, in the object model. `M308Tests.M308RecordsTheAds131ReadingRange`, `M308RecordsAMeasuredAdcCorrection`.
 - [ ] `M308 Y"current-loop"` is still accepted and sent to the board; the type is deprecated and should be refused with no sensor created (rrf-differences.md section 1). `M308Tests.M308RefusesTheCurrentLoopSensor`.
