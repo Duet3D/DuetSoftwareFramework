@@ -394,7 +394,7 @@ internal partial class MCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     private ValueTask<Message> HandleDeployProbeAsync(Commands.Code code, CancellationToken cancellationToken)
-        => MoveProbeAsync(code, DeployProbeMacro, deploying: true, cancellationToken);
+        => MoveProbeAsync(code, ProbeMacros.Deploy, deploying: true, cancellationToken);
 
     /// <summary>
     /// M402: retract a Z probe
@@ -403,34 +403,21 @@ internal partial class MCodeHandler
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     private ValueTask<Message> HandleRetractProbeAsync(Commands.Code code, CancellationToken cancellationToken)
-        => MoveProbeAsync(code, RetractProbeMacro, deploying: false, cancellationToken);
-
-    /// <summary>Macro that lowers a Z probe into place</summary>
-    private const string DeployProbeMacro = "deployprobe";
-
-    /// <summary>Macro that lifts a Z probe out of the way</summary>
-    private const string RetractProbeMacro = "retractprobe";
+        => MoveProbeAsync(code, ProbeMacros.Retract, deploying: false, cancellationToken);
 
     /// <summary>
     /// Deploy or retract a Z probe by running the macro that moves it
     /// </summary>
     /// <param name="code">The code</param>
-    /// <param name="macro">Base name of the macro</param>
+    /// <param name="macro"><see cref="ProbeMacros.Deploy"/> or <see cref="ProbeMacros.Retract"/></param>
     /// <param name="deploying">Whether the probe ends up deployed</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// <para>
     /// Deploying is what the probe does mechanically; <c>deployedByUser</c> is why. A probe deployed
     /// by M401 stays deployed until M402 asks for it back, which is what stops G30 from retracting a
     /// probe the user put down on purpose. That flag is cleared before the macro runs so the macro
-    /// runs whatever the probe's current state says, exactly as RepRapFirmware does.
-    /// </para>
-    /// <para>
-    /// The numbered macro is tried first so a machine with two probes can move them separately.
-    /// RepRapFirmware passes the probe number to the unnumbered macro in a <c>K</c> variable;
-    /// meta G-code variables are not ported yet, so the unnumbered macro runs without it
-    /// </para>
+    /// runs whatever the probe's current state says, exactly as RepRapFirmware does
     /// </remarks>
     private async ValueTask<Message> MoveProbeAsync(Commands.Code code, string macro, bool deploying,
                                                      CancellationToken cancellationToken)
@@ -451,10 +438,7 @@ internal partial class MCodeHandler
             probe.DeployedByUser = false;
         }
 
-        if (!await macroRunner.TryRunAsync(code.Channel, $"{macro}{probeNumber}.g", code, cancellationToken: cancellationToken))
-        {
-            await macroRunner.TryRunAsync(code.Channel, $"{macro}.g", code, cancellationToken: cancellationToken);
-        }
+        await ProbeMacros.RunAsync(model, macroRunner, code, probeNumber, macro, cancellationToken);
 
         if (deploying)
         {

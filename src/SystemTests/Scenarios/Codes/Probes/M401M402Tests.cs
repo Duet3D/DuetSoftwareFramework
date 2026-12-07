@@ -90,4 +90,33 @@ public class M401M402Tests : BenchFixture
             Assert.That(bench.Host.GlobalAsync("retractRan").Result, Is.EqualTo(3));
         });
     }
+
+    /// <summary>
+    /// The unnumbered macros are told which probe to move in K
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: <c>DeployZProbe</c> and <c>RetractZProbe</c> (GCodes3.cpp) run <c>deployprobe&lt;K&gt;.g</c>
+    /// if it exists, otherwise <c>deployprobe.g</c> with the probe number in a K parameter, and the same
+    /// for the retract macro
+    /// </remarks>
+    [Test]
+    public async Task TheUnnumberedMacrosAreToldTheProbeNumber()
+    {
+        await using Bench bench = await StartBenchAsync(
+            $"M558 K1 P8 C\"{Expansion.GpioIn(Machines.DriverBoard, 2)}\"\nglobal deployedK = -1\nglobal retractedK = -1",
+            sd =>
+            {
+                sd.WriteSys("deployprobe.g", "set global.deployedK = param.K\n");
+                sd.WriteSys("retractprobe.g", "set global.retractedK = param.K\n");
+            });
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M401 P1"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ExecuteCodeAsync("M402 P1"), Reply.IsEmpty);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.GlobalAsync("deployedK"), Is.EqualTo(1), "deployprobe.g is given K1");
+            Assert.That(await bench.Host.GlobalAsync("retractedK"), Is.EqualTo(1), "and so is retractprobe.g");
+        });
+    }
 }
