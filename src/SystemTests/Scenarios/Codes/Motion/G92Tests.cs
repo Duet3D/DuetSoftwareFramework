@@ -133,7 +133,7 @@ public class G92Tests : BenchFixture
     /// move it as G92 sets it
     /// </summary>
     /// <remarks>
-    /// Deliberate deviation: RRF RawMove.cpp reports motionSystems[].userPosition from raw.coords, the head position in
+    /// RRF bug: RRF RawMove.cpp reports motionSystems[].userPosition from raw.coords, the head position in
     /// machine coordinates, which is a bug (https://github.com/Duet3D/RepRapFirmware/issues/1352). On the emulation
     /// bench, after "G10 L2 P1 X20", "G92 X50" makes it 50 while move.axes[0].userPosition is 30; with "G10 P0 X5" and
     /// T0, "G92 X50" makes it 45; references g53-machine-coordinates, g68-rotate-coordinates and
