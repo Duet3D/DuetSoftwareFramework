@@ -227,8 +227,8 @@ public class G30Tests : BenchFixture
                         "plain G30 homes Z (RRF GCodes4.cpp, SetAxisIsHomed(Z_AXIS))");
             Assert.That(zPosition, Is.EqualTo(diveHeight + triggerHeight).Within(0.01),
                         "plain G30 sets the Z datum from the probe, so the head reads the dive height above the trigger height (RRF GCodes4.cpp probingAtPoint4/5, ZProbe::GetStartingHeight)");
-            Assert.That(lastStopHeight, Is.GreaterThan(0.0f),
-                        "G30 records where the probe stopped in sensors.probes[0].lastStopHeight (RRF SetLastStoppedHeight)");
+            Assert.That(lastStopHeight, Is.LessThanOrEqualTo(0.0f),
+                        "G30 records where the probe stopped in sensors.probes[0].lastStopHeight (RRF SetLastStoppedHeight), on the dive down from the unhomed Z0");
         });
     }
 
@@ -882,15 +882,15 @@ public class G30Tests : BenchFixture
     }
 
     /// <summary>
-    /// G30 on an unhomed Z dives from where the head is as a homing move, 1.1 times Z's length
+    /// G30 on an unhomed Z dives from where the head is as a homing move, 1.1 times Z's length, armed on
+    /// the probe from the start
     /// </summary>
     /// <remarks>
     /// RRF truth: probingAtPoint3 targets <c>-1.1 * AxisTotalLength(Z_AXIS)</c> when Z is not homed,
-    /// and only <c>AxisMinimum(Z) - dive height + trigger height</c> once it is. DSF moves to its start
-    /// height and dives to the homed target whatever
+    /// and only <c>AxisMinimum(Z) - dive height + trigger height</c> once it is. No move before the dive:
+    /// an unarmed move on an unhomed Z could drive the nozzle into the bed with nothing watching the probe
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G30WithZNotHomedDivesAsAHomingMove()
     {
         const float bed = -2.5f;
@@ -910,6 +910,7 @@ public class G30Tests : BenchFixture
             Assert.That(moves.Select(move => StepsOf(move, ZDriver)),
                         Is.EqualTo(new[] { (int)(-1.1f * (Machines.ZMax - ZMin) * ZStepsPerMm), LiftSteps }),
                         "the dive from where Z is, the length of a homing move, and the lift");
+            Assert.That(ArmedOn(moves[0], 0), Is.True, "the first move is the dive, armed on the probe");
             Assert.That(user, Is.EqualTo(StartHeight).Within(1e-3));
         });
     }
