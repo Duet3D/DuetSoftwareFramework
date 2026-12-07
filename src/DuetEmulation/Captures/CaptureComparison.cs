@@ -112,6 +112,17 @@ public sealed record AlignedStep(int Number, string? FirstAction, string? Second
     public string Action => FirstAction ?? SecondAction ?? string.Empty;
 }
 
+/// <summary>A step of a capture: the event that starts it and everything until the next</summary>
+/// <param name="Number">Its number, from 1; step 1 is what came before the first action</param>
+/// <param name="Action">What it did, as <see cref="CaptureComparison.StepAction"/> names it, or start</param>
+/// <param name="Start">When it started, in seconds of emulated time</param>
+/// <param name="Events">What followed its action until the next step</param>
+public sealed record CaptureStep(int Number, string Action, double Start, IReadOnlyList<CaptureEvent> Events)
+{
+    /// <summary>The reply of the code it finished, if any</summary>
+    public CodeReplied? Reply => Events.OfType<CodeReplied>().FirstOrDefault();
+}
+
 /// <summary>Two captures lined up step by step and event by event, and how they differ</summary>
 /// <param name="Steps">Each step</param>
 /// <param name="Can">The CAN frames compared, lined up over the whole captures</param>
@@ -147,12 +158,12 @@ public static class CaptureComparison
     public static CaptureAlignment Align(MachineCapture first, MachineCapture second, ComparisonOptions? options = null)
     {
         options ??= new ComparisonOptions();
-        List<Step> a = Steps(first.Events), b = Steps(second.Events);
+        List<CaptureStep> a = Steps(first.Events), b = Steps(second.Events);
         List<CaptureDifference> differences = [];
         int common = Math.Min(a.Count, b.Count);
         for (int i = common; i < Math.Max(a.Count, b.Count); i++)
         {
-            Step extra = i < a.Count ? a[i] : b[i];
+            CaptureStep extra = i < a.Count ? a[i] : b[i];
             differences.Add(new(i + 1, extra.Action, "steps", $"only the {(i < a.Count ? "first" : "second")} capture has this step"));
         }
         for (int i = 0; i < common; i++)
@@ -173,7 +184,7 @@ public static class CaptureComparison
         List<AlignedStep> steps = [];
         for (int i = 0; i < Math.Max(a.Count, b.Count); i++)
         {
-            Step? stepA = i < a.Count ? a[i] : null, stepB = i < b.Count ? b[i] : null;
+            CaptureStep? stepA = i < a.Count ? a[i] : null, stepB = i < b.Count ? b[i] : null;
             steps.Add(new AlignedStep(i + 1, stepA?.Action, stepB?.Action, i < common, stepA?.Reply, stepB?.Reply, i < common ? models[i] : []));
         }
         return new CaptureAlignment(steps, can, pins, [.. differences.OrderBy(d => d.Step)]);
@@ -239,30 +250,29 @@ public static class CaptureComparison
         return report.ToString();
     }
 
-    private sealed record Step(int Number, string Action, double Start, List<CaptureEvent> Events)
-    {
-        public CodeReplied? Reply => Events.OfType<CodeReplied>().FirstOrDefault();
-    }
+    /// <summary>A capture's steps, in order: the start, then one for each event that starts a step</summary>
+    public static IReadOnlyList<CaptureStep> Steps(MachineCapture capture) => Steps(capture.Events);
 
-    private static List<Step> Steps(IReadOnlyList<CaptureEvent> events)
+    private static List<CaptureStep> Steps(IReadOnlyList<CaptureEvent> events)
     {
-        List<Step> steps = [];
-        Step current = new(1, "start", 0, []);
+        List<CaptureStep> steps = [];
+        (string action, double start) = ("start", 0);
+        List<CaptureEvent> current = [];
         foreach (CaptureEvent e in events)
         {
-            if (StepAction(e) is string action)
+            if (StepAction(e) is string next)
             {
-                steps.Add(current);
-                current = new Step(steps.Count + 1, action, e.T, []);
+                steps.Add(new CaptureStep(steps.Count + 1, action, start, current));
+                (action, start, current) = (next, e.T, []);
                 continue;
             }
-            current.Events.Add(e);
+            current.Add(e);
         }
-        steps.Add(current);
+        steps.Add(new CaptureStep(steps.Count + 1, action, start, current));
         return steps;
     }
 
-    private static void CompareReplies(List<Step> a, List<Step> b, int count, ComparisonOptions options, List<CaptureDifference> differences)
+    private static void CompareReplies(List<CaptureStep> a, List<CaptureStep> b, int count, ComparisonOptions options, List<CaptureDifference> differences)
     {
         for (int i = 0; i < count; i++)
         {
@@ -281,7 +291,7 @@ public static class CaptureComparison
     private static string Describe(CodeReplied? reply) =>
         reply is null ? "no reply" : $"{reply.Severity}: {(reply.Text.Length == 0 ? "(empty)" : reply.Text)}";
 
-    private static string? TimeDifference(CaptureEvent? a, Step stepA, CaptureEvent? b, Step stepB, ComparisonOptions options)
+    private static string? TimeDifference(CaptureEvent? a, CaptureStep stepA, CaptureEvent? b, CaptureStep stepB, ComparisonOptions options)
     {
         if (options.TimeTolerance is not double tolerance || a is null || b is null)
         {
@@ -295,7 +305,7 @@ public static class CaptureComparison
     }
 
     // The value each path has at the end of each step, compared for the paths either capture changed in it
-    private static List<IReadOnlyList<AlignedPath>> CompareObjectModels(List<Step> a, List<Step> b, int count, ComparisonOptions options,
+    private static List<IReadOnlyList<AlignedPath>> CompareObjectModels(List<CaptureStep> a, List<CaptureStep> b, int count, ComparisonOptions options,
                                                                         List<CaptureDifference> differences)
     {
         Dictionary<string, JsonNode?> stateA = [], stateB = [];
@@ -329,7 +339,7 @@ public static class CaptureComparison
         state.TryGetValue(path, out JsonNode? value) ? new ModelValue(true, value) : ModelValue.Absent;
 
     // Bring the state up to the end of a step, and return the paths that changed in it with the values they had before it
-    private static Dictionary<string, ModelValue> Apply(Step step, Dictionary<string, JsonNode?> state)
+    private static Dictionary<string, ModelValue> Apply(CaptureStep step, Dictionary<string, JsonNode?> state)
     {
         Dictionary<string, ModelValue> before = [];
         void Changing(string path) => before.TryAdd(path, Value(state, path));
@@ -384,12 +394,12 @@ public static class CaptureComparison
 
     // What a sequence comparison compares: what the event is (its kind, addresses and type), what it
     // carries, compared with the number tolerance, the event itself and the step it is in
-    private sealed record Item(string Head, JsonNode? Body, CaptureEvent Event, Step Step)
+    private sealed record Item(string Head, JsonNode? Body, CaptureEvent Event, CaptureStep Step)
     {
         public string Describe() => Body is null ? Head : $"{Head} {Body.ToJsonString()}";
     }
 
-    private static IEnumerable<(string Head, JsonNode? Body, CaptureEvent Event)> Can(Step step, ComparisonOptions options) =>
+    private static IEnumerable<(string Head, JsonNode? Body, CaptureEvent Event)> Can(CaptureStep step, ComparisonOptions options) =>
         step.Events.OfType<CanFrameSent>()
             .Where(f => !options.IgnoredCanTypes.Contains(f.Type))
             .Select(f => ($"CAN {f.Source}->{f.Destination} {f.Type}{(f.Response ? " (response)" : string.Empty)}", Payload(f, options), (CaptureEvent)f));
@@ -428,7 +438,7 @@ public static class CaptureComparison
         }
     }
 
-    private static IEnumerable<(string Head, JsonNode? Body, CaptureEvent Event)> Pins(Step step) =>
+    private static IEnumerable<(string Head, JsonNode? Body, CaptureEvent Event)> Pins(CaptureStep step) =>
         step.Events.OfType<PinChanged>()
             .Select(p => ($"PIN {p.Board}.{string.Join('/', p.Ports)} {p.Output}",
                           p.Duty is double duty ? (JsonNode)new JsonObject { ["duty"] = duty, ["frequency"] = p.Frequency } : null, (CaptureEvent)p));
@@ -444,11 +454,11 @@ public static class CaptureComparison
     // Align the two captures' sequences of one kind of event (longest common subsequence) over the steps
     // both have, and report what each has that the other has not, in the step it is in. What the steps
     // after those are hold is listed unaligned, as their steps already differ
-    private static List<AlignedEvent> CompareSequences(string aspect, List<Step> stepsA, List<Step> stepsB, int count,
-                                                       Func<Step, IEnumerable<(string Head, JsonNode? Body, CaptureEvent Event)>> select,
+    private static List<AlignedEvent> CompareSequences(string aspect, List<CaptureStep> stepsA, List<CaptureStep> stepsB, int count,
+                                                       Func<CaptureStep, IEnumerable<(string Head, JsonNode? Body, CaptureEvent Event)>> select,
                                                        ComparisonOptions options, List<CaptureDifference> differences)
     {
-        List<Item> Items(IEnumerable<Step> steps) => [.. steps.SelectMany(s => select(s).Select(e => new Item(e.Head, e.Body, e.Event, s)))];
+        List<Item> Items(IEnumerable<CaptureStep> steps) => [.. steps.SelectMany(s => select(s).Select(e => new Item(e.Head, e.Body, e.Event, s)))];
         List<Item> a = Items(stepsA.Take(count)), b = Items(stepsB.Take(count));
         bool Equal(int i, int j) => a[i].Head == b[j].Head && SameDeep(a[i].Body, b[j].Body, options.NumberTolerance);
 
