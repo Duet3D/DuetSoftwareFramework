@@ -90,46 +90,46 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 ## 5. Interpreter and move path
 
-- `config-override.g` (`M501`) and `dsf-config.g` keep the interpreter state they finish with, as `config.g` does.
-- `G10 L2` and `G10 L20` take a rotary axis' origin in degrees under `G20`.
-- `G10 P` and `G10 L1` take a linear axis' tool offset in inches under `G20`, as `G10 L2` takes a workplace origin. RepRapFirmware takes tool offsets in mm whatever `G20` says.
-- `G10` does not set tool temperatures, which RepRapFirmware deprecates in favour of `M568`. A `G10` with `R` or `S` is refused and changes nothing, and `G10 P` reports the offsets only.
-- A faulted heater on an expansion board blocks extrusion.
+- `config-override.g` (`M501`) and `dsf-config.g` keep the interpreter state they finish with, as `config.g` does. [MacroStateTests.ConfigRetainsInterpreterState](../../SystemTests/Scenarios/Behaviour/Interpreter/MacroStateTests.cs)
+- `G10 L2` and `G10 L20` take a rotary axis' origin in degrees under `G20`. [G10Tests.G10L2FollowsTheDistanceUnits](../../SystemTests/Scenarios/Codes/Tools/G10Tests.cs), [G10Tests.G10L20FollowsTheDistanceUnits](../../SystemTests/Scenarios/Codes/Tools/G10Tests.cs)
+- `G10 P` and `G10 L1` take a linear axis' tool offset in inches under `G20`, as `G10 L2` takes a workplace origin. RepRapFirmware takes tool offsets in mm whatever `G20` says. [G10Tests.G10ToolOffsetsFollowTheDistanceUnits](../../SystemTests/Scenarios/Codes/Tools/G10Tests.cs)
+- `G10` does not set tool temperatures, which RepRapFirmware deprecates in favour of `M568`. A `G10` with `R` or `S` is refused and changes nothing, and `G10 P` reports the offsets only. [G10Tests.G10WithTemperaturesIsRefused](../../SystemTests/Scenarios/Codes/Tools/G10Tests.cs), [G10Tests.G10ReportsTheOffsets](../../SystemTests/Scenarios/Codes/Tools/G10Tests.cs)
+- A faulted heater on an expansion board blocks extrusion. [ColdExtrusionInterlockTests.AHeaterFaultStopsTheToolHoweverHotItIs](../../UnitTests/Heaters/ColdExtrusionInterlockTests.cs)
 
 ### 5.1 There are no default axes, so X, Y and Z are found by letter
 
-- `move.axes[]` is empty until `M584` creates an axis, and X, Y and Z may be anywhere in it or absent.
+- `move.axes[]` is empty until `M584` creates an axis, and X, Y and Z may be anywhere in it or absent. [M584Tests.TheMachineStartsWithNoAxes](../../SystemTests/Scenarios/Codes/Drivers/M584Tests.cs), [AxisLetterOrderTests.EachLetterMovesTheDriverItIsMappedTo](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs), [AxisLetterOrderTests.WithoutZACartesianMachineStillMoves](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs)
 - Kinematics take their axes by letter, where RepRapFirmware takes them by position:
-  - CoreXY, MarkForged, SCARA, five-bar SCARA and polar: X and Y. A SCARA's crosstalk acts on Z if there is one.
-  - CoreXZ: X and Z.
-  - CoreXYU and CoreXYUV: X, Y, U and V.
-  - Linear delta: X, Y and Z, then U, V and W for more towers.
-  - Rotary delta: X, Y and Z.
-  - Hangprinter: X, Y and Z, then U, V, W, A and B for more anchors.
-- `M669`, `M665` and `M666` are refused if an axis the geometry needs does not exist, so `M584` comes first.
-- Core matrices: a row for an axis the machine does not have is refused, where RepRapFirmware ignores it. A matrix that cannot be inverted is refused, where RepRapFirmware reports it and carries on.
-- `M290 S` is an error on a machine without Z.
-- `M851 Z` writes the offset of the axis lettered Z, where RepRapFirmware writes axis 2.
-- `M584 P` hides the axes created last.
-- `M584 E` with fewer drivers than there are extruders deletes the extruders past the end of the list, with their settings. One created again by a later `M584 E` starts from the defaults, where RepRapFirmware gives it back the settings it had.
-- `M569 P` takes as many drivers as there can be axes, where RepRapFirmware takes as many as there are visible axes.
+  - CoreXY, MarkForged, SCARA, five-bar SCARA and polar: X and Y. A SCARA's crosstalk acts on Z if there is one. [AxisOrderTests.PermutedAxesGiveTheSameMotorPositions](../../UnitTests/Motion/AxisOrderTests.cs), [AxisOrderTests.ANamedMatrixIsRepRapFirmwaresWhereverItsAxesAre](../../UnitTests/Motion/AxisOrderTests.cs), [AxisLetterOrderTests.CoreXYCouplesTheAxesLetteredXAndY](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs), [AxisLetterOrderTests.WithoutZAScaraStillMovesItsArms](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs)
+  - CoreXZ: X and Z. [AxisOrderTests.ANamedMatrixIsRepRapFirmwaresWhereverItsAxesAre](../../UnitTests/Motion/AxisOrderTests.cs), [AxisOrderTests.OnlyTheLettersAGeometryNeedsHaveToExist](../../UnitTests/Motion/AxisOrderTests.cs)
+  - CoreXYU and CoreXYUV: X, Y, U and V. [AxisOrderTests.ANamedMatrixIsRepRapFirmwaresWhereverItsAxesAre](../../UnitTests/Motion/AxisOrderTests.cs), [AxisLetterOrderTests.CoreXYUDrivesTheMotorsOfItsLettersWhereverTheAxesAre](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs)
+  - Linear delta: X, Y and Z, then U, V and W for more towers. [AxisOrderTests.ADeltasFurtherTowersAreTheAxesLetteredUVAndW](../../UnitTests/Motion/AxisOrderTests.cs), [AxisLetterOrderTests.ADeltaMovesTheSameWhicheverOrderItsTowersWereCreatedIn](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs)
+  - Rotary delta: X, Y and Z. [AxisOrderTests.PermutedAxesGiveTheSameMotorPositions](../../UnitTests/Motion/AxisOrderTests.cs)
+  - Hangprinter: X, Y and Z, then U, V, W, A and B for more anchors. [AxisOrderTests.PermutedAxesGiveTheSameMotorPositions](../../UnitTests/Motion/AxisOrderTests.cs), [AxisOrderTests.AHangprintersFurtherAnchorsAreTheAxesLetteredUVWAAndB](../../UnitTests/Motion/AxisOrderTests.cs)
+- `M669`, `M665` and `M666` are refused if an axis the geometry needs does not exist, so `M584` comes first. [AxisOrderTests.SelectingAGeometryWithoutItsAxesIsRefused](../../UnitTests/Motion/AxisOrderTests.cs), [AxisOrderTests.ConfiguringAGeometryWithoutItsAxesIsRefused](../../UnitTests/Motion/AxisOrderTests.cs), [AxisLetterOrderTests.M669RefusesAGeometryWhoseAxesTheMachineDoesNotHave](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs)
+- Core matrices: a row for an axis the machine does not have is refused, where RepRapFirmware ignores it. A matrix that cannot be inverted is refused, where RepRapFirmware reports it and carries on. [AxisLetterOrderTests.M669RefusesARowForAnAxisTheMachineDoesNotHave](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs), [AxisLetterOrderTests.M669RefusesAMatrixItCannotInvert](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs)
+- `M290 S` is an error on a machine without Z. [AxisLetterOrderTests.WithoutZM290SIsAnError](../../SystemTests/Scenarios/Behaviour/Moves/AxisLetterOrderTests.cs)
+- `M851 Z` writes the offset of the axis lettered Z, where RepRapFirmware writes axis 2. [M851Tests.M851ZWritesTheOffsetOfTheAxisLetteredZ](../../SystemTests/Scenarios/Codes/Probes/M851Tests.cs)
+- `M584 P` hides the axes created last. [M584Tests.M584PHidesTheAxesCreatedLast](../../SystemTests/Scenarios/Codes/Drivers/M584Tests.cs)
+- `M584 E` with fewer drivers than there are extruders deletes the extruders past the end of the list, with their settings. One created again by a later `M584 E` starts from the defaults, where RepRapFirmware gives it back the settings it had. [M584Tests.M584MapsTheExtrudersAndTheirCountFollowsTheList](../../SystemTests/Scenarios/Codes/Drivers/M584Tests.cs), [M584Tests.M584RecreatesADeletedExtruderFromTheDefaults](../../SystemTests/Scenarios/Codes/Drivers/M584Tests.cs)
+- `M569 P` takes as many drivers as there can be axes, where RepRapFirmware takes as many as there are visible axes. [M569Point4Tests.M569Point4TakesMoreDriversThanThereAreVisibleAxes](../../SystemTests/Scenarios/Codes/Drivers/M569Point4Tests.cs)
 
 ### 5.2 Probing moves and skew
 
-- `G30` applies the skew correction to its dive, as `G29` does.
-- After a probing move the position is read back with no tool axis map, as the move was made.
+- `G30` applies the skew correction to its dive, as `G29` does. [GeneratedMoveTransformTests.AProbeDiveCarriesTheSkewCorrectionAndTheHeadStaysWhereItReads](../../SystemTests/Scenarios/Behaviour/Moves/GeneratedMoveTransformTests.cs)
+- After a probing move the position is read back with no tool axis map, as the move was made. [MoveInterpreterTests.TheInterpreterFollowsWhereAGeneratedMoveStoppedIntoTheToolsCoordinates](../../UnitTests/Motion/MoveInterpreterTests.cs), [MoveInterpreterTests.AnAxisTheToolMapsAwayFromStaysWhereTheMachineIs](../../UnitTests/Motion/MoveInterpreterTests.cs)
 
 ### 5.3 The move back on resume
 
-- It is measured and skewed through the selected tool's axis map, so the `M204` limits apply to the axes that move.
+- It is measured and skewed through the selected tool's axis map, so the `M204` limits apply to the axes that move. [GeneratedMoveTransformTests.TheMoveBackOnResumeIsMeasuredByTheToolsMap](../../SystemTests/Scenarios/Behaviour/Moves/GeneratedMoveTransformTests.cs), [GeneratedMoveTransformTests.TheMoveBackOnResumeIsSkewedThroughTheToolsMap](../../SystemTests/Scenarios/Behaviour/Moves/GeneratedMoveTransformTests.cs)
 
 ### 5.4 Temperature waits in a macro
 
-- `M116`, `M190` and `M191` keep a movement lock held by the code that ran the macro, as `M109` does.
+- `M116`, `M190` and `M191` keep a movement lock held by the code that ran the macro, as `M109` does. [MovementLockTests.ATemperatureWaitInAToolChangeKeepsTheToolChangesLock](../../SystemTests/Scenarios/Behaviour/Moves/MovementLockTests.cs)
 
 ### 5.5 M108
 
-- It ends a temperature wait from any input, including the one that is waiting.
+- It ends a temperature wait from any input, including the one that is waiting. [M108Tests.EndsWait](../../SystemTests/Scenarios/Codes/Heat/M108Tests.cs), [M108Tests.EndsWaitsOnEveryChannel](../../SystemTests/Scenarios/Codes/Heat/M108Tests.cs)
 
 ## 6. G-code and expressions
 

@@ -111,6 +111,26 @@ public class M569Point4Tests : BenchFixture
     }
 
     /// <summary>
+    /// P takes as many drivers as there can be axes, however many are visible: with one axis visible a list of two is
+    /// still sent in full
+    /// </summary>
+    /// <remarks>
+    /// RRF GCodes3.cpp ConfigureDriver sizes the driver list by numVisibleAxes, so it refuses a list longer than that;
+    /// rrf-differences.md section 5.1
+    /// </remarks>
+    [Test]
+    public async Task M569Point4TakesMoreDriversThanThereAreVisibleAxes()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config, "M584 P1");
+        await bench.ReportClosedLoopAsync(DriversRig.ClosedLoopBoard);
+        await bench.ReportClosedLoopAsync(DriversRig.MainDriverBoard);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M569.4 P{DriversRig.ClosedLoopDriver(0)}:{DriversRig.MainDriver(3)} T0.5"), Reply.IsEmpty);
+        Assert.That(bench.CanMaster.CanMessages<CanMessageM569Point4>().Select(sent => (sent.Board, sent.Message.P)),
+                    Is.EquivalentTo(new (byte, byte?)[] { (DriversRig.ClosedLoopBoard, 0), (DriversRig.MainDriverBoard, 3) }));
+    }
+
+    /// <summary>
     /// The first driver of a list that is refused stops the rest
     /// </summary>
     /// <remarks>RRF GCodes3.cpp ConfigureDriver breaks out of the loop on any result but ok</remarks>

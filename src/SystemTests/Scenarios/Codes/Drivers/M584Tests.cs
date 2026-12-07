@@ -238,6 +238,33 @@ public class M584Tests : BenchFixture
                     Reply.IsSuccess($"Driver assignments: E{DriversRig.ClosedLoopDriver(0)} none, 0 axes visible"));
     }
 
+    /// <summary>The machine starts with no axes: move.axes[] is empty until M584 creates one</summary>
+    /// <remarks>RRF starts with X, Y and Z on its first drivers (Move::Init); rrf-differences.md section 5.1</remarks>
+    [Test]
+    public async Task TheMachineStartsWithNoAxes()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.Zero);
+    }
+
+    /// <summary>M584 P hides the axes created last, which need not be the last letters: Z created after U is hidden first</summary>
+    /// <remarks>
+    /// RRF hides the axes past the count, which are always the ones after X, Y and Z because those exist from the start;
+    /// here X, Y and Z are created like any other axis (rrf-differences.md section 5.1)
+    /// </remarks>
+    [Test]
+    public async Task M584PHidesTheAxesCreatedLast()
+    {
+        await using Bench bench = await Bench.StartAsync(
+            $"M584 X{Expansion.Driver(Machines.DriverBoard, Machines.XDriver)} Y{Expansion.Driver(Machines.DriverBoard, Machines.YDriver)} U{Expansion.Driver(Machines.DriverBoard, UDriver)}",
+            $"M584 Z{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)}");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M584 P3"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Select(axis => (axis.Letter, axis.Visible)).ToArray()),
+                    Is.EqualTo(new[] { ('X', true), ('Y', true), ('U', true), ('Z', false) }));
+    }
+
     /// <summary>
     /// M584 P hides the axes past the count it is given, without taking their drivers away, and the
     /// restore points hold only the visible axes

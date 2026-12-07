@@ -425,6 +425,52 @@ public class AxisOrderTests
         });
     }
 
+    /// <summary>
+    /// A hangprinter's anchors after the third are the axes lettered U, V, W, A and B, in that order, wherever they are
+    /// </summary>
+    /// <remarks>RepRapFirmware takes the anchors' motors by axis position; rrf-differences.md section 5.1</remarks>
+    [Test]
+    public void AHangprintersFurtherAnchorsAreTheAxesLetteredUVWAAndB()
+    {
+        const string canonical = "XYZUVWAB", permuted = "BYAXWZVU";
+        Dictionary<char, float> steps = new()
+        {
+            ['X'] = 80.0f, ['Y'] = 90.0f, ['Z'] = 100.0f, ['U'] = 50.0f, ['V'] = 60.0f, ['W'] = 70.0f, ['A'] = 110.0f, ['B'] = 120.0f
+        };
+        static HangprinterKinematicsEngine EightAnchors(string letters) => new HangprinterKinematicsEngine(
+        [
+            [0.0f, -2000.0f, -100.0f],
+            [2000.0f, 1000.0f, -100.0f],
+            [-2000.0f, 1000.0f, -100.0f],
+            [0.0f, 0.0f, 3000.0f],
+            [1500.0f, -1500.0f, 2000.0f],
+            [-1500.0f, -1500.0f, 2000.0f],
+            [1500.0f, 1500.0f, 2000.0f],
+            [-1500.0f, 1500.0f, 2000.0f]
+        ]).WithAxes(letters);
+
+        HangprinterKinematicsEngine canonicalEngine = EightAnchors(canonical), permutedEngine = EightAnchors(permuted);
+        Func<char, float> point = Point([120.0f, -80.0f, 300.0f]);
+        int[] canonicalMotors = new int[NumDrives], permutedMotors = new int[NumDrives];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(EightAnchors("XYZUVWA").MissingAxesError, Is.EqualTo("The machine has no B axis, which Hangprinter kinematics needs"),
+                        "the eighth anchor is B's");
+            Assert.That(permutedEngine.MissingAxesError, Is.Null);
+
+            Assert.That(canonicalEngine.CartesianToMotorSteps(Lay(canonical, point), Lay(canonical, l => steps[l]), 8, 8, canonicalMotors),
+                        Is.EqualTo(NativeMovementError.Ok));
+            Assert.That(permutedEngine.CartesianToMotorSteps(Lay(permuted, point), Lay(permuted, l => steps[l]), 8, 8, permutedMotors),
+                        Is.EqualTo(NativeMovementError.Ok));
+            foreach (char letter in canonical)
+            {
+                Assert.That(permutedMotors[permuted.IndexOf(letter)], Is.EqualTo(canonicalMotors[canonical.IndexOf(letter)]),
+                            $"the motor of {letter}");
+            }
+        });
+    }
+
     [Test]
     public void OnlyTheLettersAGeometryNeedsHaveToExist()
     {

@@ -55,7 +55,7 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 
 ### Probe configuration (M558, G31)
 - [ ] `sensors.probes[].speeds` is held in mm/s where RepRapFirmware reports mm/min, as DSF does for `travelSpeed` and `move.axes[].speed`; it should have 3 entries for type 11 (the third defaulting to the first) and 2 otherwise. `M558Tests.M558SetsProbingSpeeds`.
-- [ ] A new probe has two offsets and `calibrationTemperature` 0; RepRapFirmware gives one offset per axis with offsets[Z] = −0.7, and 25 °C. `M558Tests.M558NewProbeHasOneOffsetPerAxis`, `M558NewProbeIsCalibratedAt25C`, `M851Tests`.
+- [ ] A new probe has two offsets and `calibrationTemperature` 0; RepRapFirmware gives one offset per axis with offsets[Z] = −0.7, and 25 °C. `M558Tests.M558NewProbeHasOneOffsetPerAxis`, `M558NewProbeIsCalibratedAt25C`, `M851Tests.M851SetsTriggerHeightNegated`, `M851ZWritesTheOffsetOfTheAxisLetteredZ`.
 - [ ] `M558 P` on an existing probe keeps its old `M558` and `G31` settings; RepRapFirmware recreates it with defaults. `M558Tests.M558RedefinitionResetsTheProbe`.
 - [ ] A refused `M558 P`/`C` (missing pin, `P2`, `P5`, an output port, a board refusing the input monitor) keeps the old probe, or a probe naming a pin nothing watches; RepRapFirmware has already deleted the old probe and leaves `sensors.probes[K]` null. `M558Tests.M558TypeWithoutAPortIsRefusedAndDeletesTheProbe`, `M558ExpansionBoardRefusalsDeleteTheProbe`, `M558BoardRefusalLeavesNoProbe`.
 - [ ] The `M558` report does not ask the probe's board for its pin description (`ChangeInputMonitor` action 5) or fail when the board cannot give it. `M558Tests.M558ReportQuotesTheBoardsPinDescription`, `M558ReportFailsWhenTheBoardCannotNameThePin`.

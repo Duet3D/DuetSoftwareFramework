@@ -172,20 +172,45 @@ public class MovementLockTests : BenchFixture
         await wait.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
+    /// <summary>Heater 0 as a chamber heater, for M191</summary>
+    private static readonly string HeatedChamber = $"""
+        M308 S0 P"{Expansion.Temp(Machines.DriverBoard, 0)}" Y"thermistor"
+        M950 H0 C"{Expansion.Out(Machines.DriverBoard, 0)}" T0
+        M141 H0
+        """;
+
+    /// <summary>Heater 0 as tool 0's heater, for M109</summary>
+    private static readonly string HeatedTool = $"""
+        M308 S0 P"{Expansion.Temp(Machines.DriverBoard, 0)}" Y"thermistor"
+        M950 H0 C"{Expansion.Out(Machines.DriverBoard, 0)}" T0
+        """;
+
+    /// <summary>
+    /// The temperature waits <see cref="ATemperatureWaitInAToolChangeKeepsTheToolChangesLock"/> runs in tpost0.g, each
+    /// with the config that gives it heater 0 to wait for
+    /// </summary>
+    private static readonly object[] ToolChangeWaits =
+    [
+        new object[] { "M190 S60", HeatedBed + "\nM563 P0 D0" },
+        new object[] { "M191 S60", HeatedChamber + "\nM563 P0 D0" },
+        new object[] { "M140 S60\nM116", HeatedBed + "\nM563 P0 D0" },
+        new object[] { "M109 S60", HeatedTool + "\nM563 P0 D0 H0" }
+    ];
+
     /// <summary>
     /// A temperature wait in a tool change macro releases only its own hold, so the T-code's lock
     /// keeps moves from other channels out of the tool change until it is over
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware releases the T-code's lock here (GCodes2.cpp case 190, UnlockMovement), but
+    /// RepRapFirmware releases the T-code's lock here (GCodes2.cpp cases 116, 190 and 191, UnlockMovement), but
     /// keeps an outer lock for M109 since "Fix for 'Homing failed' if M109 is used in a homing
-    /// file". DSF keeps it for every temperature wait, as rrf-differences.md records
+    /// file". DSF keeps it for every temperature wait, as rrf-differences.md section 5.4 records
     /// </remarks>
-    [Test]
-    public async Task ATemperatureWaitInAToolChangeKeepsTheToolChangesLock()
+    [TestCaseSource(nameof(ToolChangeWaits))]
+    public async Task ATemperatureWaitInAToolChangeKeepsTheToolChangesLock(string wait, string config)
     {
-        await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, HeatedBed + "\nM563 P0 D0\n", Machines.Xye.Homed)
-                                             .WithSd(sd => sd.WriteSys("tpost0.g", "M190 S60\n"))
+        await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, config, Machines.Xye.Homed)
+                                             .WithSd(sd => sd.WriteSys("tpost0.g", wait + "\n"))
                                              .StartAsync();
         HeatManager heat = bench.Host.Services.GetRequiredService<HeatManager>();
 
@@ -193,7 +218,7 @@ public class MovementLockTests : BenchFixture
         await bench.Host.WaitForNumberAsync(model => model.Heat.Heaters[0]?.Current, 25.0, "heater 0's temperature");
 
         Task<string> toolChange = bench.Host.ExecuteCodeAsync("T0");
-        await bench.CanMaster.WaitUntilAsync(() => heat.IsWaitingForTemperatures, what: "tpost0.g's M190 blocking on the cold bed");
+        await bench.CanMaster.WaitUntilAsync(() => heat.IsWaitingForTemperatures, what: $"tpost0.g's {wait} blocking on the cold heater");
 
         Task<string> daemonMove = bench.Host.ExecuteCodeAsync("G1 Y10 F6000", CodeChannel.Daemon);
         await Task.Delay(Settle);
@@ -204,7 +229,7 @@ public class MovementLockTests : BenchFixture
         });
 
         bench.CanMaster.InjectHeatersStatus(srcAddress: Machines.DriverBoard, heaterNumber: 0, HeaterMode.Stable, currentTemperature: 60.0f);
-        Assert.That(await toolChange.WaitAsync(TimeSpan.FromSeconds(10)), Reply.IsEmpty, "T0 completes once the bed is hot");
+        Assert.That(await toolChange.WaitAsync(TimeSpan.FromSeconds(10)), Reply.IsEmpty, "T0 completes once the heater is hot");
         await daemonMove.WaitAsync(TimeSpan.FromSeconds(5));
         await bench.CanMaster.WaitUntilAsync(() => bench.CanMaster.MoveDistances().Contains(10.0f),
                                              what: "the daemon's move being sent after the tool change");
