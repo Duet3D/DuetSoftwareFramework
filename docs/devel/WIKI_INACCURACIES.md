@@ -22,5 +22,6 @@ config: |
 steps:
   - code: G10 L2 P1 X20
   - code: G92 X50
-  - code: M114  # X:30.000 ... Machine 50.000
+  - code: echo move.axes[0].machinePosition  # 50.000
+  - code: echo move.axes[0].userPosition     # 30.000
 ```
