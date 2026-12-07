@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetEmulation;
@@ -204,6 +205,66 @@ public class SessionServerTests
         {
             File.Delete(file);
         }
+    }
+
+    [Test]
+    public async Task AScenarioIsReadAndWrittenAsTheFormAndAsYaml()
+    {
+        using HttpResponseMessage response = await PostAsync("api/scenarios/parse", """
+            # Homes X
+            name: homing
+            boards:
+              1: EXP3HC
+            config: M584 X1.0
+            steps:
+              - code: G28 X
+            """, "application/yaml", origin: null);
+        JsonObject answer = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), answer.ToJsonString());
+            Assert.That(answer["scenario"]!["name"]!.GetValue<string>(), Is.EqualTo("homing"));
+            Assert.That(answer["scenario"]!["description"]!.GetValue<string>(), Is.EqualTo("Homes X"));
+            Assert.That(answer["scenario"]!["boards"]!["1"]!.GetValue<string>(), Is.EqualTo("EXP3HC"));
+            Assert.That(answer["scenario"]!["steps"]![0]!["code"]!.GetValue<string>(), Is.EqualTo("G28 X"));
+            Assert.That(answer["yaml"]!.GetValue<string>(), Is.EqualTo("""
+                # Homes X
+                name: homing
+                boards:
+                  1: EXP3HC
+                config: |
+                  M584 X1.0
+                steps:
+                  - code: G28 X
+
+                """.ReplaceLineEndings("\n")), "written as a scenario file is");
+        });
+    }
+
+    [Test]
+    public async Task AScenarioSentAsJsonKeepsTheCommentItStartsWithAsItsDescription()
+    {
+        using HttpResponseMessage response = await PostAsync("api/scenarios/parse", "# Homes X\n{\"name\":\"homing\",\"config\":\"M584 X1.0\\n\"}",
+                                                             "application/json", origin: null);
+        JsonObject answer = JsonNode.Parse(await response.Content.ReadAsStringAsync())!.AsObject();
+
+        Assert.That(answer["yaml"]?.GetValue<string>(), Is.EqualTo("# Homes X\nname: homing\nconfig: |\n  M584 X1.0\n"), answer.ToJsonString());
+    }
+
+    [TestCase("boards: { 1: EXP9ZZ }", "cannot emulate a EXP9ZZ")]
+    [TestCase("steps: [{ code: G1, wait: 1s }]", "step 1: a step can only do one thing")]
+    [TestCase("config: [", "session")]
+    public async Task AScenarioThatIsNotValidIsRefusedSayingWhy(string yaml, string reason)
+    {
+        using HttpResponseMessage response = await PostAsync("api/scenarios/parse", yaml, "application/yaml", origin: null);
+        string body = await response.Content.ReadAsStringAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), body);
+            Assert.That(JsonNode.Parse(body)?["error"]?.GetValue<string>(), Does.Contain(reason));
+        });
     }
 
     // What fetch(url, {method: 'POST', mode: 'no-cors', body}) sends from a page on another site

@@ -224,6 +224,11 @@ public sealed class SessionServer : IAsyncDisposable
             json["yaml"] = File.ReadAllText(RepositoryFiles.ScenarioPath(path));
             return Json(json);
         });
+        app.MapPost("/api/scenarios/parse", async (HttpRequest request) =>
+        {
+            Scenario scenario = Scenario.Parse(await BodyAsync(request), "session");
+            return Json(new JsonObject { ["scenario"] = ApiJson.Scenario(scenario), ["yaml"] = scenario.ToYaml() });
+        });
 
         app.MapGet("/api/runs", () => Json(ApiJson.Node(RepositoryFiles.Runs())));
         app.MapGet("/api/runs/{kind}/{name}", (string kind, string name, HttpRequest request) =>
