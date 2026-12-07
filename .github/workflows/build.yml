@@ -1,11 +1,13 @@
 # Builds DSF for every deployable architecture and runs its tests, builds every firmware board inside
-# the devcontainer image (one job per board so each reports its own pass/fail, linting the C++ with
-# clang-tidy as it goes), and type checks and tests the Python scripts.
+# the devcontainer image (one job per firmware project, linting the C++ with clang-tidy as it goes),
+# and type checks and tests the Python scripts.
 
 name: Build and Test
 
 on:
+  # Branches with a PR are built by its pull_request run, so only the version branches are built on push
   push:
+    branches: ['experimental/dev', '*-dev']
   pull_request:
   workflow_dispatch:
 
@@ -15,8 +17,7 @@ concurrency:
 
 jobs:
   # Publish the devcontainer image to GHCR, tagged by a hash of the files that define it so it is
-  # only rebuilt when they change, and list the firmware boards so new ones are picked up
-  # automatically. PRs from forks cannot push packages, so they use the published image.
+  # only rebuilt when they change. PRs from forks cannot push packages, so they use the published image.
   image:
     runs-on: ubuntu-24.04
     permissions:
@@ -24,7 +25,6 @@ jobs:
       packages: write
     outputs:
       image: ${{ steps.meta.outputs.image }}
-      targets: ${{ steps.list.outputs.targets }}
     env:
       FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
     steps:
@@ -63,16 +63,9 @@ jobs:
           cache-from: type=gha,scope=devcontainer
           cache-to: type=gha,mode=max,scope=devcontainer
 
-      # Every board's Release build, and DuetCANMaster's Debug builds as well
-      - name: List targets
-        id: list
-        run: |
-          targets=$( (scripts/list.py --names firmware; scripts/list.py --names --debug canmaster) | jq -R . | jq -cs .)
-          echo "$targets"
-          echo "targets=$targets" >> "$GITHUB_OUTPUT"
-
+  # Native AOT is what is shipped. linux-x64 is not packaged, so PRs leave its slow AOT build out.
   build:
-    name: Build DSF (${{ matrix.arch }} ${{ matrix.mode }})
+    name: Build DSF (${{ matrix.arch }} aot)
     needs: image
     runs-on: ubuntu-24.04
     permissions:
@@ -86,15 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every deployable architecture, each built both ways: Native AOT is what is shipped, the
-        # plain runtime build is kept working as the fallback and for debugging.
-        arch:
-          - linux-arm64
-          - linux-arm
-          - linux-x64
-        mode:
-          - aot
-          - runtime
+        arch: ${{ fromJSON(github.event_name == 'pull_request' && '["linux-arm64","linux-arm"]' || '["linux-arm64","linux-arm","linux-x64"]') }}
     steps:
       # The checkout is owned by the runner user, not the container's root user
       - run: git config --global --add safe.directory '*'
@@ -103,14 +88,17 @@ jobs:
 
       # libduet_realtime_core.so compiles RRFLibraries for its host, so DuetRealtimeCore needs
       # that submodule and DuetControlServer needs it too because it builds the library in turn.
-      # Nothing else in the matrix touches lib/, so the clone is skipped for the other projects.
+      # Nothing else in the DSF builds touches lib/, so the clone is skipped for the other projects.
       - name: Check out RRFLibraries
         run: git submodule update --init --depth 1 lib/RRFLibraries
 
-      - name: Build DSF (${{ matrix.arch }}, ${{ matrix.mode }})
-        run: scripts/build.py dsf ${{ matrix.mode == 'aot' && '--aot' || '' }} --arch ${{ matrix.arch }}
+      - name: Build DSF (${{ matrix.arch }}, aot)
+        run: scripts/build.py dsf --aot --arch ${{ matrix.arch }}
 
-  firmware:
+  # The plain runtime build, kept working as the fallback and for debugging. Each architecture takes
+  # about a minute, so they share one job rather than each paying for the container and checkout.
+  build-runtime:
+    name: Build DSF (runtime)
     needs: image
     runs-on: ubuntu-24.04
     permissions:
@@ -121,11 +109,61 @@ jobs:
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - run: git config --global --add safe.directory '*'
+
+      - uses: actions/checkout@v6
+
+      - name: Check out RRFLibraries
+        run: git submodule update --init --depth 1 lib/RRFLibraries
+
+      - name: Build DSF (linux-arm64, runtime)
+        run: scripts/build.py dsf --arch linux-arm64
+
+      - name: Build DSF (linux-arm, runtime)
+        if: ${{ !cancelled() }}
+        run: scripts/build.py dsf --arch linux-arm
+
+      - name: Build DSF (linux-x64, runtime)
+        if: ${{ !cancelled() }}
+        run: scripts/build.py dsf --arch linux-x64
+
+  # One job per firmware project, each building every board of it with --keep-going so one board's
+  # failure does not hide another's. The step summary lists each board's result.
+  firmware:
+    name: firmware (${{ matrix.name }})
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    env:
+      CCACHE_DIR: /github/home/.ccache
+      # A project's full build fills under 100 MB; the limit stops a cache growing with every change
+      CCACHE_MAXSIZE: 300M
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(needs.image.outputs.targets) }}
-    name: firmware (${{ matrix.target }})
+        include:
+          - name: DuetCANMaster
+            key: canmaster
+            targets: canmaster
+            debug: true
+          - name: RepRapFirmware
+            key: rrf
+            targets: rrf
+          - name: Duet3Expansion
+            key: d3e
+            targets: d3e
+          # Every board the jobs above do not build: the bootloaders, the IAPs and any new project
+          - name: bootloaders and IAP
+            key: other
+            targets: firmware -x canmaster -x rrf -x d3e
     steps:
       - run: git config --global --add safe.directory '*'
 
@@ -133,8 +171,38 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build ${{ matrix.target }}
-        run: scripts/build.py "${{ matrix.target }}" --markdown "$GITHUB_STEP_SUMMARY"
+      # Keyed by the firmware sources, so a push that changes none of them stores no new cache
+      - name: Hash the firmware sources
+        id: sources
+        run: echo "hash=$(git rev-parse HEAD:lib HEAD:cmake HEAD:CMakeLists.txt HEAD:CMakePresets.json HEAD:src/DuetCANMaster HEAD:src/Duet3Expansion HEAD:src/RepRapFirmware HEAD:src/Duet3Bootloader HEAD:src/DuetIAP | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      # The cache is saved only by pushes to the version branches, so PRs reuse their base branch's
+      # cache instead of each storing their own
+      - name: Restore the compiler cache
+        id: ccache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ matrix.key }}-${{ steps.sources.outputs.hash }}
+          restore-keys: ccache-${{ matrix.key }}-
+
+      - name: Build ${{ matrix.name }}
+        run: scripts/build.py ${{ matrix.targets }} --keep-going --markdown "$GITHUB_STEP_SUMMARY"
+
+      - name: Build ${{ matrix.name }} (Debug)
+        if: ${{ !cancelled() && matrix.debug }}
+        run: scripts/build.py ${{ matrix.targets }} --debug --keep-going --markdown "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the compiler cache statistics
+        if: ${{ !cancelled() }}
+        run: ccache --show-stats
+
+      - name: Save the compiler cache
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.ccache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-${{ matrix.key }}-${{ steps.sources.outputs.hash }}
 
   # Uses the devcontainer image so the pyright and Python versions match local development
   pyright:
@@ -199,11 +267,6 @@ jobs:
       - name: Run C# unit tests with coverage
         run: scripts/test.py unit --results-dir test-results | tee coverage.log
 
-      # The script names each test as it starts and lists the failed names once the run is over.
-      # Tests that are known to fail are temporarily ignored to prevent email spam
-      - name: Run C# system tests
-        run: scripts/test.py system --skip-known-gaps --results-dir test-results
-
       # Surfaces the per-assembly table on the run's summary page so a coverage change is visible
       # without opening the log or downloading the artifact.
       - name: Publish coverage summary
@@ -221,6 +284,7 @@ jobs:
       # The whole preset is built rather than named targets, so a test added later is run here
       # without this step having to be edited.
       - name: Build and run DuetRealtimeCore tests
+        if: ${{ !cancelled() }}
         run: scripts/test.py native
 
       - name: Upload test results
@@ -228,4 +292,53 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-results
+          path: test-results
+
+  # The system tests run one at a time in each process, because the native library they load is a
+  # singleton, so they are split by namespace across jobs. The last shard is everything the others
+  # leave out, so a scenario in a new namespace is still run.
+  system-test:
+    name: Run system tests (${{ matrix.name }})
+    needs: image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ${{ needs.image.outputs.image }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: job control
+            key: job-control
+            filter: FullyQualifiedName~.Scenarios.Behaviour.JobControl.
+          - name: other behaviour
+            key: behaviour
+            filter: FullyQualifiedName~.Scenarios.Behaviour.&FullyQualifiedName!~.Scenarios.Behaviour.JobControl.
+          - name: codes and the rest
+            key: rest
+            filter: FullyQualifiedName!~.Scenarios.Behaviour.
+    steps:
+      - run: git config --global --add safe.directory '*'
+
+      - uses: actions/checkout@v6
+
+      # The system tests load libduet_realtime_core.so, which compiles RRFLibraries
+      - name: Check out RRFLibraries
+        run: git submodule update --init --depth 1 lib/RRFLibraries
+
+      # The script names each test as it starts and lists the failed names once the run is over.
+      # Tests that are known to fail are temporarily ignored to prevent email spam
+      - name: Run C# system tests (${{ matrix.name }})
+        run: scripts/test.py system --skip-known-gaps --filter '${{ matrix.filter }}' --results-dir test-results
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: system-test-results-${{ matrix.key }}
           path: test-results
