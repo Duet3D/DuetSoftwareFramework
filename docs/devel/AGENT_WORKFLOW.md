@@ -74,14 +74,14 @@ Never use mannered prose.
 ## How work is organised
 
 - **Reuse before adding.** Before implementing a feature or fix, look for existing code that could be improved to do the job. Never add a second mechanism for something the code already does. Implementations must be robust and maintainable. Reused code should live in a sensible shared location, refactor if necessary.
-- **Refactor first.** If a feature would benefit from refactoring existing code, do the refactoring in its own PR first, then add the feature on top of it.
+- **Refactor first.** If a feature would benefit from refactoring existing code, do the refactoring in its own PR first, then stack the feature's PR on top of it.
 - **Tests before implementation.** The behaviour that we want should be asserted before implementation.
-- **Small PRs.** Keep each PR focused, with its tests. Split anything big into PRs that each make sense alone.
-- **Branches** are named `experimental/<type>/<description>` with conventional-commit types, from `<main>`: `experimental/feat/…`, `experimental/fix/…`, `experimental/docs/…`, `experimental/test/…`, `experimental/build/…`, `experimental/perf/…`, `experimental/refactor/…`, `experimental/ci/…`.
-- **Worktrees.** One per branch, so several changes can go on side by side and `<main>` stays clean. The folder is named after the branch's readable description, never a generated name, and lives in `<worktrees>` so the development environment sees it:
+- **Small, stacked PRs.** Keep each PR focused, with its tests. Split anything big into a stack of PRs, as [Stacked pull requests](#stacked-pull-requests) describes, each one a step that makes sense alone and passes `<full-check>`.
+- **Branches** are named `experimental/<type>/<description>` with conventional-commit types: `experimental/feat/…`, `experimental/fix/…`, `experimental/docs/…`, `experimental/test/…`, `experimental/build/…`, `experimental/perf/…`, `experimental/refactor/…`, `experimental/ci/…`. A branch starts from `<main>`, or from the branch below it when it is part of a stack.
+- **Worktrees.** One per branch, so several changes can go on side by side and `<main>` stays clean. The folder is named after the branch's readable description, never a generated name, and lives in `<worktrees>` so the development environment sees it. `<base>` is `<main>`, or the branch below it in a stack:
 
   ```sh
-  git worktree add <worktrees>/<description> -b experimental/<type>/<description> <main>
+  git worktree add <worktrees>/<description> -b experimental/<type>/<description> <base>
   ```
 
   Then initialise its submodules as [AGENTS.md](../../AGENTS.md) describes for a new worktree. Remove it and delete the branch once its pull request is merged.
@@ -91,18 +91,18 @@ Never use mannered prose.
 ## Subagents
 
 - Give each separate piece of work its own worktree and its own subagent. Create the worktree yourself, as above, and point the subagent at it. Never use a harness option that creates worktrees itself (such as an agent tool's `isolation: "worktree"`): it generates names such as `worktree-agent-<id>`, and here it bases them on the repository's default branch rather than `<main>`.
-- A subagent knows only its brief. The brief names the worktree and branch, states the goal and what is already ruled out, and repeats the rules that apply to the work: the `type(area): …` commit subject form, no attribution trailers, the project's rules for scripts, reuse before adding, `<check>` after every change.
+- A subagent knows only its brief. The brief names the worktree, the branch and the branch it is based on, states the goal and what is already ruled out, and repeats the rules that apply to the work: the `type(area): …` commit subject form, no attribution trailers, the project's rules for scripts, reuse before adding, `<check>` after every change.
 
 ## Pull requests
 
-Every branch reaches `<main>` through a pull request, which the maintainer merges. An agent never merges into `<main>` itself.
+Every branch reaches `<main>` through a pull request, which the maintainer merges. An agent never merges into `<main>` itself, nor into any other branch of a stack.
 
-Once you are satisfied a branch has no issues:
+An agent opens a pull request into this repository as a draft as soon as its branch is ready, without asking first. The contributor (the person the agent is working for) reviews the draft; only once they approve it is it marked ready for the maintainer's review. Once you are satisfied a branch has no issues:
 
 1. Check its commit messages and reword any whose subject is not `type(area): …` or that has an attribution trailer.
-2. Rebase onto `<main>` and run `<full-check>` again on the result.
-3. Write the pull request's title and description and have them approved, as [Publishing](#publishing) describes.
-4. Push the branch and open the pull request into `<main>` with the approved text (`gh pr create --base <main>`).
+2. Rebase onto its base (`<main>`, or the branch below it in a stack) and run `<full-check>` again on the result.
+3. Push the branch and open the pull request into its base as a draft (`gh pr create --draft --base <base>`).
+4. Ask the contributor to review it (in Claude Code, with the AskUserQuestion tool, giving the PR's link). Address what they raise, then once they approve it, mark it ready (`gh pr ready <number>`). When working without them, leave it a draft and list it in `<questions>`.
 
 The pull request's title says what the branch brings, and its description covers:
 
@@ -112,11 +112,21 @@ The pull request's title says what the branch brings, and its description covers
 - How it was tested (including anything tried by hand or on real hardware).
 - What is left open: questions, limits, follow-ups.
 
-The maintainer merges it once CI is green and they have reviewed it. Then remove the worktree (`git worktree remove`) and delete the branch.
+The maintainer merges it once it is out of draft, CI is green and they have reviewed it. Then remove the worktree (`git worktree remove`) and delete the branch.
+
+### Stacked pull requests
+
+A change too big to review as one PR is split into a stack: a chain of branches, each based on the one below it, with the bottom one based on `<main>`. Each branch gets its own PR into the branch below it, so its diff shows only its own step.
+
+- Split along the steps the work takes: a refactor, then the tests, then the feature, or one subsystem at a time. Each PR must make sense alone, build, and pass `<full-check>` with only the PRs below it merged.
+- Open each PR as a draft as soon as its branch is ready; do not wait for the rest of the stack. A PR further up may be opened while those below it are still in review. Each PR is approved and marked ready on its own.
+- Each PR's description starts with the stack: every PR in it, bottom first, with this one marked. Update the descriptions of the others whenever a PR is added to the stack.
+- A change to a lower branch, such as a review fix, is committed on that branch. Then rebase each branch above it onto the one below, bottom up, each in its own worktree, rerun `<check>`, and push with `git push --force-with-lease`.
+- The maintainer merges a stack bottom first. Once a PR has merged, rebase the branch above it onto `<main>`, retarget its PR (`gh pr edit <number> --base <main>`), push it with `--force-with-lease`, and then remove the merged branch's worktree and delete the branch.
 
 ## Publishing
 
-Anything an agent submits to a shared service is published: a pull request, an issue, or a comment or review on either, in this repository or any other. Before submitting it:
+Pull requests into this repository are opened as drafts without approval, and marked ready once the contributor approves them, as [Pull requests](#pull-requests) describes. Anything else an agent submits to a shared service is published: a pull request into any other repository, an issue, or a comment or review on a pull request or issue, in this repository or any other. Before submitting it:
 
 1. Write the whole text as it will be published: the repository, the title and the body, including any report or log it attaches.
 2. Show it to the maintainer and have it approved (in Claude Code, ask with the AskUserQuestion tool and give the path of the text file).
