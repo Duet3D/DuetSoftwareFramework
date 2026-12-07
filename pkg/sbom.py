@@ -6,8 +6,9 @@ The SBOM lists what the packages deliver, read from the .deb files themselves: e
 archive component and each executable file in it a file component with its SHA-512 hash. A file
 belongs to the NuGet package, .NET runtime pack or DSF project that the .deps.json files of the
 publish assign it to, or to the packaging files in pkg/. The duetwebcontrol package refers to the
-SBOM of DuetWebControl and the reprapfirmware dependency to that of RepRapFirmware; the other
-Debian dependencies are identified as external components.
+SBOM its own DuetWebControl build wrote, which ships on the DSF release beside this one, and the
+reprapfirmware dependency to the SBOM of RepRapFirmware; the other Debian dependencies are
+identified as external components.
 
 Usage: pkg/sbom.py <directory with the .deb files> [-o <output directory>] [--no-validate]"""
 
@@ -36,7 +37,7 @@ DSF_LICENCE = 'GPL-3.0-only'
 DUET3D = {'name': 'Duet3D Ltd', 'url': ['https://www.duet3d.com']}
 DEBIAN = {'name': 'Debian', 'url': ['https://www.debian.org']}
 MICROSOFT = {'name': 'Microsoft', 'url': ['https://dot.net']}
-DWC_SBOM = 'https://github.com/Duet3D/DuetWebControl/releases/download/v{version}/DuetWebControl-sbom.json'
+DWC_SBOM = 'https://github.com/Duet3D/DuetSoftwareFramework/releases/download/v{version}/DuetWebControl-sbom.json'
 RRF_SBOM = 'https://github.com/Duet3D/RepRapFirmware/releases/download/{version}/Duet3Firmware-{version}-sbom.json'
 
 # NuGet packages that ship their licence as a file instead of an SPDX expression: the licence of that file
@@ -471,7 +472,7 @@ def generate(sbom: Sbom) -> dict[str, object]:
                 contained.add(sbom.add(external_component(requirement, DEBIAN, 'debian', None), external=True))
 
         if deb.name == 'duetwebcontrol':
-            contained.add(sbom.add(webcontrol_component(deb), external=True))
+            contained.add(sbom.add(webcontrol_component(deb, sbom.version), external=True))
 
         sbom.add(deb_component(deb, all_of(licences)), contained)
 
@@ -558,8 +559,8 @@ def external_component(requirement: Requirement, creator: dict[str, object], nam
     return component
 
 
-def webcontrol_component(deb: Deb) -> dict[str, object]:
-    """DuetWebControl in the duetwebcontrol package, which its own SBOM describes"""
+def webcontrol_component(deb: Deb, dsf_version: str) -> dict[str, object]:
+    """DuetWebControl in the duetwebcontrol package, which the SBOM of the same build describes"""
     version = deb.version.replace('~', '-')
     return {
         'type': 'application',
@@ -568,7 +569,7 @@ def webcontrol_component(deb: Deb) -> dict[str, object]:
         'manufacturer': DUET3D,
         'name': 'DuetWebControl',
         'version': version,
-        'externalReferences': [{'type': 'bom', 'url': DWC_SBOM.format(version=version)}],
+        'externalReferences': [{'type': 'bom', 'url': DWC_SBOM.format(version=dsf_version)}],
         'properties': properties([('duet3d:sbom:kind', 'referenced')]),
     }
 
