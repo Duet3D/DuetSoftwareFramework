@@ -2,6 +2,8 @@
 using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
 using DuetControlServer.IPC;
+using DuetControlServer.Link;
+using DuetControlServer.Link.Protocol.Shared;
 using DuetSharedLibrary;
 using Microsoft.Extensions.Hosting;
 using System;
@@ -20,7 +22,8 @@ namespace DuetControlServer.Commands;
 /// <param name="codeFactory">Code factory</param>
 /// <param name="model">Object model</param>
 /// <param name="lifetime">Host application lifetime</param>
-public sealed class SimpleCode(Codes.CodeFactory codeFactory, Model.ObjectModel model, IHostApplicationLifetime lifetime)
+/// <param name="linkInterface">Link interface</param>
+public sealed class SimpleCode(Codes.CodeFactory codeFactory, Model.ObjectModel model, IHostApplicationLifetime lifetime, LinkInterface linkInterface)
     : DuetAPI.Commands.SimpleCode, IConnectionCommand
 {
     /// <summary>
@@ -136,6 +139,12 @@ public sealed class SimpleCode(Codes.CodeFactory codeFactory, Model.ObjectModel 
                 {
                     result.AppendLine("ok");
                 }
+            }
+
+            // No code reaches the Executed stage, which replies to codes from the firmware
+            if (IsFromFirmware)
+            {
+                linkInterface.SendMessage((MessageTypeFlags)(1 << (int)Channel) | MessageTypeFlags.ErrorMessageFlag, result + "\n");
             }
             return result.ToString();
         }

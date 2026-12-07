@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using DuetAPI.ObjectModel;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DuetControlServer.Utility;
 
@@ -40,6 +41,11 @@ public sealed class MessageLoggerProvider : ILoggerProvider
     /// </summary>
     public ILogger CreateLogger(string categoryName)
     {
+        // The object model logs every message it outputs, so passing its messages back to it would recurse endlessly
+        if (categoryName == typeof(Model.ObjectModel).FullName)
+        {
+            return NullLogger.Instance;
+        }
         return _loggers.GetOrAdd(categoryName, name => new MessageLogger(name, _model, this));
     }
 

@@ -1015,7 +1015,7 @@ public class MCodeHandler(
                             // Expression was handled by SbcTriggerService (contains SBC fields)
                             return result;
                         }
-                        // No SBC fields in the expression — let RRF handle M581.1 natively
+                        // Deleted trigger or no SBC fields in the expression - let RRF handle M581.1 natively
                         break;
                     }
                     throw new OperationCanceledException();

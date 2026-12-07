@@ -42,6 +42,7 @@ public sealed class SbcTriggerService(
         public required string Expression { get; init; }
         public required string[] WatchedPaths { get; init; }
         public int Condition { get; init; }
+        public bool EmergencyStop { get; init; }
         public bool LastResult { get; set; }
     }
 
@@ -109,10 +110,10 @@ public sealed class SbcTriggerService(
 
     /// <summary>
     /// Register, update, or remove an SBC expression trigger from an M581.1 code.
-    /// Returns null if the expression contains no SBC fields (so RRF can handle M581.1 itself),
+    /// Returns null if the trigger is deleted or the expression contains no SBC fields (so RRF can handle M581.1 itself),
     /// or a <see cref="Message"/> when the request was fully handled by this service.
     /// </summary>
-    /// <param name="code">M581.1 code with T, P, and optional R parameters</param>
+    /// <param name="code">M581.1 code with T, P, and optional R and K parameters</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Result message, or null to pass the code on to RRF</returns>
     public async Task<Message?> ConfigureAsync(Commands.Code code, CancellationToken cancellationToken)
@@ -127,14 +128,14 @@ public sealed class SbcTriggerService(
             return new Message(MessageType.Error, "P parameter (expression) is required");
         }
 
-        // P-1 (integer) means delete/clear the trigger
+        // P-1 (integer) means delete/clear the trigger. RRF clears its slot too, which also resets the action
         if (pParam.Type == typeof(int) && (int)pParam == -1)
         {
             lock (_triggers)
             {
                 _triggers.Remove(triggerNumber);
             }
-            return new Message();
+            return null;
         }
 
         if (pParam.Type != typeof(string))
@@ -149,16 +150,16 @@ public sealed class SbcTriggerService(
             return null;
         }
 
+        bool hasAction = code.TryGetInt('K', out int action);
+        if (hasAction && action is < 0 or > 4)
+        {
+            return new Message(MessageType.Error, "K parameter must be between 0 and 4");
+        }
+
         int condition = code.TryGetInt('R', out int rParam) ? rParam : 0;
 
         // Clear any existing pin-based RRF trigger for this slot to avoid duplicate firing
-        Commands.Code clearCode = codeFactory.Create();
-        clearCode.Flags = CodeFlags.IsInternallyProcessed;
-        clearCode.Channel = code.Channel;
-        clearCode.Type = CodeType.MCode;
-        clearCode.MajorNumber = 581;
-        clearCode.Parameters = [new('T', triggerNumber), new('P', -1)];
-        await clearCode.ExecuteAsync(cancellationToken);
+        await ExecuteInternalM581Async(code, [new('T', triggerNumber), new('P', -1)], cancellationToken);
 
         // Evaluate the expression immediately to seed LastResult, so that a true expression
         // at registration time does not cause a spurious trigger on the first OM change.
@@ -180,6 +181,12 @@ public sealed class SbcTriggerService(
             return new Message(MessageType.Error, e.Message);
         }
 
+        // RRF performs the action of the slot when M582 fires it, but P-1 has reset that to the default
+        if (hasAction)
+        {
+            await ExecuteInternalM581Async(code, [new('T', triggerNumber), new('K', action)], cancellationToken);
+        }
+
         string[] watchedPaths = [.. expressions.ExtractFieldPaths(triggerExpression)];
         lock (_triggers)
         {
@@ -188,12 +195,32 @@ public sealed class SbcTriggerService(
                 Expression = triggerExpression,
                 WatchedPaths = watchedPaths,
                 Condition = condition,
+                EmergencyStop = hasAction ? action == 0 : triggerNumber == 0,
                 LastResult = initialResult
             };
         }
 
         logger.LogInformation("Registered SBC trigger {Number} with expression '{Expression}' (condition {Condition})", triggerNumber, triggerExpression, condition);
         return new Message();
+    }
+
+    /// <summary>
+    /// Execute an internal M581 on the channel and stack level of the M581.1 being configured
+    /// </summary>
+    /// <param name="code">M581.1 code being configured</param>
+    /// <param name="parameters">M581 parameters</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Code result</returns>
+    private Task<Message?> ExecuteInternalM581Async(Commands.Code code, List<CodeParameter> parameters, CancellationToken cancellationToken)
+    {
+        Commands.Code m581 = codeFactory.Create();
+        m581.Flags = CodeFlags.IsInternallyProcessed | (code.Flags & CodeFlags.IsFromMacro);
+        m581.Channel = code.Channel;
+        m581.File = code.File;
+        m581.Type = CodeType.MCode;
+        m581.MajorNumber = 581;
+        m581.Parameters = parameters;
+        return m581.ExecuteAsync(cancellationToken);
     }
 
     /// <summary>
@@ -272,9 +299,9 @@ public sealed class SbcTriggerService(
                     if (fire && IsTriggerConditionMet(state.Condition))
                     {
                         logger.LogInformation("SBC trigger {Number} fired (expression: '{Expression}')", triggerNum, state.Expression);
-                        if (triggerNum == 0)
+                        if (state.EmergencyStop)
                         {
-                            // Trigger 0 is an emergency stop. Request it from the link directly so that it cannot wait behind other codes
+                            // Request the emergency stop from the link directly so that it cannot wait behind other codes
                             await linkInterface.EmergencyStopAsync(stoppingToken);
                             using (await model.AccessReadWriteAsync(stoppingToken))
                             {
@@ -283,7 +310,7 @@ public sealed class SbcTriggerService(
                         }
                         else
                         {
-                            // Let the firmware activate the trigger so that trigger 1 pauses the print and the others run their macro
+                            // Let the firmware activate the trigger so that it performs the action of the slot
                             Commands.Code triggerCode = codeFactory.Create();
                             triggerCode.Flags = CodeFlags.IsInternallyProcessed | CodeFlags.Asynchronous;
                             triggerCode.Channel = CodeChannel.Trigger;

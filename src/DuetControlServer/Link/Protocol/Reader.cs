@@ -224,7 +224,8 @@ public static class Reader
                 result = header.FloatValue;
                 break;
             case DataType.FloatWithDigits:
-                result = Math.Round((decimal)header.FloatValue, numDigits, MidpointRounding.AwayFromZero);
+                // decimal cannot hold NaN, infinity or values beyond its range
+                result = (Math.Abs(header.FloatValue) < (float)decimal.MaxValue) ? Math.Round((decimal)header.FloatValue, numDigits, MidpointRounding.AwayFromZero) : header.FloatValue;
                 break;
             case DataType.ULong:
             case DataType.Bitmap64:
@@ -404,7 +405,8 @@ public static class Reader
                 }
                 break;
             case DataType.DateTime:
-                result = DateTime.Parse(Encoding.UTF8.GetString(from.Slice(bytesRead, header.IntValue)));
+                string dateTimeString = Encoding.UTF8.GetString(from.Slice(bytesRead, header.IntValue));
+                result = DateTime.TryParse(dateTimeString, out DateTime dateTime) ? dateTime : new CodeParserException($"Invalid date/time '{dateTimeString}'");
                 bytesRead += header.IntValue;
                 break;
             case DataType.Char:
