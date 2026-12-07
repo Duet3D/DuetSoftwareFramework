@@ -82,7 +82,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: sbom-dwc
-          path: pkg/out/DuetWebControl/dist/DuetWebControl-sbom.json
+          path: pkg/out/DuetWebControl-sbom.json
           if-no-files-found: error
 
       # The meta package and the software BOM need the DWC package, which the dwc job builds at the same time

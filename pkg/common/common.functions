@@ -265,6 +265,8 @@ build_dwc() {
 	[ -d $PACKAGER_DIR/duetwebcontrol/ ] && $RSYNC $PACKAGER_DIR/duetwebcontrol/. $DEST_DIR/duetwebcontrol_$dwcver/
 
 	unzip -q $DEST_DIR/DuetWebControl/dist/DuetWebControl-SBC.zip -d $DEST_DIR/duetwebcontrol_$dwcver/opt/dsf/dwc
+	# The DSF SBOMs refer to the SBOM of this build, and cleanup_tmp removes the checkout
+	cp $DEST_DIR/DuetWebControl/dist/DuetWebControl-sbom.json $DEST_DIR/
 	mkdir -p $DEST_DIR/duetwebcontrol_$dwcver/opt/dsf/sd
 	>/dev/null pushd $DEST_DIR/duetwebcontrol_$dwcver/opt/dsf/sd
 	ln -s ../dwc www
