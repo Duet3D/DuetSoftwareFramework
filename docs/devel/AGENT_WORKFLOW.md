@@ -99,10 +99,10 @@ Every branch reaches `<main>` through a pull request, which the maintainer merge
 
 An agent opens a pull request into this repository as a draft as soon as its branch is ready, without asking first. The contributor (the person the agent is working for) reviews the draft; only once they approve it is it marked ready for the maintainer's review. Once you are satisfied a branch has no issues:
 
-1. Check its commit messages and reword any whose subject is not `type(area): …` or that has an attribution trailer.
+1. Check its commit messages and reword any whose subject is not `type(area): …` or that has an attribution trailer. Check that every deliberate deviation the branch's code makes is recorded where `<agents-doc>` says deviations are recorded.
 2. Rebase onto its base (`<main>`, or the branch below it in a stack) and run `<full-check>` again on the result.
 3. Push the branch and open the pull request into its base as a draft (`gh pr create --draft --base <base>`).
-4. Ask the contributor to review it (in Claude Code, with the AskUserQuestion tool, giving the PR's link). Address what they raise, then once they approve it, mark it ready (`gh pr ready <number>`). When working without them, leave it a draft and list it in `<questions>`.
+4. Ask the contributor to review it, giving the PR's link in your report. Address what they raise, then once they approve it, mark it ready (`gh pr ready <number>`). When working without them, leave it a draft.
 
 The pull request's title says what the branch brings, and its description covers:
 
@@ -129,18 +129,20 @@ A change too big to review as one PR is split into a stack: a chain of branches,
 Pull requests into this repository are opened as drafts without approval, and marked ready once the contributor approves them, as [Pull requests](#pull-requests) describes. Anything else an agent submits to a shared service is published: a pull request into any other repository, an issue, or a comment or review on a pull request or issue, in this repository or any other. Before submitting it:
 
 1. Write the whole text as it will be published: the repository, the title and the body, including any report or log it attaches.
-2. Show it to the maintainer and have it approved (in Claude Code, ask with the AskUserQuestion tool and give the path of the text file).
+2. Show it to the maintainer and have it approved, giving the path of the text file.
 3. Submit exactly the approved text. Any change to it, however small, is approved again first.
 
-When working without the maintainer, write the text to a file, list it in `<questions>` and submit nothing until it is approved.
+When working without the maintainer, write the text to a file, give its path in your report and submit nothing until it is approved.
 
 ## Questions to the maintainer
 
 - A decision is the maintainer's when it sets a behaviour, a default or a name users will keep, or when it changes what was asked for, such as whether to change a test or a reference they did not ask about. Anything a report would phrase as a choice for them ("Decision for you", "Do you want…", "If you'd rather…", "Either way…") is such a question.
+- Only questions about the code's implementation, its tests or its behaviour go in `<questions>`. Any other question, such as one about process, the environment, access or approving text to publish, is asked in the session or in your report and is not recorded there.
 - Record every such question in `<questions>` as soon as it comes up, numbered after the last one there and in `<decision-doc>`, with its context, the options as a lettered list (**(a)**, **(b)**, …, one per item, never run together with semicolons), the one you recommend and the answer you assume meanwhile, each named by its letter.
-- When the maintainer is in the session, also ask it as a question of its own, with the options and the one you recommend (in Claude Code, the AskUserQuestion tool). Never leave it only inside a status report or a final summary, where it gets lost: these report progress, and may mention a question only by its number in `<questions>`. If it is still open later, ask it again the same way rather than repeating it in prose.
-- When working without them, carry on with the assumed answer.
-- Each answer, asked or recorded, states how difficult it is to implement and how fragile the finished implementation would be, so the maintainer can judge whether to change it later.
+- Every question links to the code it is about, so the maintainer can read it before deciding: each function or line it describes, in the reference implementation and in this project, as links to the file and line, and the tests, scenarios or captures that show the behaviour. A question that describes code without linking it is incomplete.
+- Do not stop the work to ask it, whether or not the maintainer is in the session: record it and carry on with the assumed answer. Stop only when no reasonable answer can be assumed and the work cannot go on without one.
+- Status reports and final summaries mention questions in `<questions>` only by their number, never restating them in prose, so the maintainer has one place to read and answer them.
+- Each answer states how difficult it is to implement and how fragile the finished implementation would be, so the maintainer can judge whether to change it later.
 - If you are unsure of the answer, say so and carry on with the assumption that seems best.
 - Answered questions move to `<decision-doc>`'s decisions log.
 
