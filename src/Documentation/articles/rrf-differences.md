@@ -9,8 +9,9 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 - All drivers, heaters, fans, sensors and ports are on CAN expansion boards. Board 0 runs DuetCANMaster and has none.
 - A port has to name an expansion board: `io1.in` and `0.io1.in` are refused.
 - Not supported: `M954` (DSF is always the main board), `M576` (there is no DSF to RepRapFirmware SPI link), IOBits (`M670`) and main board stall detection. `M950 D` is refused, as RepRapFirmware refuses it in SBC mode.
+- The `current-loop` sensor type is deprecated and not supported: `M308 Y"current-loop"` is refused and creates no sensor.
 - There is currently no second CAN bus, so a Hangprinter cannot use ODrives: `M569.3` and `M569.8` are not supported, and `M569.4` drives only the closed loop drivers of expansion boards.
-- `M950 R` takes its ports on an expansion board, where RepRapFirmware requires the main board. Each port is created as an output, numbered down from the top of `state.gpOut[]`, and the board in front of the first port applies to the others.
+- `M950 R` takes its ports on an expansion board, where RepRapFirmware requires the main board. Each port is created as an output, numbered down from the top of `state.gpOut[]`, and the board in front of the first port applies to the others. A later port that names another board is refused.
 - `boards[0]` describes DuetCANMaster: `maxMotors` and `maxHeaters` are 0, `supportsDirectDisplay` is false, `timeout` is null, `firmwareFileName` is `DuetCANMaster_<board>.bin`, and `state` is the state of the link to it.
 - The SBC's network belongs to DuetPiManagementPlugin, which answers `M552`, `M553`, `M554`, `M587`, `M588` and `M589`. Without it they reply `reserved - requires DuetPiManagementPlugin`.
 - The machine name is the Linux hostname. DuetPiManagementPlugin changes the hostname for `M550 P`; without it, `M550 P` takes only a name with the same letters and digits as the hostname.
@@ -36,6 +37,9 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 - `M119` and homing use the state the boards report as it changes. No board is asked before a homing move.
 - `M574` reports a switch from the port it was given, without asking its board.
 - `M574` on an existing endstop recreates its monitor without deleting it first.
+- `M574` with an axis set to 0 removes that axis' endstop and frees its pins even when `P` is given. RepRapFirmware creates a switch at no position that claims the pin.
+- `M574` with `P"nil"` or `P"<board>.nil"` removes the axis' endstop and frees its pins, as position 0 does and as `nil` deletes in `M950` and `M308`. RepRapFirmware creates a switch endstop with no pin, which never triggers, for `P"nil"`, and the expansion board refuses `P"<board>.nil"`.
+- An endstop whose board answers the creation of its monitor with a warning is kept, and the warning is the reply. RepRapFirmware drops the endstop while the board goes on watching the pin.
 
 ### 2.4 Probe report rate
 
@@ -56,6 +60,7 @@ Every setting is in the object model, even when the board is what acts on it. Re
 These are reported differently:
 
 - `sensors.analog[].type` of an expansion board's sensor is its own type, where RepRapFirmware reports `remote`, and `offsetAdj` and `slopeAdj` are what `M308` set, where RepRapFirmware reports 0.
+- `ledStrips[].pin` is kept by an `M950 E` that changes or reports the strip, where RepRapFirmware empties it.
 - `move.compensation.probeGrid` is exact, where RepRapFirmware rounds to one decimal place.
 - `move.kinematics.anchors` of a hangprinter has one entry per anchor, where RepRapFirmware always has eight.
 - `move.kinematics.ttSpeedMax` and `.ttAccMax` of a polar machine are in degrees, where RepRapFirmware uses internal units.
@@ -145,7 +150,14 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - `M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board.
 - An output that its board refuses is not recorded, as a refused heater or fan is not.
 - A fan is created when its board answers with a warning, as a heater is.
+- A general-purpose input is created when its board answers `M950 J` with a warning, as a heater is.
+- A board that will not release the old pin of a general-purpose input adds a warning to the reply, as one that will not release an output's pin does. RepRapFirmware reports an error from that board as a separate error message.
+- A refused `M570` changes nothing. RepRapFirmware keeps the new values when the heater's board refuses them or does not answer.
 - `M950 H Q` is limited to 1000 Hz on an existing heater too.
+- `M950 H` with `C` and a bad `Q` is refused with the old heater still in place. RepRapFirmware has already deleted the old heater and released its pin.
+- A refused `M950 R` changes nothing. RepRapFirmware has already moved the spindle to the ports `C` names when it refuses a bad `T`, or a `K` or `L` with too many values.
+- An `M308` that changes an existing sensor and has a parameter refused, such as `U` or `V` out of range, changes nothing, including the name `A` gives. RepRapFirmware has already renamed the sensor.
+- `M574` is refused as a whole when any axis is refused, and `P""` is refused with the axis' endstop left as it was. RepRapFirmware may already have moved or deleted an earlier axis' endstop, and deletes the endstop before refusing `P""`.
 - A new sensor is `notReady` until it has been read, and times out after 2 s. RepRapFirmware's times out at once.
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`.
 - `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity.

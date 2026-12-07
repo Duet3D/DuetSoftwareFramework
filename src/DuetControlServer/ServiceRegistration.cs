@@ -5,6 +5,7 @@ using DuetControlServer.Fans;
 using DuetControlServer.Files;
 using DuetControlServer.Heat;
 using DuetControlServer.IPC;
+using DuetControlServer.LedStrips;
 using DuetControlServer.Link;
 using DuetControlServer.Model;
 using DuetControlServer.Motion;
@@ -43,6 +44,7 @@ public static class ServiceRegistration
         .AddPorts()
         .AddSpindles()
         .AddFans()
+        .AddLedStrips()
         .AddHeat()
         .AddTools()
         .AddUtility();

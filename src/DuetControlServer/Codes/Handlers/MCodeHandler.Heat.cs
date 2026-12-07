@@ -44,12 +44,11 @@ internal partial class MCodeHandler
         int sensorNumber = (int)code.GetUInt('S', max: SensorManager.MaxSensors - 1, errorString: _ => "Sensor number out of range");
 
         string? port = null;
-        if (code.TryGetString('P', out string? portName))
+        if (IoPorts.TryGetPortName(code, 'P', out string? portName))
         {
             if (IoPorts.IsNoPort(portName))
             {
-                await DeleteSensorAsync(sensorNumber, cancellationToken);
-                return new Message();
+                return await remoteDevices.DeleteAsync(sensorManager, sensorNumber, cancellationToken);
             }
             port = portName;
         }
@@ -77,48 +76,32 @@ internal partial class MCodeHandler
     private async ValueTask<Message> CreateSensorAsync(Commands.Code code, int sensorNumber, string? port, string typeName,
                                                        CancellationToken cancellationToken)
     {
-        await DeleteSensorAsync(sensorNumber, cancellationToken);
-
         AnalogSensorType type = AnalogSensorTypeConverter.Parse(typeName);
         if (port is null)
         {
+            await remoteDevices.DeleteAsync(sensorManager, sensorNumber, cancellationToken);
             return await CreateMainBoardSensorAsync(sensorNumber, type, typeName,
                                                     SensorSettings.Read(code, type, portChanged: true), cancellationToken);
         }
 
-        if (!IoPorts.TrySplitPort(port, "Sensor port", out byte board, out _, out string? error))
-        {
-            return new Message(MessageType.Error, error);
-        }
-
-        SensorSettings settings;
-        CanMessageM308V1 message = default;
-        try
-        {
-            settings = SensorSettings.Read(code, type, portChanged: true);
-            message.FromCode(code);
-        }
-        catch (Exception e) when (e is not OperationCanceledException)
-        {
-            await ReleaseSensorAsync(board, sensorNumber, cancellationToken);
-            throw;
-        }
-
-        AnalogSensor sensor;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            sensor = sensorManager.Create(sensorNumber);
-            sensor.Type = type;
-            sensor.Port = port;
-            settings.ApplyTo(sensor);
-        }
-
-        Message reply = await linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
-        if (!reply.Succeeded())
-        {
-            await DeleteSensorAsync(sensorNumber, cancellationToken, sensor);
-        }
-        return reply;
+        SensorSettings? settings = null;
+        return await remoteDevices.AssignAsync(sensorManager, sensorNumber, port, "Sensor port",
+            (claim, token) =>
+            {
+                // Read once the sensor exists, as RemoteSensor::Configure reads them, so a refusal releases it
+                settings = SensorSettings.Read(code, type, portChanged: true);
+                CanMessageM308V1 message = default;
+                message.FromCode(code);
+                return new(linkInterface.SendCanRequestAsync(claim.Board, in message, token));
+            },
+            () =>
+            {
+                AnalogSensor sensor = sensorManager.Create(sensorNumber);
+                sensor.Type = type;
+                sensor.Port = port;
+                settings!.ApplyTo(sensor);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -272,53 +255,6 @@ internal partial class MCodeHandler
     /// <remarks>RemoteSensor::Configure and TemperatureSensor::CopyBasicDetails</remarks>
     private static string SensorReportPrefix(int sensorNumber, AnalogSensor sensor)
         => string.IsNullOrEmpty(sensor.Name) ? $"Sensor {sensorNumber} " : $"Sensor {sensorNumber} ({sensor.Name}) ";
-
-    /// <summary>
-    /// Take a sensor out of the object model and tell its board to let go of the port
-    /// </summary>
-    /// <param name="sensorNumber">The sensor, which may not exist</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <param name="expected">The sensor to delete, or null for whichever holds the number</param>
-    /// <remarks>
-    /// RepRapFirmware's <c>Heat::DeleteSensor</c>. The sensor leaves the object model whatever its board says to
-    /// <see cref="ReleaseSensorAsync"/>, as a destructor cannot fail
-    /// </remarks>
-    private async ValueTask DeleteSensorAsync(int sensorNumber, CancellationToken cancellationToken, AnalogSensor? expected = null)
-    {
-        byte board;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (sensorManager.Find(sensorNumber) is not AnalogSensor sensor || (expected is not null && !ReferenceEquals(sensor, expected)))
-            {
-                return;
-            }
-            board = SensorManager.GetBoard(sensor);
-            sensorManager.Delete(sensorNumber);
-        }
-
-        await ReleaseSensorAsync(board, sensorNumber, cancellationToken);
-    }
-
-    /// <summary>
-    /// Tell a board to free the port of a sensor number
-    /// </summary>
-    /// <param name="board">The board</param>
-    /// <param name="sensorNumber">The sensor</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <remarks>
-    /// <c>~RemoteSensor</c>'s <c>M308 S P"nil"</c>, whose reply is not read: a board that is unreachable or
-    /// has no such sensor cannot be made to let go of it. The caller must not hold the object model lock
-    /// </remarks>
-    private async ValueTask ReleaseSensorAsync(byte board, int sensorNumber, CancellationToken cancellationToken)
-    {
-        if (!CanAddresses.HasNoHardware(board))
-        {
-            CanMessageM308V1 release = default;
-            release.S = (byte)sensorNumber;
-            release.P = IoPorts.NoPortName;
-            await linkInterface.SendCanRequestAsync(board, in release, cancellationToken);
-        }
-    }
 
     /// <summary>
     /// What an M308 sets in <c>sensors.analog[]</c>, read from the code before anything is changed so that a
@@ -475,84 +411,85 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// M950 H: create a heater
+    /// M950 H: create, replace, delete, change or report a heater
     /// </summary>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>
-    /// A heater is a port that is driven and a sensor that is read, and both belong to the same
-    /// board: the board runs the control loop, so it has to read the temperature without going over
-    /// the bus for it
+    /// Heat::ConfigureHeater (Heat.cpp). The heater's board runs it and reads its sensor, so whether
+    /// that board has the sensor is its to say: it warns about a sensor it does not have and keeps
+    /// the heater. Without C, Q changes the frequency (<c>RemoteHeater::SetPwmFrequency</c>) and
+    /// nothing asks the board to report the heater (<c>RemoteHeater::ReportDetails</c>)
     /// </remarks>
     private async ValueTask<Message> HandleCreateHeaterAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        if (!code.TryGetInt('H', out int heaterNumber) || heaterNumber < 0 || heaterNumber >= HeatManager.MaxHeaters)
-        {
-            return new Message(MessageType.Error, $"Heater number must be between 0 and {HeatManager.MaxHeaters - 1}");
-        }
+        int heaterNumber = code.GetInt('H', min: 0, max: HeatManager.MaxHeaters - 1);
 
-        if (!code.TryGetString('C', out string? port))
+        if (IoPorts.TryGetPortName(code, 'C', out string? port))
         {
-            return await ReportHeaterAsync(heaterNumber, cancellationToken);
-        }
-
-        if (!code.TryGetInt('T', out int sensorNumber))
-        {
-            return new Message(MessageType.Error, "Missing sensor number; a heater needs T to say what reads it");
-        }
-
-        byte board;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (!IoPorts.TrySplitPort(port, "Heater port", out board, out _, out string? error))
+            if (IoPorts.IsNoPort(port))
             {
-                return new Message(MessageType.Error, error);
+                return await remoteDevices.DeleteAsync(heatManager, heaterNumber, cancellationToken);
             }
 
-            if (sensorManager.Find(sensorNumber) is not AnalogSensor sensor)
-            {
-                return new Message(MessageType.Error,
-                                   $"Sensor {sensorNumber} is not configured; use M308 before M950 H");
-            }
-
-            // The control loop runs where the port is driven, so a sensor on another board would be
-            // read over the bus at every step of it. RepRapFirmware refuses the same combination
-            byte sensorBoard = SensorManager.GetBoard(sensor);
-            if (sensorBoard != board)
-            {
-                return new Message(MessageType.Error,
-                    $"Heater {heaterNumber} is on board {board} but sensor {sensorNumber} is on board {sensorBoard}; "
-                    + "a heater and the sensor that controls it must be on the same board");
-            }
-
-            Heater heater = heatManager.Create(heaterNumber);
-            heater.Sensor = sensorNumber;
-            heater.Port = port;
-            heater.State = HeaterState.Off;
-            if (code.TryGetFloat('Q', out float frequency))
-            {
-                heater.Frequency = frequency;
-            }
+            int sensorNumber = (int)code.GetUInt('T');
+            int ambientSensorNumber = code.TryGetInt('B', out int ambient) ? ambient : -1;
+            int frequency = TryGetPwmFrequency(code, 'Q', out int requested)
+                            ? Math.Min(requested, Heater.MaxFrequency) : Heater.DefaultFrequency;
+            return await remoteDevices.AssignAsync(heatManager, heaterNumber, port, "Heater port",
+                (claim, token) =>
+                {
+                    CanMessageM950Heater message = default;
+                    message.H = (ushort)claim.Number;
+                    message.Q = (ushort)frequency;
+                    message.T = (ushort)sensorNumber;
+                    message.C = claim.Port;
+                    message.B = (short)ambientSensorNumber;
+                    return heatManager.SendM950Async(claim.Board, message, token);
+                },
+                () =>
+                {
+                    Heater heater = heatManager.Create(heaterNumber);
+                    heater.Sensor = sensorNumber;
+                    heater.AmbientSensor = ambientSensorNumber;
+                    heater.Port = port;
+                    heater.Frequency = frequency;
+                    heater.State = HeaterState.Off;
+                },
+                cancellationToken);
         }
 
-        return await linkInterface.SendCodeRequestAsync<CanMessageM950Heater>(board, code, cancellationToken);
-    }
-
-    /// <summary>
-    /// Report one heater, as M950 H with no C does
-    /// </summary>
-    private async ValueTask<Message> ReportHeaterAsync(int heaterNumber, CancellationToken cancellationToken)
-    {
-        using (await model.AccessReadOnlyAsync(cancellationToken))
+        if (code.HasParameter('T') || code.HasParameter('B'))
         {
-            Heater? heater = heatManager.Find(heaterNumber);
-            return heater is null
-                ? new Message(MessageType.Success, $"Heater {heaterNumber} is not configured")
-                : new Message(MessageType.Success,
-                    string.Create(CultureInfo.InvariantCulture,
-                                  $"Heater {heaterNumber} uses sensor {heater.Sensor}, current temperature {heater.Current:F1}C"));
+            return new Message(MessageType.Error, "Can't change sensor number of existing heater");
         }
+
+        Message missing = new(MessageType.Error, $"Heater {heaterNumber} does not exist");
+        if (TryGetPwmFrequency(code, 'Q', out int newFrequency))
+        {
+            // Limited as a new heater's is, which RepRapFirmware does only on creation (rrf-differences.md)
+            newFrequency = Math.Min(newFrequency, Heater.MaxFrequency);
+            return await remoteDevices.RequestAsync(heatManager, heaterNumber, missing,
+                (claim, token) =>
+                {
+                    CanMessageM950Heater message = default;
+                    message.H = (ushort)claim.Number;
+                    message.Q = (ushort)newFrequency;
+                    return heatManager.SendM950Async(claim.Board, message, token);
+                },
+                heater => heater.Frequency = newFrequency,
+                cancellationToken);
+        }
+
+        return await remoteDevices.RequestAsync(heatManager, heaterNumber, missing,
+            (claim, token) =>
+            {
+                CanMessageM950Heater message = default;
+                message.H = (ushort)claim.Number;
+                return heatManager.SendM950Async(claim.Board, message, token);
+            },
+            apply: null, cancellationToken);
     }
 
     /// <summary>
@@ -709,32 +646,93 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// M105: report the temperatures
+    /// M105: report the temperatures of the tools, beds and chambers
     /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>GCodes::GenerateTemperatureReport</c>, which is believed to be what Marlin hosts and
+    /// OctoPrint parse: the current tool as <c>T:</c>, then each tool as <c>Tn:</c>, each with the current and
+    /// target temperature of every heater it has, then the bed and chamber slots up to the first empty one
+    /// </remarks>
     private async ValueTask<Message> ReportTemperaturesAsync(CancellationToken cancellationToken)
     {
         StringBuilder builder = new();
         using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            // RepRapFirmware leads with the bed so that a host parsing the line finds it where it
-            // has always been, then lists the heaters in order
-            if (heatManager.FirstBedHeater() is Heater bed)
+            AppendToolTemperatures(builder, toolManager.Current, includeNumber: false);
+            foreach (Tool? tool in model.Tools)
             {
-                builder.Append(CultureInfo.InvariantCulture, $"B:{bed.Current:F1} /{bed.Active:F1}");
+                AppendToolTemperatures(builder, tool, includeNumber: true);
             }
-
-            for (int heaterNumber = 0; heaterNumber < model.Heat.Heaters.Count; heaterNumber++)
-            {
-                if (model.Heat.Heaters[heaterNumber] is Heater heater)
-                {
-                    builder.Append(CultureInfo.InvariantCulture,
-                                   $" T{heaterNumber}:{heater.Current:F1} /{heater.Active:F1}");
-                }
-            }
+            AppendSlotTemperatures(builder, chamber: false);
+            AppendSlotTemperatures(builder, chamber: true);
         }
-        return builder.Length == 0
-            ? new Message(MessageType.Success, "No heaters are configured")
-            : new Message(MessageType.Success, builder.ToString().TrimStart());
+        return new Message(MessageType.Success, builder.ToString());
+    }
+
+    /// <summary>
+    /// Add a tool's heaters to the M105 report
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>GCodes::ReportToolTemperatures</c>. The caller must hold the object model lock</remarks>
+    private void AppendToolTemperatures(StringBuilder builder, Tool? tool, bool includeNumber)
+    {
+        if (tool is null || tool.Heaters.Count == 0)
+        {
+            return;
+        }
+
+        if (builder.Length != 0)
+        {
+            builder.Append(' ');
+        }
+        builder.Append(includeNumber ? $"T{tool.Number}" : "T");
+        char separator = ':';
+        foreach (int heaterNumber in tool.Heaters)
+        {
+            AppendHeaterTemperatures(builder, separator, heaterNumber);
+            separator = ' ';
+        }
+    }
+
+    /// <summary>
+    /// Add the first heater of each bed or chamber slot to the M105 report, up to the first slot that has none
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>GCodes::GenerateTemperatureReport</c>. The caller must hold the object model lock</remarks>
+    private void AppendSlotTemperatures(StringBuilder builder, bool chamber)
+    {
+        char letter = chamber ? 'C' : 'B';
+        int slots = chamber ? HeatManager.MaxChamberHeaters : HeatManager.MaxBedHeaters;
+        for (int slot = 0; slot < slots && heatManager.BedOrChamberHeaters(chamber, slot) is [int heaterNumber, ..]; slot++)
+        {
+            if (slot == 0)
+            {
+                builder.Append(builder.Length != 0 ? " " : string.Empty).Append(letter);
+            }
+            else
+            {
+                builder.Append(CultureInfo.InvariantCulture, $" {letter}{slot}");
+            }
+            AppendHeaterTemperatures(builder, ':', heaterNumber);
+        }
+    }
+
+    /// <summary>
+    /// Add a heater's current and target temperature to the M105 report
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's <c>Heat::GetHeaterTemperature</c>, absolute zero for a heater that does not exist, and
+    /// <c>Heat::GetTargetTemperature</c>, the temperature of the state the heater is in and 0 when it is off
+    /// </remarks>
+    private void AppendHeaterTemperatures(StringBuilder builder, char separator, int heaterNumber)
+    {
+        Heater? heater = heatManager.Find(heaterNumber);
+        float current = heater?.Current ?? HeatManager.AbsoluteZero;
+        float target = heater?.State switch
+        {
+            HeaterState.Active => heater.Active,
+            HeaterState.Standby => heater.Standby,
+            _ => 0.0f
+        };
+        builder.Append(CultureInfo.InvariantCulture, $"{separator}{current:F1} /{target:F1}");
     }
 
     /// <summary>
@@ -1094,47 +1092,55 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
+    /// Most consecutive bad readings M570 R accepts
+    /// </summary>
+    /// <remarks>RepRapFirmware's <c>Heater::ConfigureFaultDetectionParameters</c>, which limits R below 51</remarks>
+    private const uint MaxBadTemperatureCount = 50;
+
+    /// <summary>
     /// M570: how long a heater may misbehave before it is faulted
     /// </summary>
+    /// <remarks>
+    /// GCodes2.cpp case 570 and <c>Heater::ConfigureFaultDetectionParameters</c>. The heater's board
+    /// detects the fault, so it is sent all three settings, and they are recorded once it has taken
+    /// them (<c>RemoteHeater::UpdateFaultDetectionParameters</c>). With none given they are reported
+    /// </remarks>
     private async ValueTask<Message> HandleHeaterFaultDetectionAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        if (!code.TryGetInt('H', out int heaterNumber))
-        {
-            return new Message(MessageType.Error, "Missing heater number");
-        }
+        int heaterNumber = (int)code.GetUInt('H');
+        bool seenFaultTime = code.TryGetFloat('P', out float faultTime, min: 0.0f);
+        bool seenExcursion = code.TryGetFloat('T', out float excursion, min: 0.0f);
+        bool seenBadReadings = code.TryGetUInt('R', out uint badReadings, max: MaxBadTemperatureCount);
 
-        byte board;
-        CanMessageSetHeaterFaultDetectionParameters message = new() { Heater = (ushort)heaterNumber };
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        Message missing = new(MessageType.Error, $"Heater {heaterNumber} not found");
+        CanMessageSetHeaterFaultDetectionParameters message = new() { Heater = (ushort)heaterNumber, Version35 = true };
+        using (await model.AccessReadOnlyAsync(cancellationToken))
         {
             if (heatManager.Find(heaterNumber) is not Heater heater)
             {
-                return new Message(MessageType.Error, $"Heater {heaterNumber} not found");
+                return missing;
             }
-            if (!heatManager.TryGetBoard(heater, out board))
+            if (!seenFaultTime && !seenExcursion && !seenBadReadings)
             {
-                return new Message(MessageType.Error, $"Heater {heaterNumber} is not on an expansion board");
+                return new Message(MessageType.Success, string.Create(CultureInfo.InvariantCulture,
+                    $"Heater {heaterNumber} allowed excursion {heater.MaxTempExcursion:F1}°C, fault trigger time "
+                    + $"{heater.MaxHeatingFaultTime:F1} seconds, max {heater.MaxBadReadings} consecutive bad readings"));
             }
 
-            if (code.TryGetFloat('P', out float faultTime))
-            {
-                heater.MaxHeatingFaultTime = faultTime;
-            }
-            if (code.TryGetFloat('T', out float excursion))
-            {
-                heater.MaxTempExcursion = excursion;
-            }
-            if (code.TryGetInt('S', out int badReadings))
-            {
-                heater.MaxBadReadings = badReadings;
-            }
-
-            message.MaxFaultTime = heater.MaxHeatingFaultTime;
-            message.MaxTempExcursion = heater.MaxTempExcursion;
-            message.MaxBadTemperatureCount = (uint)heater.MaxBadReadings;
+            message.MaxFaultTime = seenFaultTime ? faultTime : heater.MaxHeatingFaultTime;
+            message.MaxTempExcursion = seenExcursion ? excursion : heater.MaxTempExcursion;
+            message.MaxBadTemperatureCount = seenBadReadings ? badReadings : (uint)heater.MaxBadReadings;
         }
 
-        return await linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
+        return await remoteDevices.RequestAsync(heatManager, heaterNumber, missing,
+            (claim, token) => new(linkInterface.SendCanRequestAsync(claim.Board, in message, token)),
+            heater =>
+            {
+                heater.MaxHeatingFaultTime = message.MaxFaultTime;
+                heater.MaxTempExcursion = message.MaxTempExcursion;
+                heater.MaxBadReadings = (int)message.MaxBadTemperatureCount;
+            },
+            cancellationToken);
     }
 
     /// <summary>

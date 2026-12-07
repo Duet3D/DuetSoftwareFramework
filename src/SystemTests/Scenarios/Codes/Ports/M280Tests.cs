@@ -5,6 +5,7 @@ using DuetAPI.ObjectModel;
 using DuetControlServer.Fans;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
+using DuetControlServer.Ports;
 using NUnit.Framework;
 using static SystemTests.Scenarios.Codes.Fans.FanSetup;
 
@@ -62,5 +63,33 @@ public class M280Tests : BenchFixture
                     }),
                     "one WriteGpio per M280, each flagged as a servo and carrying the duty cycle its pulse "
                     + "width amounts to at 50 Hz (GCodes2.cpp case 280, CanInterface::WriteGpio)");
+    }
+
+    /// <summary>
+    /// M280 positions any servo M950 S can create, including those numbered past the general-purpose
+    /// inputs
+    /// </summary>
+    /// <remarks>
+    /// GCodes2.cpp case 280 limits P with <c>GetLimitedUIValue('P', MaxGpOutPorts)</c>, the limit
+    /// Platform::ConfigurePort puts on M950 S
+    /// </remarks>
+    [TestCase(GpioManager.MaxGpInPorts)]
+    [TestCase(GpioManager.MaxGpOutPorts - 1)]
+    [Category("KnownGap")]
+    public async Task M280PositionsEveryServoM950SCanCreate(int servo)
+    {
+        await using Bench bench = await Bench.StartAsync($"M950 S{servo} C\"{Expansion.Out(Machines.DriverBoard, 5)}\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M280 P{servo} S90");
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.GpOut[servo]!.Pwm), Is.EqualTo(0.0736).Within(1e-3),
+                        $"state.gpOut[{servo}].pwm is the duty cycle of 90 degrees at 50 Hz");
+            Assert.That(bench.CanMaster.CanMessages<CanMessageWriteGpio>()
+                             .Select(w => (w.Board, (int)w.Message.PortNumber, w.Message.IsServo, Pwm: MathF.Round(w.Message.Pwm, 4))),
+                        Is.EqualTo(new (byte, int, bool, float)[] { (Machines.DriverBoard, servo, true, 0.0736f) }),
+                        "one WriteGpio to the servo's board, naming the servo");
+        });
     }
 }

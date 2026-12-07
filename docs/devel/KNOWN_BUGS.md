@@ -70,7 +70,7 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 - [ ] A switch replaced by a stall or Z-probe endstop keeps its `port`. `M574Tests.ReplacedSwitchTakesItsPortWithIt`.
 - [ ] An S2 endstop's `triggered` does not follow its probe (`ZProbeEndstop::Stopped`). `M574Tests.ZProbeEndstopReadsTriggeredFromItsProbe`.
 - [ ] `M574 S0` is accepted as type `unknown` instead of refused as no longer supported, and the report names an S5 endstop "unknown" instead of "motor stall (any motor)". `M574Tests.TypeZeroIsRefused`, `ReportDescribesAnEncoderEndstopAsAStall`.
-- [ ] `M574 E` cannot bind an input until `M950 J` is ported, and no move stops on an extruder's bound input yet. `M574Tests.FilamentEndstopBindsAnInputToAnExtruder`.
+- [ ] No move stops on an extruder's bound input (`M574 E`) yet.
 
 ### Probe grid and bed compensation (M557, M561)
 - [ ] `M557` caps the grid at 441 points; RepRapFirmware on the MB6HC allows 961. `M557Tests.M557AcceptsTheMb6hcGridPointLimit`.

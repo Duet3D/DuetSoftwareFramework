@@ -266,14 +266,14 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
                     // V1 and V2 differ in the size of their per-handle entries, so each has to be
                     // read as itself; reading one as the other silently shifts every handle
                     CanMessageInputChangedV1 changed = CanMessageSerializer.Deserialize<CanMessageInputChangedV1>(report.Payload);
-                    await ApplyInputChangedAsync(changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
+                    await ApplyInputChangedAsync(report.Source, changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
                 }
                 break;
 
             case CanMessageType.InputStateChangedV2:
                 {
                     CanMessageInputChangedV2 changed = CanMessageSerializer.Deserialize<CanMessageInputChangedV2>(report.Payload);
-                    await ApplyInputChangedAsync(changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
+                    await ApplyInputChangedAsync(report.Source, changed.States, changed.NumHandles, changed.GetEntryHandle, cancellationToken);
                 }
                 break;
 
@@ -454,13 +454,26 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
                 : null;
             if (probe is not null)
             {
-                while (probe.Value.Count < 1)
-                {
-                    probe.Value.Add(0);
-                }
-                probe.Value[0] = data.Reading;
+                SetProbeReading(data.Handle.Major, probe, data.Reading);
             }
         }
+    }
+
+    /// <summary>
+    /// Record a probe's reading, and bring the general-purpose inputs that follow the probe into step with it
+    /// </summary>
+    /// <param name="probeNumber">The probe</param>
+    /// <param name="probe">Its object model entry</param>
+    /// <param name="reading">The reading</param>
+    /// <remarks>The caller must hold the object model write lock</remarks>
+    private void SetProbeReading(int probeNumber, Probe probe, int reading)
+    {
+        while (probe.Value.Count < 1)
+        {
+            probe.Value.Add(0);
+        }
+        probe.Value[0] = reading;
+        Ports.GpInputManager.FollowProbe(model, probeNumber);
     }
 
     /// <summary>
@@ -776,6 +789,7 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     /// <summary>
     /// Apply an input change notification
     /// </summary>
+    /// <param name="source">CAN address of the board that sent it</param>
     /// <param name="states">Digital level of each reported handle, one per bit</param>
     /// <param name="numHandles">How many handles the message carries</param>
     /// <param name="getHandle">Reads the n'th handle</param>
@@ -787,7 +801,7 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     /// This only records the state. Stopping a move on an endstop is decided by the controller.
     /// </para>
     /// </remarks>
-    private async ValueTask ApplyInputChangedAsync(ushort states, byte numHandles, Func<uint, RemoteInputHandle> getHandle,
+    private async ValueTask ApplyInputChangedAsync(byte source, ushort states, byte numHandles, Func<uint, RemoteInputHandle> getHandle,
                                                    CancellationToken cancellationToken)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
@@ -797,15 +811,91 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
             for (int i = 0; i < handles; i++)
             {
                 // Bit i of States is the digital level of the i'th handle in this message
-                ApplyInputState(getHandle((uint)i), (states & (1 << i)) != 0);
+                RemoteInputHandle handle = getHandle((uint)i);
+                bool active = (states & (1 << i)) != 0;
+                lock (_monitorsBeingCreated)
+                {
+                    if (_monitorsBeingCreated.ContainsKey((source, handle.All)))
+                    {
+                        _monitorsBeingCreated[(source, handle.All)] = active;
+                    }
+                }
+                ApplyInputState(handle, active);
             }
         }
     }
 
     /// <summary>
+    /// The input monitors boards are being asked to create, by board and handle, with the state each
+    /// board has reported its input in since it was asked, or null if it has reported none
+    /// </summary>
+    private readonly Dictionary<(byte Board, ushort Handle), bool?> _monitorsBeingCreated = [];
+
+    /// <summary>
+    /// An input monitor a board is being asked to create
+    /// </summary>
+    /// <remarks>
+    /// A board reads the input for its answer to the create request and reports every change after
+    /// that, so a change it reports before the answer has been taken in is newer than the answer.
+    /// Dispose it once the answer has been taken in or the request has failed
+    /// </remarks>
+    public sealed class MonitorCreation : IDisposable
+    {
+        private readonly ExpansionBoardManager _manager;
+        private readonly (byte Board, ushort Handle) _key;
+
+        /// <summary>
+        /// Handle the monitor is created under
+        /// </summary>
+        public RemoteInputHandle Handle { get; }
+
+        internal MonitorCreation(ExpansionBoardManager manager, byte board, RemoteInputHandle handle)
+        {
+            _manager = manager;
+            _key = (board, handle.All);
+            Handle = handle;
+            lock (manager._monitorsBeingCreated)
+            {
+                manager._monitorsBeingCreated[_key] = null;
+            }
+        }
+
+        /// <summary>
+        /// The state the input is in now
+        /// </summary>
+        /// <param name="answered">The state the board answered the create request with</param>
+        /// <returns>The state the board last reported, or the answer if it has reported none</returns>
+        /// <remarks>The caller must hold the object model write lock, so that no report is applied in between</remarks>
+        public bool CurrentState(bool answered)
+        {
+            lock (_manager._monitorsBeingCreated)
+            {
+                return _manager._monitorsBeingCreated.GetValueOrDefault(_key) ?? answered;
+            }
+        }
+
+        /// <inheritdoc/>
+        public void Dispose()
+        {
+            lock (_manager._monitorsBeingCreated)
+            {
+                _manager._monitorsBeingCreated.Remove(_key);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Start collecting the changes a board reports for an input monitor it is about to be asked to create
+    /// </summary>
+    /// <param name="board">CAN address of the board</param>
+    /// <param name="handle">Handle the monitor is created under</param>
+    /// <returns>The creation, to be disposed once the answer has been taken in or the request has failed</returns>
+    public MonitorCreation BeginMonitorCreation(byte board, RemoteInputHandle handle) => new(this, board, handle);
+
+    /// <summary>
     /// Adopt the state a board reported when an input monitor was created
     /// </summary>
-    /// <param name="handle">Handle the monitor was created under</param>
+    /// <param name="creation">The monitor, begun by <see cref="BeginMonitorCreation"/> before the board was asked</param>
     /// <param name="active">The state the board answered with</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>An awaitable task</returns>
@@ -822,15 +912,16 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     /// (<c>InputMonitor::Create</c> sets <c>extra</c>), so the only thing needed is to believe it.
     /// This goes through the same bookkeeping a change does, rather than writing the object model
     /// directly, so that the seeded state and the reported state cannot disagree about an axis with
-    /// more than one switch
+    /// more than one switch. A change the board reported before its answer was taken in is newer
+    /// than the answer, and is kept
     /// </para>
     /// </remarks>
-    public async ValueTask NoteMonitorCreatedAsync(RemoteInputHandle handle, bool active,
+    public async ValueTask NoteMonitorCreatedAsync(MonitorCreation creation, bool active,
                                                    CancellationToken cancellationToken = default)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            ApplyInputState(handle, active);
+            ApplyInputState(creation.Handle, creation.CurrentState(active));
         }
     }
 
@@ -844,12 +935,9 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     {
         if (handle.Type == RemoteInputHandle.TypeGpIn)
         {
-            // The only one of these reports that still creates what it reports on, because nothing
-            // else does: M950 J is not ported, so a general-purpose input has no other way into
-            // sensors.gpIn[]. TODO make this a Find like the others when M950 J lands, so that a
-            // deleted input cannot come back the way a deleted fan used to
-            GpInputPort? port = GetOrCreate(model.Sensors.GpIn, handle.Major, () => new GpInputPort());
-            if (port is not null)
+            // Major is the input number, which is how M950 J registered it. A report for an input that
+            // does not exist is ignored, so that a deleted input cannot come back
+            if (Find(model.Sensors.GpIn, handle.Major) is GpInputPort port)
             {
                 port.Value = active ? 1.0f : 0.0f;
             }
@@ -878,11 +966,7 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
                 : null;
             if (probe is not null)
             {
-                while (probe.Value.Count < 1)
-                {
-                    probe.Value.Add(0);
-                }
-                probe.Value[0] = active ? Motion.RemoteProbes.MaxReading : 0;
+                SetProbeReading(handle.Major, probe, active ? Motion.RemoteProbes.MaxReading : 0);
             }
         }
     }
@@ -1018,35 +1102,6 @@ internal sealed class ExpansionBoardManager(Model.ObjectModel model, Events.Even
     private static T? Find<T>(StaticModelCollection<T?> collection, int index)
         where T : ModelObject, IStaticModelObject, new()
         => index >= 0 && index < collection.Count ? collection[index] : null;
-
-    /// <summary>
-    /// Get an item of an object model collection, growing the collection to reach it
-    /// </summary>
-    /// <typeparam name="T">Type of the item</typeparam>
-    /// <param name="collection">The collection</param>
-    /// <param name="index">Index being reported on</param>
-    /// <param name="create">Creates a missing item</param>
-    /// <returns>The item, or null if the index is not usable</returns>
-    /// <remarks>
-    /// A board reports on the things it has been configured with, so an index arriving before the
-    /// object model has an entry for it means the configuration is ahead of us rather than wrong.
-    /// The gaps are left null, which is what an unconfigured slot means in these collections
-    /// </remarks>
-    private static T? GetOrCreate<T>(StaticModelCollection<T?> collection, int index, Func<T> create)
-        where T : ModelObject, IStaticModelObject, new()
-    {
-        if (index < 0 || index >= MaxReportedIndex)
-        {
-            return null;
-        }
-
-        return collection.GetOrAddAt(index, create);
-    }
-
-    /// <summary>
-    /// Highest index a report may address, as a guard against a malformed bitmap growing a collection without bound
-    /// </summary>
-    private const int MaxReportedIndex = 64;
 
     /// <summary>
     /// The set bit positions of a bitmap, lowest first

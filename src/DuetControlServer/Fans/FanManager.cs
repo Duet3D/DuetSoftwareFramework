@@ -27,7 +27,7 @@ namespace DuetControlServer.Fans;
 /// </remarks>
 /// <param name="model">Object model</param>
 /// <param name="linkInterface">Link interface, for the CAN messages a fan is driven with</param>
-public sealed class FanManager(Model.ObjectModel model, LinkInterface linkInterface)
+public sealed class FanManager(Model.ObjectModel model, LinkInterface linkInterface) : IRemoteDeviceSet<Fan>
 {
     /// <summary>
     /// Highest fan number a machine may have
@@ -61,6 +61,13 @@ public sealed class FanManager(Model.ObjectModel model, LinkInterface linkInterf
         return model.Fans.SetAt(fanNumber, new Fan());
     }
 
+    /// <inheritdoc/>
+    /// <remarks>A fan is released by <c>~RemoteFan</c></remarks>
+    public PortRelease Release => PortRelease.WithTheDevice;
+
+    /// <inheritdoc/>
+    public string? PortOf(Fan fan) => fan.Port;
+
     /// <summary>
     /// Take a fan out of the object model
     /// </summary>
@@ -69,12 +76,41 @@ public sealed class FanManager(Model.ObjectModel model, LinkInterface linkInterf
     /// The slot is emptied rather than removed, because the collection is indexed by fan number and
     /// closing the gap would renumber every fan above it. RepRapFirmware does the same:
     /// <c>DeleteObject(fans[fanNum])</c> leaves a null in an array of fixed length (FansManager.cpp).
-    /// Releasing the port on the board is the caller's, because a board that cannot be reached must
-    /// not keep a fan alive here. The caller must hold the object model write lock
+    /// The caller must hold the object model write lock
     /// </remarks>
-    public void Delete(int fanNumber)
+    public void Remove(int fanNumber)
     {
         model.Fans.ClearAt(fanNumber);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks><c>~RemoteFan</c> sends the fan number and <see cref="IoPorts.NoPortName"/></remarks>
+    public ValueTask<Message> SendReleaseAsync(PortClaim claim, CancellationToken cancellationToken)
+        => SendPortAsync(claim, IoPorts.NoPortName, frequency: null, pulsesPerRev: null, cancellationToken);
+
+    /// <summary>
+    /// Send a board the M950 that assigns, changes or reports one of its fans
+    /// </summary>
+    /// <param name="claim">The fan's port on its board</param>
+    /// <param name="port">Port to assign, or null to leave the board's assignment alone</param>
+    /// <param name="frequency">PWM frequency in Hz, or null not to change it</param>
+    /// <param name="pulsesPerRev">Tacho pulses per revolution, or null not to change it</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the board replied</returns>
+    /// <remarks>
+    /// <c>RemoteFan::ConfigurePort</c> states the whole configuration, defaults included, so the board
+    /// runs the fan at what <c>fans[]</c> reports. <c>SetFanParameters</c> carries only what changed
+    /// and <c>ReportPortDetails</c> the fan number alone
+    /// </remarks>
+    public ValueTask<Message> SendPortAsync(PortClaim claim, string? port, int? frequency, float? pulsesPerRev,
+                                            CancellationToken cancellationToken)
+    {
+        CanMessageM950Fan message = default;
+        message.F = (ushort)claim.Number;
+        message.Q = (ushort?)frequency;
+        message.C = port;
+        message.K = pulsesPerRev;
+        return new(linkInterface.SendCanRequestAsync(claim.Board, in message, cancellationToken));
     }
 
     /// <summary>

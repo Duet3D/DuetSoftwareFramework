@@ -26,7 +26,7 @@ namespace DuetControlServer.Heat;
 /// member must be called with the object model write lock held, which is also what guards that state
 /// </para>
 /// </remarks>
-public sealed class SensorManager : BackgroundService
+public sealed class SensorManager : BackgroundService, IRemoteDeviceSet<AnalogSensor>
 {
     /// <summary>
     /// Number of sensors a machine may have
@@ -53,6 +53,7 @@ public sealed class SensorManager : BackgroundService
     public const string McuSensorDescription = "Microcontroller embedded temperature sensor";
 
     private readonly Model.ObjectModel _model;
+    private readonly LinkInterface _linkInterface;
     private readonly TimeProvider _timeProvider;
 
     /// <summary>
@@ -70,11 +71,33 @@ public sealed class SensorManager : BackgroundService
     /// Constructor
     /// </summary>
     /// <param name="model">Object model</param>
+    /// <param name="linkInterface">Link interface, for releasing a sensor's port</param>
     /// <param name="timeProvider">Clock the reading timeouts are measured on</param>
-    public SensorManager(Model.ObjectModel model, TimeProvider timeProvider)
+    public SensorManager(Model.ObjectModel model, LinkInterface linkInterface, TimeProvider timeProvider)
     {
         _model = model;
+        _linkInterface = linkInterface;
         _timeProvider = timeProvider;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>A sensor is released by <c>~RemoteSensor</c></remarks>
+    public PortRelease Release => PortRelease.WithTheDevice;
+
+    /// <inheritdoc/>
+    public string? PortOf(AnalogSensor sensor) => sensor.Port;
+
+    /// <inheritdoc/>
+    public void Remove(int sensorNumber) => Delete(sensorNumber);
+
+    /// <inheritdoc/>
+    /// <remarks><c>~RemoteSensor</c> sends the sensor number and <see cref="IoPorts.NoPortName"/></remarks>
+    public ValueTask<DuetAPI.ObjectModel.Message> SendReleaseAsync(PortClaim claim, CancellationToken cancellationToken)
+    {
+        CanMessageM308V1 release = default;
+        release.S = (byte)claim.Number;
+        release.P = IoPorts.NoPortName;
+        return new(_linkInterface.SendCanRequestAsync(claim.Board, in release, cancellationToken));
     }
 
     /// <summary>
@@ -108,7 +131,7 @@ public sealed class SensorManager : BackgroundService
     /// <param name="sensorNumber">The number</param>
     /// <remarks>
     /// <c>sensors.analog[]</c> ends at the highest sensor left, as RepRapFirmware reports it
-    /// (<c>Heat::GetNumSensorsToReport</c>). Releasing the port on the board is the caller's
+    /// (<c>Heat::GetNumSensorsToReport</c>)
     /// </remarks>
     public void Delete(int sensorNumber)
     {

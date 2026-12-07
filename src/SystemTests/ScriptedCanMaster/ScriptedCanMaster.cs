@@ -248,6 +248,29 @@ internal sealed class ScriptedCanMaster : IDisposable
         });
 
     /// <summary>
+    /// Answer every request to watch an input as a board whose input changes just after it was read for
+    /// the answer: the change is reported first, and the answer, with the state from before the change,
+    /// follows a moment later
+    /// </summary>
+    /// <param name="srcAddress">CAN address of the board watching the input</param>
+    /// <param name="handle">Handle the change is reported under</param>
+    /// <param name="active">State the input changes to</param>
+    /// <remarks>
+    /// The delay makes sure the SBC has taken the report in before the answer arrives, which is the
+    /// order that would let an answer older than the report overwrite it
+    /// </remarks>
+    public void ReportChangeBeforeAnsweringCreate(byte srcAddress, RemoteInputHandle handle, bool active)
+        => OnCanMessage((ushort)CanMessageType.CreateInputMonitorV1, (fake, header, payload) =>
+        {
+            fake.InjectInputChange(srcAddress, handle, active);
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(100);
+                fake.InjectStandardReply(header, extra: active ? (byte)0 : (byte)1);
+            });
+        });
+
+    /// <summary>
     /// Leave every request of one message type unanswered, as a board that does not know the command
     /// at all does
     /// </summary>
@@ -630,15 +653,18 @@ internal sealed class ScriptedCanMaster : IDisposable
     /// <param name="hasAccelerometer">Whether the board claims an accelerometer</param>
     /// <param name="hasClosedLoop">Whether the board claims closed loop support</param>
     /// <param name="hasInductiveSensor">Whether the board claims an inductive sensor</param>
+    /// <param name="analogReadings">Readings of the analog inputs the board watches, such as an analog Z probe's</param>
     /// <remarks>
     /// The readings are packed in a fixed order and only the present ones take a slot, so which of
     /// the three are passed decides where the others land. Getting that wrong is the bug the
-    /// scenarios about a board with no 12V rail exist to catch
+    /// scenarios about a board with no 12V rail exist to catch. The analog readings follow the last
+    /// of them
     /// </remarks>
     public void InjectBoardStatus(byte srcAddress, int neverUsedRam = 0,
                                   float? vIn = null, float? v12 = null, float? mcuTemp = null,
                                   bool hasAccelerometer = false, bool hasClosedLoop = false,
-                                  bool hasInductiveSensor = false)
+                                  bool hasInductiveSensor = false,
+                                  (RemoteInputHandle Handle, int Reading)[]? analogReadings = null)
     {
         CanMessageBoardStatusV1 status = default;
         status.Clear();
@@ -661,9 +687,19 @@ internal sealed class ScriptedCanMaster : IDisposable
         status.HasVin = vIn.HasValue;
         status.HasV12 = v12.HasValue;
         status.HasMcuTemp = mcuTemp.HasValue;
+        status.NumAnalogHandles = (byte)(analogReadings?.Length ?? 0);
 
         byte[] payload = new byte[status.GetActualDataLength()];
-        CanMessageSerializer.Serialize(in status, payload);
+        int offset = (int)status.GetAnalogHandlesOffset();
+        CanMessageSerializer.Serialize(in status, payload.AsSpan(0, offset));
+        foreach ((RemoteInputHandle handle, int reading) in analogReadings ?? [])
+        {
+            AnalogHandleDataV1 data = default;
+            data.Handle = handle;
+            data.Reading = reading;
+            MemoryMarshal.Write(payload.AsSpan(offset), in data);
+            offset += Marshal.SizeOf<AnalogHandleDataV1>();
+        }
         InjectCanResponse(LinkInterface.UnsolicitedTxToken,
                           (ushort)CanMessageType.BoardStatusReportV1,
                           srcAddress, payload);

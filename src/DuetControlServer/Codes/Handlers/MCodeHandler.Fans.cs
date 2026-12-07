@@ -85,227 +85,68 @@ internal partial class MCodeHandler
         {
             return await HandleCreateSpindleAsync(code, cancellationToken);
         }
+        if (code.HasParameter('J'))
+        {
+            return await HandleCreateInputAsync(code, cancellationToken);
+        }
 
-        // TODO J creates a general-purpose input and D a LED strip. sensors.gpIn[] is the home for
-        // the first and CanMessageCreateInputMonitorV1 the message; M950LedParams is the second
-        return new Message(MessageType.Warning, "M950 J and D are not ported yet");
+        if (code.HasParameter('D'))
+        {
+            // Platform::ConfigurePort refuses the MB6HC's second SD slot when an SBC is attached, as one always is
+            return new Message(MessageType.Error, "SD card attached to Duet is not supported in SBC mode");
+        }
+
+        return await HandleCreateLedStripAsync(code, cancellationToken);
     }
 
     /// <summary>
     /// M950 F: create, reassign, delete or report a fan
     /// </summary>
     /// <remarks>
-    /// FansManager::ConfigureFanPort (FansManager.cpp). A C parameter always destroys the fan that
-    /// held that number first, whether the code goes on to create another or names
-    /// <see cref="IoPorts.NoPortName"/> to delete it, so the two paths differ only in what follows
-    /// the release. Without a C it is a change to the parameters of a fan that exists already, or a
-    /// request to report it
+    /// FansManager::ConfigureFanPort (FansManager.cpp). Q and K are read before anything is touched,
+    /// so a K outside the range a tacho can be read over refuses the code while the fan that holds
+    /// the number is still whole. With C the number is given a new fan; without it, Q or K changes
+    /// the fan that exists (<c>RemoteFan::SetFanParameters</c>) and neither asks its board to report
+    /// it (<c>RemoteFan::ReportPortDetails</c>), because the board holds the pin table and knows every
+    /// name of a pin
     /// </remarks>
     private async ValueTask<Message> HandleCreateFanAsync(Commands.Code code, CancellationToken cancellationToken)
     {
         int fanNumber = code.GetInt('F', min: 0, max: FanManager.MaxFans - 1);
-
-        // Q and K are read before anything is touched, so a K outside the range a tacho can be read
-        // over refuses the code while the fan that holds the number is still whole and still on its
-        // pins (RRF FansManager::ConfigureFanPort, which reads both ahead of the C it may delete on)
-        bool seenFrequency = code.TryGetFloat('Q', out float frequency);
+        bool seenFrequency = TryGetPwmFrequency(code, 'Q', out int frequency);
         bool seenPulsesPerRev = code.TryGetFloat('K', out float pulsesPerRev, min: Fan.MinTachoPpr, max: Fan.MaxTachoPpr);
 
-        if (!code.TryGetString('C', out string? port))
+        if (IoPorts.TryGetPortName(code, 'C', out string? port))
         {
-            return (seenFrequency || seenPulsesPerRev)
-                   ? await SetFanParametersAsync(fanNumber, seenFrequency, frequency, seenPulsesPerRev, pulsesPerRev,
-                                                 cancellationToken)
-                   : await ReportFanAsync(fanNumber, cancellationToken);
+            // A new fan starts at the defaults, so Q and K only overwrite what they were given
+            Fan defaults = new();
+            int createFrequency = seenFrequency ? frequency : (int)defaults.Frequency;
+            float createPulsesPerRev = seenPulsesPerRev ? pulsesPerRev : defaults.TachoPpr;
+            return await remoteDevices.AssignAsync(fanManager, fanNumber, port, "Fan port",
+                (claim, token) => fanManager.SendPortAsync(claim, claim.Port, createFrequency, createPulsesPerRev, token),
+                () =>
+                {
+                    Fan fan = fanManager.Create(fanNumber);
+                    fan.Port = port;
+                    fan.Frequency = createFrequency;
+                    fan.TachoPpr = createPulsesPerRev;
+                },
+                cancellationToken);
         }
 
-        // A port cannot belong to two fans, so whatever held this number lets go of its pins before
-        // anything else claims them
-        await DeleteFanAsync(fanNumber, cancellationToken);
-        if (IoPorts.IsNoPort(port))
-        {
-            return new Message();
-        }
-
-        byte board;
-        float createFrequency, createPulsesPerRev;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (!IoPorts.TrySplitPort(port, "Fan port", out board, out _, out string? error))
-            {
-                return new Message(MessageType.Error, error);
-            }
-
-            // A new fan starts at the defaults, so Q and K only have to overwrite what they were given
-            Fan fan = fanManager.Create(fanNumber);
-            fan.Port = port;
-            if (seenFrequency)
-            {
-                fan.Frequency = frequency;
-            }
-            if (seenPulsesPerRev)
-            {
-                fan.TachoPpr = pulsesPerRev;
-            }
-            createFrequency = fan.Frequency;
-            createPulsesPerRev = fan.TachoPpr;
-        }
-
-        return await SendM950FanAsync(fanNumber, port, createFrequency, createPulsesPerRev, board, cancellationToken);
-    }
-
-    /// <summary>
-    /// Take a fan out of the object model and tell its board to let go of the pins
-    /// </summary>
-    /// <param name="fanNumber">The fan, which may not exist</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <remarks>
-    /// RepRapFirmware's <c>~RemoteFan</c> (RemoteFan.cpp), which sends the board an M950 naming the
-    /// fan and <see cref="IoPorts.NoPortName"/>. What the board says to that is deliberately not
-    /// read: a destructor cannot fail, so a board that is unreachable or has already forgotten the
-    /// fan must not be able to keep it alive here. The pin would then be claimed on a board nothing
-    /// on this side knows about, which is the state a delete exists to avoid
-    /// </remarks>
-    private async ValueTask DeleteFanAsync(int fanNumber, CancellationToken cancellationToken)
-    {
-        byte board;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (fanManager.Find(fanNumber) is null)
-            {
-                return;
-            }
-
-            bool onABoard = fanManager.TryGetBoard(fanNumber, out board);
-            fanManager.Delete(fanNumber);
-            if (!onABoard)
-            {
-                return;
-            }
-        }
-
-        await SendM950FanAsync(fanNumber, IoPorts.NoPortName, frequency: null, pulsesPerRev: null, board,
-                               cancellationToken);
-    }
-
-    /// <summary>
-    /// M950 F with Q or K and no C: change the parameters of a fan that exists already
-    /// </summary>
-    /// <param name="fanNumber">The fan the code named</param>
-    /// <param name="seenFrequency">Whether the code carried a Q</param>
-    /// <param name="frequency">The frequency Q asked for, if it did</param>
-    /// <param name="seenPulsesPerRev">Whether the code carried a K</param>
-    /// <param name="pulsesPerRev">The tacho pulses per revolution K asked for, if it did</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>The result</returns>
-    /// <remarks>
-    /// FansManager::ConfigureFanPort (FansManager.cpp) falls through to RemoteFan::SetFanParameters
-    /// when no pin name is given, which sends the board the same M950 carrying only what changed.
-    /// The values arrive already read, as they do there, so both paths read the code once
-    /// </remarks>
-    private async ValueTask<Message> SetFanParametersAsync(int fanNumber, bool seenFrequency, float frequency,
-                                                           bool seenPulsesPerRev, float pulsesPerRev,
-                                                           CancellationToken cancellationToken)
-    {
-        byte board;
-        float? sentFrequency = null, sentPulsesPerRev = null;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (fanManager.Find(fanNumber) is not Fan fan)
-            {
-                return new Message(MessageType.Error, $"Fan {fanNumber} not found");
-            }
-            if (!fanManager.TryGetBoard(fanNumber, out board))
-            {
-                return new Message(MessageType.Error, $"Fan {fanNumber} is not on an expansion board");
-            }
-
-            if (seenFrequency)
-            {
-                sentFrequency = frequency;
-                fan.Frequency = frequency;
-            }
-            if (seenPulsesPerRev)
-            {
-                sentPulsesPerRev = pulsesPerRev;
-                fan.TachoPpr = pulsesPerRev;
-            }
-        }
-
-        // TODO RRF only updates OM if CAN message is successful
-        return await SendM950FanAsync(fanNumber, port: null, sentFrequency, sentPulsesPerRev, board, cancellationToken);
-    }
-
-    /// <summary>
-    /// Send a board the M950 that creates or reconfigures one of its fans
-    /// </summary>
-    /// <param name="fanNumber">The fan, which is the number the board will know it by</param>
-    /// <param name="port">Port to assign, or null to leave the board's assignment alone</param>
-    /// <param name="frequency">PWM frequency in Hz, or null not to change it</param>
-    /// <param name="pulsesPerRev">Tacho pulses per revolution, or null not to change it</param>
-    /// <param name="board">CAN address of the board carrying the fan</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>What the board replied</returns>
-    /// <remarks>
-    /// <para>
-    /// RemoteFan::ConfigurePort and RemoteFan::SetFanParameters (RemoteFan.cpp), which differ in
-    /// exactly this: creating a port states the whole configuration, defaults included, while a
-    /// change to an existing fan carries only what changed and no port at all.
-    /// </para>
-    /// <para>
-    /// The message is built from what this side resolved rather than passed through from the code.
-    /// A board told only what the operator typed would fill in its own defaults, and those are the
-    /// board's rather than the ones <c>fans[]</c> now reports - so the fan would run at a frequency
-    /// the object model does not know about. It also keeps K clamped and, for a servo or an output,
-    /// stops the number in the code being read as something else entirely
-    /// </para>
-    /// </remarks>
-    private async ValueTask<Message> SendM950FanAsync(int fanNumber, string? port, float? frequency,
-                                                      float? pulsesPerRev, byte board,
-                                                      CancellationToken cancellationToken)
-    {
-        CanMessageM950Fan message = default;
-        message.F = (ushort)fanNumber;
-        message.Q = frequency is float hz ? (ushort)MathF.Round(hz) : null;
-        message.C = port;
-        message.K = pulsesPerRev;
-
-        return await linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
-    }
-
-    /// <summary>
-    /// Report the pins one fan is driven through, as M950 F with no C does
-    /// </summary>
-    /// <remarks>
-    /// RemoteFan::ReportPortDetails (RemoteFan.cpp) sends the board a bare M950 naming the fan and
-    /// answers with what comes back, and this does the same. The board is asked rather than
-    /// <c>fans[].port</c> read because the board holds the pin table: a pin usually has more than one
-    /// name, and only the board that drives it knows them. <c>1.io1.in</c> is reported as
-    /// <c>1.(io1.in,serial1.rx)</c>, which nothing on this side could reconstruct.
-    ///
-    /// A fan that does not exist is an error rather than a description of nothing, because a client
-    /// that branches on severity has no other way to tell a fan it can drive from one it cannot
-    /// (FansManager.cpp ConfigureFanPort)
-    /// </remarks>
-    private async ValueTask<Message> ReportFanAsync(int fanNumber, CancellationToken cancellationToken)
-    {
-        byte board;
-        using (await model.AccessReadOnlyAsync(cancellationToken))
-        {
-            if (fanManager.Find(fanNumber) is null)
-            {
-                return new Message(MessageType.Error, $"Fan {fanNumber} not found");
-            }
-            if (!fanManager.TryGetBoard(fanNumber, out board))
-            {
-                return new Message(MessageType.Error, $"Fan {fanNumber} is not on an expansion board");
-            }
-        }
-
-        // No C, Q or K, which is what makes this a query rather than a change: RemoteFan sends the
-        // fan number alone and the board fills in the reply
-        return await SendM950FanAsync(fanNumber, port: null, frequency: null, pulsesPerRev: null, board,
-                                      cancellationToken);
+        int? newFrequency = seenFrequency ? frequency : null;
+        float? newPulsesPerRev = seenPulsesPerRev ? pulsesPerRev : null;
+        return await remoteDevices.RequestAsync(fanManager, fanNumber,
+            new Message(MessageType.Error, $"Fan {fanNumber} not found"),
+            (claim, token) => fanManager.SendPortAsync(claim, port: null, newFrequency, newPulsesPerRev, token),
+            (seenFrequency || seenPulsesPerRev)
+                ? fan =>
+                {
+                    fan.Frequency = newFrequency ?? fan.Frequency;
+                    fan.TachoPpr = newPulsesPerRev ?? fan.TachoPpr;
+                }
+                : null,
+            cancellationToken);
     }
 
     /// <summary>

@@ -14,6 +14,7 @@ using DuetAPI;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Link;
+using DuetControlServer.Link.Expansion;
 using DuetControlServer.Motion.Kinematics;
 using DuetControlServer.Motion;
 using DuetControlServer.Model;
@@ -2900,7 +2901,12 @@ internal partial class MCodeHandler
                     return new Message(MessageType.Error, "Invalid use of P parameter");
                 }
 
-                if (hasPort && ValidateEndstopPorts(port!, move.Axes[configured[0].Axis]) is string portError)
+                if (hasPort && IoPorts.IsNoPort(port!))
+                {
+                    // P"nil" gives up the axis' endstop as position 0 does, as nil deletes in M950 and M308
+                    configured[0] = (configured[0].Axis, EndstopPosition.None);
+                }
+                else if (hasPort && ValidateEndstopPorts(port!, move.Axes[configured[0].Axis]) is string portError)
                 {
                     return new Message(MessageType.Error, portError);
                 }
@@ -3230,6 +3236,7 @@ internal partial class MCodeHandler
             };
             CanText.SetString(message.PinName, localPort);
 
+            using ExpansionBoardManager.MonitorCreation creation = expansionBoardManager.BeginMonitorCreation(board, message.Handle);
             CanResponse response = await linkInterface.SendCanMessageAsync(board, in message, CanMessageType.StandardReply,
                                                                           cancellationToken: cancellationToken);
             Message reply = response.ToMessage();
@@ -3242,8 +3249,7 @@ internal partial class MCodeHandler
             // it: from here it reports only changes, so a switch already closed - a machine powered
             // up resting on its endstop - would read as open until somebody moved the axis by hand.
             // A homing move would then not hold the axis, because nothing knew it needed holding
-            await expansionBoardManager.NoteMonitorCreatedAsync(message.Handle, response.Extra != 0,
-                                                                cancellationToken);
+            await expansionBoardManager.NoteMonitorCreatedAsync(creation, response.Extra != 0, cancellationToken);
 
             // The board took the port but may still have had something to say about it, which the
             // code carries back rather than dropping for not being an error

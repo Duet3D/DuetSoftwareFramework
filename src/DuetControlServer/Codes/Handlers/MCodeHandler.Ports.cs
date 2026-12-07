@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Link;
+using DuetControlServer.Link.Expansion;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
@@ -36,111 +37,183 @@ internal partial class MCodeHandler
     /// <summary>Seconds in a microsecond, for turning a pulse width into a duty cycle</summary>
     private const float MicrosecondsToSeconds = 1.0e-6f;
 
+    /// <summary>Lowest and highest PWM frequency a port can be given (in Hz)</summary>
+    /// <remarks>RepRapFirmware's <c>GCodeBuffer::GetPwmFrequency</c>, which constrains to the range of a <c>PwmFrequency</c></remarks>
+    private const uint MinPwmFrequency = 1, MaxPwmFrequency = ushort.MaxValue;
+
     /// <summary>
-    /// M950 P or S: create a general-purpose output or a servo
+    /// Read a PWM frequency, clamped to the range a port can be given rather than refused
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <param name="letter">Letter of the frequency</param>
+    /// <param name="frequency">Receives the frequency in Hz</param>
+    /// <returns>True if the code carries the letter</returns>
+    /// <remarks>RepRapFirmware's <c>GCodeBuffer::GetPwmFrequency</c></remarks>
+    private static bool TryGetPwmFrequency(Commands.Code code, char letter, out int frequency)
+    {
+        if (!code.TryGetUInt(letter, out uint value))
+        {
+            frequency = 0;
+            return false;
+        }
+        frequency = (int)Math.Clamp(value, MinPwmFrequency, MaxPwmFrequency);
+        return true;
+    }
+
+    /// <summary>
+    /// M950 P or S: create, move, delete, change or report a general-purpose output or a servo
     /// </summary>
     /// <remarks>
-    /// The two differ only in how the value written to them is interpreted, so they are one port
-    /// created two ways. RepRapFirmware likewise treats a servo as a GPIO port with a flag
+    /// <c>GpOutputPort::Configure</c> (GpOutPort.cpp). The two differ only in how the value written to
+    /// them is interpreted, so they are one port created two ways. The old pin is released before a new
+    /// one is claimed, and a board that will not release it is a warning. An output with no pin takes a
+    /// frequency without comment and reports that it has none
     /// </remarks>
     private async ValueTask<Message> HandleCreateOutputAsync(Commands.Code code, bool isServo,
                                                              CancellationToken cancellationToken)
     {
         char letter = isServo ? 'S' : 'P';
-        if (!code.TryGetInt(letter, out int portNumber)
-            || portNumber < 0 || portNumber >= GpioManager.MaxGpOutPorts)
-        {
-            return new Message(MessageType.Error,
-                               $"Output number must be between 0 and {GpioManager.MaxGpOutPorts - 1}");
-        }
+        int portNumber = (int)code.GetUInt(letter, max: GpioManager.MaxGpOutPorts - 1);
+        bool seenFrequency = TryGetPwmFrequency(code, 'Q', out int frequency);
 
-        if (!code.TryGetString('C', out string? port))
+        if (IoPorts.TryGetPortName(code, 'C', out string? port))
         {
-            // Without a port this is either a change to the frequency of an output that exists
-            // already or a request to report it
-            return code.HasParameter('Q')
-                   ? await SetOutputFrequencyAsync(code, portNumber, cancellationToken)
-                   : await ReportOutputAsync(portNumber, cancellationToken);
-        }
-
-        byte board;
-        int createFrequency;
-        using (await model.AccessReadWriteAsync(cancellationToken))
-        {
-            if (!IoPorts.TrySplitPort(port, "Output port", out board, out _, out string? error))
+            if (!seenFrequency)
             {
-                return new Message(MessageType.Error, error);
+                frequency = isServo ? GpOutputPort.DefaultServoFrequency : GpOutputPort.DefaultFrequency;
             }
-
-            GpOutputPort created = gpioManager.Create(portNumber);
-            created.Port = port;
-
-            // The frequency is kept on this side as well as sent to the board, because M280 is what
-            // turns a pulse width into the duty cycle the board is asked for and needs it to do so
-            created.Freq = code.TryGetInt('Q', out int frequency) ? frequency
-                           : isServo ? GpOutputPort.DefaultServoFrequency : GpOutputPort.DefaultFrequency;
-            createFrequency = created.Freq;
+            return await remoteDevices.AssignAsync(gpioManager, portNumber, port, "Output port",
+                (claim, token) => gpioManager.SendM950Async(claim, claim.Port, frequency, isServo, token),
+                () =>
+                {
+                    // Kept on this side as well, because M280 turns a pulse width into a duty cycle with it
+                    GpOutputPort created = gpioManager.Create(portNumber);
+                    created.Port = port;
+                    created.Freq = frequency;
+                    created.Servo = isServo;
+                },
+                cancellationToken);
         }
 
-        return await SendM950GpioAsync(portNumber, port, createFrequency, isServo, board, cancellationToken);
+        if (seenFrequency)
+        {
+            return await remoteDevices.RequestAsync(gpioManager, portNumber, new Message(),
+                (claim, token) => gpioManager.SendM950Async(claim, port: null, frequency, isServo: null, token),
+                output => output.Freq = frequency,
+                cancellationToken);
+        }
+
+        return await remoteDevices.RequestAsync(gpioManager, portNumber,
+            new Message(MessageType.Success, $"GPIO/servo port {portNumber} has no pin"),
+            (claim, token) => gpioManager.SendM950Async(claim, port: null, frequency: null, isServo: null, token),
+            apply: null, cancellationToken);
     }
 
     /// <summary>
-    /// Send a board the M950 that creates or reconfigures one of its outputs
+    /// M950 J: create, move, delete or report a general-purpose input
     /// </summary>
-    /// <param name="portNumber">The output, which is the number the board will know it by</param>
-    /// <param name="port">Port to assign, or null to leave the board's assignment alone</param>
-    /// <param name="frequency">PWM frequency in Hz</param>
-    /// <param name="isServo">Whether the port is driven as a servo, or null not to say</param>
-    /// <param name="board">CAN address of the board carrying the output</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>What the board replied</returns>
     /// <remarks>
-    /// <para>
-    /// GpOutputPort::Configure (GpOutPort.cpp), which sends P, Q, S and C when it assigns a port and
-    /// only P and Q when it changes the frequency of one that exists already.
-    /// </para>
-    /// <para>
-    /// The message says what this side resolved rather than repeating the code, because the two are
-    /// not the same letters: the board reads P as the port number and S as the servo flag, so an
-    /// <c>M950 S0</c> passed through would arrive as a plain output flagged with its own number and
-    /// no port number at all. The frequency travels for the same reason it is kept here - the board
-    /// would otherwise apply a default of its own, and M280 turns a pulse width into a duty cycle
-    /// against the figure this side holds
-    /// </para>
+    /// <c>GpInputPort::Configure</c> (GpInPort.cpp). A physical input is a pin its board watches and
+    /// reports changes of, and the board answers the request to watch it with the pin's state. A
+    /// virtual input follows a Z probe or a filament monitor and needs no board. The old pin is
+    /// released before anything else, a virtual input included
     /// </remarks>
-    private async ValueTask<Message> SendM950GpioAsync(int portNumber, string? port, int? frequency,
-                                                       bool? isServo, byte board,
-                                                       CancellationToken cancellationToken)
+    private async ValueTask<Message> HandleCreateInputAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        CanMessageM950Gpio message = default;
-        message.P = (ushort)portNumber;
-        message.Q = frequency is int hz ? (ushort)hz : null;
-        message.S = isServo is bool servo ? (byte)(servo ? 1 : 0) : null;
-        message.C = port;
+        int inputNumber = (int)code.GetUInt('J', max: GpioManager.MaxGpInPorts - 1);
 
-        return await linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
+        if (!IoPorts.TryGetPortName(code, 'C', out string? port))
+        {
+            return await ReportInputAsync(inputNumber, cancellationToken);
+        }
+
+        if (GpInputManager.TryParseVirtual(port, out GpInputManager.VirtualInput virtualInput, out string? error))
+        {
+            Message released = await remoteDevices.DeleteAsync(gpInputManager, inputNumber, cancellationToken);
+            if (error is not null)
+            {
+                return released.CombinedWith(new Message(MessageType.Error, error));
+            }
+
+            using (await model.AccessReadWriteAsync(cancellationToken))
+            {
+                GpInputPort created = gpInputManager.Create(inputNumber);
+                created.Port = port;
+                created.Value = GpInputManager.GetState(model, virtualInput) ? 1.0f : 0.0f;
+            }
+            return released;
+        }
+
+        bool active = false;
+        ExpansionBoardManager.MonitorCreation? creation = null;
+        try
+        {
+            return await remoteDevices.AssignAsync(gpInputManager, inputNumber, port, "Input port",
+                async (claim, token) =>
+                {
+                    creation = expansionBoardManager.BeginMonitorCreation(claim.Board, GpInputManager.HandleFor(claim.Number));
+                    CanResponse response = await gpInputManager.SendCreateAsync(claim, token);
+                    active = response.Severity == MessageType.Success && response.Extra != 0;
+                    return response.ToMessage();
+                },
+                () =>
+                {
+                    GpInputPort created = gpInputManager.Create(inputNumber);
+                    created.Port = port;
+                    created.Value = creation!.CurrentState(active) ? 1.0f : 0.0f;
+                },
+                cancellationToken);
+        }
+        finally
+        {
+            creation?.Dispose();
+        }
     }
 
     /// <summary>
-    /// M950 P or S with Q and no C: change the frequency of an output that exists already
+    /// Report one input, as M950 J with no C does
     /// </summary>
-    /// <remarks>GpOutputPort::Configure (GpOutPort.cpp), the frequency-only form</remarks>
-    private async ValueTask<Message> SetOutputFrequencyAsync(Commands.Code code, int portNumber,
-                                                             CancellationToken cancellationToken)
+    /// <remarks>
+    /// <c>GpInputPort::Configure</c>: the names of a physical input's pin come from its board
+    /// (<c>CanInterface::GetHandlePinName</c>), which answers with the pin's state too, and a refusal or
+    /// warning from the board is the reply as it is. RepRapFirmware names no pin with nothing at all;
+    /// <see cref="IoPorts.NoPortName"/> is what it calls one everywhere else
+    /// </remarks>
+    private async ValueTask<Message> ReportInputAsync(int inputNumber, CancellationToken cancellationToken)
     {
-        byte board;
-        int frequency;
-        using (await model.AccessReadWriteAsync(cancellationToken))
+        Message local;
+        using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            if (!gpioManager.TryGetBoard(portNumber, out board))
+            GpInputPort? input = gpInputManager.Find(inputNumber);
+            if (input?.Port is string port && GpInputManager.TryParseVirtual(port, out GpInputManager.VirtualInput virtualInput, out _))
             {
-                return new Message(MessageType.Error, $"Output {portNumber} is not configured");
+                string name = virtualInput.Source switch
+                {
+                    GpInputManager.VirtualSource.Probe => $"probe{virtualInput.Number}",
+                    GpInputManager.VirtualSource.FilamentMotion => $"fm{virtualInput.Number}.motion",
+                    _ => $"fm{virtualInput.Number}.switch"
+                };
+                return new Message(MessageType.Success,
+                    $"Pin {(virtualInput.Inverted ? "!" : string.Empty)}{name}, active: {FormatActive(GpInputManager.GetState(model, virtualInput))}");
             }
-            model.State.GpOut[portNumber]!.Freq = frequency = code.GetInt('Q');
+            local = new Message(MessageType.Success, $"Pin {IoPorts.NoPortName}, active: {FormatActive(false)}");
         }
 
-        return await SendM950GpioAsync(portNumber, port: null, frequency, isServo: null, board, cancellationToken);
+        bool active = false;
+        Message reply = await remoteDevices.RequestAsync(gpInputManager, inputNumber, local,
+            async (claim, token) =>
+            {
+                CanResponse response = await gpInputManager.SendReturnPinNameAsync(claim, token);
+                active = response.Extra != 0;
+                return response.ToMessage();
+            },
+            input => input.Value = active ? 1.0f : 0.0f,
+            cancellationToken);
+        return (ReferenceEquals(reply, local) || reply.Type != MessageType.Success)
+            ? reply
+            : new Message(MessageType.Success, $"Pin {reply.Content}, active: {FormatActive(active)}");
+
+        static string FormatActive(bool state) => state ? "true" : "false";
     }
 
     /// <summary>

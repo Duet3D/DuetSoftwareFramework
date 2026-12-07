@@ -78,7 +78,7 @@ public partial class AnalogSensor : ModelObject, IStaticModelObject
     private bool? _filtered;
 
     /// <summary>
-    /// High sensor reading: the reading at the top of a linear analog sensor's range (otherwise null)
+    /// High sensor reading: the reading at the top of the range of a linear analog sensor or an ADS131 channel (otherwise null)
     /// </summary>
     public float? HighReading
     {
@@ -99,7 +99,7 @@ public partial class AnalogSensor : ModelObject, IStaticModelObject
     private float? _lastReading;
 
     /// <summary>
-    /// Low sensor reading: the reading at the bottom of a linear analog sensor's range (otherwise null)
+    /// Low sensor reading: the reading at the bottom of the range of a linear analog sensor or an ADS131 channel (otherwise null)
     /// </summary>
     public float? LowReading
     {

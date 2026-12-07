@@ -14,5 +14,6 @@ public static class ServiceCollectionExtensions
     /// <returns>Service collection</returns>
     public static IServiceCollection AddPorts(this IServiceCollection services)
         // Shared between M42, M280 and the spindles, which are three outputs driven together
-        => services.AddSingleton<GpioManager>();
+        => services.AddSingleton<GpioManager>()
+                   .AddSingleton<GpInputManager>();
 }

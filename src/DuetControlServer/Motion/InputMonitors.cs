@@ -111,6 +111,27 @@ internal static class InputMonitors
     }
 
     /// <summary>
+    /// Tell a board to stop watching the pin behind a handle and release it
+    /// </summary>
+    /// <param name="link">Link interface</param>
+    /// <param name="board">CAN address of the board</param>
+    /// <param name="handle">Handle the monitor was created under</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>What the board said</returns>
+    /// <remarks>RepRapFirmware's <c>CanInterface::DeleteHandle</c></remarks>
+    public static Task<CanResponse> DeleteAsync(LinkInterface link, byte board, RemoteInputHandle handle,
+                                                CancellationToken cancellationToken)
+    {
+        CanMessageChangeInputMonitorV1 message = new()
+        {
+            Handle = handle,
+            Param = 0,
+            Action = CanMessageChangeInputMonitorV1.ActionDelete
+        };
+        return link.SendCanMessageAsync(board, in message, CanMessageType.StandardReply, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
     /// Drop the monitors that were kept before and are not wanted now
     /// </summary>
     /// <param name="before">What the previous configuration created</param>
@@ -144,18 +165,9 @@ internal static class InputMonitors
                 continue;
             }
 
-            CanMessageChangeInputMonitorV1 message = new()
-            {
-                Handle = monitor.Handle,
-                Param = 0,
-                Action = CanMessageChangeInputMonitorV1.ActionDelete
-            };
-
             try
             {
-                CanResponse response = await link.SendCanMessageAsync(monitor.Board, in message,
-                                                                      CanMessageType.StandardReply,
-                                                                      cancellationToken: cancellationToken);
+                CanResponse response = await DeleteAsync(link, monitor.Board, monitor.Handle, cancellationToken);
                 if (!response.Succeeded)
                 {
                     logger.LogWarning("Board {Board} did not release the pin behind handle {Handle}: {Reply}",

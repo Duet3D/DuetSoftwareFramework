@@ -12,6 +12,12 @@ internal static class Expansion
     /// <summary>An output, e.g. 1.out3</summary>
     public static string Out(byte board, int output) => $"{board}.out{output}";
 
+    /// <summary>An output with no board address, e.g. out5, which takes the board of the first port in a list such as a spindle's</summary>
+    public static string LocalOut(int output) => $"out{output}";
+
+    /// <summary>An IO connector's input with no board address, e.g. io1.in, which takes the board of the first port in a list such as a fan's</summary>
+    public static string LocalGpioIn(int io) => $"io{io}.in";
+
     /// <summary>An IO connector's input, e.g. 1.io0.in</summary>
     public static string GpioIn(byte board, int io) => $"{board}.io{io}.in";
 

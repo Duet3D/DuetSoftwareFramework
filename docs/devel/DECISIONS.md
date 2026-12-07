@@ -37,3 +37,28 @@ Options:
 - **(d)** Decide when RRF answers #1353.
 
 Decision: (d), as no exception is needed while `G92` keeps RRF's behaviour (decision 2).
+
+## 4. A board that refuses a new port for an existing `M308` sensor deletes the sensor
+
+`M308 S<n> P"<b>.<newport>"` on a sensor that already exists asks its board to move the sensor to the new port. Duet3Expansion's `IoPort::Allocate` (`src/Duet3Expansion/src/Hardware/IoPorts.cpp`) releases the old port before it looks up the new one, so when it refuses the new port the board's sensor is left with no port, while `sensors.analog[n].port` still names the old one.
+
+Options:
+
+- **(a)** Keep it as it is: the model keeps the old port and the board has none.
+- **(b)** Fix `IoPort::Allocate` to claim the new port before it releases the old one, so a refusal leaves the board's sensor on its old port.
+- **(c)** On a refusal, DSF sends the sensor's old configuration back to the board.
+- **(d)** On a refusal, DSF deletes the sensor on the board and in the model.
+
+Decision: (d). After the board's refusal DSF sends the board `M308 S<n> P"nil"` and removes `sensors.analog[n]`, as it does for a sensor whose creation is refused; `M308Tests.M308DeletesTheSensorWhenItsBoardRefusesANewPort` pins it. A small change to the M308 amendment path in DSF, reusing the release a refused creation already sends, and not fragile; a user who mistypes the port has to configure the sensor again.
+
+## 6. `M574 P"nil"` removes the endstop
+
+RRF's `SwitchEndstop::Configure` hands each port name to `IoPort::AssignPort`, which takes `nil` as no pin, so `M574 X1 S1 P"nil"` creates a switch endstop with one port that never triggers. Everywhere else in RRF and DSF, `nil` deletes (`M950 C"nil"`, `M308 P"nil"`), and the wiki documents only `M574 X0` for deleting an endstop. DSF refused `nil` as a port on board 0.
+
+Options:
+
+- **(a)** Follow RRF: `P"nil"` makes a switch endstop with no pin that never triggers.
+- **(b)** Keep DSF's refusal, as a port that does not name an expansion board.
+- **(c)** Treat `P"nil"` as `M574 X0`: delete the axis' endstop and free its pins.
+
+Decision: (c), following the convention rather than the one code that differs. `P"nil"` and `P"<board>.nil"` take the position 0 path in the `M574` handler, recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortRemovesTheEndstop`. A small change, and not fragile.
