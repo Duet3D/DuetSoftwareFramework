@@ -12,4 +12,4 @@ steps:
   - code: G91
   - code: G1 X10 F600
   - code: M400
-  - code: M114
+  - code: echo move.axes[0].userPosition

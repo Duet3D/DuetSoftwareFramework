@@ -38,7 +38,7 @@ steps:
   - drive: { board: 1, port: io0.in, level: high, afterSteps: { driver: 0, steps: 2000 } }
   - code: G1 H1 X-100 F3000
     timeout: 20s              # 10s by default
-  - code: M114
+  - code: echo move.axes[0].userPosition
 ```
 
 | Step | |
@@ -54,6 +54,8 @@ steps:
 | `thermistor: { board, port, celsius }` | Make a thermistor input read a temperature |
 | `pulses: { board, port, frequency }` | Drive an input as a square wave; 0 stops it |
 | `tacho: { board, port, fan, maxRpm, pulsesPerRev, inverted }` | Pulse a tacho input as the fan on output `fan` turns: its duty times `maxRpm` (6000), `pulsesPerRev` (2) pulses a revolution |
+
+To show a value in a step's reply, `echo` its object model field (`echo move.axes[0].userPosition`) rather than sending a report code such as M114. A report is many values laid out as text by each stack's own code, so its wording, or a value the scenario is not about, fails the comparison of replies; `echo` gives the one value and names what the step checks.
 
 Every config.g starts by waiting, in `0:/emulation/hold.g`, until the bench lets it carry on. While it waits, the bench reads the unconfigured machine's object model and runs the `beforeConfig` steps; then it lets `config.g` run, as a step of its own. Any kind of step can come before `config.g`, but its purpose is to set what the boards' inputs read before `config.g` reads them, such as the thermistors of heaters it creates.
 
