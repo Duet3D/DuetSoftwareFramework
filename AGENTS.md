@@ -134,7 +134,7 @@ Do not record (`"mode":"record"`) or adopt (`POST /api/runs/<run_id>/adopt`) wit
 #### Using it during development
 
 - A deviation found through the suite gets a system scenario in `src/SystemTests` that reproduces it, before it is fixed.
-- If a reference disagrees with the RRF source or the G-code documentation, report it to the user, and record a disagreement with the documentation in `docs/devel/WIKI_INACCURACIES.md` (see Porting from RepRapFirmware).
+- If a reference disagrees with the RRF source or the G-code documentation, report it to the user. A disagreement with the documentation is confirmed on the emulation bench first, then recorded in `docs/devel/WIKI_INACCURACIES.md` (see Porting from RepRapFirmware).
 - On the Pi, `/opt/dsf/bin/CodeConsole` sends codes from stdin, and `journalctl -u duetcontrolserver --since <time>` shows DuetControlServer's debug log, including per-code processing and CAN traffic.
 
 ## Architecture
@@ -172,7 +172,7 @@ Three references describe RRF's behaviour. Check all that are available:
 
 To see exactly what RRF does for a scenario, capture it on the emulation bench: `scripts/emulate.py run <scenario.yaml>` records every reply, CAN frame, object model change and pin change on RRF and on DSF and compares them, and `scripts/emulate.py serve` with `start`/`send`/`drive` explores a step at a time (`src/DuetEmulation/README.md`). The captures are what system scenarios should pin.
 
-If these disagree with each other, one of them probably has a bug. Report the disagreement to the user rather than choosing one silently. Where the G-code documentation disagrees with the RRF source or a regression reference, or is unclear, also record it in [docs/devel/WIKI_INACCURACIES.md](docs/devel/WIKI_INACCURACIES.md) in the same change, so it can be corrected in the wiki.
+If these disagree with each other, one of them probably has a bug. Report the disagreement to the user rather than choosing one silently. Where the G-code documentation seems to disagree with the RRF source or a regression reference, or is unclear, run the case on the emulation bench to confirm what RRF does before reporting it. A suspicion that the capture does not bear out is not an inaccuracy. Record each confirmed one in [docs/devel/WIKI_INACCURACIES.md](docs/devel/WIKI_INACCURACIES.md) in the same change, so it can be corrected in the wiki.
 
 A behaviour change is acceptable where RRF's behaviour is inconsistent with the way RRF handles similar cases (for example, one unknown G-code returning an error where the rest return a warning), or where RRF's implementation has a bug. Follow the convention, not the outlier, record the deviation in `src/Documentation/articles/rrf-differences.md`, and point it out when reporting the work. Any other departure from RRF needs approval first: say what RRF does, what does not fit, and what the options are.
 
