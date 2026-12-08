@@ -461,10 +461,18 @@ namespace Duet::Sbc
 		}
 	}
 
-	bool MotionService::GetPositionAt(size_t drive, uint32_t whenTicks, int32_t& position,
-									  int32_t& positionAtMoveStart, bool& usedTimestamp) const
+	std::optional<Motion::DriveLocation> MotionService::GetPositionAt(uint32_t moveId, size_t drive, uint32_t whenTicks,
+																	   bool& usedTimestamp) const
 	{
-		return m_move.GetPositionAt(drive, whenTicks, position, positionAtMoveStart, usedTimestamp);
+		// Before the fit has enough MasterClock samples, a controller timestamp would extrapolate far
+		// outside the move
+		usedTimestamp = whenTicks != 0 && StepTimer::GetClockStats().synced;
+
+		// Without a usable timestamp the drive is located now, as RepRapFirmware's
+		// EndstopHitDetails::SetAction does. A trigger timestamp is on the raw step clock and the move is
+		// timed in the movement timebase
+		const uint32_t when = usedTimestamp ? whenTicks : StepTimer::GetTimerTicks();
+		return m_move.GetCheckedMoves().Locate(moveId, drive, StepTimer::ConvertLocalToMovementTime(when));
 	}
 
 	bool MotionService::CanAddMove(unsigned int ring) const

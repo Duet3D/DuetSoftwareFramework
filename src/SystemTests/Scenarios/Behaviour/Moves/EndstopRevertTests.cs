@@ -38,9 +38,10 @@ public class EndstopRevertTests : BenchFixture
         => Bench.With(Machines.X, XEndstopLine).StartRelativeAsync();
 
     /// <summary>Start a move that runs towards the X switch, and wait for it to be scheduled</summary>
-    private static async Task<(Task<string> Code, ScheduledMove Move)> StartSearchAsync(Bench bench, int moveType)
+    private static async Task<(Task<string> Code, ScheduledMove Move)> StartSearchAsync(Bench bench, int moveType,
+                                                                                         float speed = SearchSpeed)
     {
-        Task<string> code = bench.Host.ExecuteCodeAsync($"G1 H{moveType} X{-SearchTravel} F{SearchSpeed * 60}");
+        Task<string> code = bench.Host.ExecuteCodeAsync($"G1 H{moveType} X{-SearchTravel} F{speed * 60}");
         ScheduledMove move = (await bench.WaitForMovesAsync(1, "the move towards the switch")).Last();
         Assert.That(move.Has(ScheduleMoveFlags.CheckEndstops), "the move watches the switch");
         return (code, move);
@@ -125,6 +126,35 @@ public class EndstopRevertTests : BenchFixture
 
         CanMessageRevertPosition revert = TheRevert(bench);
         Assert.That(revert.FinalStepCounts[0], Is.EqualTo(-SwitchAt * Machines.XyStepsPerMm).Within(1),
+                    "the steps X had taken when the switch closed");
+        Assert.That(await XStepsAsync(bench), Is.EqualTo(revert.FinalStepCounts[0]).Within(0.01),
+                    "move.axes[0].userPosition is where the board was wound back to");
+    }
+
+    /// <summary>
+    /// A switch that closes while the move is still accelerating, reported once the move is running at
+    /// constant speed, winds the driver back to where the switch closed rather than to where the
+    /// acceleration ended
+    /// </summary>
+    [Test]
+    public async Task StopReportedAfterTheMoveHasLeftThePhaseItFiredInRevertsToWhereTheSwitchClosed()
+    {
+        const float speed = 100.0f, closesAt = 4.0f, reportedAt = 15.0f;
+        await using Bench bench = await StartAsync();
+        await WaitForClockSyncAsync(bench);
+
+        (Task<string> search, ScheduledMove move) = await StartSearchAsync(bench, 4, speed);
+        Assert.That(move.Header.AccelDistance, Is.InRange(closesAt, reportedAt),
+                    "the switch closes while X accelerates, and the stop is reported once it no longer does");
+        uint whenClosed = move.WhenReaching(closesAt), whenReported = move.WhenReaching(reportedAt);
+        await bench.CanMaster.WaitUntilAsync(() => (int)(bench.CanMaster.Clock.MasterClock - whenReported) > 0, 20_000,
+                                             $"the move reaching {reportedAt} mm");
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+        bench.CanMaster.InjectMotionStopped(whenClosed, move.MoveId, (Machines.DriverBoard, Machines.XDriver));
+        Assert.That(await search, Reply.IsEmpty, "the move ends at the switch");
+
+        CanMessageRevertPosition revert = TheRevert(bench);
+        Assert.That(revert.FinalStepCounts[0], Is.EqualTo(-closesAt * Machines.XyStepsPerMm).Within(1),
                     "the steps X had taken when the switch closed");
         Assert.That(await XStepsAsync(bench), Is.EqualTo(revert.FinalStepCounts[0]).Within(0.01),
                     "move.axes[0].userPosition is where the board was wound back to");

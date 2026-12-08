@@ -462,23 +462,24 @@ internal static partial class NativeMethods
     internal static partial int DuetRT_MotionGetLivePositions(IntPtr handle, Span<int> steps, int count, out uint whenTicks);
 
     /// <summary>
-    /// Where one drive was at a given step-clock time, and where it was when its move began
+    /// Where one drive was at a given step-clock time during a move that checks endstops
     /// </summary>
     /// <param name="handle">Interface handle</param>
+    /// <param name="moveId">The move, or zero for the latest move that checks endstops</param>
     /// <param name="drive">Logical drive</param>
     /// <param name="whenTicks">Master step-clock time to evaluate at, zero if none was reported</param>
-    /// <param name="position">Receives the position in microsteps</param>
-    /// <param name="positionAtMoveStart">Receives where the drive was when its current move began</param>
+    /// <param name="stepsTaken">Receives the steps its boards had taken since the move started</param>
+    /// <param name="endpoint">Receives its endpoint in microsteps</param>
     /// <param name="usedTimestamp">Receives 1 if the answer came from <paramref name="whenTicks"/></param>
-    /// <returns>1 on success, 0 if the drive is out of range</returns>
+    /// <returns>1 on success, 0 if the engine keeps no such move or it does not move the drive</returns>
     /// <remarks>
-    /// The one question only the native side can answer: it planned the motion and holds the segment
-    /// chain, so it can evaluate the profile at an instant that has already passed. Undoing an endstop
-    /// overshoot needs the position at the moment the switch fired, not the one the stop report caught
+    /// The one question only the native side can answer: it planned the move, so it can evaluate its
+    /// profile at an instant that has already passed. Undoing an endstop overshoot needs the position
+    /// at the moment the switch fired, not the one the stop report caught
     /// </remarks>
     [LibraryImport(LibraryName)]
-    internal static partial int DuetRT_MotionGetPositionAt(IntPtr handle, int drive, uint whenTicks,
-                                                            out int position, out int positionAtMoveStart,
+    internal static partial int DuetRT_MotionGetPositionAt(IntPtr handle, uint moveId, int drive, uint whenTicks,
+                                                            out int stepsTaken, out int endpoint,
                                                             out int usedTimestamp);
 
     /// <summary>

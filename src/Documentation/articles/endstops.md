@@ -489,7 +489,7 @@ the drives were but only DCS knows what the move was for.
 
 The controller stopped the drives but cannot say where they should *end up*: it never generated the
 steps. Undoing the overshoot needs the position at the instant the endstop fired, which only
-DuetRealtimeCore can answer - it planned the motion and holds the segment chain.
+DuetRealtimeCore can answer, because it planned the motion.
 
 [EndstopCorrection.Apply](src/DuetControlServer/Motion/EndstopCorrection.cs) is the whole of the
 decision, and it runs under the planner lock:
@@ -502,14 +502,21 @@ decision, and it runs under the planner lock:
 2. **Map each stopped driver to a logical drive** through `MotionParameters.DriveForDriver`. A driver
    belongs to exactly one drive; a report that maps to none, or to a drive this move did not arm, is
    refused and logged rather than acted on.
-3. **Ask where it was**, via `DuetRT_MotionGetPositionAt(drive, whenTriggered)`.
-   [MotionSystem::GetPositionAt](src/DuetRealtimeCore/src/Motion/MotionSystem.cpp) converts the
-   timestamp into the movement timebase and evaluates the drive's segment chain at that instant, or
-   at the present when there is no usable timestamp, as RepRapFirmware does for a trigger without a
-   time. It reads the tracker as the motion thread last left it and does not advance it - advancing
-   retires and releases segments, and the segment freelist is not thread-safe.
+3. **Ask where it was**, via `DuetRT_MotionGetPositionAt(moveId, drive, whenTriggered)`, with the
+   reported move id, or the armed move's when the report carries none. When DuetRealtimeCore prepares
+   a move that checks endstops it keeps a record of it
+   ([CheckedMove](src/DuetRealtimeCore/src/Motion/CheckedMove.h)): its id, start time and velocity
+   profile, and for each drive its endpoint at the start, the change the move makes to it and the
+   steps the boards were sent. It keeps the last four. Such a move is isolated, so it is not
+   input-shaped and does not overlap another move, and a drive's position at any instant is its share
+   of the profile at that instant. That is what the boards compute from the `ScheduleMove` packet, and
+   it is RepRapFirmware's `DriveMovement::GetNetStepsTakenThisMove`, which RRF documents as valid only
+   for isolated moves. The timestamp is converted into the movement timebase and the profile evaluated
+   there, or at the present when there is no usable timestamp. The record never changes once it is
+   written, so the answer depends neither on how far the motion thread has got through the move nor
+   on which thread asks.
 4. **Send the wind-back.** `CanMessageRevertPosition` says what the move should have amounted to, as
-   **steps since the move began** - `position - positionAtMoveStart` - one message per board, because
+   **steps since the move began**, as the boards were told to count them, one message per board, because
    a message names drivers by their number on the board carrying them. It is sent with a reply type
    of `NoReply` and no request id.
 5. **Adopt the position**, once the last driver of that drive has stopped (see below), by pushing it

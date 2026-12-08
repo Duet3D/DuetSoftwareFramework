@@ -46,6 +46,33 @@ namespace Duet::Sbc::Motion
 		{
 			return accelClocks + steadyClocks + decelClocks;
 		}
+
+		// Distance travelled `clocks` after the move started: none before it starts, and the whole
+		// move after it ends
+		[[nodiscard]] constexpr motioncalc_t DistanceAt(int32_t clocks) const noexcept
+		{
+			static_assert(!SUPPORT_S_CURVE, "an S-curve profile also needs its jerk terms here");
+			constexpr auto half = (motioncalc_t)0.5;
+			if (clocks <= 0)
+			{
+				return 0;
+			}
+			if ((uint32_t)clocks < accelClocks)
+			{
+				const auto t = (motioncalc_t)clocks;
+				return (startSpeed + (half * acceleration * t)) * t;
+			}
+			if ((uint32_t)clocks < accelClocks + steadyClocks)
+			{
+				return accelDistance + (topSpeed * (motioncalc_t)((uint32_t)clocks - accelClocks));
+			}
+			if ((uint32_t)clocks < TotalClocks())
+			{
+				const auto t = (motioncalc_t)((uint32_t)clocks - accelClocks - steadyClocks);
+				return decelStartDistance + ((topSpeed + (half * deceleration * t)) * t);
+			}
+			return totalDistance;
+		}
 	};
 } // namespace Duet::Sbc::Motion
 

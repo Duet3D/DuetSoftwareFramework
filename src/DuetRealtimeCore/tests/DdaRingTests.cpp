@@ -756,14 +756,15 @@ namespace
 	// A long X move, prepared and run, with the trackers advanced as the motion thread advances them,
 	// until `fractionOfSteady` of its constant-speed phase has passed. Returns the move's packet.
 	std::optional<ScheduleMoveHeader> RunIntoCruise(DDARing& ring, RecordingSink& sink, uint32_t moveId,
-													float fractionOfSteady) noexcept
+													float fractionOfSteady, uint32_t extraFlags = 0) noexcept
 	{
 		sink.Clear();
 		CHECK(Drain(ring), "the ring starts empty");
 
 		const float startX = (float)ring.GetLastEndpoint(xAxis) / stepsPerMm;
-		CHECK(ring.AddMove(MakeXMove(moveId, startX, startX + 100.0F).Header()) == MovementError::Ok,
-			  "the move is accepted");
+		MoveRecord move = MakeXMove(moveId, startX, startX + 100.0F);
+		move.Header().flags |= extraFlags;
+		CHECK(ring.AddMove(move.Header()) == MovementError::Ok, "the move is accepted");
 		for (int spins = 0; spins < 1000 && sink.headers.empty(); ++spins)
 		{
 			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
@@ -787,65 +788,87 @@ namespace
 		return h;
 	}
 
-	// Steps the move in `h` has taken by `when`, in the movement timebase, while it is cruising
-	double StepsIntoCruise(const ScheduleMoveHeader& h, uint32_t when) noexcept
+	// The flags DuetControlServer gives a move that checks endstops
+	constexpr uint32_t checkedMoveFlags = MoveFlags::checkEndstops | MoveFlags::isolatedMove;
+
+	// Run the ring until it has nothing left, advancing the trackers too: a move that checks
+	// endstops finishes when its drives have no motion left rather than when its time is up
+	bool DrainWithTrackers(DDARing& ring) noexcept
 	{
-		const auto sinceCruise = (double)(when - (h.whenToExecute + h.accelClocks));
-		return ((double)h.accelDistance + (double)h.topSpeed * sinceCruise) * stepsPerMm;
+		for (int spins = 0; spins < 20000; ++spins)
+		{
+			if (ring.IsIdle())
+			{
+				return true;
+			}
+			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			AdvanceTicks(stepClockRate / 1000);
+			theMove.AdvanceTrackers(StepTimer::GetMovementTimerTicks());
+		}
+		return false;
 	}
 
-	// A stop that carries no usable timestamp is located where the drive is now, as RepRapFirmware
-	// takes the present for a trigger without a time (EndstopHitDetails::SetAction), not where its
-	// last finished segment left it, which part way through a cruise is the end of the acceleration
-	void TestPositionWithoutATimestampIsWhereTheDriveIsNow(DDARing& ring, RecordingSink& sink) noexcept
+	// A switch that fired during the acceleration is located there however far the move has got by
+	// the time the stop is reported, here half way through the cruise
+	void TestAStopIsLocatedInThePhaseItFiredIn(DDARing& ring, RecordingSink& sink) noexcept
 	{
-		const std::optional<ScheduleMoveHeader> h = RunIntoCruise(ring, sink, 800, 0.5F);
+		const std::optional<ScheduleMoveHeader> h = RunIntoCruise(ring, sink, 800, 0.5F, checkedMoveFlags);
 		if (!h)
 		{
 			return;
 		}
-		CHECK(!StepTimer::GetClockStats().synced, "the step clock is not synchronised yet");
+		CHECK(h->startSpeed == 0.0F, "the move starts from rest");
 
-		int32_t position = 0;
-		int32_t positionAtMoveStart = 0;
-		bool usedTimestamp = true;
-		CHECK(theMove.GetPositionAt(xAxis, 0, position, positionAtMoveStart, usedTimestamp), "the drive is located");
-		CHECK(!usedTimestamp, "without a timestamp the drive is located now");
-		CHECK_NEAR((double)(position - positionAtMoveStart), StepsIntoCruise(*h, StepTimer::GetMovementTimerTicks()), 2.0,
-				   "the drive is where it is now, half way through the cruise");
-		CHECK(Drain(ring), "the move finishes");
+		const uint32_t sinceStart = h->accelClocks / 2;
+		const std::optional<Duet::Sbc::Motion::DriveLocation> at =
+			theMove.GetCheckedMoves().Locate(800, xAxis, h->whenToExecute + sinceStart);
+		const double expected = 0.5 * (double)h->acceleration * (double)sinceStart * (double)sinceStart * stepsPerMm;
+		CHECK(at.has_value(), "the drive is located");
+		if (at.has_value())
+		{
+			CHECK_NEAR((double)at->stepsTaken, expected, 1.0, "the drive is where it was half way through the acceleration");
+		}
+		CHECK(DrainWithTrackers(ring), "the move finishes");
 	}
 
-	// A stop with a timestamp the synchronised step clock can place is located where the drive was
-	// at that instant, however long ago it was within the segment the drive is running
-	void TestPositionAtATimestampIsWhereTheDriveWasThen(DDARing& ring, RecordingSink& sink) noexcept
+	// The move is measured from where the planner ended the move before it, even when that move is
+	// still running as this one is prepared
+	void TestACheckedMoveIsMeasuredFromThePreviousEndpoint(DDARing& ring, RecordingSink& sink) noexcept
 	{
-		// Enough MasterClock samples, agreeing with the local clock, for the fit to be trusted
-		for (unsigned int i = 0; i < StepTimer::minSamplesToSync; ++i)
-		{
-			AdvanceTicks((uint32_t)(StepTimer::minSampleSpacingNs * stepClockRate / 1000000000));
-			StepTimer::RecordMasterClockSample(StepTimer::GetTimerTicks(), Duet::Sbc::LocalClock::NowNs());
-		}
-		CHECK(StepTimer::GetClockStats().synced, "the step clock is synchronised");
+		sink.Clear();
+		CHECK(DrainWithTrackers(ring), "the ring starts empty");
 
-		const std::optional<ScheduleMoveHeader> h = RunIntoCruise(ring, sink, 801, 0.5F);
-		if (!h)
+		const float startX = (float)ring.GetLastEndpoint(xAxis) / stepsPerMm;
+		CHECK(ring.AddMove(MakeXMove(810, startX, startX + 10.0F).Header()) == MovementError::Ok,
+			  "the first move is accepted");
+		MoveRecord checked = MakeXMove(811, startX + 10.0F, startX + 110.0F);
+		checked.Header().flags |= checkedMoveFlags;
+		CHECK(ring.AddMove(checked.Header()) == MovementError::Ok, "the checked move is accepted");
+		for (int spins = 0; spins < 20000 && sink.headers.size() < 2; ++spins)
+		{
+			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			AdvanceTicks(stepClockRate / 1000);
+			theMove.AdvanceTrackers(StepTimer::GetMovementTimerTicks());
+		}
+		CHECK(sink.headers.size() == 2, "both moves are prepared");
+		if (sink.headers.size() < 2)
 		{
 			return;
 		}
 
-		// A trigger a quarter of the way through the cruise, on the raw step clock
-		const uint32_t triggeredAt = h->whenToExecute + h->accelClocks + h->steadyClocks / 4;
-		const uint32_t whenTicks = triggeredAt + StepTimer::GetMovementDelay();
+		const ScheduleMoveHeader& h = sink.headers[1];
+		const int32_t from = lrintf((startX + 10.0F) * stepsPerMm);
+		const int32_t to = lrintf((startX + 110.0F) * stepsPerMm);
 
-		int32_t position = 0;
-		int32_t positionAtMoveStart = 0;
-		bool usedTimestamp = false;
-		CHECK(theMove.GetPositionAt(xAxis, whenTicks, position, positionAtMoveStart, usedTimestamp), "the drive is located");
-		CHECK(usedTimestamp, "the timestamp is used");
-		CHECK_NEAR((double)(position - positionAtMoveStart), StepsIntoCruise(*h, triggeredAt), 2.0,
-				   "the drive is where it was when the endstop fired");
-		CHECK(Drain(ring), "the move finishes");
+		std::optional<Duet::Sbc::Motion::DriveLocation> at = theMove.GetCheckedMoves().Locate(811, xAxis, h.whenToExecute);
+		CHECK(at.has_value() && at->stepsTaken == 0 && at->endpoint == from, "the move starts where the first ended");
+
+		at = theMove.GetCheckedMoves().Locate(811, xAxis, h.whenToExecute + h.accelClocks + h.steadyClocks + h.decelClocks);
+		CHECK(at.has_value() && at->stepsTaken == to - from && at->endpoint == to, "and ends where it was planned to");
+
+		CHECK(!theMove.GetCheckedMoves().Locate(810, xAxis, h.whenToExecute).has_value(),
+			  "a move that checks no endstops is not kept");
+		CHECK(DrainWithTrackers(ring), "the moves finish");
 	}
 
 int main()
@@ -883,8 +906,8 @@ int main()
 	TestNeitherStopChoosesAnUnrestartableBoundary(ring, sink);
 	TestStoppingAnEmptyRingDoesNothing(ring, sink);
 	TestRingIsUsableAfterAStop(ring, sink);
-	TestPositionWithoutATimestampIsWhereTheDriveIsNow(ring, sink);
-	TestPositionAtATimestampIsWhereTheDriveWasThen(ring, sink); // last: it synchronises the step clock
+	TestAStopIsLocatedInThePhaseItFiredIn(ring, sink);
+	TestACheckedMoveIsMeasuredFromThePreviousEndpoint(ring, sink);
 
 	Duet::Sbc::LocalClock::Unpin();
 	return TestSupport::Summarise("DDARing");

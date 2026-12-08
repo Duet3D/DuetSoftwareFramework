@@ -20,6 +20,7 @@
 # offline tests rely on that.
 set(DUET_MOTION_SOURCES
     Motion/DDA.cpp
+    Motion/CheckedMove.cpp
     Motion/DDARing.cpp
     Motion/DriveTracker.cpp
     Motion/MotionSystem.cpp

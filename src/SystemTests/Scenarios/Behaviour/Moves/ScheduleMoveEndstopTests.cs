@@ -287,7 +287,7 @@ public class ScheduleMoveEndstopTests : BenchFixture
         Task<string> stopping = bench.Host.ExecuteCodeAsync("G1 H4 X-100 F3000");
 
         ScheduledMove move = await WaitForArmedMoveAsync(bench, "the move arriving armed");
-        uint fired = ClockAt(move, firedAt), reported = ClockAt(move, reportedAt);
+        uint fired = move.WhenReaching(firedAt), reported = move.WhenReaching(reportedAt);
         await bench.CanMaster.WaitUntilAsync(() => (int)(bench.CanMaster.Clock.MasterClock - reported) > 0, 20_000,
                                              $"the move reaching {reportedAt} mm");
         bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
@@ -296,17 +296,6 @@ public class ScheduleMoveEndstopTests : BenchFixture
         Assert.That(await stopping, Reply.IsEmpty);
         Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, -firedAt),
                     Is.EqualTo(-firedAt).Within(1.0 / Machines.XyStepsPerMm), "X is where the switch fired");
-    }
-
-    /// <summary>The step clock at which an armed move that starts from rest has covered a distance</summary>
-    private static uint ClockAt(ScheduledMove move, float distance)
-    {
-        ScheduleMoveHeader header = move.Header;
-        Assert.That(distance, Is.InRange(0.0f, header.DecelStartDistance), "the distance is reached before the move decelerates");
-        double clocks = distance <= header.AccelDistance
-            ? Math.Sqrt(2.0 * distance / header.Acceleration)
-            : header.AccelClocks + ((distance - header.AccelDistance) / header.TopSpeed);
-        return header.WhenToExecute + (uint)Math.Round(clocks);
     }
 
     /// <summary>

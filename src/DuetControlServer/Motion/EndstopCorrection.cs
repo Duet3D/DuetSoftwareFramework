@@ -86,11 +86,10 @@ internal sealed class EndstopCorrection(
     /// </summary>
     /// <remarks>
     /// An axis with a switch per driver stops its motors one at a time, which is the whole point of
-    /// that arrangement: a gantry squares itself by letting each motor run on to its own switch. The
-    /// drive's tracker is what tells the motors yet to stop where they were when their own switch
-    /// fired, so freezing it on the first trigger would revert the second motor to the first one's
-    /// position and undo the squaring. The position is therefore adopted only once the last driver of
-    /// the drive has stopped, while the revert for each driver still goes out as it is reported
+    /// that arrangement: a gantry squares itself by letting each motor run on to its own switch.
+    /// Adopting a position ends the drive's motion in the engine, which must not happen while some of
+    /// its motors still run, so the position is adopted only once the last driver of the drive has
+    /// stopped, while the revert for each driver still goes out as it is reported
     /// </remarks>
     private readonly uint[] _driversStopped = new uint[MotionLimits.MaxAxesPlusExtruders];
 
@@ -376,7 +375,8 @@ internal sealed class EndstopCorrection(
 
             foreach ((byte board, List<StoppedDriver> stopped) in byBoard)
             {
-                if (TrySendRevert(board, stopped, move, whenTriggered, ref stoppedAxes, ref adoptedDrives))
+                if (TrySendRevert(board, stopped, move, moveId != 0 ? moveId : armedMoveId, whenTriggered,
+                                  ref stoppedAxes, ref adoptedDrives))
                 {
                     anySent = true;
                 }
@@ -454,6 +454,9 @@ internal sealed class EndstopCorrection(
     /// The move this report was attributed to, taken once by the caller so that everything said
     /// about one report names the same move
     /// </param>
+    /// <param name="moveId">
+    /// The id of the move the drivers stopped in, or 0 for the engine's most recent checked move
+    /// </param>
     /// <param name="whenTriggered">Master step-clock time the endstop reported</param>
     /// <param name="stoppedAxes">Bitmap the axes these drivers move are added to</param>
     /// <param name="adoptedDrives">
@@ -462,7 +465,7 @@ internal sealed class EndstopCorrection(
     /// </param>
     /// <returns>True if a message was sent</returns>
     /// <remarks>The caller must hold the planner lock</remarks>
-    private bool TrySendRevert(byte board, List<StoppedDriver> stopped, long move, uint whenTriggered,
+    private bool TrySendRevert(byte board, List<StoppedDriver> stopped, long move, uint moveId, uint whenTriggered,
                                ref uint stoppedAxes, ref uint adoptedDrives)
     {
         CanMessageRevertPosition revert = new()
@@ -506,8 +509,8 @@ internal sealed class EndstopCorrection(
                 continue;
             }
 
-            if (!nativeLink.GetPositionAt(drive, whenTriggered, out int position,
-                                          out int positionAtMoveStart, out bool usedTimestamp))
+            if (!nativeLink.GetPositionAt(moveId, drive, whenTriggered, out int stepsTaken, out int position,
+                                          out bool usedTimestamp))
             {
                 Interlocked.Increment(ref _positionQueriesFailed);
                 logger.LogWarning("The motion engine could not say where drive {Drive} was when the endstop fired", drive);
@@ -530,28 +533,22 @@ internal sealed class EndstopCorrection(
 
             // A revert says what the move should have amounted to, so it is steps since the move
             // began rather than an absolute position
-            int stepsTaken = position - positionAtMoveStart;
             revert.FinalStepCounts[numReverting] = stepsTaken;
             revert.WhichDrives |= (ushort)(1u << driver.Driver);
             numReverting++;
 
-            // Recorded against what the move was going to do, because the ratio is what says whether
-            // the trigger was located at all. The planned endpoint is read before it is overwritten
-            // below, which is the last moment it still describes this move; both ends of the
-            // subtraction are reported, because a difference of zero has two causes and they need
-            // telling apart
+            // Recorded against the planned endpoint, read before it is overwritten below, which is the
+            // last moment it still describes this move
             int plannedEndpoint = drive < planner.Builder.EndPoints.Length
                                   ? planner.Builder.EndPoints[drive]
                                   : 0;
-            _lastCorrection = $"move #{move}, drive {drive} stopped {stepsTaken} steps into a move of "
-                              + $"{plannedEndpoint - positionAtMoveStart} "
-                              + $"(from {positionAtMoveStart} towards {plannedEndpoint}, stopped at {position})";
+            _lastCorrection = $"move #{move} (id {moveId}), drive {drive} stopped {stepsTaken} steps into the move, "
+                              + $"at {position} on the way to {plannedEndpoint}";
 
             if (!NoteDriverStopped(drive, planner.Parameters.DriverIndexForDriver(driverId)))
             {
-                // This drive has motors still running on switches of their own. Its tracker is what
-                // will tell them where they were when those fired, so it has to keep running, and
-                // the axis has not finished homing until they arrive
+                // This drive has motors still running on switches of their own, so its position is
+                // not adopted and the axis has not finished homing until they arrive
                 continue;
             }
 

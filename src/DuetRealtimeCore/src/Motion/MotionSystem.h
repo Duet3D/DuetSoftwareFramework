@@ -19,6 +19,7 @@
 #ifndef SRC_MOTION_MOTIONSYSTEM_H_
 #define SRC_MOTION_MOTIONSYSTEM_H_
 
+#include <Motion/CheckedMove.h>
 #include <Motion/DriveTracker.h>
 #include <Motion/MachineConfig.h>
 #include <Motion/MoveProfile.h>
@@ -189,20 +190,10 @@ namespace Duet::Sbc::Motion
 		// resynchronise against; this is what a live position display wants.
 		void GetLivePositions(std::span<int32_t> positions, uint32_t now) const noexcept;
 
-		// Where a drive was at `whenTicks` on the raw step clock, and where it was when its current
-		// move began: what undoing an endstop overshoot needs, the position at the moment the switch
-		// fired rather than the one the stop message caught.
-		//
-		// `usedTimestamp` says whether the answer came from evaluating at `whenTicks` or at the
-		// present. It is false when `whenTicks` is zero, which is what a board using the older message
-		// reports, and when the step-clock fit is not yet trusted, because a controller timestamp then
-		// cannot be placed on this side's clock. The present is later than the trigger by the time
-		// the report took to arrive, so that answer includes the travel in between.
-		//
-		// Reads the trackers without advancing them, so it may be called from a thread other than the
-		// motion thread. Returns false if `drive` is out of range.
-		bool GetPositionAt(size_t drive, uint32_t whenTicks, int32_t& position,
-						   int32_t& positionAtMoveStart, bool& usedTimestamp) const noexcept;
+		// The moves that check endstops, for locating a drive at the moment an endstop fired. Recorded
+		// by DDA::Prepare on the motion thread; read from any thread.
+		[[nodiscard]] CheckedMoveLog& GetCheckedMoves() noexcept { return m_checkedMoves; }
+		[[nodiscard]] const CheckedMoveLog& GetCheckedMoves() const noexcept { return m_checkedMoves; }
 
 		// Force motor positions, for homing and for resynchronising after a move that was cut short.
 		// Only the drives named in `drives` are taken, and only as far as `positions` reaches.
@@ -228,6 +219,7 @@ namespace Duet::Sbc::Motion
 		MachineConfig m_config;
 		uint32_t m_debugFlags[(unsigned int)Module::Num]{};
 		DriveTracker m_trackers[maxAxesPlusExtruders];
+		CheckedMoveLog m_checkedMoves;
 		ScheduleMoveBuilder m_scheduleMoveBuilder;
 
 		// Backlash compensation state, as in the firmware's Move. `target` is the correction the

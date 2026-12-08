@@ -24,11 +24,13 @@ internal sealed record ScheduledMove(ScheduleMoveHeader Header, ScheduleMoveDriv
     /// <summary>How long the boards will take to run the move, in step clocks</summary>
     public uint TotalClocks => Header.AccelClocks + Header.SteadyClocks + Header.DecelClocks;
 
-    /// <summary>Master step clock reading at which a move from rest has travelled a distance (mm) short of its deceleration</summary>
+    /// <summary>Master step clock reading at which the move has travelled a distance (mm) short of its deceleration</summary>
     public uint WhenReaching(float distance)
     {
+        Assert.That(distance, Is.InRange(0.0f, Header.DecelStartDistance), "the distance is reached before the move decelerates");
+        double startSpeed = Header.StartSpeed;
         double clocks = distance <= Header.AccelDistance
-            ? Math.Sqrt(2.0 * distance / Header.Acceleration)
+            ? (Math.Sqrt((startSpeed * startSpeed) + (2.0 * Header.Acceleration * distance)) - startSpeed) / Header.Acceleration
             : Header.AccelClocks + ((distance - Header.AccelDistance) / Header.TopSpeed);
         return Header.WhenToExecute + (uint)Math.Round(clocks);
     }
