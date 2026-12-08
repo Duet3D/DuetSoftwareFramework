@@ -319,18 +319,13 @@ namespace DuetWebServer.Controllers
                             Directory.CreateDirectory(directory);
                         }
 
-                        if (string.IsNullOrEmpty(crc32))
-                        {
-                            // Write plain file
-                            await using FileStream stream = new(resolvedPath, FileMode.Create, FileAccess.ReadWrite);
-                            await Request.Body.CopyToAsync(stream);
-                        }
-                        else
+                        string partFile = resolvedPath + ".part";
+                        try
                         {
                             uint computedCrc32 = 0;
-                            await using (FileStream stream = new(resolvedPath, FileMode.Create, FileAccess.ReadWrite))
+                            await using (FileStream stream = new(partFile, FileMode.Create, FileAccess.ReadWrite))
                             {
-                                // Write file
+                                // Write .part file
                                 await Request.Body.CopyToAsync(stream);
 
                                 // Compute CRC32
@@ -342,13 +337,20 @@ namespace DuetWebServer.Controllers
                             }
 
                             // Verify CRC32 checksum
-                            if (!computedCrc32.ToString("x8").Equals(crc32, StringComparison.InvariantCultureIgnoreCase))
+                            if (!string.IsNullOrEmpty(crc32) && !computedCrc32.ToString("x8").Equals(crc32, StringComparison.InvariantCultureIgnoreCase))
                             {
                                 LogWarning($"CRC32 check failed in rr_upload ({crc32} != {computedCrc32:x8})");
                                 _lastUploadSuccessful = false;
-                                System.IO.File.Delete(resolvedPath);
+                                System.IO.File.Delete(partFile);
                                 return Content("{\"err\":1}", "application/json");
                             }
+
+                            System.IO.File.Move(partFile, resolvedPath, true);
+                        }
+                        catch
+                        {
+                            System.IO.File.Delete(partFile);
+                            throw;
                         }
 
                         // Set last modified time if applicable

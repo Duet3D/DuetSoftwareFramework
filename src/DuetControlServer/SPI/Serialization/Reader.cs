@@ -383,7 +383,8 @@ namespace DuetControlServer.SPI.Serialization
                     }
                     break;
                 case DataType.DateTime:
-                    result = DateTime.Parse(Encoding.UTF8.GetString(from.Slice(bytesRead, header.IntValue)));
+                    string dateTimeString = Encoding.UTF8.GetString(from.Slice(bytesRead, header.IntValue));
+                    result = DateTime.TryParse(dateTimeString, out DateTime dateTime) ? dateTime : new CodeParserException($"Invalid date/time '{dateTimeString}'");
                     bytesRead += header.IntValue;
                     break;
                 case DataType.Char:

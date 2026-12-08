@@ -101,6 +101,19 @@ namespace DuetControlServer.Files
         public static bool IsProcessing { get; private set; }
 
         /// <summary>
+        /// Indicates if a job is running, from its start until it has ended and including any pauses, like RRF's PrintMonitor::IsPrinting
+        /// </summary>
+        /// <remarks>
+        /// This is volatile to allow fast access without locking the class first
+        /// </remarks>
+        public static bool IsJobRunning
+        {
+            get => _isJobRunning;
+            private set => _isJobRunning = value;
+        }
+        private static volatile bool _isJobRunning;
+
+        /// <summary>
         /// Indicates if a file is being simulated
         /// </summary>
         /// <remarks>
@@ -666,7 +679,7 @@ namespace DuetControlServer.Files
                     }
                     _startPendingFile = false;
                     startingNewPrint = !_file!.IsClosed;
-                    IsProcessing = startingNewPrint;
+                    IsProcessing = IsJobRunning = startingNewPrint;
                 }
 
                 // Deal with the file print
@@ -796,7 +809,7 @@ namespace DuetControlServer.Files
 
                     // End, un-forking the file input reader like RRF does when a print stops
                     Codes.Processor.SetFileStreamsForked(false);
-                    IsProcessing = IsSimulating = IsPaused = false;
+                    IsProcessing = IsJobRunning = IsSimulating = IsPaused = false;
 
                     // Select the file that the job just finished asked for with M23 or M32
                     if (_pendingFile is not null)
@@ -806,7 +819,15 @@ namespace DuetControlServer.Files
                         _pendingFileInfo = null;
                     }
                 }
-                await fileInfoSent;
+
+                try
+                {
+                    await fileInfoSent;
+                }
+                catch (OperationCanceledException) when (!Program.CancellationToken.IsCancellationRequested)
+                {
+                    // An emergency stop or a controller reset invalidates the request before it is sent and aborts the newly selected file as well
+                }
             }
             while (!Program.CancellationToken.IsCancellationRequested);
         }

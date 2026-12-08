@@ -35,6 +35,21 @@ namespace DuetControlServer.Codes.Pipelines
                     if (e is not OperationCanceledException)
                     {
                         Processor.Logger.Error(e, "Failed to execute code {0} on internal processing stage", code);
+
+                        // A failed meta command or move in a file ends that file and everything that called it, like abort does and like RRF does
+                        // in standalone mode. Other failed codes only report their error. This has to happen before the next code is processed,
+                        // because the codes after this one have been read already.
+                        if (!Settings.NoSpi && code.File is not null && (code.Type == CodeType.Keyword || (code.Type == CodeType.GCode && code.MajorNumber is >= 0 and <= 3)))
+                        {
+                            try
+                            {
+                                await SPI.Interface.AbortAllAsync(code.Channel);
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                // DCS is shutting down
+                            }
+                        }
                     }
                     Codes.Processor.CancelCode(code, e);
                 }

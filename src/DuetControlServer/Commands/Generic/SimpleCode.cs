@@ -2,6 +2,7 @@
 using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
 using DuetControlServer.IPC;
+using DuetControlServer.SPI.Communication.Shared;
 using Nito.AsyncEx;
 using System;
 using System.Collections.Generic;
@@ -132,6 +133,12 @@ namespace DuetControlServer.Commands
                     {
                         result.AppendLine("ok");
                     }
+                }
+
+                // No code reaches the Executed stage, which replies to codes from the firmware
+                if (IsFromFirmware)
+                {
+                    SPI.Interface.SendMessage((MessageTypeFlags)(1 << (int)Channel) | MessageTypeFlags.ErrorMessageFlag, result + "\n");
                 }
                 return result.ToString();
             }

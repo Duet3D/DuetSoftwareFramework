@@ -230,11 +230,30 @@ namespace DuetControlServer.Codes.Handlers
                     {
                         if (code.Channel != CodeChannel.File2)
                         {
+                            bool fileSelected, jobRunning, jobPaused;
                             using (await JobProcessor.LockAsync(code.CancellationToken))
                             {
-                                if (!JobProcessor.IsFileSelected)
+                                fileSelected = JobProcessor.IsFileSelected;
+                                jobRunning = JobProcessor.IsJobRunning;
+                                jobPaused = JobProcessor.IsPaused;
+                            }
+
+                            if (!fileSelected)
+                            {
+                                return new Message(MessageType.Error, "Cannot print, because no file is selected!");
+                            }
+
+                            // RRF would start the file again in SBC mode if a job is already running
+                            if (jobRunning && !jobPaused && !code.IsFromFileChannel)
+                            {
+                                await Updater.WaitForFullUpdate(code.CancellationToken);
+                                using (await Provider.AccessReadOnlyAsync())
                                 {
-                                    return new Message(MessageType.Error, "Cannot print, because no file is selected!");
+                                    // RRF handles a resume request itself while a pause is still being processed
+                                    if (Provider.Get.State.Status is not (MachineStatus.Pausing or MachineStatus.Paused or MachineStatus.Resuming))
+                                    {
+                                        return new Message(MessageType.Error, "Cannot print, because a file is already being printed!");
+                                    }
                                 }
                             }
                         }
