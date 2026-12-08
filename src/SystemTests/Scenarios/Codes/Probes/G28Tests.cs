@@ -83,4 +83,380 @@ public class G28Tests : BenchFixture
                         "G92 Y0 sets move.axes[1].machinePosition to 0 (RRF GCodes3.cpp SetPositions)");
         });
     }
+
+    /// <summary>Records which homing macros ran, in order: each appends its letter</summary>
+    private const string OrderGlobal = "global order = \"\"";
+
+    /// <summary>A homing macro that appends <paramref name="mark"/> to <c>global.order</c>, then runs <paramref name="body"/></summary>
+    private static string Macro(string mark, string body = "") => $"set global.order = global.order ^ \"{mark}\"\n{body}\n";
+
+    /// <summary>X, Y and Z, homed at 0 unless <paramref name="homed"/> is false, with the given homing macros</summary>
+    private static Task<Bench> StartAsync(bool homed, Action<VirtualSd> macros, string extra = "")
+    {
+        ConfigPart[] parts = homed ? [Machines.Xyz, OrderGlobal, extra, Machines.Xyz.Homed] : [Machines.Xyz, OrderGlobal, extra];
+        return Bench.With(parts).WithSd(macros).StartAsync();
+    }
+
+    private static Task<string> OrderAsync(Bench bench) => bench.Host.ExecuteCodeAsync("echo global.order");
+
+    private static Task<bool[]> HomedAsync(Bench bench) => bench.Host.ReadModelAsync(model => model.Move.Axes.Select(axis => axis.Homed).ToArray());
+
+    /// <summary>G28 with no axes runs homeall.g once, and only homeall.g</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::DoHome (GCodes.cpp) sets every visible axis to be homed, and
+    /// Kinematics::GetHomingFileName returns HomeAllFileName when all of them are. homeall.g homes them
+    /// all, so homing2 finds nothing left. Regression: g28-home-all
+    /// </remarks>
+    [Test]
+    public async Task G28WithNoAxesRunsHomeall()
+    {
+        await using Bench bench = await StartAsync(false, sd =>
+        {
+            sd.WriteSys("homeall.g", Macro("A", "G92 X0 Y0 Z0"));
+            sd.WriteSys("homex.g", Macro("X", "G92 X0"));
+        });
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("A"), "homeall.g ran once, and no per-axis macro");
+            Assert.That(await HomedAsync(bench), Is.All.True);
+        });
+    }
+
+    /// <summary>G28 naming only a letter no axis has is a G28 with no axes</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::DoHome (GCodes.cpp) looks only for the letters of existing axes, so W sets none,
+    /// and an empty set means every axis. Seen on the emulation bench: G28 W runs homeall.g
+    /// </remarks>
+    [Test]
+    public async Task G28NamingALetterNoAxisHasHomesEverything()
+    {
+        await using Bench bench = await StartAsync(false, sd => sd.WriteSys("homeall.g", Macro("A", "G92 X0 Y0 Z0")));
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 W");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("A"));
+        });
+    }
+
+    /// <summary>The axes G28 is to home stop being homed before their macro runs; the others stay homed</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::DoHome (GCodes.cpp) calls SetAxisNotHomed for each axis named before it starts
+    /// the homing states. Seen on the emulation bench: homex.g reads X's and Y's homed flags as "false true"
+    /// </remarks>
+    [Test]
+    public async Task G28UnhomesTheAxesItNamesBeforeTheirMacroRuns()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homex.g", "set global.order = move.axes[0].homed ^ \" \" ^ move.axes[1].homed\nG92 X0\n"));
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 X");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("false true"), "X is no longer homed while homex.g runs, and Y still is");
+        });
+    }
+
+    /// <summary>G28 with no axes unhomes every axis before homeall.g runs</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::DoHome (GCodes.cpp) calls SetAllAxesNotHomed when no axis is named. Seen on the
+    /// emulation bench: homeall.g reads the homed flags as "false false false"
+    /// </remarks>
+    [Test]
+    public async Task G28WithNoAxesUnhomesEveryAxisFirst()
+    {
+        await using Bench bench = await StartAsync(true, sd =>
+            sd.WriteSys("homeall.g", "set global.order = move.axes[0].homed ^ \" \" ^ move.axes[1].homed ^ \" \" ^ move.axes[2].homed\nG92 X0 Y0 Z0\n"));
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("false false false"));
+        });
+    }
+
+    /// <summary>Several axes are homed lowest first, whatever order G28 names them in</summary>
+    /// <remarks>
+    /// RRF truth: Kinematics::GetHomingFileName returns the macro of the lowest axis still to be homed,
+    /// and homing2 (GCodes4.cpp) loops back to homing1 until none are left. Regression: g28-home-multiple-axes
+    /// pins the order with G28 Y X
+    /// </remarks>
+    [Test]
+    public async Task G28HomesSeveralAxesLowestFirst()
+    {
+        await using Bench bench = await StartAsync(false, sd =>
+        {
+            sd.WriteSys("homex.g", Macro("X", "G92 X0"));
+            sd.WriteSys("homey.g", Macro("Y", "G92 Y0"));
+        });
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Y X");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("XY"));
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { true, true, false }));
+        });
+    }
+
+    /// <summary>A macro that homes more axes than it was run for saves G28 running their macros</summary>
+    /// <remarks>
+    /// RRF truth: homing2 (GCodes4.cpp) takes every axis that is now homed off the axes still to home,
+    /// so homey.g is never looked up once homex.g has homed Y too
+    /// </remarks>
+    [Test]
+    public async Task AMacroThatHomesMoreAxesSkipsTheirMacros()
+    {
+        await using Bench bench = await StartAsync(false, sd =>
+        {
+            sd.WriteSys("homex.g", Macro("X", "G92 X0 Y0"));
+            sd.WriteSys("homey.g", Macro("Y", "G92 Y0"));
+        });
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 X Y");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("X"), "homey.g did not run");
+        });
+    }
+
+    /// <summary>A macro that homes nothing fails G28, which then homes none of the axes still to come</summary>
+    /// <remarks>
+    /// RRF truth: homing2 (GCodes4.cpp) answers "Failed to home axes " and the axes still to be homed when
+    /// the last macro homed none of them, and ends G28 there. DSF's wording brackets the axes. Regression:
+    /// g28-home-multiple-axes, whose homex.g ends without its endstop, replies "Failed to home axes XY"
+    /// </remarks>
+    [Test]
+    public async Task AMacroThatHomesNothingFailsTheRest()
+    {
+        await using Bench bench = await StartAsync(false, sd =>
+        {
+            sd.WriteSys("homex.g", Macro("X"));
+            sd.WriteSys("homey.g", Macro("Y", "G92 Y0"));
+        });
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Y X");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Failed to home axes", "XY"));
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("X"), "homey.g never ran");
+            Assert.That(await HomedAsync(bench), Is.All.False);
+        });
+    }
+
+    /// <summary>A missing homing macro is an error, and the axis is left unhomed</summary>
+    /// <remarks>
+    /// RRF truth: homing1 (GCodes4.cpp) answers "Homing file %s not found" when DoFileMacro finds no file.
+    /// Regression: g28-error-no-homing-file, where move.axes[2].homed goes from true to false
+    /// </remarks>
+    [Test]
+    public async Task AMissingHomingMacroIsAnError()
+    {
+        await using Bench bench = await StartAsync(true, _ => { });
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Z");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Homing file homez.g not found"));
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { true, true, false }));
+        });
+    }
+
+    /// <summary>G28 with no axes needs homeall.g, and does not fall back to the per-axis macros</summary>
+    /// <remarks>
+    /// RRF truth: Kinematics::GetHomingFileName names homeall.g whenever every axis is to be homed, and
+    /// homing1 (GCodes4.cpp) fails when it is missing. Seen on the emulation bench: "Homing file homeall.g
+    /// not found", with homex.g on the card and every axis left unhomed
+    /// </remarks>
+    [Test]
+    public async Task G28WithNoAxesAndNoHomeallIsAnError()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homex.g", Macro("X", "G92 X0")));
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Homing file homeall.g not found"));
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess(""), "homex.g did not run");
+            Assert.That(await HomedAsync(bench), Is.All.False);
+        });
+    }
+
+    /// <summary>G28 inside a homing macro is refused, and the macro carries on</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::DoHome (GCodes.cpp) answers "G28 may not be used within a homing file" while
+    /// toBeHomed is not empty. Seen on the emulation bench: the macro goes on to home Y, X is not touched,
+    /// and G28 Y replies with the error
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G28InsideAHomingMacroIsRefused()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homey.g", "G28 X\n" + Macro("Y", "G92 Y0")));
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Y");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("G28 may not be used within a homing file"));
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("Y"));
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { true, true, true }));
+        });
+    }
+
+    /// <summary>Z homed by the probe waits for X and Y, which have to put the probe over the bed</summary>
+    /// <remarks>
+    /// RRF truth: with no Z endstop EndstopsManager::HomingZWithProbe is true, and
+    /// Kinematics::GetHomingFileName returns AxesToHomeBeforeProbing (X and Y) less the homed axes;
+    /// homing1 (GCodes4.cpp) answers "Must home axes [XY] before homing [Z]". Seen on the emulation bench,
+    /// with homez.g not run
+    /// </remarks>
+    [Test]
+    public async Task ZWithTheProbeNeedsXAndYHomedFirst()
+    {
+        await using Bench bench = await StartAsync(false, sd => sd.WriteSys("homez.g", Macro("Z", "G92 Z0")));
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Z");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Must home axes [XY] before homing [Z]"));
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess(""));
+        });
+    }
+
+    /// <summary>G28 X Z homes X, then stops at Z because Y is still not homed</summary>
+    /// <remarks>
+    /// RRF truth: the lowest axis comes first, so homex.g runs; Z is then held back until X and Y are both
+    /// homed, and homing1 (GCodes4.cpp) answers "Must home axes [Y] before homing [Z]". Seen on the
+    /// emulation bench, with X left homed
+    /// </remarks>
+    [Test]
+    public async Task ZWithTheProbeIsHeldBackUntilYIsHomed()
+    {
+        await using Bench bench = await StartAsync(false, sd =>
+        {
+            sd.WriteSys("homex.g", Macro("X", "G92 X0"));
+            sd.WriteSys("homez.g", Macro("Z", "G92 Z0"));
+        });
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 X Z");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Must home axes [Y] before homing [Z]"));
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("X"));
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { true, false, false }));
+        });
+    }
+
+    /// <summary>Z with an endstop of its own is homed whether or not X and Y are</summary>
+    /// <remarks>
+    /// RRF truth: EndstopsManager::HomingZWithProbe is false for a switch, so Kinematics::GetHomingFileName
+    /// does not hold Z back. Seen on the emulation bench
+    /// </remarks>
+    [Test]
+    public async Task ZWithASwitchIsHomedWithoutXAndY()
+    {
+        await using Bench bench = await StartAsync(false, sd => sd.WriteSys("homez.g", Macro("Z", "G92 Z0")),
+                                                   $"M574 Z1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 2)}\"");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Z");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("Z"));
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { false, false, true }));
+        });
+    }
+
+    /// <summary>G28 with no axes homes only the visible ones, so homeall.g is enough on a machine with a hidden axis</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::DoHome (GCodes.cpp) sets toBeHomed to the lowest numVisibleAxes, so a hidden axis
+    /// is neither asked for nor waited for. Seen on the emulation bench with U hidden by M584 P3: G28 runs
+    /// homeall.g alone and succeeds, and U stays unhomed
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G28WithNoAxesLeavesAHiddenAxisAlone()
+    {
+        string hiddenU = $"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)} P3\nM92 U80";
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homeall.g", Macro("A", "G92 X0 Y0 Z0")), hiddenU);
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("A"), "homeall.g ran once and no macro for U was looked for");
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { true, true, true, false }));
+        });
+    }
+
+    /// <summary>G28 waits for the moves already queued to finish before it homes anything</summary>
+    /// <remarks>RRF truth: GCodes2.cpp case 28 calls LockCurrentMovementSystemAndWaitForStandstill before DoHome</remarks>
+    [Test]
+    public async Task G28WaitsForStandstill()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, OrderGlobal, Machines.Xyz.Homed)
+                                             .WithSd(sd => sd.WriteSys("homey.g", Macro("Y", "G92 Y0")))
+                                             .SteppedBy(timeline).StartAsync();
+
+        (bool answeredWhileMoving, string reply) = await bench.RunWhileAMoveIsQueuedAsync(timeline, "G28 Y");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answeredWhileMoving, Is.False, "G28 waited for the queued X move");
+            Assert.That(reply, Reply.IsEmpty);
+        });
+    }
+
+    /// <summary>Homing Z drops the Z hop of a retracted tool, so G11 afterwards does not lower Z</summary>
+    /// <remarks>
+    /// RRF truth: SetAxisNotHomed (GCodes.cpp) calls Tool::CheckZHopsValid, which sets actualZHop to 0 for
+    /// every tool whose Z axis is not homed. Seen on the emulation bench: after G10 with M207 Z1 the head is
+    /// at Z1, and after G28 Z and G11 it is still at Z0
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task HomingZDropsTheZHopOfARetractedTool()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, "M207 S1 F1200 Z1", Machines.Xyze.Homed)
+                                             .WithSd(sd => sd.WriteSys("homez.g", "G92 Z0\n"))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("G10");
+        await bench.Host.ExecuteCodeAsync("M400");
+        double hopped = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].MachinePosition!.Value);
+        Assert.That(hopped, Is.EqualTo(1.0).Within(1e-3), "G10 lifted Z by the hop");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Z");
+        float zHop = await bench.Host.ReadModelAsync(model => model.Tools[0]!.Retraction.ActualZHop);
+        await bench.Host.ExecuteCodeAsync("G11");
+        await bench.Host.ExecuteCodeAsync("M400");
+        double z = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].MachinePosition!.Value);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(zHop, Is.Zero, "the hop is dropped once Z is unhomed");
+            Assert.That(z, Is.EqualTo(0.0).Within(1e-3), "G11 has no hop to take off");
+        });
+    }
 }
