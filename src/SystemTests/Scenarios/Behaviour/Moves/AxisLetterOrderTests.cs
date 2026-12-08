@@ -82,6 +82,17 @@ public class AxisLetterOrderTests : BenchFixture
                 .WithSd(prepareSd)
                 .StartAsync();
 
+    /// <summary>
+    /// A move on each letter turns the driver M584 gave that letter, whatever order the axes were created in
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware starts every machine with X, Y and Z as its first three axes
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L184-L190">GCodes::Init</see>), so an M584 naming them only changes their
+    /// drivers, and a new letter such as U is added after them
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L503-L520">M584</see>), so RepRapFirmware's axes here are always X, Y, Z, U
+    /// in that order. DSF has no default axes and creates each one when config.g names it, so here X, Y and Z may be
+    /// first, second or fourth, and each still moves its own driver (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCaseSource(nameof(Orders))]
     [RrfDifference]
     public async Task EachLetterMovesTheDriverItIsMappedTo(string order)
@@ -227,6 +238,17 @@ public class AxisLetterOrderTests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// M669 K1 couples the axes lettered X and Y wherever they are in the axis list, Z keeps its own motor, and
+    /// <c>move.kinematics.inverseMatrix</c> has the coupling at X's and Y's indices
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's CoreXY matrix couples the first two axes by position
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/CoreKinematics.cpp#L208-L212">CoreKinematics</see>), which are always X and
+    /// Y there. DSF's axes can be in any order, so it places the coupling at the axes lettered X and Y; a matrix placed
+    /// by position would couple Z with X on the ZXYU machine here, and swap X's and Y's roles on YXZU
+    /// (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCaseSource(nameof(Orders))]
     [RrfDifference]
     public async Task CoreXYCouplesTheAxesLetteredXAndY(string order)
@@ -281,6 +303,16 @@ public class AxisLetterOrderTests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// A linear delta turns its towers the same, step for step and piece by piece, whichever order X, Y and Z were
+    /// created in
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's linear delta drives towers A, B and C on axes 0, 1 and 2 and reads the head's position from
+    /// those axes (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/LinearDeltaKinematics.cpp#L170-L182">LinearDeltaKinematics::Transform</see>),
+    /// which are always X, Y and Z there. DSF finds the axes lettered X, Y and Z wherever M584 put them
+    /// (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCaseSource(nameof(Orders))]
     [RrfDifference]
     public async Task ADeltaMovesTheSameWhicheverOrderItsTowersWereCreatedIn(string order)
@@ -320,6 +352,15 @@ public class AxisLetterOrderTests : BenchFixture
         });
     }
 
+    /// <summary>M669 refuses a matrix that cannot be inverted, keeps the matrix it had, and X still moves alone</summary>
+    /// <remarks>
+    /// RepRapFirmware takes such a matrix: the code succeeds, "Invalid kinematics matrix" arrives as a separate error
+    /// message, and the matrix it reads positions back through is left all zero
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/CoreKinematics.cpp#L102-L119">CoreKinematics::Recalc</see>), so the machine
+    /// moves on a geometry it cannot work out its position from. DSF refuses the code with RepRapFirmware's words and
+    /// keeps the previous matrix, so the object model never holds a geometry the machine cannot run
+    /// (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M669RefusesAMatrixItCannotInvert()
@@ -343,6 +384,17 @@ public class AxisLetterOrderTests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// M669 with a row for a letter the machine has no axis for is refused whole: X's row is unchanged and X still
+    /// moves alone
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware reads a row only for each letter that is one of its axes
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/CoreKinematics.cpp#L260-L285">CoreKinematics::Configure</see>), so it ignores
+    /// the A row without a word and applies the rest of the code, here X's row. DSF refuses the whole code: config.g
+    /// creates the axes before M669 describes them, so a row for a letter with no axis is a mistake rather than
+    /// something to keep for later (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCase("M669 A1:0:0:0")]
     [TestCase("M669 X1:1:0:0 A1:0:0:0")]
     [RrfDifference]
@@ -446,6 +498,18 @@ public class AxisLetterOrderTests : BenchFixture
             {after}
             """);
 
+    /// <summary>
+    /// M669 K5 (CoreXYU) on a machine with X, Y, Z and A is refused: the Cartesian geometry stays, the homed axes stay
+    /// homed, and X and A still move alone
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware selects any geometry without looking at the axes
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4181-L4240">M669</see>) and marks every axis not homed. Its CoreXYU matrix
+    /// takes the fourth and fifth axes as U and V
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/CoreKinematics.cpp#L214-L223">CoreKinematics</see>), so on this machine it
+    /// would drive A as U. DSF finds U and V by letter, and refuses a geometry whose letters the machine does not have
+    /// (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M669RefusesAGeometryWhoseAxesTheMachineDoesNotHave()
@@ -480,6 +544,16 @@ public class AxisLetterOrderTests : BenchFixture
         [$"M584 Y{Expansion.Driver(Machines.DriverBoard, YDriver)}\nM584 U{Expansion.Driver(Machines.DriverBoard, UDriver)} V{Expansion.Driver(Machines.DriverBoard, VDriver)}\nM584 X{Expansion.Driver(Machines.DriverBoard, XDriver)} Z{Expansion.Driver(Machines.DriverBoard, ZDriver)}", "YUVXZ"],
     ];
 
+    /// <summary>
+    /// M669 K5 couples the motors of X, Y, U and V as RepRapFirmware's CoreXYU does, also on a machine whose axes were
+    /// created in the order Y, U, V, X, Z, and Z keeps its own motor
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's CoreXYU matrix is written by axis position: X and Y are axes 0 and 1, U and V axes 3 and 4
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/CoreKinematics.cpp#L214-L223">CoreKinematics</see>), which is where those
+    /// letters always are there. DSF puts the same coefficients at the axes lettered X, Y, U and V wherever M584 put
+    /// them (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCaseSource(nameof(CoreXyuCreations))]
     [RrfDifference]
     public async Task CoreXYUDrivesTheMotorsOfItsLettersWhereverTheAxesAre(string creation, string order)
@@ -576,6 +650,13 @@ public class AxisLetterOrderTests : BenchFixture
         });
     }
 
+    /// <summary>On a machine without Z, M290 S is an error and changes nothing, and M290 X still babysteps X</summary>
+    /// <remarks>
+    /// RepRapFirmware takes S as Z's babystep and applies it to axis 2
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2884-L2891">M290</see>), which is always Z there because every machine
+    /// starts with X, Y and Z. DSF has no default axes, so a machine may have no Z, and M290 S is then refused rather
+    /// than silently doing nothing (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task WithoutZM290SIsAnError()
@@ -594,6 +675,13 @@ public class AxisLetterOrderTests : BenchFixture
         });
     }
 
+    /// <summary>A Cartesian machine with X and Y and no Z moves X on X's driver</summary>
+    /// <remarks>
+    /// RepRapFirmware always has X, Y and Z, created before config.g runs
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L184-L190">GCodes::Init</see>), so it has no machine without Z. DSF has no
+    /// default axes and creates only those M584 names, so a machine such as a plotter can leave Z out
+    /// (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task WithoutZACartesianMachineStillMoves()
@@ -628,6 +716,13 @@ public class AxisLetterOrderTests : BenchFixture
         });
     }
 
+    /// <summary>A SCARA with no Z axis turns its two joints exactly as the same SCARA with a Z axis does</summary>
+    /// <remarks>
+    /// RepRapFirmware's SCARA works out axis 2's motor position on every move, taking off the arms' crosstalk onto it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/ScaraKinematics.cpp#L196-L198">ScaraKinematics::CartesianToMotorSteps</see>),
+    /// and axis 2 is always Z there. DSF finds Z by letter and applies the crosstalk only when there is one, so a SCARA
+    /// pen plotter needs no Z (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task WithoutZAScaraStillMovesItsArms()

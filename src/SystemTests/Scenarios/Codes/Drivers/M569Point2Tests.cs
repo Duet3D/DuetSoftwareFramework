@@ -97,7 +97,15 @@ public class M569Point2Tests : BenchFixture
     /// S, J and O correct one harmonic of the sine table, which is recorded, updated by a later S with only O,
     /// and removed by J0; a bare M569.2 reports what the board has
     /// </summary>
-    /// <remarks><c>m569-2-waveform-correction.yaml</c></remarks>
+    /// <remarks>
+    /// The messages sent and the report are RepRapFirmware's (<c>m569-2-waveform-correction.yaml</c>). The
+    /// difference is what is recorded: RepRapFirmware keeps no waveform correction, and of a remote driver's
+    /// configuration reports only the direction and mode
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/StepperDrivers/DriverData.cpp#L35-L37">DriverData</see>).
+    /// DSF records each harmonic's correction under
+    /// <c>boards[].drivers[].config.waveformCorrection</c>, so that a board that reconnects can be given it again
+    /// (rrf-differences.md section 3)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M569Point2CorrectsTheWaveform()

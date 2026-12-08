@@ -224,8 +224,12 @@ public class M970Tests : BenchFixture
     /// The feedforward gains of M970.1 and M970.2 are recorded per axis and per extruder in the object model
     /// </summary>
     /// <remarks>
-    /// RRF keeps them in its private DriveMovement settings and reports them only through M970.1 and M970.2
-    /// (rrf-differences.md section 3)
+    /// RepRapFirmware stores the gains for each drive
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L2427-L2463">Move::ConfigurePhaseStepping</see>)
+    /// but reports them only in the replies to M970.1 and M970.2; its <c>move.axes[]</c> and <c>move.extruders[]</c>
+    /// have no field for them (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L256-L285">move.axes[]</see>).
+    /// DSF records them in <c>phaseStepKv</c> and <c>phaseStepKa</c>, so that the machine can be recreated from
+    /// the object model (rrf-differences.md section 3)
     /// </remarks>
     [Test]
     [RrfDifference]

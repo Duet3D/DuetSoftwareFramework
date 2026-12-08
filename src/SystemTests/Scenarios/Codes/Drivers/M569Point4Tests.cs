@@ -92,9 +92,12 @@ public class M569Point4Tests : BenchFixture
     /// A list of drivers puts each into torque mode with its own driver number, stopping at the first refusal
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp ConfigureDriver loops over every driver for M569.4, but each message takes its P from
-    /// GCodeBuffer::GetDriverId, so every board is sent the first driver's number. Here each gets its own
-    /// (rrf-differences.md section 6.1)
+    /// RepRapFirmware sends M569.4 to the board of each driver in the list
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L1072-L1106">GCodes::ConfigureDriver</see>),
+    /// but fills each message's driver number from the first entry of P
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanMessageGenericConstructor.cpp#L84-L89">CanMessageGenericConstructor::PopulateFromCommand</see>),
+    /// so each later board is sent the first driver's local number instead of its own driver's. DSF sends each
+    /// board the number of its own driver (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -116,8 +119,11 @@ public class M569Point4Tests : BenchFixture
     /// still sent in full
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp ConfigureDriver sizes the driver list by numVisibleAxes, so it refuses a list longer than that;
-    /// rrf-differences.md section 5.1
+    /// RepRapFirmware takes no more drivers in P than there are visible axes
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L1058-L1061">GCodes::ConfigureDriver</see>),
+    /// so after <c>M584 P1</c> it refuses this list of two as too long. How many axes <c>M584 P</c> leaves visible
+    /// has nothing to do with how many drivers M569 can address, so DSF takes as many as there can be axes
+    /// (rrf-differences.md section 5.1)
     /// </remarks>
     [Test]
     [RrfDifference]

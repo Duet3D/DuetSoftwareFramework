@@ -43,7 +43,12 @@ public class M122Tests : BenchFixture
     }
 
     /// <summary>M122 and M122 B0 include a Duet Control Server section, answered here without asking a board</summary>
-    /// <remarks>RRF's M122 reports only the firmware's own diagnostics; rrf-differences.md section 6.2</remarks>
+    /// <remarks>
+    /// RepRapFirmware's M122 reports only the firmware's own diagnostics
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2282-L2316">M122</see>).
+    /// DSF adds a section of its own, because DSF now does the machine control the firmware did, and answers it without
+    /// asking board 0 (rrf-differences.md section 6.2)
+    /// </remarks>
     [TestCase("M122")]
     [TestCase("M122 B0")]
     [RrfDifference]

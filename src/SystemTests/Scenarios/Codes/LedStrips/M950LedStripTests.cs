@@ -23,12 +23,14 @@ public class M950LedStripTests : BenchFixture
     /// and recording the strip in ledStrips[]
     /// </summary>
     /// <remarks>
-    /// RemoteLedStrip::Configure sends the code as written (PopulateFromCommand) and keeps U and K for
-    /// the object model; bit 0 of the reply's extra byte says the board drives the strip by DMA, so a
-    /// zero means it bit-bangs it and motion has to stop (MustStopMovement). The regression reference
-    /// m950-led-strip-neopixel records <c>{C: "io5.out", E: 0, Q: 3000000, T: 1, U: 3}</c>, extra 0, and
-    /// <c>ledStrips[0]</c> with board 3, colorOrder 5, maxLeds 3, pin "io5.out", stopMovement true and
-    /// type NeoPixel_RGB
+    /// RepRapFirmware passes an expansion board strip's Q on to the board but neither keeps nor reports it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/LedStrips/RemoteLedStrip.cpp#L54-L80">RemoteLedStrip::Configure</see>);
+    /// DSF records it in ledStrips[].frequency so that it can create the strip again on a board that reconnects
+    /// (rrf-differences.md section 3). The rest is as in RepRapFirmware, which keeps U and K for the object model and
+    /// takes bit 0 of the board's answer to mean that the board drives the strip by DMA, so a zero means motion has to
+    /// stop while the strip is updated. The regression reference m950-led-strip-neopixel records
+    /// <c>{C: "io5.out", E: 0, Q: 3000000, T: 1, U: 3}</c>, extra 0, and <c>ledStrips[0]</c> with board 3, colorOrder
+    /// 5, maxLeds 3, pin "io5.out", stopMovement true and type NeoPixel_RGB
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -346,9 +348,12 @@ public class M950LedStripTests : BenchFixture
     /// Changing or reporting a strip keeps ledStrips[].pin and .board, since the strip is still on that pin
     /// </summary>
     /// <remarks>
-    /// LedStripManager::CreateStrip calls Configure with no pin name for this form, and
-    /// RemoteLedStrip::Configure assigns that to the pin it reports, so RepRapFirmware's ledStrips[].pin
-    /// is emptied by a change it does not make. The strip keeps its pin here
+    /// An M950 E without C, T or U changes or reports a strip without moving it, yet RepRapFirmware's expansion board
+    /// strip then records the missing pin name as its pin
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/LedStrips/LedStripManager.cpp#L46-L56">LedStripManager::CreateStrip</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/LedStrips/RemoteLedStrip.cpp#L59-L62">RemoteLedStrip::Configure</see>),
+    /// so ledStrips[].pin is cleared although the strip is still on that pin, a RepRapFirmware bug. DSF keeps the pin,
+    /// which the object model needs to recreate the strip (rrf-differences.md section 3)
     /// </remarks>
     [TestCase("M950 E0 K2")]
     [TestCase("M950 E0")]

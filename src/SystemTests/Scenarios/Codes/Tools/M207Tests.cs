@@ -393,8 +393,12 @@ public class M207Tests : BenchFixture
 
     /// <summary>A refused M207 changes nothing, not even the values read before the refused one, on any tool</summary>
     /// <remarks>
-    /// Tool::SetFirmwareRetraction reads S, R, F, T and Z in turn into the first tool before a bad one throws, and stops
-    /// there, so RRF keeps the earlier values on tool 0 and leaves tool 1 alone; rrf-differences.md section 6.1
+    /// RepRapFirmware sets the parameters one tool at a time, storing each value as it reads it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Tool.cpp#L435-L444">Tool::SetAllToolsFirmwareRetraction</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Tool.cpp#L902-L929">Tool::SetFirmwareRetraction</see>),
+    /// so <c>M207 S3 Z</c> gives tool 0 the length 3 before Z is refused, and tool 1 is left alone. DSF checks every
+    /// parameter before changing anything, as it does for other codes, so a refused code changes nothing
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -414,8 +418,10 @@ public class M207Tests : BenchFixture
 
     /// <summary>With no tools, M207 still checks its parameters</summary>
     /// <remarks>
-    /// Tool::SetAllToolsFirmwareRetraction reads the parameters per tool, so with none RRF reads nothing and replies ok;
-    /// rrf-differences.md section 6.1
+    /// RepRapFirmware reads the parameters only while setting each tool
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Tool.cpp#L435-L444">Tool::SetAllToolsFirmwareRetraction</see>),
+    /// so with no tools it reads none and replies OK to a malformed M207. DSF checks the parameters whether or not
+    /// there are tools, as it checks any other code's (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]

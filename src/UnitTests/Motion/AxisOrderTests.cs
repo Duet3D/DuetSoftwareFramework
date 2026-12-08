@@ -104,6 +104,18 @@ public class AxisOrderTests
     private static Func<char, float> Point(float[] xyz)
         => letter => letter switch { 'X' => xyz[0], 'Y' => xyz[1], 'Z' => xyz[2], 'U' => 7.0f, _ => -3.0f };
 
+    /// <summary>
+    /// Each geometry gives every letter's motor the same position whether the axes are in the order X, Y, Z, U, V or
+    /// U, Y, V, X, Z
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's geometries take X, Y and Z as axes 0, 1 and 2
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/RepRapFirmware.h#L609">X_AXIS, Y_AXIS, Z_AXIS</see>): a SCARA, for example, turns motors 0 and 1
+    /// for its arms and works out motor 2 from axis 2
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/ScaraKinematics.cpp#L196-L198">ScaraKinematics</see>). Those are always X, Y
+    /// and Z there, because every machine starts with them. DSF has no default axes, so each geometry finds its axes by
+    /// letter (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCaseSource(nameof(Geometries))]
     [RrfDifference]
     public void PermutedAxesGiveTheSameMotorPositions(KinematicsName geometry, float[] xyz)
@@ -390,6 +402,19 @@ public class AxisOrderTests
         });
     }
 
+    /// <summary>
+    /// A five-tower linear delta drives its fourth and fifth towers on the axes lettered U and V wherever they are, and
+    /// names the letter it is missing when they do not exist
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware gives a linear delta one tower per value of M665 L
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/LinearDeltaKinematics.cpp#L845-L854">LinearDeltaKinematics::Configure</see>)
+    /// and drives tower N on axis N
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/LinearDeltaKinematics.cpp#L216-L231">LinearDeltaKinematics::CartesianToMotorSteps</see>),
+    /// so its fourth tower is whichever axis was created fourth. DSF takes the towers after X, Y and Z to be the axes
+    /// lettered U, V and W in that order, so the order M584 created them in does not matter
+    /// (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public void ADeltasFurtherTowersAreTheAxesLetteredUVAndW()
@@ -430,7 +455,13 @@ public class AxisOrderTests
     /// <summary>
     /// A hangprinter's anchors after the third are the axes lettered U, V, W, A and B, in that order, wherever they are
     /// </summary>
-    /// <remarks>RepRapFirmware takes the anchors' motors by axis position; rrf-differences.md section 5.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware's Hangprinter reads the head's position from axes 0, 1 and 2 and turns anchor N's spool on
+    /// axis N
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/HangprinterKinematics.cpp#L389-L429">HangprinterKinematics::CartesianToMotorSteps</see>),
+    /// so its anchors after the third are whichever axes were created fourth to eighth. DSF takes them to be the
+    /// axes lettered U, V, W, A and B in that order, wherever M584 put them (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public void AHangprintersFurtherAnchorsAreTheAxesLetteredUVWAAndB()
@@ -474,6 +505,16 @@ public class AxisOrderTests
         });
     }
 
+    /// <summary>
+    /// A geometry needs only the letters it uses: Cartesian with only Y, CoreXY without Z, CoreXZ without Y, and a delta
+    /// whose X, Y and Z were created in reverse
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware always has X, Y and Z, created before config.g runs
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L184-L190">GCodes::Init</see>), so a geometry never has to do without one of
+    /// them. DSF creates only the axes M584 names and checks only the letters each geometry uses, so a CoreXZ, which
+    /// couples X and Z, needs no Y (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public void OnlyTheLettersAGeometryNeedsHaveToExist()
@@ -849,6 +890,16 @@ public class AxisOrderTests
         });
     }
 
+    /// <summary>
+    /// Each named core geometry has RepRapFirmware's matrix, coefficient for coefficient, at the axes with the same
+    /// letters, in each of three axis orders
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware writes these matrices by axis position, rows for axes and columns for motors, with X, Y, Z, U, V
+    /// as positions 0 to 4 (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/CoreKinematics.cpp#L193-L246">CoreKinematics</see>),
+    /// which is where those letters always are there. DSF places each coefficient at the axes with those letters, so a
+    /// machine whose axes were created in another order couples the same motors (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCaseSource(nameof(RepRapFirmwareMatrices))]
     [RrfDifference]
     public void ANamedMatrixIsRepRapFirmwaresWhereverItsAxesAre(KinematicsName geometry, float[][] expected)
@@ -893,6 +944,17 @@ public class AxisOrderTests
         yield return new TestCaseData("M669 K1 X1:1:0", "XZ", "The machine has no Y axis, which coreXY kinematics needs");
     }
 
+    /// <summary>
+    /// M669 or M665 selecting a geometry is refused, naming the missing letters, when the machine lacks an axis it
+    /// needs
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware selects any geometry without looking at the axes
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4181-L4240">M669</see>), and the geometry then takes its motors by position.
+    /// X, Y and Z always exist there, so only the further axes of CoreXYU, CoreXYUV and a Hangprinter can be missing.
+    /// DSF has no default axes and finds each axis a geometry needs by letter, so it refuses the code when one does not
+    /// exist, and M584 has to come first in config.g (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCaseSource(nameof(GeometriesSelectedWithoutTheirAxes))]
     [RrfDifference]
     public void SelectingAGeometryWithoutItsAxesIsRefused(string code, string letters, string error)
@@ -921,6 +983,13 @@ public class AxisOrderTests
         });
     }
 
+    /// <summary>M665, M666 or M669 changing a parameter of a delta on a machine without Z is refused, naming Z</summary>
+    /// <remarks>
+    /// The delta here is one adopted from the object model on a machine whose config.g never created Z. RepRapFirmware
+    /// cannot get into that state, as it always has X, Y and Z
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L184-L190">GCodes::Init</see>), so it has no such refusal. DSF refuses to
+    /// configure a geometry the machine's axes cannot run, as it refuses to select one (rrf-differences.md section 5.1)
+    /// </remarks>
     [TestCase("M665 R100")]
     [TestCase("M666 X0.5")]
     [TestCase("M669 S50")]

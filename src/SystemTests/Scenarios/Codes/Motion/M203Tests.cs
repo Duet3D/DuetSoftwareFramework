@@ -62,7 +62,15 @@ public class M203Tests : BenchFixture
     }
 
     /// <summary>A negative E value refuses M203, and the extruder's maximum speed is left as it was</summary>
-    /// <remarks>RRF GCodes2.cpp case 203 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware accepts a negative value for an axis or an extruder
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2697-L2716">M203</see>)
+    /// and quietly raises it to the minimum movement speed
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.h#L853-L856">Move::SetMaxFeedrate</see>).
+    /// DSF raises a negative axis value the same way, but refuses a negative extruder value:
+    /// DSF checks each value of a list such as E as it reads it and refuses the code when one is out of range, where
+    /// RepRapFirmware's reader for a list checks none (rrf-differences.md section 3.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M203RefusesANegativeExtruderValue()

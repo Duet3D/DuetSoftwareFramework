@@ -438,10 +438,13 @@ public class G30Tests : BenchFixture
     /// warning on
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware is the outlier here: <c>RemoteZProbe::SetProbing</c> succeeds only on
-    /// <c>GCodeResult::ok</c>, so a warning fails the code with "failed to enable probe", where
-    /// everywhere else a warning means the request was carried out (CANlib's <c>Succeeded()</c>). This
-    /// pins the convention
+    /// When the probe's board answers the request to watch the probe with a warning, RepRapFirmware reports the warning
+    /// and abandons G30 with "failed to enable probe"
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L136-L146">RemoteZProbe::SetProbing</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1391">G30</see>).
+    /// Everywhere else a board's warning means it did what it was asked, including when the same probe is created
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L168-L171">RemoteZProbe::Create</see>),
+    /// so DSF probes and passes the warning on (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -684,11 +687,13 @@ public class G30Tests : BenchFixture
 
     /// <summary>A G30 S-3 whose probe never triggers leaves the trigger height alone</summary>
     /// <remarks>
-    /// <c>g30-set-probe-trigger-height</c> reads trigger height 0.000 either side of the failed probe.
-    /// RepRapFirmware's probingAtPoint7 does call <c>SetTriggerHeight(GetLastStoppedHeight())</c> even
-    /// after the error, which only leaves the trigger height alone when no earlier probe stopped (it
-    /// writes the stale height of the last one that did); a failed probe changing nothing is what
-    /// plain G30 and G30 P do, and is what this pins
+    /// When the probe does not trigger, RepRapFirmware still sets the trigger height to the height at which the probe
+    /// last stopped: that of an earlier successful probe, or 0 if none has stopped
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1567-L1574">G30 S-3</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L147">ZProbe::ZProbe</see>).
+    /// The regression case <c>g30-set-probe-trigger-height</c> reads 0.000 on both sides of the failed probe, so there
+    /// the height written was the one already set. A probe that does not trigger changes nothing in plain G30 or G30 P,
+    /// so DSF leaves the trigger height alone here too (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1015,10 +1020,13 @@ public class G30Tests : BenchFixture
 
     /// <summary>A G30 S-2 whose probe never triggers fails and leaves the tool's Z offset alone</summary>
     /// <remarks>
-    /// RepRapFirmware's probingAtPoint7 still calls <c>SetOffset(Z_AXIS, -g30zHeightError, true)</c> after the
-    /// error, writing -0 and marking the offset probed (<c>g30-set-tool-z-offset</c> records
-    /// <c>offsetsProbed</c> going 0 to 4). That is a bug: a failed probe changing nothing is what plain G30,
-    /// G30 S-3 and G30 P do, and is what this pins (rrf-differences.md, Error handling)
+    /// When the probe does not trigger, RepRapFirmware records a height error of 0
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1426-L1432">the failed probe</see>)
+    /// and still applies it, setting the tool's Z offset to -0 and marking it probed
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1576-L1587">G30 S-2</see>);
+    /// the regression case <c>g30-set-tool-z-offset</c> records <c>offsetsProbed</c> going from 0 to 4. A probe that
+    /// does not trigger changes nothing in plain G30 or G30 P, so DSF leaves the tool's offset alone here too
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [Category("KnownGap")]

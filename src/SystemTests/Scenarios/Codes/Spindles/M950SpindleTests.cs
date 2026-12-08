@@ -87,10 +87,14 @@ public class M950SpindleTests : BenchFixture
     /// range, read back by the bare form
     /// </summary>
     /// <remarks>
-    /// Spindle::Configure. The regression reference m950-spindle-on-mainboard records
-    /// <c>spindles[0].frequency</c> 100, <c>.min</c> 1000 and <c>.max</c> 12000, and the report
-    /// <c>Spindle 0: type enaDir, enable pin out5, rpm pin out4 frequency 100Hz, rpm min 1000, max 12000</c>.
-    /// Its ports are on the main board there; here every port is on an expansion board
+    /// RepRapFirmware refuses a spindle port that is not on the main board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L75-L90">IoPort::AssignPorts</see>).
+    /// In DSF every port is on an expansion board, so the spindle's ports are on the board the first port names, each
+    /// created there as an output (rrf-differences.md section 1). The rest is as in RepRapFirmware
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Spindle.cpp#L48-L117">Spindle::Configure</see>):
+    /// the regression reference <c>m950-spindle-on-mainboard</c>, recorded with main board ports, has
+    /// <c>spindles[0].frequency</c> 100, <c>.min</c> 1000 and <c>.max</c> 12000, and the report <c>Spindle 0: type
+    /// enaDir, enable pin out5, rpm pin out4 frequency 100Hz, rpm min 1000, max 12000</c>
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -126,6 +130,13 @@ public class M950SpindleTests : BenchFixture
     /// The board address in front of the first port applies to the ports after it, as it does for
     /// every M950 that takes several ports, and a third port makes the spindle reversible
     /// </summary>
+    /// <remarks>
+    /// RepRapFirmware requires every spindle port to be on the main board, checking each port's own address
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L75-L90">IoPort::AssignPorts</see>).
+    /// DSF puts the spindle's ports on an expansion board, and takes the board in front of the first port for the ports
+    /// after it (rrf-differences.md section 1), as <c>M950 F</c> does for a fan's tacho port
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Fans/FansManager.cpp#L117-L137">M950 F</see>)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task TheFirstPortsBoardAppliesToTheOthers()
@@ -287,8 +298,10 @@ public class M950SpindleTests : BenchFixture
 
     /// <summary>A later port that names a board other than the first port's is refused before anything is claimed</summary>
     /// <remarks>
-    /// RepRapFirmware requires every spindle port on the main board; here they are on the board the
-    /// first port names (rrf-differences.md section 1)
+    /// RepRapFirmware requires every spindle port to be on the main board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L75-L90">IoPort::AssignPorts</see>).
+    /// DSF puts them all on the board the first port names (rrf-differences.md section 1), so a later port that names
+    /// another board is refused
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -308,8 +321,11 @@ public class M950SpindleTests : BenchFixture
 
     /// <summary>A later port that names board 0 is refused, rather than taken for the first port's board</summary>
     /// <remarks>
-    /// Only a later port with no board address takes the first port's board (rrf-differences.md section 1),
-    /// and board 0 has no ports
+    /// RepRapFirmware requires every spindle port to be on the main board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L75-L90">IoPort::AssignPorts</see>).
+    /// In DSF, board 0 is DuetCANMaster, which has no outputs, so the ports go on the board the first port names; a
+    /// later port with no board address takes that board, but one that names board 0 is refused
+    /// (rrf-differences.md section 1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -331,8 +347,13 @@ public class M950SpindleTests : BenchFixture
     /// New ports release the old ones first, and the spindle keeps the settings it had
     /// </summary>
     /// <remarks>
-    /// Spindle::Configure with C alone: IoPort::AssignPorts releases the old ports, and nothing else of
-    /// the spindle changes. The PWM output keeps the frequency Q gave it (PwmPort)
+    /// RepRapFirmware does not report a spindle's ports in the object model
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Spindle.cpp#L20-L35">the spindle's object model</see>).
+    /// DSF records them as <c>spindles[].port</c>, because the object model has to hold enough to recreate the machine
+    /// (rrf-differences.md section 3). The rest is as in RepRapFirmware
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Spindle.cpp#L51-L60">Spindle::Configure</see>):
+    /// the old ports are released before the new ones are taken, nothing else of the spindle changes, and the PWM
+    /// output keeps the frequency <c>Q</c> gave it
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -409,9 +430,12 @@ public class M950SpindleTests : BenchFixture
     /// changes nothing
     /// </summary>
     /// <remarks>
-    /// Spindle::Configure reads T with <c>GetLimitedUIValue('T', 2)</c> after it has assigned the ports C
-    /// names, so RepRapFirmware moves the spindle to the new ports and then refuses the code. Here every
-    /// parameter is read before anything changes (rrf-differences.md section 6.1)
+    /// RepRapFirmware moves the spindle to the ports <c>C</c> names before it reads <c>T</c>, so a bad <c>T</c> is
+    /// refused with the spindle already on its new ports
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Spindle.cpp#L51-L60">Spindle::Configure</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Spindle.cpp#L106-L110">T</see>).
+    /// DSF reads every parameter before it changes anything, so a refused code changes nothing
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -436,8 +460,11 @@ public class M950SpindleTests : BenchFixture
 
     /// <summary>A K or L with too many values is refused before the ports are touched, so a C in the same code changes nothing</summary>
     /// <remarks>
-    /// Spindle::Configure reads K and L after it has assigned the ports C names, so RepRapFirmware moves the spindle to
-    /// the new ports and then refuses the code (rrf-differences.md section 6.1)
+    /// RepRapFirmware moves the spindle to the ports <c>C</c> names before it reads <c>K</c> and <c>L</c>, so too many
+    /// values are refused with the spindle already on its new ports
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Spindle.cpp#L51-L104">Spindle::Configure</see>).
+    /// DSF reads every parameter before it changes anything, so a refused code changes nothing
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [TestCase("K0.1:0.2:0.3:0.4", 'K')]
     [TestCase("L1000:2000:3000", 'L')]

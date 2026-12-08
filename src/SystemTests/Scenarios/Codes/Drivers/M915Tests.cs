@@ -19,9 +19,11 @@ public class M915Tests : BenchFixture
     /// boards[].drivers[].config.stallDetection
     /// </summary>
     /// <remarks>
-    /// <c>testcases/drivers/m915-stall-detection.yaml</c>. RepRapFirmware forwards the settings and
-    /// keeps nothing; the object model entry is rrf-differences.md section 3, which added
-    /// <c>stallDetection</c> because stall configuration had no home at all
+    /// The message sent to the board is RepRapFirmware's (<c>m915-stall-detection.yaml</c>). The difference is
+    /// what is recorded: RepRapFirmware passes the settings on to the board and keeps none of them
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1325-L1355">CanInterface::GetSetRemoteDriverStallParameters</see>),
+    /// where DSF records them under <c>boards[].drivers[].config.stallDetection</c>, so that a board that
+    /// reconnects can be configured again from the object model (rrf-differences.md section 3)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -650,9 +652,11 @@ public class M915Tests : BenchFixture
     /// A driver on board 0 is refused, because DuetCANMaster has no drivers
     /// </summary>
     /// <remarks>
-    /// rrf-differences.md section 1 lists local stall detection among what is not ported, since board
-    /// 0 has no drivers. RepRapFirmware configures its own drivers there, refusing only a number
-    /// past its last smart driver with "Invalid local drive number"
+    /// On RepRapFirmware board 0 is the main board, whose own drivers M915 configures; it refuses only a number
+    /// past its last driver, with "Invalid local drive number"
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L3532-L3557">Move::ConfigureStallDetection</see>).
+    /// In DSF board 0 runs DuetCANMaster and has no drivers, so every driver on it is refused
+    /// (rrf-differences.md section 1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -674,9 +678,12 @@ public class M915Tests : BenchFixture
     /// An extruder number past the configured extruders is refused before anything is sent
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware skips a number at or past MaxExtruders and resolves any other to that extruder's
-    /// driver, which defaults to a main board driver. DSF refuses an array element out of range, which
-    /// is a deliberate difference (rrf-differences.md section 3.1)
+    /// RepRapFirmware does not check that the extruder exists: it skips only a number past the most extruders
+    /// there can be, and takes any other extruder's driver, which for one never mapped is a driver of the main
+    /// board (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L3573-L3596">Move::ConfigureStallDetection</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L563-L566">Move::Init</see>).
+    /// So it configures stall detection on that driver and on X's without an error. DSF refuses an extruder that
+    /// does not exist and applies nothing of the code (rrf-differences.md section 3.1)
     /// </remarks>
     [TestCase("M915 E1 S5")]
     [TestCase("M915 X E1 S5")]
@@ -733,9 +740,11 @@ public class M915Tests : BenchFixture
     /// A driver number past what a board's driver bitmap can hold is refused before anything is sent
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's CanDriversList sets the bit in a 16-bit Bitmap, where bit 16 and above fall
-    /// off the end, so the board is sent an empty bitmap and replies ok. DSF refuses the number, as it
-    /// refuses a driver a board has said it does not have (rrf-differences.md section 3.1)
+    /// RepRapFirmware does not check the number. It tells each board which of its drivers to configure in a
+    /// 16-bit set (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanDriversData.h#L15">CanDriversBitmap</see>),
+    /// where driver 16 or above does not fit, so the board is sent no driver at all and M915 succeeds having
+    /// configured nothing. DSF refuses the number, as it refuses a driver a board has said it does not have
+    /// (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -756,11 +765,12 @@ public class M915Tests : BenchFixture
     /// A board that refuses is reported as an error, and the other boards are still told
     /// </summary>
     /// <remarks>
-    /// The refusal is Duet3Expansion's ProcessM915 on a board without stall detection. RepRapFirmware's
-    /// CanInterface::GetSetRemoteDriverStallParameters returns at the first board that does not reply
-    /// ok, leaving the later boards untold. That is the outlier: SetRemoteDriverValues (M92, M350,
-    /// M906, M913, M917) and SetRemoteDriverStates tell every board and report the worst result, which
-    /// is what this pins (rrf-differences.md, Error handling)
+    /// The refusal is what a board without stall detection answers. RepRapFirmware stops at the first board that
+    /// refuses, so the boards after it are never told
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1325-L1355">CanInterface::GetSetRemoteDriverStallParameters</see>).
+    /// That is the outlier: M92, M350, M906, M913 and M917 tell every board and report the worst answer
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L777-L809">SetRemoteDriverValues</see>), and DSF's M915 does the same
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [Category("NonCritical")]

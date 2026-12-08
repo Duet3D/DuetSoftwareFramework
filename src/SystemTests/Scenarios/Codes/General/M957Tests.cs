@@ -45,8 +45,11 @@ public class M957Tests : BenchFixture
     /// left as it was
     /// </summary>
     /// <remarks>
-    /// The two events are DSF's own, raised when the link drops and returns (rrf-differences.md section 4). An event
-    /// raised by M957 runs its macro and nothing else, as RRF GCodes::RaiseEvent does for its own events
+    /// RepRapFirmware has no such events, so its M957 refuses these names as "Invalid event type"
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L1375-L1404">GCodes::RaiseEvent</see>).
+    /// DSF adds them because it reaches the boards through DuetCANMaster on board 0, a link RepRapFirmware does not
+    /// have; it raises them itself when that link drops and returns. M957 raises them as it raises RepRapFirmware's own
+    /// events, running the macro and nothing else, so the link is not touched (rrf-differences.md section 4)
     /// </remarks>
     [TestCase("controller_disconnect", "controller-disconnect.g")]
     [TestCase("controller_reconnect", "controller-reconnect.g")]
@@ -73,7 +76,13 @@ public class M957Tests : BenchFixture
     /// controller_disconnect without a macro is logged as an error message, which is its default action, and the link is
     /// left as it was
     /// </summary>
-    /// <remarks>rrf-differences.md section 4</remarks>
+    /// <remarks>
+    /// RepRapFirmware has no controller_disconnect event. DSF adds it for its link to DuetCANMaster on board 0. When there
+    /// is no controller-disconnect.g, DSF reports the event as an error message and logs it, as RepRapFirmware does by
+    /// default with the text of an event of its own that has no macro
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L1439-L1443">GCodes::ProcessEvent</see>)
+    /// (rrf-differences.md section 4)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task ControllerDisconnectWithoutAMacroIsLogged()

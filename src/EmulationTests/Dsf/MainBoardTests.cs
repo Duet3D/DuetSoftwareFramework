@@ -36,6 +36,14 @@ public class MainBoardTests
         Assert.That(reply.Text, Does.Contain("Duet 3 MB6HC"));
     }
 
+    /// <summary>boards[0] is the MB6HC, and the firmware it takes is DuetCANMaster's</summary>
+    /// <remarks>
+    /// RepRapFirmware on an MB6HC reports its own image, <c>Duet3Firmware_MB6HC.bin</c>, as
+    /// <c>boards[0].firmwareFileName</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Config/Pins_Duet3_MB6HC.h#L13">IAP_FIRMWARE_FILE</see>).
+    /// In DSF the MB6HC runs DuetCANMaster, so <c>boards[0]</c> names the image that updates it,
+    /// <c>DuetCANMaster_MB6HC.bin</c> (rrf-differences.md section 1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task TheObjectModelHasTheMainBoard()

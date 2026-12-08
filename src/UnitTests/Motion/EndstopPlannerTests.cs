@@ -165,9 +165,13 @@ public class EndstopPlannerTests
     /// stall-homed axis asks
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's motor stall probe reads the stalled-driver bitmap of its *local* drivers, so
-    /// on this architecture - where every driver is on a CAN board - it can never trigger. The
-    /// probing path arms the drivers instead, through the list this returns
+    /// RepRapFirmware's motor stall probe (M558 P10) triggers only when a driver of Z on its main board
+    /// reports a stall
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L302-L311">ZProbe::GetReading</see>),
+    /// so with Z's drivers on expansion boards, as every driver is in DSF, it never triggers. It also
+    /// watches only the drivers assigned to Z, not the other motors that move Z on a CoreXZ. DSF arms
+    /// stall detection on every driver that moves Z, through the list this returns
+    /// (rrf-differences.md section 2.2)
     /// </remarks>
     [Test]
     [RrfDifference]

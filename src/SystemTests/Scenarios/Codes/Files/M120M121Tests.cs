@@ -103,7 +103,12 @@ public class M120M121Tests : BenchFixture
     }
 
     /// <summary>M121 with no level to pop is an error and leaves the state as it was</summary>
-    /// <remarks>RRF truth: GCodeBuffer::PopState fails at the base level. RRF reports it as a message and replies OK</remarks>
+    /// <remarks>
+    /// RepRapFirmware also pops nothing, but reports "stack underflow" as a separate error message and replies OK to the
+    /// M121 itself
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1965-L1972">GCodes::Pop</see>).
+    /// DSF makes the error the M121's own reply, as any other refused code's error is (rrf-differences.md section 6.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M121WithoutM120IsAnError()
@@ -123,7 +128,13 @@ public class M120M121Tests : BenchFixture
     /// M121 in a macro with no M120 of its own is an error: it cannot reach the level its caller pushed. The macro carries
     /// on, and the caller's M121 still pops the caller's level
     /// </summary>
-    /// <remarks>RRF pops the macro's own level instead, which ends the macro but leaves its buffered lines to run</remarks>
+    /// <remarks>
+    /// RepRapFirmware's M121 pops the nearest level of any kind
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodeBuffer/GCodeBuffer.cpp#L1091-L1115">GCodeBuffer::PopState</see>),
+    /// so in a macro without an M120 of its own it pops the level the macro call pushed, which closes the macro's file
+    /// and returns to the caller's state partway through the macro. DSF lets M121 pop only a level an M120 of the same
+    /// file pushed, so a macro cannot undo its caller's state or end itself this way (rrf-differences.md section 6.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M121InAMacroCannotPopTheCallersLevel()
@@ -287,7 +298,14 @@ public class M120M121Tests : BenchFixture
     }
 
     /// <summary>The stack holds a fixed number of levels; M120 beyond it is an error and pushes nothing</summary>
-    /// <remarks>RRF truth: GCodeBuffer::PushState fails once GetStackDepth reaches MaxStackDepth</remarks>
+    /// <remarks>
+    /// RepRapFirmware also pushes nothing once the stack is full
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodeBuffer/GCodeBuffer.cpp#L1054-L1058">GCodeBuffer::PushState</see>),
+    /// but reports "stack overflow" as a separate error message, aborts any file the channel is running and replies OK
+    /// to the M120 itself
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1953-L1962">GCodes::Push</see>).
+    /// DSF makes the error the M120's own reply, as any other refused code's error is (rrf-differences.md section 6.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M120BeyondTheStackLimitIsAnError()

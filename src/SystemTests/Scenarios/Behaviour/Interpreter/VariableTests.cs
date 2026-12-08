@@ -9,8 +9,12 @@ public class VariableTests : BenchFixture
 {
     /// <summary>A variable cannot hold an object model reference, so a collection of objects is refused as an object is</summary>
     /// <remarks>
-    /// RRF refuses <c>var a = move</c> with the same error, but stores <c>move.axes</c> as references into its object
-    /// model, so <c>var.a[0].letter</c> works there (rrf-differences.md section 6.3)
+    /// RepRapFirmware refuses a single object such as <c>var a = move</c> with "Cannot assign a value of type
+    /// 'object' to a variable", as DSF does, but takes an array of objects such as <c>move.axes</c>, storing each
+    /// element as a reference into its live object model, so <c>var.a[0].letter</c> works there
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/ObjectModel/Variable.cpp#L52-L95">Variable::Assign</see>).
+    /// A DSF variable holds a copy of a value, not a reference into the object model, so it would hold nothing a
+    /// macro could read back; DSF refuses the array as it refuses the object (rrf-differences.md section 6.3)
     /// </remarks>
     [TestCase("var a = move.axes")]
     [TestCase("global a = move.axes")]

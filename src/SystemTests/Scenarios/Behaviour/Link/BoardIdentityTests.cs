@@ -172,12 +172,14 @@ public class BoardIdentityTests : BenchFixture
     /// that belongs to an expansion board alone is absent on the main board
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware serves <c>boards[]</c> from two object model tables that share no keys:
-    /// <c>Platform</c>'s for <c>boards[0]</c>, which has <c>firmwareName</c>, <c>maxHeaters</c> and
-    /// <c>supportsDirectDisplay</c>, and <c>ExpansionManager</c>'s for the rest, which has
-    /// <c>state</c> and <c>timeout</c>. One <see cref="Board"/> class serves both here, so the fields
-    /// only one of them has must be null on the other; the <c>om-default-boards</c> regression case
-    /// caught all four publishing their defaults on every board
+    /// RepRapFirmware reports <c>boards[0]</c> with <c>firmwareName</c> and <c>supportsDirectDisplay</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Platform.cpp#L212-L254">boards[0]</see>), and each expansion board with
+    /// <c>state</c> and <c>timeout</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/ExpansionManager.cpp#L52-L73">boards[]</see>); neither has the other's fields. DSF
+    /// does the same, with one difference: <c>boards[0]</c> also reports <c>maxHeaters</c>, which
+    /// RepRapFirmware no longer reports at all, as 0, because every heater is on an expansion board. The
+    /// <c>om-default-boards</c> regression case caught these fields publishing their defaults on every board
+    /// (rrf-differences.md section 1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -215,10 +217,11 @@ public class BoardIdentityTests : BenchFixture
     /// <c>boards[0].state</c> is the state of the link to the controller, and follows it down
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware reports no state for <c>boards[0]</c> because there the object model and the
-    /// main board are one program, so it cannot be absent. Here the controller is a separate board
-    /// across SPI and can be, which is the whole reason the field is worth having: pinned to
-    /// <c>running</c> it would say the controller is there while the link is down
+    /// RepRapFirmware reports no <c>state</c> for <c>boards[0]</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Platform.cpp#L212-L254">boards[0]</see>): there the object model and the main
+    /// board are one program, so the main board cannot be missing. In DSF board 0 runs DuetCANMaster across the
+    /// SPI link and can be, so <c>boards[0].state</c> reports the state of the link: pinned to <c>running</c> it
+    /// would say the controller is there while the link is down (rrf-differences.md section 1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -413,9 +416,13 @@ public class BoardIdentityTests : BenchFixture
     /// What the controller can drive is stated on this side, not taken from what it said
     /// </summary>
     /// <remarks>
-    /// DuetCANMaster bridges SPI to CAN-FD and keeps the master step clock. It will never drive a
-    /// motor, a heater or a display, so these three are not on the wire at all and a controller that
-    /// says nothing about itself still reports them correctly
+    /// RepRapFirmware on an MB6HC reports the board's own six drivers in <c>boards[0].maxMotors</c>, does not
+    /// report <c>maxHeaters</c>, and reports <c>supportsDirectDisplay</c> false
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Platform.cpp#L231-L242">boards[0]</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Config/Pins_Duet3_MB6HC.h#L101">NumDirectDrivers</see>). In DSF board 0 runs
+    /// DuetCANMaster, which bridges SPI to CAN-FD and keeps the master step clock, and every driver and heater is
+    /// on an expansion board, so DSF reports <c>maxMotors</c> and <c>maxHeaters</c> as 0 and no display, whatever
+    /// the controller says about itself (rrf-differences.md section 1)
     /// </remarks>
     [Test]
     [RrfDifference]

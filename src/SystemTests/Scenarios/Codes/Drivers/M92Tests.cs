@@ -101,12 +101,12 @@ public class M92Tests : BenchFixture
     /// A value refused part-way through leaves the drives read before it stored, and tells their boards
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware stores each drive as it reads it and collects the drives to forward, sending
-    /// the one remote update after the whole line has been read (GCodes2.cpp case 92, where
-    /// UpdateRemoteStepsPerMmAndMicrostepping is reached only past the loop), so <c>M92 X200 Y0</c>
-    /// leaves X at 200 in its model with the board still stepping it at 80. DSF keeps X too and sends
-    /// it, because the object model and the boards have to agree (docs/devel/WRITING_SYSTEM_TESTS.md,
-    /// the state RRF leaves on the error path)
+    /// RepRapFirmware stores each drive's value as it reads it but tells the boards only once the whole
+    /// line has been read
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1620-L1686">M92</see>),
+    /// so after <c>M92 X200 Y0</c> it reports X at 200 while X's board still steps it at 80. DSF keeps X
+    /// at 200 too and sends it to the board, so that the object model and the boards agree
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -135,7 +135,14 @@ public class M92Tests : BenchFixture
     }
 
     /// <summary>A negative E value refuses M92, and the extruder's steps per mm is left as it was, and no board is told</summary>
-    /// <remarks>RRF GCodes2.cpp case 92 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware refuses an axis value of zero or less, but takes any extruder value
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1653-L1674">M92</see>)
+    /// and quietly raises a negative one to its minimum steps per mm
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L173">Move::SetDriveStepsPerMm</see>),
+    /// then sends that to the board. DSF refuses a negative extruder value as it does a negative axis value
+    /// (rrf-differences.md section 3.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M92RefusesANegativeExtruderValue()

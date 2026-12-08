@@ -27,7 +27,12 @@ public class M550Tests : BenchFixture
     }
 
     /// <summary>The machine starts with the Linux hostname as its name</summary>
-    /// <remarks>RRF starts with the name its config gives M550, or its board's default; rrf-differences.md section 1</remarks>
+    /// <remarks>
+    /// RepRapFirmware starts with the name "My Duet"
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/RepRap.cpp#L493">RepRap::Init</see>)
+    /// until config.g gives one with M550. In DSF the SBC's network, and so its hostname, belongs to Linux and
+    /// DuetPiManagementPlugin, so DSF starts with the hostname as the name (rrf-differences.md section 1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task TheMachineNameIsTheHostname()
@@ -45,7 +50,13 @@ public class M550Tests : BenchFixture
     /// Without DuetPiManagementPlugin, which changes the hostname, M550 P takes a name that spells the hostname and
     /// refuses any other
     /// </summary>
-    /// <remarks>RRF takes any name (reprap.SetName); rrf-differences.md section 1</remarks>
+    /// <remarks>
+    /// RepRapFirmware takes any name and also makes it the board's network hostname
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/RepRap.cpp#L2020-L2029">RepRap::SetName</see>).
+    /// In DSF the hostname belongs to Linux, which DuetPiManagementPlugin changes when it is running; without it DSF
+    /// cannot change the hostname, so it takes only a name that spells the hostname, keeping the two the same
+    /// (rrf-differences.md section 1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M550TakesANameThatSpellsTheHostname()

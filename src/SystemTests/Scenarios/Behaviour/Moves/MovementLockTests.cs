@@ -202,9 +202,14 @@ public class MovementLockTests : BenchFixture
     /// keeps moves from other channels out of the tool change until it is over
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware releases the T-code's lock here (GCodes2.cpp cases 116, 190 and 191, UnlockMovement), but
-    /// keeps an outer lock for M109 since "Fix for 'Homing failed' if M109 is used in a homing
-    /// file". DSF keeps it for every temperature wait, as rrf-differences.md section 5.4 records
+    /// RepRapFirmware's M109 keeps the movement lock when the macro it is in inherited one
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1828-L1846">M109</see>),
+    /// but M116, M190 and M191 always release it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1996-L2001">M116</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2487-L2493">M190 and M191</see>),
+    /// so while a tool change macro waits with one of them, another input such as the daemon can move the
+    /// machine in the middle of the tool change. DSF keeps the lock for every temperature wait, as M109 does
+    /// (rrf-differences.md section 5.4)
     /// </remarks>
     [TestCaseSource(nameof(ToolChangeWaits))]
     [RrfDifference]

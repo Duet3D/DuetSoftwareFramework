@@ -23,7 +23,13 @@ public class M569Point8Tests : BenchFixture
     /// <summary>
     /// Every form is declined as an error, not the warning a code nothing knows gets, and nothing reaches the bus
     /// </summary>
-    /// <remarks><c>m569-8-read-motor-force.yaml</c></remarks>
+    /// <remarks>
+    /// On the regression bench, which is not a Hangprinter, RepRapFirmware refuses these forms the same way
+    /// (<c>m569-8-read-motor-force.yaml</c>). The difference is that RepRapFirmware reads the force of an ODrive on
+    /// its second CAN bus when the machine is a Hangprinter
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1273-L1283">CanInterface::ConfigureRemoteDriver</see>),
+    /// and DSF has no second CAN bus, so it refuses M569.8 on every machine (rrf-differences.md section 1)
+    /// </remarks>
     [TestCaseSource(nameof(Forms))]
     [RrfDifference]
     public async Task M569Point8IsNotSupported(string code)

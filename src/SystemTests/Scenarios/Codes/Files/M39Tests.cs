@@ -54,7 +54,12 @@ public class M39Tests : BenchFixture
     }
 
     /// <summary>An S that names no form of report is refused</summary>
-    /// <remarks>GCodes2.cpp case 39 reports as text for any S but 2; DSF refuses it instead</remarks>
+    /// <remarks>
+    /// RepRapFirmware reports the card as JSON for <c>S2</c> and as plain text for any other S
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1526-L1549">M39</see>),
+    /// so a mistyped S silently gives the text report. DSF refuses an S that names no format, as it refuses any other
+    /// parameter that selects from a set of values (rrf-differences.md section 3.1)
+    /// </remarks>
     [TestCase(1)]
     [TestCase(3)]
     [RrfDifference]

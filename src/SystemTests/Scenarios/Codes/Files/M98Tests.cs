@@ -233,9 +233,12 @@ public class M98Tests : BenchFixture
     /// at the limit and nothing after any of its calls runs
     /// </summary>
     /// <remarks>
-    /// RRF truth: DoFileMacro reports the failed Push and calls AbortPrint, which unwinds every file on the channel. RRF
-    /// reports the overflow as a message and replies OK to the M98 that overflowed; DSF refuses that M98 with an error,
-    /// which a macro reports as a message
+    /// RepRapFirmware also aborts every macro on the channel when a macro call would overflow the stack, but it reports
+    /// "stack overflow" as a separate error message and replies OK to the M98 that overflowed
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1953-L1962">GCodes::Push</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L3636-L3640">GCodes::DoFileMacro</see>).
+    /// DSF refuses that M98 with an error, as any other refused code is; inside a macro that error is reported as a
+    /// message, which is the one the test waits for (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]

@@ -47,10 +47,11 @@ public class M115Tests : BenchFixture
     /// of its own, without asking anything of the CAN bus.
     /// </summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 115: "FIRMWARE_NAME: %s FIRMWARE_VERSION: %s ELECTRONICS: %s" followed by
-    /// " FIRMWARE_DATE: %s", and a B parameter naming this board answers the same as no B. The same
-    /// firmware describes itself in the object model as boards[0] (Platform.cpp objectModelTable).
-    /// The DSF line is DSF's own and is recorded in rrf-differences.md
+    /// RepRapFirmware's M115 replies with one line giving its own name, version, electronics and build date, and a B
+    /// naming its own board answers the same as no B
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1954-L1992">M115</see>).
+    /// DSF keeps that line for the DuetCANMaster firmware on board 0, which boards[0] describes, and puts a line naming
+    /// DSF's version before it, because DSF, not the firmware, is now the machine control (rrf-differences.md section 6.2)
     /// </remarks>
     [TestCase("M115")]
     [TestCase("M115 B0")]

@@ -166,10 +166,14 @@ public class G31Tests : BenchFixture
     /// the sensor they are measured with
     /// </summary>
     /// <remarks>
-    /// RRF truth: ZProbe::HandleG31 reads H into the sensor, T into both temperatureCoefficients
-    /// (unspecified ones zero) and S into calibTemperature. The report adds " at %.1fC, temperature
-    /// coefficients [...]" when either coefficient is nonzero. sensors.probes[].sensor is the DSF
-    /// addition of rrf-differences.md section 3. Regression case g31-probe-temperature-compensation
+    /// RepRapFirmware keeps the sensor that <c>H</c> names but does not report it in the object model
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L86-L119">the probe's object model</see>).
+    /// DSF records it as <c>sensors.probes[].sensor</c>, because the object model has to hold enough to recreate the
+    /// machine (rrf-differences.md section 3). The rest is as in RepRapFirmware
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L398-L460">G31</see>):
+    /// <c>T</c> clears both coefficients before setting those it gives, <c>S</c> is the calibration temperature, and
+    /// the report adds the temperature and coefficients when either coefficient is nonzero. Regression case
+    /// <c>g31-probe-temperature-compensation</c>
     /// </remarks>
     [Test]
     [RrfDifference]

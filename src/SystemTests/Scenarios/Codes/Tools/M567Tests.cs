@@ -46,9 +46,10 @@ public class M567Tests : BenchFixture
 
     /// <summary>Fewer ratios than the tool has drives change nothing and say why</summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 567 replies "Setting mix ratios - wrong number of E drives" and leaves the mix, as the wiki
-    /// says; it answers at success severity where every other wrong count is an error, which DSF makes an error too
-    /// (rrf-differences.md)
+    /// RepRapFirmware also leaves the mix as it was and replies "Setting mix ratios - wrong number of E drives", but as a
+    /// success (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3920-L3936">M567</see>),
+    /// while more ratios than the tool has drives is an error. DSF makes too few an error as well
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -61,7 +62,13 @@ public class M567Tests : BenchFixture
     }
 
     /// <summary>A negative ratio is refused and changes nothing</summary>
-    /// <remarks>RRF Tool::DefineMix takes a negative ratio; refusing it is a deviation (rrf-differences.md)</remarks>
+    /// <remarks>
+    /// RepRapFirmware stores any ratio
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Tool.cpp#L723-L730">Tool::DefineMix</see>),
+    /// and a negative one drives that extruder backwards whenever the tool extrudes
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2084-L2105">GCodes::LoadExtrusionFromGCode</see>).
+    /// DSF refuses it, as it refuses a negative value in the other per-extruder lists (rrf-differences.md section 6.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M567WithANegativeRatioIsRefused()

@@ -41,13 +41,12 @@ public class M950HeaterTests : BenchFixture
     /// are wide open because no monitor is set yet
     /// </summary>
     /// <remarks>
-    /// RRF truth: Heat::ConfigureHeater (Heat.cpp) creates the heater from H/C/T; the reported
-    /// fields are Heater::objectModelTable (Heater.cpp). The model starts disabled (FopDt.cpp,
-    /// "disabled until the user declares the heater to be a bed, chamber or tool heater") and
-    /// monitor defaults only arrive with Heater::SetFunction. With every monitor disabled,
-    /// GetHighestTemperatureLimit returns BadErrorTemperature (2000) and GetLowestTemperatureLimit
-    /// returns ABS_ZERO (-273.15). heat.heaters[].port, .frequency and .ambientSensor are a documented
-    /// DSF addition (rrf-differences.md section 3, the object model must recreate the machine)
+    /// RepRapFirmware's heater object model has no port, frequency or ambient sensor
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L40-L58">heater object model</see>);
+    /// DSF records them so that it can create the heater again on a board that reconnects (rrf-differences.md
+    /// section 3). The rest is as in RepRapFirmware: the model is disabled until the heater is given a function,
+    /// monitors get defaults only from that function, and with every monitor disabled max is BadErrorTemperature
+    /// (2000) and min is ABS_ZERO (-273.15)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -118,8 +117,11 @@ public class M950HeaterTests : BenchFixture
     /// and heat.heaters[].ambientSensor records
     /// </summary>
     /// <remarks>
-    /// Heat::ConfigureHeater reads B with TryGetIValue (RRF 3.7.0-beta.2). The regression reference
-    /// m950-heater-ambient-sensor records <c>{B: 3, C: "out0", H: 2, Q: 250, T: 2}</c>
+    /// RepRapFirmware passes B on to the heater's board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L564-L568">Heat::ConfigureHeater</see>)
+    /// but does not report it; DSF records it in heat.heaters[].ambientSensor so that it can create the heater again on
+    /// a board that reconnects (rrf-differences.md section 3). The regression reference m950-heater-ambient-sensor
+    /// records <c>{B: 3, C: "out0", H: 2, Q: 250, T: 2}</c>
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -146,8 +148,10 @@ public class M950HeaterTests : BenchFixture
     /// raised to 1
     /// </summary>
     /// <remarks>
-    /// Heat::ConfigureHeater: <c>min(gb.GetPwmFrequency(), MaxHeaterPwmFrequency)</c>, so the heater's
-    /// MOSFET is not switched faster than it can stand, and GetPwmFrequency constrains Q to 1..65535
+    /// RepRapFirmware limits Q as DSF does, to between 1 and 1000 Hz so as not to overheat the heater's MOSFET
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L573">Heat::ConfigureHeater</see>),
+    /// and sends it to the board, but does not report the frequency; DSF records it in heat.heaters[].frequency so
+    /// that it can create the heater again on a board that reconnects (rrf-differences.md section 3)
     /// </remarks>
     [TestCase(100, 100)]
     [TestCase(5000, 1000)]
@@ -399,9 +403,11 @@ public class M950HeaterTests : BenchFixture
     /// above MaxHeaterPwmFrequency to it, and 0 to 1
     /// </summary>
     /// <remarks>
-    /// GetPwmFrequency constrains Q to 1..65535. RRF's Heat::ConfigureHeater passes it to
-    /// RemoteHeater::SetPwmFrequency without MaxHeaterPwmFrequency; DSF limits it to 1000 Hz on an
-    /// existing heater too (rrf-differences.md section 6.1)
+    /// RepRapFirmware limits Q to 1000 Hz only when it creates a heater; for an existing heater it sends the board any
+    /// frequency from 1 to 65535
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L606-L611">Heat::ConfigureHeater</see>).
+    /// DSF limits it to 1000 Hz in both, since the limit is there to keep the heater's MOSFET from overheating
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [TestCase(5000, 1000)]
     [TestCase(0, 1)]
@@ -475,8 +481,9 @@ public class M950HeaterTests : BenchFixture
     /// A bad Q with a port over an existing heater refuses the code with the old heater kept whole
     /// </summary>
     /// <remarks>
-    /// Heat::ConfigureHeater reads T and B, deletes the old heater, and only then reads Q, so in RRF the
-    /// refusal leaves the number empty and the old pin released. DSF reads every parameter before it
+    /// RepRapFirmware deletes the old heater, telling its board to release the pin, before it reads Q
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L570-L573">Heat::ConfigureHeater</see>),
+    /// so a bad Q leaves no heater at that number and the old pin released. DSF checks every parameter before it
     /// touches the heater (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]

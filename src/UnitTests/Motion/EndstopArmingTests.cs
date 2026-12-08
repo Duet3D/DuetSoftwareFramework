@@ -196,6 +196,16 @@ public class EndstopArmingTests
         Assert.That(Arm((move, sensors), stopInputs, [0]).SharesSwitchesAcrossDrives, Is.False);
     }
 
+    /// <summary>Homing X and Y of a CoreXY in one move is refused, naming the drive they both need</summary>
+    /// <remarks>
+    /// RepRapFirmware accepts the move and watches both switches on its main board. X and Y share their motors, so
+    /// the first switch to trigger stops every drive
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L136-L140">SwitchEndstop::PrimeAxis</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L164-L185">SwitchEndstop::CheckTriggered</see>),
+    /// and only that axis is homed. In DSF, DuetCANMaster does the stopping, and each drive in the move carries one
+    /// switch to stop on, so a drive both axes need cannot watch both switches. DSF refuses the move rather than leave
+    /// one switch unwatched and run its axis the full length (rrf-differences.md section 2.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public void TwoAxesSharingADriveCannotBeHomedTogether()
@@ -359,6 +369,18 @@ public class EndstopArmingTests
         return EndstopArming.Arm(machine.Move, geometry, 4, plans, _ => 0, stopInputs);
     }
 
+    /// <summary>
+    /// On a CoreXYUV, homing X and U in one move stops the X and Y motors on X's switch and the U and V motors on U's,
+    /// so both axes home
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware stops every drive when the switch of an axis that shares its motors triggers
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L136-L140">SwitchEndstop::PrimeAxis</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L164-L185">SwitchEndstop::CheckTriggered</see>),
+    /// so the first of X and U to reach its switch stops the other short of its own, unhomed. DSF stops only the
+    /// motors of the pair whose switch triggered, as RepRapFirmware does for two axes with a motor each
+    /// (rrf-differences.md section 2.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public void TwoIndependentlyCoupledAxesAreHomedTogether()
@@ -388,6 +410,15 @@ public class EndstopArmingTests
         });
     }
 
+    /// <summary>On a CoreXYUV, homing X and Y in one move is refused, since both need the X and Y motors</summary>
+    /// <remarks>
+    /// RepRapFirmware accepts the move, and the first of the two switches stops both motors
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L136-L140">SwitchEndstop::PrimeAxis</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L164-L185">SwitchEndstop::CheckTriggered</see>),
+    /// so only one axis is homed. DSF refuses it: each drive carries one switch for DuetCANMaster to stop on, so one of
+    /// the two switches would be watched by no drive, and the move could not home both axes in any case
+    /// (rrf-differences.md section 2.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public void TwoAxesOfTheSameCouplingCannotBeHomedTogether()

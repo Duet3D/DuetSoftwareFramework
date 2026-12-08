@@ -208,10 +208,12 @@ public class M906Tests : BenchFixture
     /// leaves the model as it was and tells no board
     /// </summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 906 reads an axis with GetNonNegativeFValue and I with
-    /// GetLimitedFValue('I', 0.0, 100.0). It reads E with GetFloatArray and does not check it, so it
-    /// would store and send a negative extruder current; refusing it as the axes do is the minimum
-    /// limit rrf-differences.md section 3.1 records
+    /// RepRapFirmware refuses a negative axis current and an idle factor outside 0 to 100 the same way, but does
+    /// not check an extruder's current
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4500-L4532">M906</see>),
+    /// so <c>M906 E-100</c> stores a current of -100 mA and sends it to the extruder's board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L807-L810">Move::SetMotorCurrent</see>).
+    /// DSF refuses a negative extruder current as it does a negative axis current (rrf-differences.md section 3.1)
     /// </remarks>
     [TestCase("M906 X-100")]
     [TestCase("M906 E-100")]

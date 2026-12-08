@@ -21,12 +21,14 @@ public class MacroStateTests : BenchFixture
     /// an ordinary macro does, so an M83 or G91 in config.g is the machine's setting afterwards
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's <c>CheckFinishedRunningConfigFile</c> copies config.g's state up rather than
-    /// discarding it with the frame, "so that M83 etc. in nested files don't get forgotten"
-    /// (GCodes.cpp). DuetControlServer keeps the same rule for all three startup files and the macros
-    /// they call: the restore <see cref="AMacroDoesNotLeakItsInterpreterStateToTheCaller"/> checks is
-    /// skipped while a startup file is running. State is retained on the channel the file ran on -
-    /// the Trigger channel for config.g at boot, and the invoking channel for M501 and dsf-config.g
+    /// RepRapFirmware keeps what config.g and the macros it calls leave behind
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L416-L435">CheckFinishedRunningConfigFile</see>),
+    /// but runs config-override.g as an ordinary macro
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3448-L3457">M501</see>),
+    /// so an <c>M501</c> sent after startup loses the G91 or feed rate the file sets. dsf-config.g is DSF's own
+    /// startup file. DSF treats all three startup files as configuration and keeps what each leaves, on the
+    /// channel it ran on: the Trigger channel for config.g at boot, and the sending channel for <c>M501</c> and
+    /// dsf-config.g (rrf-differences.md section 5)
     /// </remarks>
     [Test]
     [RrfDifference]

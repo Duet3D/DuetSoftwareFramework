@@ -57,7 +57,12 @@ public class M20Tests : BenchFixture
     }
 
     /// <summary>An S that names no form of listing is refused</summary>
-    /// <remarks>GCodes2.cpp case 20 lists as text for any S but 2 and 3; DSF refuses it instead</remarks>
+    /// <remarks>
+    /// RepRapFirmware lists the files as JSON for <c>S2</c> and <c>S3</c> and as plain text for any other S
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1001-L1031">M20</see>),
+    /// so a mistyped S silently gives the text listing. DSF refuses an S that names no format, as it refuses any other
+    /// parameter that selects from a set of values (rrf-differences.md section 3.1)
+    /// </remarks>
     [TestCase(1)]
     [TestCase(4)]
     [RrfDifference]

@@ -62,6 +62,17 @@ public class ConnectionTests : BenchFixture
         Assert.That(fake.Accepts, Is.EqualTo(accepts));
     }
 
+    /// <summary>
+    /// A controller that reboots is reconnected to, config.g runs again by default, and the machine answers codes
+    /// afterwards
+    /// </summary>
+    /// <remarks>
+    /// In RepRapFirmware the main board is the whole firmware, so when it restarts everything starts again and
+    /// config.g runs as part of starting (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/RepRap.cpp#L585-L594">RepRap::Init</see>). In
+    /// DSF board 0 runs DuetCANMaster and can restart while DuetControlServer keeps running, which raises
+    /// <c>controller_reconnect</c>, an event RepRapFirmware does not have. The controller has lost every setting,
+    /// so the event's default action runs config.g to put them back (rrf-differences.md section 4)
+    /// </remarks>
     [Test]
     [Category("LongRunning")]
     [RrfDifference]
@@ -95,6 +106,17 @@ public class ConnectionTests : BenchFixture
     private static JsonElement? Recorded(DuetControlServer.Model.ObjectModel model, string name)
         => model.Global.TryGetValue(name, out JsonElement? value) ? value : null;
 
+    /// <summary>
+    /// A controller that resets and is back before the link times out is still seen to have gone:
+    /// controller-disconnect.g runs, told that a reset revealed the outage, and config.g runs again on the
+    /// connection the link already had
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware has no separate controller and no <c>controller_disconnect</c> or <c>controller_reconnect</c>
+    /// events: its main board restarting is the whole firmware restarting. In DSF board 0 runs DuetCANMaster, so a
+    /// controller reset is an outage of the machine's configuration even when the link never times out, and it
+    /// raises the same events as an outage the link does see (rrf-differences.md section 4)
+    /// </remarks>
     [Test]
     [Category("LongRunning")]
     [RrfDifference]
@@ -132,6 +154,13 @@ public class ConnectionTests : BenchFixture
     /// controller-disconnect.g set: a controller seen to have reset after the link dropped is the same
     /// outage, so the model is cleared once for both
     /// </summary>
+    /// <remarks>
+    /// RepRapFirmware has no <c>controller_disconnect</c> or <c>controller_reconnect</c> events, because its main
+    /// board is the whole firmware and cannot drop out while the rest keeps running. In DSF board 0 runs
+    /// DuetCANMaster, so DSF raises these events when the link to it drops and returns, and a machine can supply
+    /// controller-reconnect.g to recover its own way, for example by homing or resuming, instead of running
+    /// config.g (rrf-differences.md section 4)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task ReconnectMacroReplacesTheDefaultRecovery()

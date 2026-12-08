@@ -53,8 +53,12 @@ public class M851Tests : BenchFixture
 
     /// <summary>M851 Z writes the offset of the axis lettered Z, wherever M584 put it, and leaves axis 2 alone</summary>
     /// <remarks>
-    /// RRF ZProbe::SetTriggerHeight writes offsets[Z_AXIS], which is axis 2 whatever its letter; rrf-differences.md
-    /// section 5.1
+    /// RepRapFirmware writes the probe's offset for axis 2
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4456-L4470">M851</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.h#L76">ZProbe::SetTriggerHeight</see>),
+    /// which there is always Z because X, Y and Z exist from start-up. DSF has no default axes, so Z may be at any
+    /// index, as it is here after <c>M584</c> creates U first; DSF writes the offset of the axis lettered Z
+    /// (rrf-differences.md section 5.1)
     /// </remarks>
     [Test]
     [Category("KnownGap")]

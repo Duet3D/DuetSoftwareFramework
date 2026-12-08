@@ -234,7 +234,15 @@ public class M205M566Tests : BenchFixture
     }
 
     /// <summary>A negative extruder jerk refuses the code and leaves the extruder's jerk as it was</summary>
-    /// <remarks>RRF GCodes2.cpp case 566 clamps it to the minimum instead; see rrf-differences.md section 3.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware accepts a negative jerk for an axis or an extruder
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3866-L3884">M566</see>)
+    /// and quietly raises it to its minimum jerk
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L182-L184">Move::SetInstantDv</see>).
+    /// DSF raises a negative axis jerk the same way, but refuses a negative extruder jerk:
+    /// DSF checks each value of a list such as E as it reads it and refuses the code when one is out of range, where
+    /// RepRapFirmware's reader for a list checks none (rrf-differences.md section 3.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M566RefusesANegativeExtruderJerk()
@@ -307,8 +315,11 @@ public class M205M566Tests : BenchFixture
     /// M566 P sets the jerk policy without touching any jerk, and M205 has no P
     /// </summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 566: P is read only when code == 566 and counts as a setting, so it
-    /// suppresses the report. RRF keeps the policy out of its object model; DSF reports it as move.jerkPolicy
+    /// RepRapFirmware reads P only for M566, and a P counts as a setting, so nothing is reported
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3886-L3890">M566</see>).
+    /// It keeps the policy out of its object model, so it cannot be read back but with a bare M566. DSF records it as
+    /// move.jerkPolicy, because the object model has to hold everything needed to recreate the machine
+    /// (rrf-differences.md section 3)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -483,7 +494,15 @@ public class M205M566Tests : BenchFixture
     }
 
     /// <summary>A negative E value refuses M205, and the extruder's jerk is left as it was</summary>
-    /// <remarks>RRF GCodes2.cpp case 205 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware accepts a negative value for an axis or an extruder
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3866-L3884">M205</see>)
+    /// and quietly raises it to its minimum jerk
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L182-L184">Move::SetInstantDv</see>).
+    /// DSF raises a negative axis value the same way, but refuses a negative extruder value:
+    /// DSF checks each value of a list such as E as it reads it and refuses the code when one is out of range, where
+    /// RepRapFirmware's reader for a list checks none (rrf-differences.md section 3.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M205RefusesANegativeExtruderValue()

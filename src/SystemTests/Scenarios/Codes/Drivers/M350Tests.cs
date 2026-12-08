@@ -285,7 +285,12 @@ public class M350Tests : BenchFixture
 
 
     /// <summary>A negative E entry refuses the code, and no extruder is changed or told</summary>
-    /// <remarks>RRF GCodes2.cpp case 350 skips the extruder instead; see rrf-differences.md section 3.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware silently skips a negative extruder entry and applies the rest of the list
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3105-L3132">M350</see>),
+    /// so <c>M350 E-1:64</c> leaves extruder 0 as it was, changes extruder 1 to 64 and tells its board, with no
+    /// error. DSF refuses the code, as it refuses a negative value for an axis (rrf-differences.md section 3.1)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M350RefusesANegativeExtruderValue()
@@ -307,12 +312,14 @@ public class M350Tests : BenchFixture
     /// new microstepping, and their boards are told it
     /// </summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 350 stores each axis as it reads it and sends the one remote update after
-    /// the line, so a throw part-way leaves X changed in its model and unchanged on its board. DSF keeps
-    /// X too and sends it, because the object model and the boards have to agree (docs/devel/WRITING_SYSTEM_TESTS.md,
-    /// the state RRF leaves on the error path). Y-1 fails GetUIValue, an E list longer than there are
-    /// extruders fails GetIntArray's CheckArrayLength ("array too long"), and with no extruders any E
-    /// value is too long
+    /// RepRapFirmware stores each drive's microstepping as it reads it but tells the boards only once the
+    /// whole line has been read
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3068-L3137">M350</see>),
+    /// so a value it cannot read leaves X at 32 microsteps in its settings while X's board still steps at 16.
+    /// DSF keeps X's change too and sends it to the board, so that the object model and the boards agree
+    /// (rrf-differences.md section 6.1). The cases are the refusals RepRapFirmware also makes: <c>Y-1</c> is not
+    /// an unsigned number, and an E list longer than there are extruders (any E list, when there are none) is
+    /// too long
     /// </remarks>
     [TestCaseSource(nameof(RefusedLines))]
     [RrfDifference]

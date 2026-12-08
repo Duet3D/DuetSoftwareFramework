@@ -564,6 +564,20 @@ public class HeldMacroPauseTests : BenchFixture
     }
 
     /// <summary>An event pauses the job in a plain macro, where the moves queued so far end, and the resume carries on in it</summary>
+    /// <remarks>
+    /// RepRapFirmware's event pause does not hold a macro that cannot be restarted. If it can drop moves the macro
+    /// has queued, they are lost: a move read from a macro has no place in the job file
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodeBuffer/GCodeBuffer.cpp#L1345-L1348">GetJobFilePosition</see>),
+    /// so there is nothing to rewind to and the resume reads on in the macro after them
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1159-L1171">DoAsynchronousPause</see>). If it cannot drop any, it
+    /// leaves the macro, and the resume reads the job file again from the <c>M98</c> that called it, which runs
+    /// the macro a second time
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1116-L1140">DoAsynchronousPause</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L3584-L3590">DoFileMacro</see>). Either way codes of a macro not written
+    /// to be restarted are skipped or repeated. DSF runs out the queue and holds the macro at its next code
+    /// instead. Which of the two RepRapFirmware does in this test has not been checked on the emulation bench
+    /// (rrf-differences.md section 7)
+    /// </remarks>
     [TestCase("heater_fault", 1)]
     [TestCase("filament_error", 1)]
     [TestCase("driver_error", 0)]
@@ -664,6 +678,15 @@ public class HeldMacroPauseTests : BenchFixture
     }
 
     /// <summary>One pause serves an M25 that waits for the macro and an event that does not</summary>
+    /// <remarks>
+    /// RepRapFirmware holds back an <c>M25</c> sent while the job is in a macro that cannot be restarted, as an
+    /// <c>M226</c> to run when the macro ends, and does not answer the <c>M25</c> until then
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1304-L1316">M25</see>). Only running it or stopping the job clears
+    /// it (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1234-L1241">CheckForDeferredPause</see>), so after an event has paused
+    /// the job in the macro and the user has resumed it, the job pauses a second time at the end of the macro.
+    /// DSF answers the <c>M25</c> with the event's pause, which has already done what it asked; pausing again
+    /// would undo the resume (rrf-differences.md section 7)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task EventWhileAnM25IsPending()
@@ -683,6 +706,14 @@ public class HeldMacroPauseTests : BenchFixture
     }
 
     /// <summary>An event that pauses the job in a macro leaves an M600 that waits for the macro to the end of it</summary>
+    /// <remarks>
+    /// This is the exception to the rule that one pause serves every request made before it, and here DSF does
+    /// what RepRapFirmware does: an <c>M600</c> in a macro that cannot be restarted is held back until the macro
+    /// ends (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1255-L1283">M600</see>), an event's pause in between does not
+    /// clear it, and it runs filament-change.g when the macro ends. What differs is the event's pause itself:
+    /// RepRapFirmware does not hold the macro, as <see cref="EventInAPlainMacro"/> describes, where DSF does
+    /// (rrf-differences.md section 7)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task EventWhileAnM600IsPending()
@@ -709,7 +740,15 @@ public class HeldMacroPauseTests : BenchFixture
     }
 
     /// <summary>An M600 takes the place of an M25 that waits for the same macro, and one pause serves both</summary>
-    /// <remarks>RRF keeps the first request, so the M600 is lost although its comment says that it takes priority</remarks>
+    /// <remarks>
+    /// RepRapFirmware holds back an <c>M25</c> sent while the job is in a macro that cannot be restarted, as an
+    /// <c>M226</c> to run when the macro ends (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1304-L1316">M25</see>). When
+    /// the macro's own <c>M600</c> is held back the same way, RepRapFirmware keeps the request it already has,
+    /// although its comment says a filament change takes priority
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L1264-L1273">M600</see>), so it runs pause.g where the macro asked for
+    /// filament-change.g. DSF follows the comment: the <c>M600</c> replaces the pending <c>M25</c>, and one
+    /// filament change pause serves both (rrf-differences.md section 7)
+    /// </remarks>
     [Test]
     [RrfDifference]
     public async Task M600ReplacesAPendingM25()

@@ -154,11 +154,14 @@ public class M557Tests : BenchFixture
     /// derived from the range, P wins over S, and the report shows the counts asked for
     /// </summary>
     /// <remarks>
-    /// GCodes::DefineGrid: P is read with TryGetUIArray(..., doPad = true) and, when present, S is not
-    /// read at all; each spacing becomes (max - min)/(P - 1) * 0.9999. Regression cases
-    /// m557-grid-point-counts (P3, then P3:5 reporting "15 points") and m557-report-grid (P2:2
-    /// reporting "X spacing 20.0, ... 4 points"). RRF's object model gives the spacings to one
-    /// decimal place (10.0), DSF's holds the value itself (9.999), per rrf-differences.md section 3
+    /// RepRapFirmware reports <c>move.compensation.probeGrid.spacings</c> to one decimal place
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/BedProbing/Grid.cpp#L46-L51">the grid's object model</see>),
+    /// here 10.0; DSF reports the spacing itself, 9.999, so that the grid can be recreated exactly from the object
+    /// model (rrf-differences.md section 3). How the spacing is derived is as in RepRapFirmware
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L259-L306">M557</see>):
+    /// <c>P</c> with one value serves both axes, <c>S</c> is not read when <c>P</c> is given, and each spacing is the
+    /// range divided by one less than the count, times 0.9999. Regression cases <c>m557-grid-point-counts</c> (P3, then
+    /// P3:5 reporting "15 points") and <c>m557-report-grid</c> (P2:2 reporting "X spacing 20.0, ... 4 points")
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -476,12 +479,16 @@ public class M557Tests : BenchFixture
     /// A grid definition that cannot be probed is an error and leaves the grid M557 found
     /// </summary>
     /// <remarks>
-    /// RRF's GridDefinition::Set stores the new values and then CheckValidity marks the grid invalid
-    /// (GridDefinition::PrintError: "Spacing too small", "X range too small", "Too many grid
-    /// points"), so after the refusal RRF's object model shows the refused values and a bare M557
-    /// says no grid is defined. Every other refusal of M557, and of configuration codes generally,
-    /// leaves what was there, so DSF does the same here. One point along an axis is refused where RRF
-    /// divides the range by P - 1 and accepts an infinite spacing (rrf-differences.md section 6.1)
+    /// RepRapFirmware stores the new grid before checking it, so after refusing it with "bad grid definition: ..." its
+    /// object model shows the refused values and a bare <c>M557</c> says no grid is defined
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L364-L375">M557</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/BedProbing/Grid.cpp#L93-L106">GridDefinition::Set</see>).
+    /// Its other refusals of <c>M557</c> leave the grid as it was, so DSF does that here too. RepRapFirmware also
+    /// accepts one point along an axis: with ranges it divides the range by zero and takes the infinite spacing
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L296-L305">M557 P</see>),
+    /// and with a radius it uses the default spacing for that axis instead
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L309-L346">M557 R</see>).
+    /// DSF refuses fewer than 2 points along an axis, as one point is not a grid (rrf-differences.md section 6.1)
     /// </remarks>
     [TestCaseSource(nameof(RefusedByTheGridCheck))]
     [RrfDifference]
@@ -495,9 +502,11 @@ public class M557Tests : BenchFixture
     /// More than two axes is refused, leaving the grid
     /// </summary>
     /// <remarks>
-    /// GCodes::DefineGrid means to refuse a third axis ("mesh leveling expects exactly two axes") but
-    /// tests axesSeenCount &gt; 2 before counting it, so the third range overwrites the second axis'
-    /// and its letter is written past the end of axesLetters[2]. DSF refuses, as the message intends
+    /// RepRapFirmware means to refuse more than two axes with "mesh leveling expects exactly two axes", but only checks
+    /// once it has already counted three, so it takes the third axis' range in place of the second's and writes the
+    /// third letter past the end of its list
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L232-L250">M557</see>).
+    /// That is a bug; DSF refuses a third axis, as the message intends (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]

@@ -180,12 +180,18 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// they were
     /// </summary>
     /// <remarks>
-    /// <c>g30-dive-with-axis-skew</c> is where DSF deliberately differs. RepRapFirmware adds the
-    /// correction to the dive's X and Y and then drops it, because its probing move owns only Z, yet
-    /// takes it back off the position it reports, so the head reads X 10.1, Y 5.05 at motors that did
-    /// not move. Here the dive moves X by tanXZ = 0.1 and Y by tanYZ = 0.05 per mm of Z, −808 and −404
-    /// steps over Z's −101 mm, and X and Y read 0 afterwards. Each move of the code carries its own
-    /// share, so the head stays on the line skew compensation says is vertical
+    /// <c>g30-dive-with-axis-skew</c>, tanXZ 0.1 and tanYZ 0.05. RepRapFirmware adds the skew correction
+    /// to the dive's X and Y, but G30 claims only Z for its moves
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L108-L113">GCodes::ExecuteG30</see>),
+    /// so the X and Y motors do not move
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDA.cpp#L311-L318">DDA</see>).
+    /// It still takes the correction off the position it reads back
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1918-L1925">GCodes::LockMovementSystemAndWaitForStandstill</see>),
+    /// so the head reports X 10.1, Y 5.05 at motors that did not move. G29 claims X and Y as well
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L396-L400">GCodes::ProbeGrid</see>),
+    /// so its dive does follow the skew. DSF moves X and Y with every move of G30 as G29 does, −808 and
+    /// −404 steps over Z's −101 mm, so the head stays on the line skew compensation calls vertical and
+    /// reads X 0, Y 0 (rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -633,10 +639,15 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// <remarks>
     /// <c>m24-resume-with-tool-axis-mapping</c>: the tool maps X onto U alone, pause.g moves X −5 and so
     /// U, and the move back takes U from 5 to 10, 400 steps on U's board. U is the tool's X, so the move
-    /// back is XY movement and held to M204's 100 mm/s², as the job's next code, G1 X0, is. This is a
-    /// deliberate difference: RepRapFirmware measures the move back with no tool and lets it accelerate
-    /// at U's own 5000 mm/s², where the same move on a carriage lettered X is held to M204 (the
-    /// known-bad note on <c>m24-resume-with-tool-axis-mapping</c>; rrf-differences.md section 5.3)
+    /// back is XY movement and held to M204's 100 mm/s², as the job's next code, G1 X0, is.
+    /// RepRapFirmware builds the move back with no tool
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L613-L664">resuming</see>)
+    /// and so counts only the axis lettered X as X movement
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDA.cpp#L333-L337">DDA</see>):
+    /// U's move back is not held to M204 and accelerates at U's own 5000 mm/s², while the job's G1 X0,
+    /// which moves U the same way, is held to M204 (the known-bad note on
+    /// <c>m24-resume-with-tool-axis-mapping</c>). DSF measures the move back through the selected tool's
+    /// map, as it does the job's own moves (rrf-differences.md section 5.3)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -698,9 +709,14 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// <remarks>
     /// The tool maps X onto U alone and tanXY is 0.01. The job's G1 X10 Y30 puts U at 10 + 0.01 × 30;
     /// pause.g moves X −5 Y −10, so U to 5 + 0.01 × 20 and Y to 20. The move back skews with the tool's
-    /// X, so U returns to 10.3, 408 steps, and the X carriage does not move. Skewed with no tool, as
-    /// RepRapFirmware skews it, the correction would go on the axis lettered X instead, moving that
-    /// carriage 8 steps and leaving U short of where the job left it (rrf-differences.md section 5.3)
+    /// X, so U returns to 10.3, 408 steps, and the X carriage does not move. RepRapFirmware builds the
+    /// move back with no tool
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L613-L664">resuming</see>)
+    /// and so skews the axis lettered X
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move3.cpp#L34-L57">Move::AxisTransform</see>):
+    /// the correction moves the X carriage, which the tool does not use, and U stops short of where the
+    /// job's moves, skewed through the tool, left it. DSF skews the move back through the selected
+    /// tool's map, as it does the job's own moves (rrf-differences.md section 5.3)
     /// </remarks>
     [Test]
     [RrfDifference]

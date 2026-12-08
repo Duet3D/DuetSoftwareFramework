@@ -460,9 +460,12 @@ public class M997ExpansionBoardTests : BenchFixture
     /// A request past the end of the file gets the one answer that says so
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware answers this twice, the second time with ErrNoFile and a report of a missing
-    /// file, because it reaches its missing-file test with the request still unserved. The file is
-    /// there, so this deliberately stops at the first answer; rrf-differences.md records it
+    /// RepRapFirmware answers ErrBadOffset and reports the bad offset, then, because the request is still unserved, also
+    /// answers ErrNoFile and reports the file as missing
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CommandProcessor.cpp#L79-L90">bad offset</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CommandProcessor.cpp#L137-L149">missing file</see>).
+    /// The file is there, so the second answer and report are a RepRapFirmware bug; DSF sends only the first
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]

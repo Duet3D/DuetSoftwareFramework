@@ -49,9 +49,11 @@ public class G10Tests : BenchFixture
 
     /// <summary>G10 P with nothing to set reports the offsets of the visible axes</summary>
     /// <remarks>
-    /// GCodes::SetOrReportOffsets (GCodes.cpp). Regression g10-tool-offsets-and-temperatures answers "Tool 0: offsets
-    /// X-2.500 Y3.250 Z0.750, active/standby temperature(s) 180.0/140.0"; the temperatures are M568's to report
-    /// (rrf-differences.md)
+    /// RepRapFirmware's report adds the tool's active and standby temperatures
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4063-L4093">GCodes::SetOrReportOffsets</see>);
+    /// the g10-tool-offsets-and-temperatures reference answers "Tool 0: offsets X-2.500 Y3.250 Z0.750, active/standby
+    /// temperature(s) 180.0/140.0". DSF's G10 does not set tool temperatures, so it does not report them either; M568
+    /// does both (rrf-differences.md section 5)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -90,8 +92,11 @@ public class G10Tests : BenchFixture
 
     /// <summary>G10 with R or S is refused, offsets and all, and changes nothing</summary>
     /// <remarks>
-    /// RRF's SetOrReportOffsets sets the temperatures as M568 does. Setting them with G10 is deprecated and DSF leaves
-    /// them to M568 (rrf-differences.md)
+    /// RepRapFirmware's G10 sets the tool's standby temperatures from R and its active ones from S, as M568 does
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L3993-L4024">GCodes::SetOrReportOffsets</see>).
+    /// The G-code documentation names M568 as the replacement for this use of G10 and says it may be deprecated. DSF
+    /// leaves tool temperatures to M568 alone, and refuses the whole G10 rather than set its offsets and skip its
+    /// temperatures (rrf-differences.md section 5)
     /// </remarks>
     [TestCase("G10 P0 S200 R150")]
     [TestCase("G10 P0 S200")]
@@ -149,8 +154,10 @@ public class G10Tests : BenchFixture
 
     /// <summary>Under G20 G10 P and G10 L1 take a linear axis' tool offset in inches and a rotary one in degrees</summary>
     /// <remarks>
-    /// GCodes::SetOrReportOffsets reads the offsets with GetFValue, in mm whatever G20 says; DSF converts them as G10 L2
-    /// converts a workplace origin (rrf-differences.md section 5)
+    /// RepRapFirmware takes tool offsets in mm whatever G20 says
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L3974-L3985">GCodes::SetOrReportOffsets</see>),
+    /// though its G10 L2 takes a workplace origin in inches under G20. DSF follows G10 L2 and a move: a linear axis'
+    /// offset is in inches under G20 and a rotary axis' in degrees (rrf-differences.md section 5)
     /// </remarks>
     [TestCase("G10 P0 X1 A90")]
     [TestCase("G10 L1 P0 X1 A90")]
@@ -281,8 +288,12 @@ public class G10Tests : BenchFixture
 
     /// <summary>Under G20 a linear origin is in inches and so is the report; a rotary one stays in degrees</summary>
     /// <remarks>
-    /// GetSetWorkplaceCoordinates converts with GetDistance and reports with InverseConvertDistance.
-    /// RRF converts a rotary axis too; DSF treats it as a move does (rrf-differences.md)
+    /// RepRapFirmware converts every axis' origin from inches under G20, a rotary axis' too, so <c>A90</c> is stored as
+    /// 2286 degrees, and divides every axis by 25.4 when reporting
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L194-L232">GCodes::GetSetWorkplaceCoordinates</see>).
+    /// Its own moves take a rotary axis in degrees whatever G20 says
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409">GCodes::DoStraightMove</see>);
+    /// DSF treats a rotary axis' origin as a move treats its position (rrf-differences.md section 5)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -304,8 +315,11 @@ public class G10Tests : BenchFixture
 
     /// <summary>Under G20 G10 L20 takes a linear coordinate in inches and a rotary one in degrees</summary>
     /// <remarks>
-    /// GetSetWorkplaceCoordinates converts every axis with GetDistance, a rotary one too; DSF treats a rotary axis as a
-    /// move does (rrf-differences.md section 5)
+    /// RepRapFirmware converts every axis' coordinate from inches under G20, a rotary axis' too
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L194-L215">GCodes::GetSetWorkplaceCoordinates</see>),
+    /// though its own moves take a rotary axis in degrees whatever G20 says
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409">GCodes::DoStraightMove</see>).
+    /// DSF treats a rotary axis' coordinate as a move treats its position (rrf-differences.md section 5)
     /// </remarks>
     [Test]
     [RrfDifference]
