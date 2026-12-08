@@ -6,13 +6,15 @@
 // header/data CRC corruption answered with the checksum responses and a retry rather than a resync,
 // withheld readiness timing the transfer out and the reconnect recovering, a reconnect that abandons
 // staged data still recovering, a packet declaring more payload than the transfer carries being
-// refused, and reset detection from a sequence-number discontinuity.
+// refused, reset detection from a sequence-number discontinuity, and the master clock sample pairing
+// the header's reading with this side's timestamp of the transfer it describes.
 #include "TestSupport.h"
 
 #include <Config/Configuration.h>
 #include <DuetSpiProtocol/MessageFormats.h>
 #include <DuetSpiProtocol/SocketLinkFormats.h>
 #include <Interface/Socket/SocketTransport.h>
+#include <Platform/LocalClock.h>
 #include <Storage/Crc.h>
 
 #include <poll.h>
@@ -25,6 +27,7 @@
 #include <condition_variable>
 #include <cstring>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -86,6 +89,7 @@ namespace
 		void CorruptNextHeaderCrc() { WithLock([this] { m_corruptHeaderCrc = true; }); }
 		void CorruptNextDataCrc() { WithLock([this] { m_corruptDataCrc = true; }); }
 		void JumpSequenceBy(uint16_t jump) { WithLock([this, jump] { m_sequenceJump = jump; }); }
+		void SetMasterClock(uint32_t ticks) { WithLock([this, ticks] { m_masterClock = ticks; }); }
 
 		// Declare a longer payload than the packet actually carries, so the transfer's data block
 		// ends inside the packet it claims. A controller that did this by accident (or a corrupt
@@ -639,6 +643,54 @@ namespace
 		CHECK(!transport.HadReset(), "the reset indication clears on the next transfer");
 	}
 
+	// The header's master clock is the controller's reading of when the previous transfer completed,
+	// so it is paired with this side's timestamp of that transfer, and only while the link has been
+	// continuous since: after a reconnect or a reset the previous transfer this side timestamped is
+	// not the one the controller read its clock at
+	void TestMasterClockSamplePairsThePreviousTransfer()
+	{
+		const std::string path = TestSocketPath();
+		FakePeer peer(path);
+		SocketTransport transport(MakeConfig(path));
+
+		transport.Connect();
+		peer.WaitForExchanges(1);
+		CHECK(!transport.RxMasterClockSample().has_value(), "the first transfer has no previous one to pair with");
+
+		const int64_t beforeSecond = LocalClock::NowNs();
+		transport.PerformFullTransfer();
+		const int64_t afterSecond = LocalClock::NowNs();
+		peer.WaitForExchanges(2);
+		CHECK(transport.RxMasterClockSample().has_value(), "the second transfer pairs with the first");
+
+		peer.SetMasterClock(123456);
+		transport.PerformFullTransfer();
+		peer.WaitForExchanges(3);
+		const std::optional<MasterClockSample> sample = transport.RxMasterClockSample();
+		CHECK(sample.has_value(), "a continuous link gives a sample every transfer");
+		if (sample.has_value())
+		{
+			CHECK(sample->masterTicks == 123456, "the sample carries the header's reading");
+			CHECK(sample->localNs >= beforeSecond && sample->localNs <= afterSecond,
+				  "the sample is timestamped when the previous transfer completed");
+		}
+
+		peer.JumpSequenceBy(5);
+		transport.PerformFullTransfer();
+		CHECK(transport.HadReset(), "the sequence jump is a reset");
+		CHECK(!transport.RxMasterClockSample().has_value(), "a reset gives no sample");
+
+		transport.PerformFullTransfer();
+		CHECK(transport.RxMasterClockSample().has_value(), "the transfer after a reset pairs again");
+
+		transport.ResetConnection();
+		transport.PerformFullTransfer();
+		CHECK(!transport.RxMasterClockSample().has_value(), "the transfer after a reconnect gives no sample");
+
+		transport.PerformFullTransfer();
+		CHECK(transport.RxMasterClockSample().has_value(), "the transfer after that pairs again");
+	}
+
 } // namespace
 
 int main()
@@ -649,5 +701,6 @@ int main()
 	TestReconnectWithStagedDataRecovers();
 	TestOverlongPacketIsRefused();
 	TestSequenceJumpReportsReset();
+	TestMasterClockSamplePairsThePreviousTransfer();
 	return TestSupport::Summarise("socket transport");
 }

@@ -165,12 +165,6 @@ namespace Duet::Sbc
 		// Report how far the outbound queue has got
 		void PostOutboundSeq(InboundEventType type, uint32_t sequenceNumber);
 
-		// When the most recent transfer completed, in the step-time model's local timebase, or 0 if
-		// the link was down, and the controller's sequence number for it. Written and read only by
-		// the interface thread.
-		int64_t m_lastTransferNs = 0;
-		uint16_t m_lastRxSequence = 0;
-
 		// Emergency stop / reset are latched rather than queued: they are unconditional and must survive a
 		// full transfer buffer, retrying on each iteration until they are written.
 		std::atomic<bool> m_pendingEmergencyStop{false};

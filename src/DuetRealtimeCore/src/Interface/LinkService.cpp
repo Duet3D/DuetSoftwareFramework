@@ -431,32 +431,16 @@ namespace Duet::Sbc
 				// throws TransferTimeout to unwind on stop.
 				m_transport->PerformFullTransfer();
 
-				// Timestamp every transfer as it completes, from the clock the step-time model is
-				// fitted against. The header carries the controller's reading of when the previous
-				// transfer completed, so it pairs with this side's timestamp of that one, provided
-				// the sequence number shows it is the transfer this side completed last
-				const int64_t completedNs = LocalClock::NowNs();
-
 				// Everything staged into the transfer that has just completed is now the controller's
 				PostOutboundSeq(InboundEventType::OutboundDelivered, m_stagedSeq);
 
-				if (m_transport->IsConnected())
+				if (const std::optional<MasterClockSample> sample = m_transport->RxMasterClockSample())
 				{
-					const uint16_t sequence = m_transport->RxSequenceNumber();
-					if (m_lastTransferNs != 0 && sequence == static_cast<uint16_t>(m_lastRxSequence + 1))
-					{
-						StepTimer::RecordMasterClockSample(m_transport->RxMasterClock(), m_lastTransferNs);
-					}
-					m_lastRxSequence = sequence;
-					m_lastTransferNs = completedNs;
+					StepTimer::RecordMasterClockSample(sample->masterTicks, sample->localNs);
+				}
 
-					// The controller reports its movement delay as a total, not a change
-					StepTimer::RaiseMovementDelayTo(m_transport->RxHiccupTime());
-				}
-				else
-				{
-					m_lastTransferNs = 0;
-				}
+				// The controller reports its movement delay as a total, not a change
+				StepTimer::RaiseMovementDelayTo(m_transport->RxHiccupTime());
 
 				// Report jitter for a served request, if any
 				const int64_t requestNs = m_pendingRequestNs.exchange(0, std::memory_order_relaxed);

@@ -11,10 +11,10 @@
  *
  * So this is a clock model rather than a clock. CLOCK_MONOTONIC provides the local time base, and a
  * linear fit maps it onto the controller's step clock. The fit is disciplined by the reading the
- * controller puts in every SPI transfer header: RecordMasterClockSample is called with that tick
- * count and the local time at which the transfer completed. It rides in the header rather than in a
- * packet because the pairing between the two is what the fit rests on, and a packet is reached after
- * however long the packets before it took to process.
+ * controller puts in every SPI transfer header, which it takes when the previous transfer completed:
+ * RecordMasterClockSample is called with that tick count and the local time at which this side saw
+ * the same transfer complete, the one instant both sides observe. The transport does the pairing
+ * (Transport::RxMasterClockSample), and gives no sample across a reconnect or a controller reset.
  *
  * Accuracy needed: moves are prepared MoveTiming::AbsoluteMinimumPreparedTime (25ms) before they
  * start, so an error well below a millisecond is invisible. Drift matters more than offset - the
@@ -68,10 +68,9 @@ class StepTimer
 	// controller has to be told, so that it can pass it on to the expansion boards.
 	static Ticks CheckMovementDelayIncreased() noexcept;
 
-	// Feed the model. `masterTicks` is the controller's step clock from a MasterClock packet;
-	// `localNs` is the local monotonic time at which that transfer completed. Sampling at the same
-	// point of the transfer every time matters more than sampling at the right point: a constant
-	// offset between the two disappears into the fit, a varying one does not.
+	// Feed the model with the controller's step clock and the local monotonic time at one instant.
+	// Sampling at the same point every time matters more than sampling at the right point: a
+	// constant offset between the two disappears into the fit, a varying one does not.
 	static void RecordMasterClockSample(uint32_t masterTicks, int64_t localNs) noexcept;
 
 	// Our tick rate is a multiple of 1000, so multiply by 1000 and divide by stepClockRate/1000

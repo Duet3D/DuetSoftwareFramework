@@ -171,8 +171,9 @@ unknown number of others - the header arrives at a fixed point in every transfer
 the controller's reading when the previous transfer completed, the one instant both sides observe: the
 SBC starts a transfer whenever it has a reason to, so a reading taken when the controller armed the
 transfer would precede it by anything up to the keep-alive interval. The SBC pairs the reading with
-its own timestamp of that previous transfer, and only when the sequence number shows it is the one the
-SBC completed last.
+its own timestamp of that previous transfer, and only while the link has been continuous since: the
+first transfer after a reconnect, and one whose sequence number shows the controller restarted, give
+no sample.
 
 Each sub-exchange is gated by the `TfrRdy` line and either side can reject one, which is a protocol in
 its own right: [SPI transfer state machine](spi-state-machine.md) documents both sides of it,
