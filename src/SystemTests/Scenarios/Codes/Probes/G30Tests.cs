@@ -1313,12 +1313,16 @@ public class G30Tests : BenchFixture
     /// G30 P with a height and no S, or an S below −1, records the height and leaves the probe alone
     /// </summary>
     /// <remarks>
-    /// RRF truth: ExecuteG30 returns after FinishedBedProbing only for S −1 or more; with any other S it
-    /// falls through to DeployZProbe with the state left at normal, so the probe is deployed and nothing
-    /// retracts it. DSF neither deploys nor retracts, which QUESTIONS.md 16 asks about (rrf-differences.md)
+    /// RepRapFirmware records the height and returns only when S is −1 or more
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L76-L84">GCodes::ExecuteG30</see>). With no S, or an S below −1, it
+    /// goes on to the code that starts a probe, with nothing to probe, and deploys the probe
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L115-L119">DeployZProbe</see>), which nothing then retracts. DSF
+    /// records the height and runs neither macro, so the next travel cannot drag a deployed probe across
+    /// the bed. This is the answer assumed for QUESTIONS.md 16 (rrf-differences.md section 6.1)
     /// </remarks>
     [TestCase("")]
     [TestCase(" S-3")]
+    [RrfDifference]
     public async Task G30PWithAHeightRunsNoProbeMacro(string s)
     {
         await using Bench bench = await StartHomedAsync(configExtra: MacroCounters, prepareSd: CountingMacros("0"));
