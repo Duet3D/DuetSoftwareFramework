@@ -10,6 +10,8 @@ using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
 using NUnit.Framework;
+using SystemTests.Scenarios.Codes.Compensation;
+using static System.FormattableString;
 using static SystemTests.Scenarios.Codes.Probes.ProbeSetup;
 
 namespace SystemTests.Scenarios.Codes.Probes;
@@ -446,6 +448,322 @@ public class G28Tests : BenchFixture
             Assert.That(await OrderAsync(bench), Reply.IsSuccess("U"), "homeu.g ran, with X and Y not homed");
             Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { false, false, false, true }));
         });
+    }
+
+    /// <summary>A lower case axis letter has its macro named with an apostrophe</summary>
+    /// <remarks>
+    /// RRF truth: Kinematics::GetHomingFileName writes a lower case letter as an apostrophe and the letter. Seen on
+    /// the emulation bench: G28 'a runs home'a.g, not homea.g, and homes the axis
+    /// </remarks>
+    [Test]
+    public async Task ALowerCaseAxisRunsItsQuotedMacro()
+    {
+        string lowerA = $"M584 'a{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)}\nM92 'a80";
+        await using Bench bench = await StartAsync(true, sd =>
+        {
+            sd.WriteSys("home'a.g", Macro("quoted", "G92 'a0"));
+            sd.WriteSys("homea.g", Macro("plain", "G92 'a0"));
+        }, lowerA);
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 'a");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("quoted"));
+            Assert.That((await HomedAsync(bench))[3], Is.True);
+        });
+    }
+
+    /// <summary>G28 while simulating leaves the axes homed, during the simulation and after it</summary>
+    /// <remarks>
+    /// RRF truth: SetAxisNotHomed and SetAllAxesNotHomed (GCodes.cpp) change nothing while simulating. Seen on the
+    /// emulation bench: after "M37 S1" and "G28 X", X is still homed, and still is after "M37 S0"
+    /// </remarks>
+    [Test]
+    public async Task G28WhileSimulatingLeavesTheAxesHomed()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homex.g", Macro("X", "G92 X0")));
+
+        await bench.Host.ExecuteCodeAsync("M37 S1");
+        string reply = await bench.Host.ExecuteCodeAsync("G28 X");
+        bool whileSimulating = (await HomedAsync(bench))[0];
+        await bench.Host.ExecuteCodeAsync("M37 S0");
+        bool afterwards = (await HomedAsync(bench))[0];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(whileSimulating, Is.True, "X stays homed while simulating");
+            Assert.That(afterwards, Is.True, "and once the simulation has ended");
+        });
+    }
+
+    /// <summary>A homing macro that aborts fails G28 and leaves its axis unhomed, and the next G28 runs normally</summary>
+    /// <remarks>
+    /// RRF truth: abandoning the homing states clears toBeHomed
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L2039">GCodes4.cpp</see>),
+    /// so the next G28 is not taken for one inside a homing file. Seen on the emulation bench: G28 Z with a homez.g
+    /// that aborts fails, Z stays unhomed, and G28 Y then homes Y
+    /// </remarks>
+    [Test]
+    public async Task AHomingMacroThatAbortsFailsG28AndTheNextOneRuns()
+    {
+        await using Bench bench = await StartAsync(true, sd =>
+        {
+            sd.WriteSys("homez.g", Macro("Z", "abort \"stopped homing\""));
+            sd.WriteSys("homey.g", Macro("Y", "G92 Y0"));
+        });
+
+        string aborted = await bench.Host.ExecuteCodeAsync("G28 Z");
+        bool[] afterAbort = await HomedAsync(bench);
+        string next = await bench.Host.ExecuteCodeAsync("G28 Y");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(aborted, Reply.IsError(), "G28 fails; the abort's own message is macro output, which goes where macro output goes");
+            Assert.That(afterAbort[2], Is.False, "Z is left unhomed");
+            Assert.That(next, Reply.IsEmpty, "the next G28 runs");
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("ZY"));
+        });
+    }
+
+    /// <summary>
+    /// X, Y and Z with a Z switch and a probe, and <see cref="XyzSetup.HeightMapCsv"/> on the card, with Z's datum set by a
+    /// G30 the probe triggers
+    /// </summary>
+    private static async Task<Bench> StartProbedAsync(Action<VirtualSd> macros)
+    {
+        string probeAndSwitch = Invariant($"""
+            {ProbeLine} F300
+            G31 K0 Z1.5 P500
+            M574 Z1 S1 P"{Expansion.GpioIn(Machines.DriverBoard, 2)}"
+            """);
+        Bench bench = await Bench.With(Machines.Xyz, OrderGlobal, probeAndSwitch)
+                                 .WithSd(sd =>
+                                 {
+                                     sd.WriteSys("heightmap.csv", XyzSetup.HeightMapCsv);
+                                     macros(sd);
+                                 })
+                                 .StartAsync();
+        try
+        {
+            await bench.Host.ExecuteCodeAsync("G92 X0 Y0");
+            Task<string> probing = bench.Host.ExecuteCodeAsync("G30");
+            var dive = await WaitForArmedMoveAsync(bench.CanMaster, 0, "the probing move arriving armed on the probe");
+            bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
+            StopMove(bench.CanMaster, dive);
+            Assert.That(await probing, Reply.IsEmpty, "G30 sets Z's datum by probing");
+            bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: false);
+            return bench;
+        }
+        catch
+        {
+            await bench.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>Homing Z replaces the datum the probe set, so loading a height map afterwards warns</summary>
+    /// <remarks>
+    /// RRF truth: SetAxisNotHomed (GCodes.cpp) clears zDatumSetByProbing for Z, and homing Z on its switch does not set it
+    /// again; GCodes6.cpp LoadHeightMap, which M375 calls, warns when it is clear and a probe is configured
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task HomingZReplacesTheProbedDatum()
+    {
+        await using Bench bench = await StartProbedAsync(sd => sd.WriteSys("homez.g", "G91\nG1 H1 Z-200 F600\nG90\n"));
+
+        Task<string> home = bench.Host.ExecuteCodeAsync("G28 Z");
+        var move = await WaitForArmedMoveAsync(bench.CanMaster, 1, "homez.g's G1 H1 move arriving armed on Z's switch");
+        StopMove(bench.CanMaster, move);
+        Assert.That(await home, Reply.IsEmpty, "G28 Z homed Z on its switch");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M375"), Reply.IsWarning("Z=0 datum was not determined by probing"));
+    }
+
+    /// <summary>Homing another axis keeps the datum the probe set, so loading a height map afterwards does not warn</summary>
+    /// <remarks>RRF truth: SetAxisNotHomed (GCodes.cpp) clears zDatumSetByProbing only for Z</remarks>
+    [Test]
+    public async Task HomingXKeepsTheProbedDatum()
+    {
+        await using Bench bench = await StartProbedAsync(sd => sd.WriteSys("homex.g", "G92 X0\n"));
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G28 X"), Reply.IsEmpty);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M375"), Reply.IsSuccess(), "M375 loads the map without a warning");
+    }
+
+    /// <summary>Every homing macro the kinematics tests use but <paramref name="except"/>, each recording its name in global.order</summary>
+    private static void KinematicsMacros(VirtualSd sd, string except)
+    {
+        foreach (string name in new[] { "all", "x", "y", "z", "delta", "proximal", "distal", "radius", "bed", "5barscara" })
+        {
+            if (name != except)
+            {
+                sd.WriteSys($"home{name}.g", Macro($"[{name}]"));
+            }
+        }
+    }
+
+    /// <summary>Every homing macro the kinematics tests use</summary>
+    private static void KinematicsMacros(VirtualSd sd) => KinematicsMacros(sd, string.Empty);
+
+    /// <summary>A linear delta (M665) and a rotary delta (M669 K10) home X, Y or Z, and everything, with homedelta.g</summary>
+    /// <remarks>
+    /// RRF truth: LinearDeltaKinematics::GetHomingFileName and RotaryDeltaKinematics::GetHomingFileName name homedelta.g
+    /// whenever X, Y or Z is to be homed, before the default would choose homeall.g. Seen on the emulation bench: G28 X and
+    /// G28 both run homedelta.g on both
+    /// </remarks>
+    [TestCase("M665 L300 R150 B120 H350", "G28 X")]
+    [TestCase("M665 L300 R150 B120 H350", "G28")]
+    [TestCase("M669 K10", "G28 X")]
+    [TestCase("M669 K10", "G28")]
+    public async Task ADeltaHomesWithHomedelta(string kinematics, string code)
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, kinematics);
+
+        await bench.Host.ExecuteCodeAsync(code);
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[delta]"));
+    }
+
+    /// <summary>A SCARA homes X with homeproximal.g and Y with homedistal.g, and everything with homeall.g</summary>
+    /// <remarks>
+    /// RRF truth: ScaraKinematics::GetHomingFileName renames homex.g and homey.g to the arms' macros. Seen on the
+    /// emulation bench
+    /// </remarks>
+    [TestCase("G28 X", "[proximal]")]
+    [TestCase("G28 Y", "[distal]")]
+    [TestCase("G28", "[all]")]
+    public async Task AScaraHomesItsArmsWithTheirOwnMacros(string code, string ran)
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, Scara);
+
+        await bench.Host.ExecuteCodeAsync(code);
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess(ran));
+    }
+
+    /// <summary>A SCARA arm with no macro of its own is homed with homeall.g</summary>
+    /// <remarks>
+    /// RRF truth: ScaraKinematics::GetHomingFileName falls back to homeall.g when the arm's macro does not exist, since
+    /// some SCARAs cannot home one arm alone. Seen on the emulation bench with homeproximal.g deleted
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AScaraArmWithoutItsMacroIsHomedWithHomeall()
+    {
+        await using Bench bench = await StartAsync(false, sd => KinematicsMacros(sd, "proximal"), Scara);
+
+        await bench.Host.ExecuteCodeAsync("G28 X");
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all]"));
+    }
+
+    /// <summary>The SCARA of the regression references and M669Tests</summary>
+    private const string Scara = "M669 K4 P300 D250 A-90:90 B-135:135 C0:0:0 S100 X300 Y0";
+
+    /// <summary>Four axes and a Hangprinter with RepRapFirmware's default anchors</summary>
+    private static readonly string Hangprinter = $"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)}\nM92 U80\nM669 K6";
+
+    /// <summary>A Hangprinter homes a single axis with homeall.g</summary>
+    /// <remarks>
+    /// RRF truth: HangprinterKinematics::GetHomingFileName always names homeall.g. Seen on the emulation bench with four
+    /// axes: G28 X runs homeall.g
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AHangprinterHomesAnAxisWithHomeall()
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, Hangprinter);
+
+        await bench.Host.ExecuteCodeAsync("G28 X");
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all]"));
+    }
+
+    /// <summary>A Hangprinter homes everything with homeall.g</summary>
+    /// <remarks>RRF truth: HangprinterKinematics::GetHomingFileName always names homeall.g. Seen on the emulation bench</remarks>
+    [Test]
+    public async Task AHangprinterHomesEverythingWithHomeall()
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, Hangprinter);
+
+        await bench.Host.ExecuteCodeAsync("G28");
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all]"));
+    }
+
+    /// <summary>A five-bar SCARA homes any axis, and everything, with home5barscara.g</summary>
+    /// <remarks>
+    /// RRF truth: FiveBarScaraKinematics::GetHomingFileName always names home5barscara.g: its arms can only be homed one
+    /// way. Seen on the emulation bench: G28 X and G28 both run it
+    /// </remarks>
+    [TestCase("G28 X")]
+    [TestCase("G28")]
+    public async Task AFiveBarScaraHomesWithItsOwnMacro(string code)
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, "M669 K9 X-25:25 Y0:0 P100:100 D100:100");
+
+        await bench.Host.ExecuteCodeAsync(code);
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[5barscara]"));
+    }
+
+    /// <summary>The polar machine of M669Tests</summary>
+    private const string Polar = "M669 K7 A400 F600 H50 R30:150 S100 T0.2";
+
+    /// <summary>A polar machine homes X, the radius arm, with homeradius.g</summary>
+    /// <remarks>
+    /// RepRapFirmware means to: PolarKinematics::GetHomingFileName renames homex.g to it, but only when the default has
+    /// refused to name one
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L263">PolarKinematics.cpp</see>),
+    /// where SCARA renames when it has named one. So a polar G28 X runs homex.g, as seen on the emulation bench, and
+    /// homeradius.g is never run. DSF runs the macro RepRapFirmware names for the radius arm (rrf-differences.md section 2.5)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task APolarMachineHomesTheRadiusWithHomeradius()
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, Polar);
+
+        await bench.Host.ExecuteCodeAsync("G28 X");
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[radius]"));
+    }
+
+    /// <summary>A polar machine homes Y, the turntable, with homebed.g</summary>
+    /// <remarks>
+    /// RepRapFirmware means to: PolarKinematics::GetHomingFileName renames homey.g to it, but only when the default has
+    /// refused to name one
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L263">PolarKinematics.cpp</see>).
+    /// So a polar G28 Y runs homey.g, as seen on the emulation bench, and homebed.g is never run. DSF runs the macro
+    /// RepRapFirmware names for the turntable (rrf-differences.md section 2.5)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    [Category("KnownGap")]
+    public async Task APolarMachineHomesTheTurntableWithHomebed()
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, Polar);
+
+        await bench.Host.ExecuteCodeAsync("G28 Y");
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[bed]"));
+    }
+
+    /// <summary>A polar machine homes everything with homeall.g</summary>
+    /// <remarks>RRF truth: the default Kinematics::GetHomingFileName names homeall.g for every axis. Seen on the emulation bench</remarks>
+    [Test]
+    public async Task APolarMachineHomesEverythingWithHomeall()
+    {
+        await using Bench bench = await StartAsync(false, KinematicsMacros, Polar);
+
+        await bench.Host.ExecuteCodeAsync("G28");
+
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all]"));
     }
 
     /// <summary>G28 waits for the moves already queued to finish before it homes anything</summary>
