@@ -54,12 +54,14 @@ public class M108Tests : BenchFixture
     /// M108 ends a wait, which completes successfully with no reply, and leaves the heater on at its target. M108 is
     /// sent from the same channel as the wait, which it reaches because it is prioritised
     /// </summary>
-    /// <remarks>RRF truth: GCodes2.cpp case 108, and the IsCancelWaitRequested checks of case 116/190/191 and GCodeState::m109WaitForTemperature</remarks>
+    /// <remarks>
+    /// RepRapFirmware's USB, serial, HTTP and Telnet inputs also look for M108 as it arrives and end the wait then
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodeInput.cpp#L331-L351">NetworkGCodeInput::Put</see>)
+    /// </remarks>
     [TestCase("T0", "M109 S60", 3)]
     [TestCase("M140 S60", "M116", 4)]
     [TestCase("", "M190 S60", 4)]
     [TestCase("", "M191 S60", 5)]
-    [RrfDifference]
     public async Task EndsWait(string setup, string code, int heaterNumber)
     {
         (Bench bench, HeatManager heat) = await StartAsync(setup);
@@ -83,9 +85,11 @@ public class M108Tests : BenchFixture
     }
 
     /// <summary>One M108 ends the waits of every channel</summary>
-    /// <remarks>RRF truth: GCodes::CancelWaitForTemperatures(false) cancels every GCodeBuffer that is waiting</remarks>
+    /// <remarks>
+    /// RepRapFirmware also ends the wait of every input that is waiting
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1288-L1298">GCodes::CancelWaitForTemperatures</see>)
+    /// </remarks>
     [Test]
-    [RrfDifference]
     public async Task EndsWaitsOnEveryChannel()
     {
         (Bench bench, HeatManager heat) = await StartAsync("M141 S60");

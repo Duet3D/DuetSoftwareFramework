@@ -109,9 +109,9 @@ class DDARing final
 	// How a stop chooses where to stop.
 	enum class StopKind : uint8_t
 	{
-		// RepRapFirmware's PauseMoves: skip to the first junction the toolpath is already slow
-		// enough to stop at, and change no move's profile. Finds nothing during a fast print,
-		// because lookahead has raised every junction speed above jerk, and the ring then drains.
+		// The search RepRapFirmware's PauseMoves makes first: skip to the first junction the toolpath
+		// is already slow enough to stop at, and change no move's profile. Finds nothing during a fast
+		// print, because lookahead has raised every junction speed above jerk, and the ring then drains.
 		AtExistingJunction = 0,
 
 		// Make a stopping point rather than looking for one - see Feedhold.
@@ -120,22 +120,22 @@ class DDARing final
 
 	// Skip to the first junction the ring can already stop at, and drop everything after it.
 	//
-	// A faithful port of RepRapFirmware's DDARing::PauseMoves, and the meaning of "already" is the
-	// whole of it: a move may be paused after only when its end speed is at or below the
-	// instantaneous speed change of every drive, so this changes no profile and commands no
-	// deceleration. Returns false when there is no such junction, which during a fast print is the
-	// usual answer - the caller then waits for the ring to drain, as RepRapFirmware does.
+	// A port of the search RepRapFirmware's DDARing::PauseMoves makes before it plans a deceleration of
+	// its own, and the meaning of "already" is the whole of it: a move may be paused after only when
+	// its end speed is at or below the instantaneous speed change of every drive, so this changes no
+	// profile and commands no deceleration. Returns false when there is no such junction, which during
+	// a fast print is the usual answer - the caller then waits for the ring to drain.
 	//
 	// Must run on the motion thread: freeing a move frees its segments.
 	bool PauseMoves(FeedholdOutcome& outcome) noexcept;
 
 	// Bring the ring to a controlled stop as early as it can, and drop everything after it.
 	//
-	// RepRapFirmware's PauseMoves searches for a junction whose end speed is already at or below
-	// jerk on every drive, and during a fast print lookahead has made sure there is not one, so it
-	// finds nothing and the whole ring drains. This makes a stopping point instead: it takes the
-	// earliest restartable boundary that is far enough away to decelerate to rest by, forces the end
-	// speed there to zero, re-plans backwards to the last committed move and frees the rest.
+	// Where PauseMoves finds no junction slow enough, this makes a stopping point, as RepRapFirmware's
+	// fast pause does: it takes the earliest restartable boundary that is far enough away to decelerate
+	// to rest by, forces the end speed there to zero, re-plans backwards to the last committed move and
+	// frees the rest. RepRapFirmware ends its deceleration wherever the speed reaches zero, not only at
+	// a boundary a print can resume from.
 	//
 	// A committed move cannot be touched - its segments are generated and on their way to the boards
 	// - so the earliest this can act is the first move after them. Returns false if nothing could be

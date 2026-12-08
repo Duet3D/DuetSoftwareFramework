@@ -126,10 +126,6 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 - `M116`, `M190` and `M191` keep a movement lock held by the code that ran the macro, as `M109` does. [MovementLockTests.ATemperatureWaitInAToolChangeKeepsTheToolChangesLock](../../SystemTests/Scenarios/Behaviour/Moves/MovementLockTests.cs)
 
-### 5.5 M108
-
-- It ends a temperature wait from any input, including the one that is waiting. [M108Tests.EndsWait](../../SystemTests/Scenarios/Codes/Heat/M108Tests.cs), [M108Tests.EndsWaitsOnEveryChannel](../../SystemTests/Scenarios/Codes/Heat/M108Tests.cs)
-
 ## 6. G-code and expressions
 
 ### 6.1 Error handling
@@ -137,7 +133,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - `M140` and `M141` change nothing when `H` is refused. RepRapFirmware goes on to apply `S` and `R`. [M140M141Tests.ARefusedHChangesNothing](../../SystemTests/Scenarios/Codes/Heat/M140M141Tests.cs)
 - A refused `M207` changes nothing. RepRapFirmware keeps the values read before the refused one, and stops at the first tool. [M207Tests.ARefusedM207ChangesNothing](../../SystemTests/Scenarios/Codes/Tools/M207Tests.cs)
 - `M207` checks its parameters when there are no tools. RepRapFirmware reads them only per tool. [M207Tests.M207WithNoToolsChecksItsParameters](../../SystemTests/Scenarios/Codes/Tools/M207Tests.cs)
-- `M140`, `M141`, `M190` and `M191` report every heater of the slot, where RepRapFirmware reports the last. [M140M141Tests.ReportsEveryHeaterOfSlot](../../SystemTests/Scenarios/Codes/Heat/M140M141Tests.cs), [M190M191Tests.ReportsEveryHeaterOfSlot](../../SystemTests/Scenarios/Codes/Heat/M190M191Tests.cs)
+- `M140`, `M141`, `M190` and `M191` reply with the most severe result of the slot's heaters, where RepRapFirmware replies with the last heater's result, so an earlier heater's warning or error is reported as a success. [M140M141Tests.ReportsEveryHeaterOfSlot](../../SystemTests/Scenarios/Codes/Heat/M140M141Tests.cs), [M190M191Tests.ReportsEveryHeaterOfSlot](../../SystemTests/Scenarios/Codes/Heat/M190M191Tests.cs)
 - `M557` refuses fewer than 2 points along an axis and a third axis range. [M557Tests.M557RefusedByTheGridCheckLeavesItIntact](../../SystemTests/Scenarios/Codes/Compensation/M557Tests.cs), [M557Tests.M557RefusesThreeAxes](../../SystemTests/Scenarios/Codes/Compensation/M557Tests.cs)
 - A refused `M557` leaves the grid as it was. RepRapFirmware keeps a grid its check rejected. [M557Tests.M557RefusedByTheGridCheckLeavesItIntact](../../SystemTests/Scenarios/Codes/Compensation/M557Tests.cs)
 - `M915` tells every board when one refuses, as `M906` does. RepRapFirmware stops at the first. [M915Tests.M915ReportsABoardsRefusalAndStillTellsTheOthers](../../SystemTests/Scenarios/Codes/Drivers/M915Tests.cs)
@@ -173,9 +169,8 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 
 - A variable cannot hold an object model reference, such as `var a = move.axes`. [VariableTests.AVariableCannotHoldACollectionOfObjects](../../SystemTests/Scenarios/Behaviour/Interpreter/VariableTests.cs)
 
-## 7. A pause stops the machine sooner than RepRapFirmware's does
+## 7. Pausing a job
 
-- `M25`, and a pause caused by an event, decelerates to a stop at the earliest segment boundary it can, after the segments already sent to the boards, and drops the rest of the queue. RepRapFirmware stops only where the queue already slows down enough, so it usually runs out everything queued. [AsyncPauseTests.PauseStopsMidMove](../../SystemTests/Scenarios/Behaviour/JobControl/AsyncPauseTests.cs), [AsyncPauseTests.AnEventPauseStopsMidMove](../../SystemTests/Scenarios/Behaviour/JobControl/AsyncPauseTests.cs), [DdaRingTests.TestPauseMovesFindsNothingInAFastRun](../../DuetRealtimeCore/tests/DdaRingTests.cpp), [DdaRingTests.TestFeedholdStopsWhereAPauseCannot](../../DuetRealtimeCore/tests/DdaRingTests.cpp), [DdaRingTests.TestFeedholdLeavesCommittedMovesAlone](../../DuetRealtimeCore/tests/DdaRingTests.cpp)
 - A job paused inside a `while` loop carries on in the iteration it stopped in, with the local variables of that point. RepRapFirmware keeps the iteration count and the variables that it had read ahead to. [JobEdgeCaseTests.PauseInsideWhileLoop](../../SystemTests/Scenarios/Behaviour/JobControl/JobEdgeCaseTests.cs), [JobEdgeCaseTests.PauseInsideWhileLoopBeforeTheFirstMove](../../SystemTests/Scenarios/Behaviour/JobControl/JobEdgeCaseTests.cs)
 - An event that pauses the job in a macro that cannot be restarted runs out the queue and holds the macro at its next code, where the resume carries on. RepRapFirmware drops moves of the macro that it does not make after the resume. [HeldMacroPauseTests.EventInAPlainMacro](../../SystemTests/Scenarios/Behaviour/JobControl/HeldMacroPauseTests.cs)
 - `M600` takes the place of a pause that waits for a macro to end. RepRapFirmware keeps the first request and forgets the `M600`. [HeldMacroPauseTests.M600ReplacesAPendingM25](../../SystemTests/Scenarios/Behaviour/JobControl/HeldMacroPauseTests.cs)

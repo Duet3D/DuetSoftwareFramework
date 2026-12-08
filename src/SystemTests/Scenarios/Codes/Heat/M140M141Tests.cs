@@ -466,7 +466,13 @@ public class M140M141Tests : BenchFixture
     }
 
     /// <summary>A refused H changes nothing, so S and R on the same line are not applied either</summary>
-    /// <remarks>RRF GCodes2.cpp case 140/141 reports the bad H and goes on to apply S and R; rrf-differences.md section 6.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware reports the bad heater number but goes on with the rest of the line: it sets the slot's existing
+    /// heaters to S and R and switches them on
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2330-L2441">M140/M141</see>),
+    /// and because switching a heater on sets the code's result, the refusal can be reported as a success. DSF refuses
+    /// the whole code, as it does any code with a refused parameter (rrf-differences.md section 6.1)
+    /// </remarks>
     [TestCase("M140 P1 H40 S50 R40", false)]
     [TestCase("M141 H40 S50 R40", true)]
     [RrfDifference]
@@ -488,21 +494,27 @@ public class M140M141Tests : BenchFixture
         });
     }
 
-    /// <summary>A warning from each heater of a slot is reported, not only the last</summary>
-    /// <remarks>RRF GCodes2.cpp case 140/141 keeps only the last heater's reply; rrf-differences.md section 6.1</remarks>
+    /// <summary>A warning from any heater of a slot is the reply, even if the last heater succeeds</summary>
+    /// <remarks>
+    /// RepRapFirmware passes on the text every heater's board answers with, but the code's result is that of the last
+    /// heater it switches on
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2392-L2421">M140/M141</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L940-L946">CanInterface::SendRequestAndGetStandardReply</see>),
+    /// so an earlier heater's warning or error is reported as a success when the last heater takes its setpoint. DSF
+    /// reports the most severe result of all the heaters, so heater 3's warning here is a warning reply where
+    /// RepRapFirmware would reply with success (rrf-differences.md section 6.1)
+    /// </remarks>
     [TestCase("M140")]
     [TestCase("M141")]
     [RrfDifference]
     public async Task ReportsEveryHeaterOfSlot(string code)
     {
         await using Bench bench = await StartAsync($"{code} H3:4");
-        bench.CanMaster.AnswerWith<CanMessageSetHeaterTemperatureV1>(message => (CodeResult.Warning, $"heater {message.HeaterNumber} is still tuning"));
+        bench.CanMaster.AnswerWith<CanMessageSetHeaterTemperatureV1>(message =>
+            message.HeaterNumber == 3 ? (CodeResult.Warning, "heater 3 is still tuning") : (CodeResult.Ok, ""));
 
         string reply = await bench.Host.ExecuteCodeAsync($"{code} S50");
-        Assert.Multiple(() =>
-        {
-            Assert.That(reply, Reply.IsWarning("heater 3 is still tuning"));
-            Assert.That(reply, Reply.IsWarning("heater 4 is still tuning"));
-        });
+        Assert.That(reply, Reply.IsWarning("heater 3 is still tuning"),
+                    "heater 3's warning stands, although heater 4, switched on after it, took its setpoint");
     }
 }
