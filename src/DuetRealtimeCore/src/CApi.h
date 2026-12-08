@@ -203,19 +203,13 @@ extern "C"
 	// needs: the position at the instant the switch fired rather than the one the stop message
 	// caught. Only this side can answer it, because only this side planned the move.
 	//
-	// `usedTimestamp` reports whether the answer came from evaluating at `whenTicks` or from where the
-	// drive is now. It is 0 when `whenTicks` is 0 - what a board using the older message reports - and
-	// when the step-clock fit is not yet trusted. Falling back leaves the travel between the trigger and
-	// the report uncorrected, which the caller has to be able to tell.
-	//
 	// Returns 1 on success, 0 if no such move is kept or it does not move `drive`.
 	int32_t DuetRT_MotionGetPositionAt(DuetRTHandle* h,
 									   uint32_t moveId,
 									   int32_t drive,
 									   uint32_t whenTicks,
 									   int32_t* stepsTakenOut,
-									   int32_t* endpointOut,
-									   int32_t* usedTimestampOut);
+									   int32_t* endpointOut);
 
 	// Force motor positions, after homing or a move that stopped early. The endpoint each ring
 	// measures its next move from follows, because a move is scheduled as the difference between two

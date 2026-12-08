@@ -467,10 +467,9 @@ internal static partial class NativeMethods
     /// <param name="handle">Interface handle</param>
     /// <param name="moveId">The move, or zero for the latest move that checks endstops</param>
     /// <param name="drive">Logical drive</param>
-    /// <param name="whenTicks">Master step-clock time to evaluate at, zero if none was reported</param>
+    /// <param name="whenTicks">Master step-clock time to evaluate at</param>
     /// <param name="stepsTaken">Receives the steps its boards had taken since the move started</param>
     /// <param name="endpoint">Receives its endpoint in microsteps</param>
-    /// <param name="usedTimestamp">Receives 1 if the answer came from <paramref name="whenTicks"/></param>
     /// <returns>1 on success, 0 if the engine keeps no such move or it does not move the drive</returns>
     /// <remarks>
     /// The one question only the native side can answer: it planned the move, so it can evaluate its
@@ -479,8 +478,7 @@ internal static partial class NativeMethods
     /// </remarks>
     [LibraryImport(LibraryName)]
     internal static partial int DuetRT_MotionGetPositionAt(IntPtr handle, uint moveId, int drive, uint whenTicks,
-                                                            out int stepsTaken, out int endpoint,
-                                                            out int usedTimestamp);
+                                                            out int stepsTaken, out int endpoint);
 
     /// <summary>
     /// Force motor positions, after homing or a move that stopped early

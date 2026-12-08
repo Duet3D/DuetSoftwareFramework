@@ -153,16 +153,10 @@ namespace Duet::Sbc
 		// Where a drive was at `whenTicks` on the raw step clock during move `moveId`, a move that
 		// checks endstops (see CheckedMove), or during the latest such move if `moveId` is 0: what
 		// undoing an endstop overshoot needs, the position at the moment the switch fired rather than
-		// the one the stop message caught.
-		//
-		// `usedTimestamp` says whether the answer came from evaluating at `whenTicks` or at the
-		// present. It is false when `whenTicks` is zero, which is what a board using the older message
-		// reports, and when the step-clock fit is not yet trusted. The present is later than the
-		// trigger by the time the report took to arrive, so that answer includes the travel in between.
-		//
-		// Any thread may call it. Nothing if no such move is kept or it does not move `drive`.
-		[[nodiscard]] std::optional<Motion::DriveLocation> GetPositionAt(uint32_t moveId, size_t drive, uint32_t whenTicks,
-																		 bool& usedTimestamp) const;
+		// the one the stop message caught. Any thread may call it. Nothing if no such move is kept or
+		// it does not move `drive`.
+		[[nodiscard]] std::optional<Motion::DriveLocation> GetPositionAt(uint32_t moveId, size_t drive,
+																		 uint32_t whenTicks) const;
 
 		// What DCS decides from its own state each cycle, stored rather than called: the motion
 		// thread must never wait on the managed side to answer a question.

@@ -15,8 +15,7 @@ namespace SystemTests.Scenarios.Behaviour.Moves;
 /// <remarks>
 /// RRF CanMotion::GetUrgentMessage sends RevertPosition with finalStepCounts the net steps the
 /// driver had taken when the endstop fired (DriveMovement::GetNetStepsTakenThisMove), evaluated at
-/// the trigger time or, without one, at the present (EndstopHitDetails::SetAction), and clocksAllowed
-/// BasicDriverPositionRevertMillis. The expansion board winds back whatever it took beyond that
+/// the trigger time, and clocksAllowed BasicDriverPositionRevertMillis. The expansion board winds back whatever it took beyond that
 /// (Move::RevertPosition)
 /// </remarks>
 [TestFixture]
@@ -30,9 +29,6 @@ public class EndstopRevertTests : BenchFixture
 
     /// <summary>How far into a move the switch closes, mm; well inside its constant-speed phase</summary>
     private const float SwitchAt = 25.0f;
-
-    /// <summary>The longest a stop report may take to reach DuetControlServer, in step clocks</summary>
-    private const uint ReportLatencyAllowance = (uint)MotionLimits.StepClockRate;
 
     private static Task<Bench> StartAsync()
         => Bench.With(Machines.X, XEndstopLine).StartRelativeAsync();
@@ -50,17 +46,13 @@ public class EndstopRevertTests : BenchFixture
     /// <summary>Wait until the switch closes, then report it and the stop as the controller would</summary>
     /// <param name="bench">The bench</param>
     /// <param name="move">The move the switch stops</param>
-    /// <param name="withTimestamp">Whether the stop carries the time the switch closed</param>
-    /// <returns>The master step clock when the stop was reported</returns>
-    private static async Task<uint> CloseSwitchAsync(Bench bench, ScheduledMove move, bool withTimestamp)
+    private static async Task CloseSwitchAsync(Bench bench, ScheduledMove move)
     {
         uint closesAt = move.WhenReaching(SwitchAt);
         await bench.CanMaster.WaitUntilAsync(() => (int)(bench.CanMaster.Clock.MasterClock - closesAt) > 0, 20_000,
                                              $"the move reaching {SwitchAt} mm");
-        uint reportedAt = bench.CanMaster.Clock.MasterClock;
         bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
-        bench.CanMaster.InjectMotionStopped(withTimestamp ? closesAt : 0, move.MoveId, (Machines.DriverBoard, Machines.XDriver));
-        return reportedAt;
+        bench.CanMaster.InjectMotionStopped(closesAt, move.MoveId, (Machines.DriverBoard, Machines.XDriver));
     }
 
     /// <summary>The one RevertPosition sent, checked for the board, driver and duration</summary>
@@ -91,10 +83,8 @@ public class EndstopRevertTests : BenchFixture
     public async Task HomingStopWithATimestampRevertsToWhereTheSwitchClosed()
     {
         await using Bench bench = await StartAsync();
-        await WaitForClockSyncAsync(bench);
-
         (Task<string> homing, ScheduledMove move) = await StartSearchAsync(bench, 1);
-        await CloseSwitchAsync(bench, move, withTimestamp: true);
+        await CloseSwitchAsync(bench, move);
         Assert.That(await homing, Reply.IsEmpty, "the homing move ends at the switch");
 
         CanMessageRevertPosition revert = TheRevert(bench);
@@ -118,10 +108,8 @@ public class EndstopRevertTests : BenchFixture
     public async Task StopWithATimestampLeavesTheAxisWhereTheBoardWasWoundBackTo()
     {
         await using Bench bench = await StartAsync();
-        await WaitForClockSyncAsync(bench);
-
         (Task<string> search, ScheduledMove move) = await StartSearchAsync(bench, 4);
-        await CloseSwitchAsync(bench, move, withTimestamp: true);
+        await CloseSwitchAsync(bench, move);
         Assert.That(await search, Reply.IsEmpty, "the move ends at the switch");
 
         CanMessageRevertPosition revert = TheRevert(bench);
@@ -141,8 +129,6 @@ public class EndstopRevertTests : BenchFixture
     {
         const float speed = 100.0f, closesAt = 4.0f, reportedAt = 15.0f;
         await using Bench bench = await StartAsync();
-        await WaitForClockSyncAsync(bench);
-
         (Task<string> search, ScheduledMove move) = await StartSearchAsync(bench, 4, speed);
         Assert.That(move.Header.AccelDistance, Is.InRange(closesAt, reportedAt),
                     "the switch closes while X accelerates, and the stop is reported once it no longer does");
@@ -161,25 +147,21 @@ public class EndstopRevertTests : BenchFixture
     }
 
     /// <summary>
-    /// A stop without a timestamp winds the driver back to where it was when the stop was reported,
-    /// not to where its last finished phase of the move left it
+    /// A switch that was already closed when the move arrived stops it at its start, which is the
+    /// trigger time DuetCANMaster reports for it: the driver took no steps, and the axis stays where it
+    /// was
     /// </summary>
     [Test]
-    public async Task StopWithoutATimestampRevertsToWhereTheDriveWasWhenReported()
+    public async Task StopAtTheMoveStartRevertsToWhereTheMoveStarted()
     {
         await using Bench bench = await StartAsync();
-        await WaitForClockSyncAsync(bench);
 
         (Task<string> search, ScheduledMove move) = await StartSearchAsync(bench, 4);
-        uint reportedAt = await CloseSwitchAsync(bench, move, withTimestamp: false);
+        bench.CanMaster.InjectMotionStopped(move.Header.WhenToExecute, move.MoveId, (Machines.DriverBoard, Machines.XDriver));
         Assert.That(await search, Reply.IsEmpty, "the move ends at the switch");
 
         CanMessageRevertPosition revert = TheRevert(bench);
-        double stepsWhenReported = move.DistanceWhileCruisingAt(reportedAt) * Machines.XyStepsPerMm;
-        double stepsSoonAfter = move.DistanceWhileCruisingAt(reportedAt + ReportLatencyAllowance) * Machines.XyStepsPerMm;
-        Assert.That(-revert.FinalStepCounts[0], Is.InRange(stepsWhenReported - 1, stepsSoonAfter),
-                    "the steps X had taken by the time the stop reached DuetControlServer");
-        Assert.That(await XStepsAsync(bench), Is.EqualTo(revert.FinalStepCounts[0]).Within(0.01),
-                    "move.axes[0].userPosition is where the board was wound back to");
+        Assert.That(revert.FinalStepCounts[0], Is.Zero, "X took no steps");
+        Assert.That(await XStepsAsync(bench), Is.Zero, "move.axes[0].userPosition is where the move started");
     }
 }

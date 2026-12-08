@@ -125,7 +125,6 @@ internal sealed class EndstopCorrection(
     private long _revertsSent;
     private long _positionsAdopted;
     private long _positionsRefused;
-    private long _correctionsWithoutTimestamp;
 
     /// <summary>
     /// Drives the move in flight armed an endstop for
@@ -509,20 +508,11 @@ internal sealed class EndstopCorrection(
                 continue;
             }
 
-            if (!nativeLink.GetPositionAt(moveId, drive, whenTriggered, out int stepsTaken, out int position,
-                                          out bool usedTimestamp))
+            if (!nativeLink.GetPositionAt(moveId, drive, whenTriggered, out int stepsTaken, out int position))
             {
                 Interlocked.Increment(ref _positionQueriesFailed);
                 logger.LogWarning("The motion engine could not say where drive {Drive} was when the endstop fired", drive);
                 continue;
-            }
-
-            if (!usedTimestamp)
-            {
-                Interlocked.Increment(ref _correctionsWithoutTimestamp);
-                // The engine located the drive now rather than at the trigger, so the travel while
-                // the report was on its way is not reverted
-                logger.LogDebug("Reverting drive {Drive} without a trigger timestamp", drive);
             }
 
             if (numReverting >= IntArray8.Length)
@@ -640,8 +630,7 @@ internal sealed class EndstopCorrection(
             + $"{Interlocked.Read(ref _positionQueriesFailed)} unlocatable), "
             + $"{Interlocked.Read(ref _revertsSent)} reverts sent, "
             + $"{Interlocked.Read(ref _positionsAdopted)} positions adopted "
-            + $"({Interlocked.Read(ref _positionsRefused)} refused, "
-            + $"{Interlocked.Read(ref _correctionsWithoutTimestamp)} without a trigger timestamp), "
+            + $"({Interlocked.Read(ref _positionsRefused)} refused), "
             + appliedText);
 
         if (_lastCorrection is string lastCorrection)

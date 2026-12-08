@@ -13,6 +13,7 @@
 #  include "CanMotion.h"
 #  include "ExpansionManager.h"
 #  include <CanMessageBuffer.h>
+#  include <Movement/StepTimer.h>
 #  include <Platform/OutputMemory.h>
 #  include <Platform/Platform.h>
 #  include <Platform/RepRap.h>
@@ -160,15 +161,13 @@ static void HandleFirmwareBlockRequest(CanMessageBuffer& buf) noexcept
 // itself; reading one as the other shifts every handle. Both carry a reading, which for a stall is
 // the bitmap of the reporting board's stalled drivers and is the only thing that says which motor
 // stalled. Only V2 carries the trigger timestamp, which is what lets the SBC undo the overshoot; a
-// V1 board can only be stopped where the message found it
+// V1 trigger is placed when the message is handled
 static void HandleInputStateChanged(CanMessageBuffer& buf, CanMessageType id) noexcept
 {
 #if HAS_SBC_INTERFACE
 	const CanAddress src = buf.id.Src();
 	SbcProtocol::MotionStoppedDriver stopped[SbcProtocol::MaxMotionStoppedDrivers];
 	size_t numStopped = 0;
-	// V1 carries no trigger timestamp; zero tells the SBC to correct from where the message
-	// found the drives instead, which keeps the overshoot V2 exists to remove
 	uint32_t whenTriggered = 0;
 	uint32_t moveId = 0;
 
@@ -204,6 +203,10 @@ static void HandleInputStateChanged(CanMessageBuffer& buf, CanMessageType id) no
 	}
 	else
 	{
+		// V1 carries no trigger timestamp, so the trigger is placed when the message is handled, as
+		// RepRapFirmware does for a trigger without a time. That keeps the overshoot the message took
+		// to arrive, which V2 exists to remove, but is still before the drivers are stopped
+		whenTriggered = StepTimer::GetTimerTicks();
 		const CanMessageInputChangedV1& msg = buf.msg.inputChangedV1;
 		for (unsigned int i = 0; i < msg.numHandles && i < ARRAY_SIZE(msg.results); ++i)
 		{

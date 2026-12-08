@@ -35,10 +35,6 @@ internal sealed record ScheduledMove(ScheduleMoveHeader Header, ScheduleMoveDriv
         return Header.WhenToExecute + (uint)Math.Round(clocks);
     }
 
-    /// <summary>How far (mm) a move from rest has travelled by a master step clock reading in its constant-speed phase</summary>
-    public double DistanceWhileCruisingAt(uint when)
-        => Header.AccelDistance + (Header.TopSpeed * (double)(int)(when - Header.WhenToExecute - Header.AccelClocks));
-
     /// <summary>Whether the header's flags byte carries the given flag</summary>
     public bool Has(ScheduleMoveFlags flag) => ((ScheduleMoveFlags)Header.Flags & flag) != 0;
 

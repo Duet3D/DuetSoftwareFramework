@@ -456,6 +456,11 @@ anything relative to *now*, and only the controller has a *now* the boards are s
 timestamp that comes out more than 10 ms old is discarded in favour of the present, because at that
 age it is wrong rather than late.
 
+Every report carries a trigger time. A board on `CanMessageInputChangedV1`, which has no timestamp, is
+given the controller's clock when the message is handled. A switch that was already closed when the
+move arrived is given the move's start, on the raw clock (`whenToExecute` plus the movement delay),
+so its drivers are located as having taken no steps.
+
 *Why the controller and not the SBC:* an axis at 100 mm/s covers a millimetre every 10 ms. A round
 trip out to DCS and back would overrun the switch visibly. The controller is the only component close
 enough, which is why it carries `endstopWatches` at all.
@@ -512,7 +517,7 @@ decision, and it runs under the planner lock:
    of the profile at that instant. That is what the boards compute from the `ScheduleMove` packet, and
    it is RepRapFirmware's `DriveMovement::GetNetStepsTakenThisMove`, which RRF documents as valid only
    for isolated moves. The timestamp is converted into the movement timebase and the profile evaluated
-   there, or at the present when there is no usable timestamp. The record never changes once it is
+   there. The record never changes once it is
    written, so the answer depends neither on how far the motion thread has got through the move nor
    on which thread asks.
 4. **Send the wind-back.** `CanMessageRevertPosition` says what the move should have amounted to, as
@@ -664,14 +669,12 @@ Most of the subtlety in this path is time, so it is worth stating plainly which 
 
 The last two are where mistakes hide. A trigger timestamp is a reading of the **raw** clock; a
 segment is timed in the **movement** timebase; evaluating one against the other reads the switch as
-having fired `movementDelay` later than it did. And until the fit is trusted, a controller timestamp
-means nothing at all on the SBC - `GetPositionAt` reports whether it used the timestamp or fell back
-to where the drives are now, so the caller knows which answer it got. Falling back leaves the travel
-between the trigger and the report uncorrected, which is a small error; using an unsynchronised clock
-gives a position with no relation to where the move stopped.
+having fired `movementDelay` later than it did. The SBC's model of the clock plays no part in
+locating a stop: the trigger time and the move's start are both readings of the controller's clock,
+so the stop is located correctly before the fit is trusted.
 
 `M122` reports whether the clock is synchronised and how far the movement timebase lags, because
-nothing else shows either and an unfitted clock breaks nothing until an endstop fires.
+nothing else shows either.
 
 ---
 
@@ -730,7 +733,8 @@ that was never tripped and looks exactly like a stop that was thrown away.
 ## 13. Known limits
 
 - **`CanMessageInputChangedV1` carries no timestamp.** Only V2 has `GetWhen`. A board on the older
-  message is stopped where the message found it and keeps its overshoot. Inherent to the format.
+  message is located when the controller handles the message, so it keeps the overshoot the message
+  took to arrive. Inherent to the format.
 - **A board that resets after startup loses its monitors, and nothing re-creates them.** An
   announcement refreshes the board's description in the object model and no more, so the endstops on
   a board that rebooted stop being watched and stop being reported - silently, because an endstop

@@ -283,7 +283,6 @@ public class ScheduleMoveEndstopTests : BenchFixture
         const float firedAt = 10.0f, reportedAt = 40.0f;
         await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"")
                                              .StartRelativeAsync();
-        await ProbeSetup.WaitForClockSyncAsync(bench);
         Task<string> stopping = bench.Host.ExecuteCodeAsync("G1 H4 X-100 F3000");
 
         ScheduledMove move = await WaitForArmedMoveAsync(bench, "the move arriving armed");
