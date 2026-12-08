@@ -105,7 +105,7 @@ namespace DuetPluginService.Commands
                     {
                         await File.WriteAllLinesAsync(maskRecord, maskedUnits, CancellationToken.None);
                     }
-                    else
+                    else if (File.Exists(maskRecord))
                     {
                         File.Delete(maskRecord);
                     }
@@ -137,7 +137,7 @@ namespace DuetPluginService.Commands
                 {
                     await File.WriteAllLinesAsync(maskRecord, maskedUnits, Program.CancellationToken);
                 }
-                else
+                else if (File.Exists(maskRecord))
                 {
                     File.Delete(maskRecord);
                 }
