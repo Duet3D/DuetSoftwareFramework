@@ -150,3 +150,27 @@ Options:
 - **(c)** Keep it as it is.
 
 Decision: (a). A negative axis value is refused wherever a negative extruder value is, in `M201`, `M203`, `M205`, `M566`, `M913` and `M917`. A one-line reader change in each handler's axis branch, not fragile.
+
+## 21. `G28` naming a hidden axis runs that axis' macro
+
+RepRapFirmware's `G28` takes the letter of a hidden axis ([GCodes.cpp:3741](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L3741)) but looks for its macro only among the visible axes ([Kinematics.cpp:190](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/Kinematics.cpp#L190)). It finds none, so it answers "Must home axes [XY] before homing [U]" while X or Y is unhomed, and "Homing file  not found", with an empty name, once they are homed ([GCodes4.cpp:385](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L385)). Seen on the emulation bench with U hidden by `M584 U0.3 P3`, and on a machine running 3.6.3 with a hidden A, where it also logged "Timeout while waiting for macro file  (channel HTTP)". DSF runs `home<letter>.g` for the axis ([KinematicsEngine.cs:885](../../src/DuetControlServer/Motion/Kinematics/KinematicsEngine.cs#L885)).
+
+Options:
+
+- **(a)** Run `home<letter>.g` for a named hidden axis, as for a visible one, and record the difference.
+- **(b)** Answer as RepRapFirmware does.
+- **(c)** Leave it untested until the bug is reported to RepRapFirmware.
+
+Decision: (a). [G28Tests.G28NamingAHiddenAxisRunsItsMacro](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) is marked `[RrfDifference]` and listed in [rrf-differences.md section 2.5](../../src/Documentation/articles/rrf-differences.md). DSF already behaves this way, so nothing to implement and nothing fragile.
+
+## 22. A polar machine homes with `homeradius.g` and `homebed.g`
+
+RepRapFirmware's `PolarKinematics::GetHomingFileName` renames `homex.g` to `homeradius.g` and `homey.g` to `homebed.g` only when the default has refused to name a macro ([PolarKinematics.cpp:263](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L263)), where `ScaraKinematics` renames when the default has named one. So a polar `G28 X` runs `homex.g` and `G28 Y` runs `homey.g`, as seen on the emulation bench, and the polar macros are never run. Tony considers it likely a RepRapFirmware bug. DSF runs `homeradius.g` for X and `homey.g` for Y ([PolarKinematicsEngine.cs:431](../../src/DuetControlServer/Motion/Kinematics/PolarKinematicsEngine.cs#L431)).
+
+Options:
+
+- **(a)** Run `homeradius.g` for X and `homebed.g` for Y, the macros RepRapFirmware names for polar machines, and record the difference.
+- **(b)** Run `homex.g` and `homey.g`, as RepRapFirmware does.
+- **(c)** Keep DSF as it is.
+
+Decision: (a). [G28Tests.APolarMachineHomesTheRadiusWithHomeradius](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) passes and [G28Tests.APolarMachineHomesTheTurntableWithHomebed](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) is a known gap; both are marked `[RrfDifference]` and listed in [rrf-differences.md section 2.5](../../src/Documentation/articles/rrf-differences.md). A one-line change in `PolarKinematicsEngine.GetHomingFileName`, not fragile.
