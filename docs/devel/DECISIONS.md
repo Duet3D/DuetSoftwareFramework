@@ -139,9 +139,49 @@ Options:
 
 Decision: (a). `WRITING_SYSTEM_TESTS.md` says a code with no handler asserts `Reply.IsWarning(CodeErrors.NotSupported)` and a declined form `Reply.IsError(CodeErrors.NotSupported)`, which the scenarios already do. A documentation change, not fragile.
 
-## 17. The heaters are resumed after a probe's board refuses to watch the probe
+## 20. Negative values: an extruder's refused, an axis' raised to the minimum
 
-With `M558 B1`, RRF suspends every heater before a tap: `probingAtPoint2b` ([GCodes4.cpp#L1342](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1342)) for G30, `gridProbing2b` ([GCodes4.cpp#L938](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L938)) for G29. It resumes them when the probe is already triggered ([GCodes4.cpp#L1372](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1372), [#L966](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L966)) and after the probing move ([GCodes4.cpp#L1413](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1413), [#L1001](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1001)). When the board refuses `SetProbing(true)`, RRF only sets "failed to enable probe" and retracts the probe ([GCodes4.cpp#L1385-L1390](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1390), [#L976-L981](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L976-L981)), so the heaters stay suspended until something else resumes them. DSF's `DiveAsync`, which G30 and G29 share, resumes the heaters however the tap ended, in its `finally` ([GCodeHandler.Probing.cs#L584](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L584)).
+[rrf-differences.md section 3.1](../../src/Documentation/articles/rrf-differences.md) has DSF refuse a negative extruder value in `M92`, `M201`, `M203`, `M205`, `M350`, `M566`, `M906`, `M913` and `M917`. For `M201`, `M203`, `M205`, `M566`, `M913` and `M917` RepRapFirmware raises a negative axis value and a negative extruder value alike to the minimum (for example [Move::SetInstantDv](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L182-L184)), and DSF still raises a negative axis value ([MCodeHandler.Motion.cs:174](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L174)) while refusing an extruder's ([MCodeHandler.Motion.cs:188](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L188)), as [M201Tests.M201RefusesANegativeExtruderValue](../../src/SystemTests/Scenarios/Codes/Motion/M201Tests.cs#L85) asserts. So one code treats the two differently where RepRapFirmware does not. On the emulation bench RepRapFirmware gives an extruder 0.01 steps/mm for `M92 E-100`, 0.1 for `M201 E-100`, 30 for `M203 E-100`, 6.0 for `M566 E-60`, and 0 % for `M913 E-10` and `M917 E-10`; it stores `M906 E-100` as -100 mA, and `M350 E-1:64` skips extruder 0 and sets extruder 1 with no error.
+
+Options:
+
+- **(a)** Refuse a negative value for an axis too, in every code that refuses one for an extruder.
+- **(b)** Raise a negative extruder value to the minimum, as RepRapFirmware does, and refuse only where RepRapFirmware stores a negative value (`M906`) or skips it silently (`M350`).
+- **(c)** Keep it as it is.
+
+Decision: (a). A negative axis value is refused wherever a negative extruder value is, in `M201`, `M203`, `M205`, `M566`, `M913` and `M917`. A one-line reader change in each handler's axis branch, not fragile.
+
+## 21. Endstop switch input monitors use RRF's 30 ms minimum report interval, not 0
+
+RRF creates a switch endstop's input monitor with [`SwitchEndstop::MinimumSwitchReportInterval`](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.h#L52), 30 ms (`m574-endstop-switch-low` records `minInterval` 30). DSF sent 0, on the argument that it stops the move at the first edge and accepts the chatter. The interval does not delay the first edge, and the board timestamps the edge in its interrupt, so once the position at the trigger timestamp is used the revert lands on that edge whatever the interval.
+
+Options:
+
+- **(a)** Keep 0: every change is reported, with no bound on how often a bouncing switch reports.
+- **(b)** Match RRF: 30 ms.
+
+Decision: (b). [`EndstopMinReportInterval`](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L81) is 30, pinned by `M574Tests.SwitchEndstopAsksTheBoardCarryingItsPinToWatchIt`. A one-line change, and not fragile. Answered as question 7. A change held back by the interval and reaching the controller more than 10 ms late has its time replaced by the controller's present, so the travel during the hold is not wound back ([endstops.md §3](../../src/Documentation/articles/endstops.md)).
+
+## 22. The SPI protocol version stays at 8 for the header's master clock
+
+The SPI transfer header's `masterClock` carries the controller's step clock when the previous full transfer completed, read in DuetCANMaster's SPI interrupt, rather than when the controller armed the transfer. DuetRealtimeCore pairs it with its own timestamp of that previous transfer, and takes no sample across an outage. The wire layout is unchanged. [`MessageFormats.h`](../../lib/DuetSpiInterface/include/DuetSpiProtocol/MessageFormats.h) says `ProtocolVersion` is incremented whenever the protocol details change, but recent changes to what a field means (a CAN request answered with one result code, an endstop watch the controller could not record) left it at 8.
+
+Options:
+
+- **(a)** Leave `ProtocolVersion` at 8, as for the recent changes to field meanings.
+- **(b)** Bump it to 9 on both sides (`MessageFormats.h`, the C# and scripted-controller copies), so that a mismatched pair refuses to connect and asks for the firmware to be updated.
+
+Decision: (a). Answered as question 8. A mismatched pair still connects:
+
+- An older DuetControlServer with this DuetCANMaster keeps rejecting the step-clock fit.
+- This DuetControlServer with an older DuetCANMaster still synchronises, because the older firmware reads the clock as it arms the next transfer, just after the previous one completed.
+- `MotionStopped.whenTriggered` is now always a time, so this DuetControlServer no longer locates a stop at its own present when it is 0. An older DuetCANMaster still sends 0 for a `CanMessageInputChangedV1` board and for an input already active when the move arrives, and those stops are then wound back to a meaningless position.
+
+Leaving it is trivial and changes nothing; the cost is the silent degradation above for anyone updating one side only.
+
+## 23. The heaters are resumed after a probe's board refuses to watch the probe
+
+With `M558 B1`, RRF suspends every heater before a tap: `probingAtPoint2b` ([GCodes4.cpp#L1342](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1342)) for G30, `gridProbing2b` ([GCodes4.cpp#L938](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L938)) for G29. It resumes them when the probe is already triggered ([GCodes4.cpp#L1372](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1372), [#L966](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L966)) and after the probing move ([GCodes4.cpp#L1413](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1413), [#L1001](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1001)). When the board refuses `SetProbing(true)`, RRF only sets "failed to enable probe" and retracts the probe ([GCodes4.cpp#L1385-L1390](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1390), [#L976-L981](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L976-L981)), so the heaters stay suspended until something else resumes them. DSF resumes the heaters however the tap ended: `ProbeAtPointAsync`, which G30 and G29 share, does it in a `finally` until the probing move starts ([GCodeHandler.Probing.cs#L473](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L473)), and `DiveAsync` in its own from then on ([GCodeHandler.Probing.cs#L604](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L604)).
 
 The emulation bench reproduces it (`scripts/emulate.py run g30-refused-probe-heaters.yaml`). Resetting the probe's board with `M999 B1` makes it forget the probe's input monitor, so the board refuses the `ChangeInputMonitor` that `SetProbing(true)` sends. The heater is on another board, which is not reset:
 
@@ -199,44 +239,4 @@ Options:
 - **(a)** Always resume the heaters, in G30 and G29 alike.
 - **(b)** Follow RRF: leave the heaters suspended when the board refuses.
 
-Decision: (a). It is listed in `rrf-differences.md` and pinned for G30 and G29 by [M558Tests.M558B1ResumesTheHeatersWhenTheBoardRefusesToWatchTheProbe](../../src/SystemTests/Scenarios/Codes/Probes/M558Tests.cs#L917). Already implemented, as one `finally` shared by both codes, and not fragile: any way out of a tap passes through it.
-
-## 20. Negative values: an extruder's refused, an axis' raised to the minimum
-
-[rrf-differences.md section 3.1](../../src/Documentation/articles/rrf-differences.md) has DSF refuse a negative extruder value in `M92`, `M201`, `M203`, `M205`, `M350`, `M566`, `M906`, `M913` and `M917`. For `M201`, `M203`, `M205`, `M566`, `M913` and `M917` RepRapFirmware raises a negative axis value and a negative extruder value alike to the minimum (for example [Move::SetInstantDv](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L182-L184)), and DSF still raises a negative axis value ([MCodeHandler.Motion.cs:174](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L174)) while refusing an extruder's ([MCodeHandler.Motion.cs:188](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L188)), as [M201Tests.M201RefusesANegativeExtruderValue](../../src/SystemTests/Scenarios/Codes/Motion/M201Tests.cs#L85) asserts. So one code treats the two differently where RepRapFirmware does not. On the emulation bench RepRapFirmware gives an extruder 0.01 steps/mm for `M92 E-100`, 0.1 for `M201 E-100`, 30 for `M203 E-100`, 6.0 for `M566 E-60`, and 0 % for `M913 E-10` and `M917 E-10`; it stores `M906 E-100` as -100 mA, and `M350 E-1:64` skips extruder 0 and sets extruder 1 with no error.
-
-Options:
-
-- **(a)** Refuse a negative value for an axis too, in every code that refuses one for an extruder.
-- **(b)** Raise a negative extruder value to the minimum, as RepRapFirmware does, and refuse only where RepRapFirmware stores a negative value (`M906`) or skips it silently (`M350`).
-- **(c)** Keep it as it is.
-
-Decision: (a). A negative axis value is refused wherever a negative extruder value is, in `M201`, `M203`, `M205`, `M566`, `M913` and `M917`. A one-line reader change in each handler's axis branch, not fragile.
-
-## 21. Endstop switch input monitors use RRF's 30 ms minimum report interval, not 0
-
-RRF creates a switch endstop's input monitor with [`SwitchEndstop::MinimumSwitchReportInterval`](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.h#L52), 30 ms (`m574-endstop-switch-low` records `minInterval` 30). DSF sent 0, on the argument that it stops the move at the first edge and accepts the chatter. The interval does not delay the first edge, and the board timestamps the edge in its interrupt, so once the position at the trigger timestamp is used the revert lands on that edge whatever the interval.
-
-Options:
-
-- **(a)** Keep 0: every change is reported, with no bound on how often a bouncing switch reports.
-- **(b)** Match RRF: 30 ms.
-
-Decision: (b). [`EndstopMinReportInterval`](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L81) is 30, pinned by `M574Tests.SwitchEndstopAsksTheBoardCarryingItsPinToWatchIt`. A one-line change, and not fragile. Answered as question 7. A change held back by the interval and reaching the controller more than 10 ms late has its time replaced by the controller's present, so the travel during the hold is not wound back ([endstops.md §3](../../src/Documentation/articles/endstops.md)).
-
-## 22. The SPI protocol version stays at 8 for the header's master clock
-
-The SPI transfer header's `masterClock` carries the controller's step clock when the previous full transfer completed, read in DuetCANMaster's SPI interrupt, rather than when the controller armed the transfer. DuetRealtimeCore pairs it with its own timestamp of that previous transfer, and takes no sample across an outage. The wire layout is unchanged. [`MessageFormats.h`](../../lib/DuetSpiInterface/include/DuetSpiProtocol/MessageFormats.h) says `ProtocolVersion` is incremented whenever the protocol details change, but recent changes to what a field means (a CAN request answered with one result code, an endstop watch the controller could not record) left it at 8.
-
-Options:
-
-- **(a)** Leave `ProtocolVersion` at 8, as for the recent changes to field meanings.
-- **(b)** Bump it to 9 on both sides (`MessageFormats.h`, the C# and scripted-controller copies), so that a mismatched pair refuses to connect and asks for the firmware to be updated.
-
-Decision: (a). Answered as question 8. A mismatched pair still connects:
-
-- An older DuetControlServer with this DuetCANMaster keeps rejecting the step-clock fit.
-- This DuetControlServer with an older DuetCANMaster still synchronises, because the older firmware reads the clock as it arms the next transfer, just after the previous one completed.
-- `MotionStopped.whenTriggered` is now always a time, so this DuetControlServer no longer locates a stop at its own present when it is 0. An older DuetCANMaster still sends 0 for a `CanMessageInputChangedV1` board and for an input already active when the move arrives, and those stops are then wound back to a meaningless position.
-
-Leaving it is trivial and changes nothing; the cost is the silent degradation above for anyone updating one side only.
+Decision: (a). It is listed in `rrf-differences.md` and pinned for G30 and G29 by [M558Tests.M558B1ResumesTheHeatersWhenTheBoardRefusesToWatchTheProbe](../../src/SystemTests/Scenarios/Codes/Probes/M558Tests.cs#L924). Already implemented, in the `finally` blocks of the tap both codes share, and not fragile: any way out of a tap passes through one of them, a cancelled one included ([M558Tests.M558B1ResumesTheHeatersWhenTheTapIsCancelled](../../src/SystemTests/Scenarios/Codes/Probes/M558Tests.cs#L965)).
