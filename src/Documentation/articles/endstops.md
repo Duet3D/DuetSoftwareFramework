@@ -84,8 +84,12 @@ axis in it, and why arming a stall endstop is a separate step from arming a swit
 **DuetControlServer.** [CreateEndstopMonitorAsync](src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs)
 sends one `CanMessageCreateInputMonitorV1` per port named by `M574`, each under the handle that
 driver's moves will name. `minInterval` is 30 ms, as in RepRapFirmware, which bounds how much a
-chattering switch can say. It costs no accuracy: the board timestamps the change in its interrupt and
-the drives are corrected from that timestamp rather than from when the message arrived.
+chattering switch can say. The board reports a change at most once per interval, stamped with when
+the input last changed, and the drives are corrected from that time rather than from when the message
+arrived. A change within 30 ms of the previous report, such as a switch closing again soon after it
+opened, is held back until the interval has passed. If it then reaches the controller more than
+10 ms after it happened, the controller replaces its time with the present (§6), and the travel
+during the hold is not wound back.
 
 *Why it must happen at all:* an endstop that is configured but never monitored is never reported, so
 the move would run its full length with nothing to stop it. The failure is silent and looks like a
