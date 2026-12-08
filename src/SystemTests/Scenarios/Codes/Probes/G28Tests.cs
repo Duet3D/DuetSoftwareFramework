@@ -965,4 +965,64 @@ public class G28Tests : BenchFixture
             Assert.That(y, Is.EqualTo(0.0).Within(1e-3));
         });
     }
+
+    /// <summary>A homing macro's moves are not scaled by M220</summary>
+    /// <remarks>
+    /// RRF truth: GCodes.cpp sets applyM220M221 only when not running a system macro. Seen on the emulation bench: with
+    /// "M220 S50", G28 X running "G1 X50 F600" took about 28 s and the same G1 outside it about 52 s
+    /// </remarks>
+    [Test]
+    public async Task AHomingMacroIgnoresTheSpeedFactor()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homex.g", "G92 X0\nG1 X50 F600\n"));
+        await bench.Host.ExecuteCodeAsync("M220 S50");
+
+        float homing = (await bench.RunMoveAsync("G28 X")).Max(move => MoveCapture.MmPerSecond(move.Header.TopSpeed));
+        float outside = (await bench.RunMoveAsync("G1 X0 F600")).Max(move => MoveCapture.MmPerSecond(move.Header.TopSpeed));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(homing, Is.EqualTo(10.0f).Within(1e-3f), "the homing macro moves at F600");
+            Assert.That(outside, Is.EqualTo(5.0f).Within(1e-3f), "outside it M220 halves the speed");
+        });
+    }
+
+    /// <summary>
+    /// After a homing macro G28 waits for its moves to finish, before it runs the next macro and before it answers
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: the homing2 state (GCodes4.cpp) calls LockCurrentMovementSystemAndWaitForStandstill after each
+    /// homing macro, before it checks what was homed and either runs the next macro or finishes
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G28WaitsForTheMacrosMovesToFinish()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, OrderGlobal, Machines.Xyz.Homed)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("homex.g", "G92 X0\nG1 X50 F600\nset global.order = global.order ^ \"X\"\n");
+                                                 sd.WriteSys("homey.g", Macro("Y", "G92 Y0"));
+                                             })
+                                             .SteppedBy(timeline).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
+
+        Task<string> reply = bench.Host.ExecuteCodeAsync("G28 X Y");
+        string xDone = await bench.Host.SettledValueAsync(model => model.Global["order"].ToString(), "X");
+        await Task.Delay(StandstillWaits.Settle);
+        string whileMoving = await bench.Host.ReadModelAsync(model => model.Global["order"].ToString());
+        bool answeredWhileMoving = reply.IsCompleted;
+        string answer = await timeline.WhileRunningAsync(() => reply);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(xDone, Is.EqualTo("X"), "homex.g ran to its end while its move was held");
+            Assert.That(whileMoving, Is.EqualTo("X"), "homey.g waited for homex.g's move");
+            Assert.That(answeredWhileMoving, Is.False, "G28 did not answer while the move was held");
+            Assert.That(answer, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("XY"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].MachinePosition!.Value), Is.EqualTo(50.0).Within(1e-3));
+        });
+    }
 }
