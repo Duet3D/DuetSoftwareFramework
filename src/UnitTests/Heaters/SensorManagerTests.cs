@@ -139,6 +139,25 @@ public class SensorManagerTests
         });
     }
 
+    /// <summary>
+    /// A new sensor that is never read is not ready for 2 s and then times out; RepRapFirmware's times out at once
+    /// (rrf-differences.md section 6.1)
+    /// </summary>
+    [Test]
+    public void ANeverReadSensorTimesOutAfterTwoSeconds()
+    {
+        AnalogSensor sensor = Create(2, "1.temp0");
+        Assert.That(SensorManager.ReadingTimeout, Is.EqualTo(TimeSpan.FromSeconds(2)));
+
+        _clock.Advance(SensorManager.ReadingTimeout);
+        _sensors.CheckTimeouts();
+        Assert.That(sensor.State, Is.EqualTo(TemperatureError.NotReady), "not ready until the timeout has passed");
+
+        _clock.Advance(TimeSpan.FromMilliseconds(1));
+        _sensors.CheckTimeouts();
+        Assert.That(sensor.State, Is.EqualTo(TemperatureError.Timeout), "then timed out");
+    }
+
     [Test]
     public void AReplacedSensorIsTimedFromItsCreation()
     {

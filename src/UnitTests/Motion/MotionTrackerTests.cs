@@ -1,13 +1,11 @@
-using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetControlServer.Link.Native;
 using DuetControlServer.Motion;
 using DuetControlServer.Motion.Native;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
+using UnitTests.Utility;
 
 namespace UnitTests.Motion;
 
@@ -24,32 +22,10 @@ public class MotionTrackerTests
 {
     private static MotionTracker NewTracker() => new(NullLogger<MotionTracker>.Instance);
 
-    /// <summary>
-    /// The warnings a tracker logs, which is where a gap in a ring's running total of completed moves
-    /// shows: the total each completion reports has to be one more than the last one recorded
-    /// </summary>
-    private sealed class WarningLog : ILogger<MotionTracker>
-    {
-        public List<string> Warnings { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-                                Func<TState, Exception?, string> formatter)
-        {
-            if (logLevel == LogLevel.Warning)
-            {
-                Warnings.Add(formatter(state, exception));
-            }
-        }
-    }
-
     [Test]
     public void CompletedMovesAreRecordedPerRing()
     {
-        WarningLog log = new();
+        WarningLog<MotionTracker> log = new();
         MotionTracker tracker = new(log);
         tracker.MoveCompleted(0, moveId: 7, completedMoves: 1);
         tracker.MoveCompleted(1, moveId: 99, completedMoves: 4);
@@ -87,7 +63,7 @@ public class MotionTrackerTests
     {
         // The moves those totals refer to are gone with the link, so a move planned after the
         // reconnect must not be checked against them
-        WarningLog log = new();
+        WarningLog<MotionTracker> log = new();
         MotionTracker tracker = new(log);
         tracker.MoveCompleted(0, moveId: 3, completedMoves: 3);
 
@@ -101,7 +77,7 @@ public class MotionTrackerTests
     [Test]
     public void MoveFailedDoesNotDisturbTheCompletionTotals()
     {
-        WarningLog log = new();
+        WarningLog<MotionTracker> log = new();
         MotionTracker tracker = new(log);
         tracker.MoveCompleted(0, moveId: 1, completedMoves: 1);
         tracker.MoveFailed(0, moveId: 2, NativeMovementError.MoveDurationTooLong);

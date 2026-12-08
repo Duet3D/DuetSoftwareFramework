@@ -676,16 +676,20 @@ public class M915Tests : BenchFixture
     /// driver, which defaults to a main board driver. DSF refuses an array element out of range, which
     /// is a deliberate difference (rrf-differences.md section 3.1)
     /// </remarks>
-    [Test]
-    public async Task M915RefusesAnExtruderThatDoesNotExist()
+    [TestCase("M915 E1 S5")]
+    [TestCase("M915 X E1 S5")]
+    public async Task M915RefusesAnExtruderThatDoesNotExist(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+        int before = await bench.Host.ReadModelAsync(model => model.Boards[DriversRig.MainDriverBoard].Drivers![0].Config.StallDetection.Threshold);
 
-        string reply = await bench.Host.ExecuteCodeAsync("M915 E1 S5");
-        Assert.Multiple(() =>
+        string reply = await bench.Host.ExecuteCodeAsync(code);
+        Assert.Multiple(async () =>
         {
             Assert.That(reply, Reply.IsError());
             Assert.That(bench.CanMaster.CanMessages<CanMessageM915>(), Is.Empty);
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Boards[DriversRig.MainDriverBoard].Drivers![0].Config.StallDetection.Threshold),
+                        Is.EqualTo(before), "nothing of the code is applied, not even to X");
         });
     }
 

@@ -151,6 +151,32 @@ public class M913Tests : BenchFixture
     }
 
     /// <summary>
+    /// M913 refused part way keeps the percentage of the axes read before the refusal, and their boards were told
+    /// </summary>
+    /// <remarks>
+    /// As in RRF, whose Move::SetMotorCurrent sends each axis' current as GCodes2.cpp case 913 reads it, so X's board
+    /// has its new current before Y is refused. The emulation bench shows it (docs/devel/DECISIONS.md, decision 9)
+    /// </remarks>
+    [Test]
+    public async Task M913RefusedPartWayKeepsAndSendsWhatItApplied()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M913 X50 Y-5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].PercentCurrent), Is.EqualTo(50));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[1].PercentCurrent), Is.EqualTo(100), "Y was never applied");
+            var sent = bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestMotorCurrents>();
+            Assert.That(sent.Select(message => (message.Board, message.Message.DriversToUpdate, message.Message.Values[0])),
+                        Is.EqualTo(new[] { (DriversRig.MainDriverBoard, (ushort)0b1, 400.0f * (0.01f * 50)) }),
+                        "X's board is told its scaled current");
+        });
+    }
+
+    /// <summary>
     /// A current set with M906 while a percentage is in force goes to the driver scaled by it, and
     /// restoring 100% sends the full current
     /// </summary>

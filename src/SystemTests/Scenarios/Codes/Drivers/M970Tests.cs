@@ -221,6 +221,33 @@ public class M970Tests : BenchFixture
     }
 
     /// <summary>
+    /// The feedforward gains of M970.1 and M970.2 are recorded per axis and per extruder in the object model
+    /// </summary>
+    /// <remarks>
+    /// RRF keeps them in its private DriveMovement settings and reports them only through M970.1 and M970.2
+    /// (rrf-differences.md section 3)
+    /// </remarks>
+    [Test]
+    public async Task TheFeedforwardGainsAreRecordedInTheObjectModel()
+    {
+        await using Bench bench = await Bench.StartAsync(DriversRig.Config);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync("M970.1 X2000 E1500"), Reply.IsEmpty);
+            Assert.That(await bench.Host.ExecuteCodeAsync("M970.2 Y60000 E30000"), Reply.IsEmpty);
+        });
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => (axis.PhaseStepKv, axis.PhaseStepKa)), Is.EqualTo((2000.0f, 0.0f)));
+            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => (axis.PhaseStepKv, axis.PhaseStepKa)), Is.EqualTo((0.0f, 60000.0f)));
+            Assert.That(await bench.Host.ReadModelAsync(model => (model.Move.Extruders[0].PhaseStepKv, model.Move.Extruders[0].PhaseStepKa)),
+                        Is.EqualTo((1500.0f, 30000.0f)));
+        });
+    }
+
+    /// <summary>
     /// M970.3 configures the phase correction of one driver, named by P rather than by an axis
     /// </summary>
     /// <remarks><c>testcases/drivers/m970-3-waveform-correction.yaml</c></remarks>

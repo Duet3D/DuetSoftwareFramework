@@ -120,6 +120,28 @@ public class M302Tests : BenchFixture
                     "P at or below 0 forbids it, and the minimums set while it was allowed come back");
     }
 
+    /// <summary>
+    /// heat.coldExtrusionAllowed, minExtrusionTemperature and minRetractionTemperature record the whole of M302, including
+    /// the minimums while cold extrusion is allowed
+    /// </summary>
+    /// <remarks>
+    /// RRF keeps the flag and the minimums in Heat's private fields and reports only coldExtrudeTemperature and
+    /// coldRetractTemperature, which read 0 while cold extrusion is allowed (rrf-differences.md section 3)
+    /// </remarks>
+    [Test]
+    public async Task TheObjectModelRecordsTheWholeInterlock()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M302 P1 S120 R110");
+        Assert.That(await bench.Host.ReadModelAsync(model => (model.Heat.ColdExtrusionAllowed, model.Heat.MinExtrusionTemperature, model.Heat.MinRetractionTemperature)),
+                    Is.EqualTo((true, 120.0f, 110.0f)), "allowed, with the minimums kept");
+
+        await bench.Host.ExecuteCodeAsync("M302 P0");
+        Assert.That(await bench.Host.ReadModelAsync(model => (model.Heat.ColdExtrusionAllowed, model.Heat.MinExtrusionTemperature, model.Heat.MinRetractionTemperature)),
+                    Is.EqualTo((false, 120.0f, 110.0f)), "forbidden again, at the same minimums");
+    }
+
     /// <summary>P, S or R without a value is an error and changes nothing</summary>
     /// <remarks>RRF truth: StringParser::ReadIValue and ReadFloatValue throw from CheckNumberFound</remarks>
     [TestCase("M302 P")]

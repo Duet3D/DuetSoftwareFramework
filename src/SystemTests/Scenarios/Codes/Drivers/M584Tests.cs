@@ -238,6 +238,33 @@ public class M584Tests : BenchFixture
                     Reply.IsSuccess($"Driver assignments: E{DriversRig.ClosedLoopDriver(0)} none, 0 axes visible"));
     }
 
+    /// <summary>The machine starts with no axes: move.axes[] is empty until M584 creates one</summary>
+    /// <remarks>RRF starts with X, Y and Z on its first drivers (Move::Init); rrf-differences.md section 5.1</remarks>
+    [Test]
+    public async Task TheMachineStartsWithNoAxes()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.Zero);
+    }
+
+    /// <summary>M584 P hides the axes created last, which need not be the last letters: Z created after U is hidden first</summary>
+    /// <remarks>
+    /// RRF hides the axes past the count, which are always the ones after X, Y and Z because those exist from the start;
+    /// here X, Y and Z are created like any other axis (rrf-differences.md section 5.1)
+    /// </remarks>
+    [Test]
+    public async Task M584PHidesTheAxesCreatedLast()
+    {
+        await using Bench bench = await Bench.StartAsync(
+            $"M584 X{Expansion.Driver(Machines.DriverBoard, Machines.XDriver)} Y{Expansion.Driver(Machines.DriverBoard, Machines.YDriver)} U{Expansion.Driver(Machines.DriverBoard, UDriver)}",
+            $"M584 Z{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)}");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M584 P3"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Select(axis => (axis.Letter, axis.Visible)).ToArray()),
+                    Is.EqualTo(new[] { ('X', true), ('Y', true), ('U', true), ('Z', false) }));
+    }
+
     /// <summary>
     /// M584 P hides the axes past the count it is given, without taking their drivers away, and the
     /// restore points hold only the visible axes
@@ -1032,6 +1059,26 @@ public class M584Tests : BenchFixture
             Assert.That(bench.CanMaster.CanMessages<CanMessageMultipleDrivesRequestStepsPerUnitAndMicrostepping>()
                              .Single(sent => sent.Board == DriversRig.MainDriverBoard).Message.Values[0].GetStepsPerUnit(),
                         Is.EqualTo(Extruder.DefaultStepsPerMm), "and its driver is told the default steps per mm");
+        });
+    }
+
+    /// <summary>
+    /// M584 X with no driver releases X's drivers, which another axis can then take, and X stays in move.axes[]
+    /// </summary>
+    /// <remarks>RRF GCodes3.cpp DoDriveMapping reads the drivers with GetDriverIdArray, which refuses a letter with none; rrf-differences.md section 3.1</remarks>
+    [Test]
+    public async Task M584XWithNoDriverReleasesItsDrivers()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        int axes = await bench.Host.ReadModelAsync(model => model.Move.Axes.Count);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M584 X"), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes.Count), Is.EqualTo(axes), "the axis stays");
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.Drivers.Count), Is.Zero, "with no drivers");
+            Assert.That(await bench.Host.ExecuteCodeAsync($"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.XDriver)}"), Reply.IsEmpty,
+                        "X's driver is free for another axis");
         });
     }
 }

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NUnit.Framework;
 using System.Threading;
 using System.Threading.Tasks;
+using UnitTests.Utility;
 
 namespace UnitTests.Machine
 {
@@ -154,6 +155,37 @@ namespace UnitTests.Machine
             Assert.That(first!.Type, Is.EqualTo(EventType.ControllerDisconnect));
         }
 
+        /// <summary>The events of the link to DuetCANMaster are numbered after RepRapFirmware's own (rrf-differences.md section 4)</summary>
+        [Test]
+        public void TheControllerEventsAreNumbered128And129()
+        {
+            Assert.That((int)EventType.ControllerDisconnect, Is.EqualTo(128));
+            Assert.That((int)EventType.ControllerReconnect, Is.EqualTo(129));
+        }
+
+        /// <summary>
+        /// At most 64 events wait, and the one dropped to make room is logged as a warning (rrf-differences.md section 4)
+        /// </summary>
+        [Test]
+        public void AnEventDroppedWhenFullIsAWarning()
+        {
+            WarningLog<EventQueue> log = new();
+            EventQueue queue = new(log);
+            for (int i = 0; i < 64; i++)
+            {
+                Assert.That(queue.Raise(Event(EventType.DriverError, device: (byte)i)), Is.True);
+            }
+            Assert.That(log.Warnings, Is.Empty);
+
+            queue.Raise(Event(EventType.Undervoltage, device: 200));
+            Assert.Multiple(() =>
+            {
+                Assert.That(queue.Count, Is.EqualTo(64));
+                Assert.That(log.Warnings, Has.Count.EqualTo(1));
+                Assert.That(log.Warnings[0], Does.Contain("Dropped event Undervoltage"));
+            });
+        }
+
         [Test]
         public void EveryEventTypeNamesItsMacro()
         {
@@ -168,6 +200,7 @@ namespace UnitTests.Machine
 
             Assert.That(EventText.GetMacroFileName(EventType.HeaterFault), Is.EqualTo("heater-fault.g"));
             Assert.That(EventText.GetMacroFileName(EventType.ControllerDisconnect), Is.EqualTo("controller-disconnect.g"));
+            Assert.That(EventText.GetMacroFileName(EventType.ControllerReconnect), Is.EqualTo("controller-reconnect.g"));
             Assert.That(EventText.GetMacroFileName(EventType.Overvoltage), Is.EqualTo("overvoltage.g"));
         }
 

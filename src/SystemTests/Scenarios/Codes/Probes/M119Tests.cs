@@ -26,9 +26,8 @@ public class M119Tests : BenchFixture
     /// <remarks>
     /// RRF truth: EndstopsManager::GetM119report and TranslateEndStopResult (EndstopsManager.cpp):
     /// "at min stop" for a triggered low-end endstop, "not stopped" otherwise, "no endstop" for an
-    /// axis without one, and the current probe appended as "Z probe: ...". DSF keeps the state
-    /// current from the boards' change reports instead of fetching it per move, which is the
-    /// deviation documented in rrf-differences.md section 2.3; the reported value is the same
+    /// axis without one, and the current probe appended as "Z probe: ...". M119 and the object model
+    /// both read the state the boards' change reports keep current, in RRF as in DSF
     /// </remarks>
     [Test]
     public async Task EndstopTriggerIsLiveInTheModelAndM119()
@@ -50,6 +49,26 @@ public class M119Tests : BenchFixture
         Assert.That(released,
                     Reply.IsSuccess("Endstops - X: not stopped, Y: no endstop, Z: no endstop, Z probe: not stopped"),
                     "M119 reports the released endstop as not stopped (RRF TranslateEndStopResult)");
+    }
+
+    /// <summary>M119 reports the state the boards last reported, and asks no board for it</summary>
+    /// <remarks>
+    /// As in RRF, whose SwitchEndstop::Stopped reads the state the board last reported for a remote switch
+    /// (SwitchEndstop.h IsTriggered)
+    /// </remarks>
+    [Test]
+    public async Task M119AsksNoBoard()
+    {
+        await using Bench bench = await StartBenchAsync(XEndstopLine);
+
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.Endstops.FirstOrDefault()?.Triggered, true, "sensors.endstops[0].triggered");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync("M119"), Reply.IsSuccess("X: at min stop"));
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty);
+        });
     }
 
     /// <summary>

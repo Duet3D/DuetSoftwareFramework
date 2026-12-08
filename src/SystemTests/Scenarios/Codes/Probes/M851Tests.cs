@@ -50,4 +50,28 @@ public class M851Tests : BenchFixture
         Assert.That(report, Reply.IsSuccess("Z probe offset is -0.80mm"),
                     "M851 reports the negated trigger height (RRF GCodes2.cpp case 851)");
     }
+
+    /// <summary>M851 Z writes the offset of the axis lettered Z, wherever M584 put it, and leaves axis 2 alone</summary>
+    /// <remarks>
+    /// RRF ZProbe::SetTriggerHeight writes offsets[Z_AXIS], which is axis 2 whatever its letter; rrf-differences.md
+    /// section 5.1
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task M851ZWritesTheOffsetOfTheAxisLetteredZ()
+    {
+        await using Bench bench = await Bench.StartAsync(
+            $"M584 X{Expansion.Driver(Machines.DriverBoard, Machines.XDriver)} Y{Expansion.Driver(Machines.DriverBoard, Machines.YDriver)} U{Expansion.Driver(Machines.DriverBoard, 4)}",
+            $"M584 Z{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)}",
+            ProbeLine);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M851 Z-0.8"), Reply.IsEmpty);
+        Probe probe = (await bench.Host.ReadModelAsync(model => model.Sensors.Probes[0]))!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(probe.TriggerHeight, Is.EqualTo(0.8f).Within(1e-4));
+            Assert.That(ProbeOffset(probe, 3), Is.EqualTo(-0.8f).Within(1e-4), "Z is axis 3");
+            Assert.That(ProbeOffset(probe, 2), Is.Zero, "U, axis 2, keeps its offset");
+        });
+    }
 }

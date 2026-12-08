@@ -81,6 +81,51 @@ public class AsyncPauseTests : BenchFixture
     }
 
     /// <summary>
+    /// A pause an event causes stops mid-move as M25 from the console does, and the resume completes the job
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's event pause stops only where the queue already slows down enough, so it usually runs out
+    /// everything queued (rrf-differences.md section 7)
+    /// </remarks>
+    [Test]
+    [Category("LongRunning")]
+    public async Task AnEventPauseStopsMidMove()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, Machines.Segmented, Machines.Xye.Homed)
+                                             .WithSd(sd =>
+            sd.WriteGCode("job.gcode", """
+                G90
+                G1 X80 F3000
+                G1 X80 Y30 F6000
+                G1 X10 Y30 F6000
+                G60 S3
+                """)).StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.RunToPositionAsync(0, 20);
+        await bench.Host.ExecuteCodeAsync($"M957 E\"filament_error\" D0 B{Machines.DriverBoard}");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Paused);
+
+        (double pausedX, double pausedY) = await bench.Host.RestorePointAsync(1);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(pausedX, Is.InRange(1.0, 79.0), "the head stopped mid-move, not at either end");
+            Assert.That(pausedY, Is.Zero, "still on the first move's line");
+            Assert.That(await bench.Host.GlobalAsync("pauseRan"), Is.EqualTo(1), "ran pause.g");
+        });
+
+        await bench.Host.ExecuteCodeAsync("M24");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.RestorePointAsync(3), Is.EqualTo((10.0, 30.0)),
+                        "the interrupted move and the purged moves all completed");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(10 * Machines.XyStepsPerMm));
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.YDriver), Is.EqualTo(30 * Machines.XyStepsPerMm));
+        });
+    }
+
+    /// <summary>
     /// The distance mode the interrupted line was read with survives the resume. The job file is
     /// read ahead of the machine, so a G90 further down the file has already run by the time a
     /// stop lands, and rewinding the file position does not undo it. A line the file wrote as a

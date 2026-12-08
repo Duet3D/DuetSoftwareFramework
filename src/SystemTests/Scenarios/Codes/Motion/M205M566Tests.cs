@@ -239,15 +239,13 @@ public class M205M566Tests : BenchFixture
     public async Task M566RefusesANegativeExtruderJerk()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
-        Extruder before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0]);
+        (float Jerk, float PrintingJerk) before = await bench.Host.ReadModelAsync(model => (model.Move.Extruders[0].Jerk, model.Move.Extruders[0].PrintingJerk));
 
         string reply = await bench.Host.ExecuteCodeAsync("M566 E-100");
-        Extruder extruder = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0]);
-        Assert.Multiple(() =>
+        Assert.Multiple(async () =>
         {
             Assert.That(reply, Reply.IsError());
-            Assert.That(extruder.Jerk, Is.EqualTo(before.Jerk));
-            Assert.That(extruder.PrintingJerk, Is.EqualTo(before.PrintingJerk));
+            Assert.That(await bench.Host.ReadModelAsync(model => (model.Move.Extruders[0].Jerk, model.Move.Extruders[0].PrintingJerk)), Is.EqualTo(before));
         });
     }
 
@@ -479,6 +477,22 @@ public class M205M566Tests : BenchFixture
             Assert.That(lowJunction, Is.EqualTo(Machines.EJerk / (PrintingMoveExtrusion / PlanningMoveLength)).Within(0.05f),
                         "the extruder jumps from rest to E/X of the junction speed, which its jerk caps");
             Assert.That(lowJunction, Is.LessThan(highJunction), "a higher extruder jerk allows a faster junction");
+        });
+    }
+
+    /// <summary>A negative E value refuses M205, and the extruder's jerk is left as it was</summary>
+    /// <remarks>RRF GCodes2.cpp case 205 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    [Test]
+    public async Task M205RefusesANegativeExtruderValue()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        float before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Jerk);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M205 E-5");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Jerk), Is.EqualTo(before));
         });
     }
 }

@@ -145,6 +145,27 @@ public class G10Tests : BenchFixture
         });
     }
 
+    /// <summary>Under G20 G10 P and G10 L1 take a linear axis' tool offset in inches and a rotary one in degrees</summary>
+    /// <remarks>
+    /// GCodes::SetOrReportOffsets reads the offsets with GetFValue, in mm whatever G20 says; DSF converts them as G10 L2
+    /// converts a workplace origin (rrf-differences.md section 5)
+    /// </remarks>
+    [TestCase("G10 P0 X1 A90")]
+    [TestCase("G10 L1 P0 X1 A90")]
+    public async Task G10ToolOffsetsFollowTheDistanceUnits(string code)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}", "M563 P0 D0");
+
+        await bench.Host.ExecuteCodeAsync("G20");
+        Assert.That(await bench.Host.ExecuteCodeAsync(code), Reply.IsEmpty);
+        float[] offsets = await bench.Host.ReadModelAsync(model => model.Tools[0]!.Offsets.ToArray());
+        Assert.Multiple(() =>
+        {
+            Assert.That(offsets[0], Is.EqualTo(25.4f).Within(1e-4f), "X is taken in inches and stored in mm");
+            Assert.That(offsets[3], Is.EqualTo(90f).Within(1e-4f), "A is taken in degrees, unconverted");
+        });
+    }
+
     #region Workplace coordinates (L2 and L20)
 
     /// <summary>A workplace's origin, by axis, numbered from 1 as G10 L2 P numbers them</summary>
@@ -274,6 +295,26 @@ public class G10Tests : BenchFixture
             Assert.That(origin[0], Is.EqualTo(25.4f).Within(1e-4f), "X is stored in mm");
             Assert.That(origin[3], Is.EqualTo(90f).Within(1e-4f), "A is stored in degrees, unconverted");
             Assert.That(report, Reply.IsSuccess("Origin of workplace 2: X1.00 Y0.00 Z0.00 A90.00"), "the report is in the units it was set in");
+        });
+    }
+
+    /// <summary>Under G20 G10 L20 takes a linear coordinate in inches and a rotary one in degrees</summary>
+    /// <remarks>
+    /// GetSetWorkplaceCoordinates converts every axis with GetDistance, a rotary one too; DSF treats a rotary axis as a
+    /// move does (rrf-differences.md section 5)
+    /// </remarks>
+    [Test]
+    public async Task G10L20FollowsTheDistanceUnits()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}");
+
+        await bench.Host.ExecuteCodeAsync("G20");
+        Assert.That(await bench.Host.ExecuteCodeAsync("G10 L20 P2 X1 A90"), Reply.IsEmpty);
+        float[] origin = await ReadWorkplaceAsync(bench.Host, 2);
+        Assert.Multiple(() =>
+        {
+            Assert.That(origin[0], Is.EqualTo(-25.4f).Within(1e-4f), "X is taken in inches and stored in mm");
+            Assert.That(origin[3], Is.EqualTo(-90f).Within(1e-4f), "A is taken in degrees, unconverted");
         });
     }
 

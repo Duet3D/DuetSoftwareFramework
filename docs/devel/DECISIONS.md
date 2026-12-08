@@ -62,3 +62,80 @@ Options:
 - **(c)** Treat `P"nil"` as `M574 X0`: delete the axis' endstop and free its pins.
 
 Decision: (c), following the convention rather than the one code that differs. `P"nil"` and `P"<board>.nil"` take the position 0 path in the `M574` handler, recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortRemovesTheEndstop`. A small change, and not fragile.
+
+## 9. Driver codes refused part way in rrf-differences.md
+
+rrf-differences.md section 6.1 said "`M92`, `M350` and `M584` refused part way send the boards what they applied before the refusal. RepRapFirmware keeps it in its own settings and tells no board." For `M584`, RepRapFirmware also sends what it applied: `DoDriveMapping` records a refused `P` and still sends the steps per mm of every drive it mapped. `M906` sends each drive as it reads it, so it matches too. `M913` and `M917` had not been checked.
+
+Options:
+
+- **(a)** Drop `M584` from the bullet, leaving `M92` and `M350`.
+- **(b)** Keep the bullet as it is.
+- **(c)** Drop `M584`, and add `M913` and `M917` if the emulation bench shows RepRapFirmware tells no board for them.
+
+Decision: (c). The emulation bench shows RepRapFirmware sending X's new value for `M913`, `M917` and `M906` before refusing Y, as `Move::SetMotorCurrent` sends each axis as it is read, and sending nothing for `M92` and `M350`. So the bullet names `M92` and `M350` only, and `M913Tests.M913RefusedPartWayKeepsAndSendsWhatItApplied` and `M917Tests.M917RefusedPartWayKeepsAndSendsWhatItApplied` pin the matching behaviour. A documentation change and two scenarios, not fragile. `scripts/emulate.py run driver-codes-refused-part-way.yaml --stack rrf`:
+
+```yaml
+name: driver codes refused part way
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1
+  M92 X80 Y80
+  M906 X400 Y400
+steps:
+  - code: M913 X50 Y-5
+  - code: echo move.axes[0].percentCurrent
+  - code: M917 X40 Y-5
+  - code: echo move.axes[0].percentStstCurrent
+  - code: M906 X600 Y-5
+  - code: echo move.axes[0].current
+  - code: M92 X200 Y0
+  - code: echo move.axes[0].stepsPerMm
+  - code: M350 X32 Y-1
+  - code: echo move.axes[0].microstepping.value
+```
+
+```text
+2.980000 > M913 X50 Y-5
+2.980000 CAN 0->1 SetMotorCurrents {"DriversToUpdate":1,"Values":[200],"RequestId":4,"Zero":0}
+3.020000 < error: at column 11: M913: value must be not less than zero
+3.220000 > M917 X40 Y-5
+3.220000 CAN 0->1 SetStandstillCurrentFactor {"DriversToUpdate":1,"Values":[40],"RequestId":5,"Zero":0}
+3.260000 < error: at column 11: M917: value must be not less than zero
+3.460000 > M906 X600 Y-5
+3.460000 CAN 0->1 SetMotorCurrents {"DriversToUpdate":1,"Values":[300],"RequestId":6,"Zero":0}
+3.500000 < error: at column 12: M906: value must be not less than zero
+3.700000 > M92 X200 Y0
+3.740000 < error: at column 11: M92: value must be greater than zero
+3.840000 > echo move.axes[0].stepsPerMm
+3.880000 < 200.00
+3.960000 > M350 X32 Y-1
+4.000000 < error: at column 11: M350: expected number after 'Y'
+4.100000 > echo move.axes[0].microstepping.value
+4.140000 < 32
+```
+
+## 14. Asking a switch's board for its state before a homing move
+
+rrf-differences.md section 2.3 said `M119` and homing use the state the boards report as it changes, and that no board is asked before a homing move; endstops.md called that deliberate. But endstops.md §13 lists as a known limit that RepRapFirmware's `SwitchEndstop::PrimeAxis` re-enables each remote handle and re-reads its state every move, which is how it notices a board that reset and lost its monitors.
+
+Options:
+
+- **(a)** Keep the difference: nothing is asked before a homing move, and a board that resets has its monitors re-created when it announces itself.
+- **(b)** Port `PrimeAxis` for switches: ask each remote switch's board to watch it and read its state before every homing move, remove the bullet, and change the scenarios.
+
+Decision: (b), ported on its own feature branch. On this one the bullet is removed, endstops.md no longer calls it deliberate, and `ScheduleMoveEndstopTests.EachSwitchsBoardIsAskedForItsStateBeforeAHomingMove` and `ABoardRefusingToWatchItsSwitchFailsTheHomingMove` pin RepRapFirmware's behaviour as known gaps (KNOWN_BUGS.md, Endstops, with the emulation bench capture). RepRapFirmware's `M119` asks no board either (`SwitchEndstop::Stopped` reads the state the board last reported), so `M119Tests.M119AsksNoBoard` stays and says it matches. A moderate change to `SwitchEndstopKind`, which gets a `PrepareAsync`, adding a round trip per switch's board to every homing move; fragile only if a board is slow to answer, which the CAN request timeout bounds.
+
+## 15. The severity of a code DSF does not support
+
+`WRITING_SYSTEM_TESTS.md` said a scenario asserts `Reply.IsError(CodeErrors.NotSupported)` for an unsupported code. A code with no handler, such as `M914`, `M954`, `M576` and `M670`, replies with a warning, as RepRapFirmware's `warningNotSupported` does, while a form a handler or a board declines, such as `M569.3` and `M569.8`, is an error, as in RepRapFirmware.
+
+Options:
+
+- **(a)** A code with no handler is a warning, as in RepRapFirmware; correct `WRITING_SYSTEM_TESTS.md`.
+- **(b)** Every unsupported code is an error; change the fallback and the scenarios that assert a warning.
+
+Decision: (a). `WRITING_SYSTEM_TESTS.md` says a code with no handler asserts `Reply.IsWarning(CodeErrors.NotSupported)` and a declined form `Reply.IsError(CodeErrors.NotSupported)`, which the scenarios already do. A documentation change, not fragile.
+

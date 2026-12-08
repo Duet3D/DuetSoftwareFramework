@@ -189,8 +189,7 @@ kinds have some:
   is a comment saying a remote probe ought to be checked here, and it goes unnoticed because RRF
   creates the monitor fast and only slows it down after the first `G30`
 
-A **switch** has nothing to send, and that is deliberate rather than unfinished — see §2.3 of the
-[design differences](rrf-differences.md).
+A **switch** sends nothing yet, which is a gap rather than a difference: RepRapFirmware's `SwitchEndstop::PrimeAxis` asks each remote switch's board to watch it (`ChangeInputMonitor` with `actionDoMonitor`) before every homing move, takes the switch's state from the board's reply, and fails the move with that reply if the board refuses. §13 lists it.
 
 What each kind needs is read off the object model once, into the axis' `EndstopPlan`, under the model
 lock. `PrepareAsync` runs outside that lock because it is a CAN round trip, and a live `Probe` read

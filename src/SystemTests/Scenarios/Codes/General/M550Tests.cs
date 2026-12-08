@@ -26,6 +26,20 @@ public class M550Tests : BenchFixture
         Assert.That(await bench.Host.ExecuteCodeAsync("M550"), Reply.IsSuccess($"RepRap name: {name}"));
     }
 
+    /// <summary>The machine starts with the Linux hostname as its name</summary>
+    /// <remarks>RRF starts with the name its config gives M550, or its board's default; rrf-differences.md section 1</remarks>
+    [Test]
+    public async Task TheMachineNameIsTheHostname()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Network.Name), Is.EqualTo(Environment.MachineName));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M550"), Reply.IsSuccess($"RepRap name: {Environment.MachineName}"));
+        });
+    }
+
     /// <summary>
     /// Without DuetPiManagementPlugin, which changes the hostname, M550 P takes a name that spells the hostname and
     /// refuses any other

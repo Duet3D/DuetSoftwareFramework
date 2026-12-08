@@ -576,25 +576,26 @@ public class M308Tests : BenchFixture
     /// An amendment refused for a bad parameter changes nothing, not even the name, and no board hears of it
     /// </summary>
     /// <remarks>
-    /// RRF's RemoteSensor::Configure sets the name (ConfigureCommonParameters) before TryGetLimitedFValue('U', -20, 20)
-    /// throws, so RRF renames the sensor and refuses the rest. DSF reads every parameter before it changes anything
+    /// RRF's RemoteSensor::Configure sets the name (ConfigureCommonParameters) before TryGetLimitedFValue('U', -20, 20) or
+    /// ('V', -0.2, 0.2) throws, so RRF renames the sensor and refuses the rest. DSF reads every parameter before it changes anything
     /// (a deliberate difference, see rrf-differences.md)
     /// </remarks>
-    [Test]
-    public async Task M308AmendmentRefusedForABadParameterKeepsTheName()
+    [TestCase("U50", 'U')]
+    [TestCase("V0.25", 'V')]
+    public async Task M308AmendmentRefusedForABadParameterKeepsTheName(string parameter, char letter)
     {
         await using Bench bench = await Bench.StartAsync($"{ThermistorSensor} A\"Test sensor\"");
 
-        string reply = await bench.Host.ExecuteCodeAsync($"M308 S{SensorNumber} A\"renamed\" U50");
+        string reply = await bench.Host.ExecuteCodeAsync($"M308 S{SensorNumber} A\"renamed\" {parameter}");
 
         await Assert.MultipleAsync(async () =>
         {
-            Assert.That(reply, Reply.IsError(CodeErrors.ParameterTooHigh('U')), "U is outside -20 to 20");
+            Assert.That(reply, Reply.IsError(CodeErrors.ParameterTooHigh(letter)), "U is outside -20 to 20, V outside -0.2 to 0.2");
             Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "no board hears of it");
             Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)?.Name), Is.EqualTo("Test sensor"),
                         "sensors.analog[2].name is unchanged");
-            Assert.That(await bench.Host.ReadModelAsync(model => SensorAt(model, SensorNumber)?.OffsetAdj), Is.Zero,
-                        "and so is its offset adjustment");
+            Assert.That(await bench.Host.ReadModelAsync(model => (SensorAt(model, SensorNumber)?.OffsetAdj, SensorAt(model, SensorNumber)?.SlopeAdj)),
+                        Is.EqualTo(((float?)0f, (float?)0f)), "and so are its reading adjustments");
         });
     }
 

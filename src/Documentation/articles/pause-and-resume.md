@@ -20,7 +20,7 @@ anything that names a `.cpp` file is DuetRealtimeCore; §10 is the full map.
 
 Related reading: [File management](file-management.md#print-jobs) covers the job loop and the seek
 this hangs off; [G-Code flow](gcode-flow.md) covers the pipeline whose codes a pause cancels;
-[Differences from RepRapFirmware](rrf-differences.md#8-a-pause-stops-the-machine-sooner-than-reprapfirmwares-does)
+[Differences from RepRapFirmware](rrf-differences.md#7-a-pause-stops-the-machine-sooner-than-reprapfirmwares-does)
 covers the one deliberate deviation, which is §3 below.
 
 ---
@@ -130,7 +130,7 @@ A macro has ended for this purpose once its last code has run, which is before i
 ## 3. How the machine comes to rest
 
 An asynchronous pause plans its own stop. This is the one deliberate deviation from RepRapFirmware in
-this subsystem, and [rrf-differences §8](rrf-differences.md#8-a-pause-stops-the-machine-sooner-than-reprapfirmwares-does)
+this subsystem, and [rrf-differences §7](rrf-differences.md#7-a-pause-stops-the-machine-sooner-than-reprapfirmwares-does)
 is the entry for it: RepRapFirmware searches the queue for a junction that is already slow enough to
 stop at and, during a print at speed, finds none, so the whole queue runs. Here the motion engine
 takes the earliest boundary far enough away to decelerate by, forces the end speed there to zero,

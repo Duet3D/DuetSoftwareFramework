@@ -42,6 +42,21 @@ public class M122Tests : BenchFixture
         });
     }
 
+    /// <summary>M122 and M122 B0 include a Duet Control Server section, answered here without asking a board</summary>
+    /// <remarks>RRF's M122 reports only the firmware's own diagnostics; rrf-differences.md section 6.2</remarks>
+    [TestCase("M122")]
+    [TestCase("M122 B0")]
+    public async Task M122IncludesADuetControlServerSection(string code)
+    {
+        await using Bench bench = await Bench.StartAsync();
+        string reply = await bench.Host.ExecuteCodeAsync(code);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsSuccess("=== Duet Control Server ==="));
+            Assert.That(bench.CanMaster.CanMessages<CanMessageReturnInfo>(), Is.Empty);
+        });
+    }
+
     /// <summary>
     /// M122 reports DSF's own diagnostics, the motion engine's among them
     /// </summary>
