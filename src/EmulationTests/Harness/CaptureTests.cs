@@ -154,6 +154,37 @@ public class CaptureTests
     }
 
     [Test]
+    public void AFramePairsWithTheSameFrameInTheNearestStep()
+    {
+        static CanFrameSent Frame(double t, int source, int destination, string type, bool response, JsonObject? message = null) =>
+            new(t, source, destination, type, response, "00", message);
+        static JsonObject Monitor(int minInterval) => new() { ["Handle"] = 4096, ["MinInterval"] = minInterval };
+        MachineCapture first = Capture("rrf", new ConfigStarted(2),
+            Frame(2.1, 0, 1, "CreateInputMonitorV1", false, Monitor(30)), Frame(2.101, 1, 0, "StandardReply", true, new JsonObject { ["RequestId"] = 2 }),
+            new CodeSent(3, "G91"), new CodeReplied(3.1, "G91", "success", ""),
+            new CodeSent(4, "G1 H1 X-100"), Frame(4.0, 0, 1, "ChangeInputMonitorV1", false, new JsonObject { ["Action"] = 1 }),
+            Frame(4.001, 1, 0, "StandardReply", true, new JsonObject { ["RequestId"] = 3 }), Frame(4.002, 0, 1, "MovementLinearShaped", false),
+            new CodeReplied(6, "G1 H1 X-100", "success", ""));
+        MachineCapture second = Capture("dsf", new ConfigStarted(2),
+            Frame(2.1, 0, 1, "CreateInputMonitorV1", false, Monitor(0)), Frame(2.101, 1, 0, "StandardReply", true, new JsonObject { ["RequestId"] = 2 }),
+            new CodeSent(3, "G91"), new CodeReplied(3.1, "G91", "success", ""),
+            new CodeSent(4, "G1 H1 X-100"), Frame(4.002, 0, 1, "MovementLinearShaped", false),
+            new CodeReplied(6, "G1 H1 X-100", "success", ""));
+
+        CaptureAlignment alignment = CaptureComparison.Align(first, second);
+
+        Assert.That(alignment.Can.Where(e => e.Matched).Select(e => (e.FirstStep, e.SecondStep)), Is.EqualTo(new (int?, int?)[] { (2, 2), (4, 4) }),
+                    "config.g's replies pair with each other, not with the homing move's");
+        Assert.That(alignment.Differences.Select(d => d.ToString()), Is.EqualTo(new[]
+        {
+            "step 2 (config.g) can: only in the first: CAN 0->1 CreateInputMonitorV1 {\"Handle\":4096,\"MinInterval\":30}",
+            "step 2 (config.g) can: only in the second: CAN 0->1 CreateInputMonitorV1 {\"Handle\":4096,\"MinInterval\":0}",
+            "step 4 (G1 H1 X-100) can: only in the first: CAN 0->1 ChangeInputMonitorV1 {\"Action\":1}",
+            "step 4 (G1 H1 X-100) can: only in the first: CAN 1->0 StandardReply (response) {}"
+        }));
+    }
+
+    [Test]
     public void AMissingFrameIsOneDifferenceInItsStep()
     {
         CanFrameSent enable = new(1.001, 0, 1, "SetDriverStates", false, "00", new JsonObject { ["DriversToUpdate"] = 1 });
