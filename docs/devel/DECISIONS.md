@@ -117,51 +117,6 @@ steps:
 4.140000 < 32
 ```
 
-## 10. "A collection of objects, such as `move.axes`, has no value"
-
-rrf-differences.md section 6.3 said a collection of objects has no value while a collection of scalars has. DSF evaluates `move.axes` to an array of `{object}` stand-ins (`LocalExpressionEvaluation.ObjectResolvesAsAStandIn`), and `echo move.axes` prints `[{object},{object},{object}]`, as RepRapFirmware's `ExpressionValue::AppendAsString` does. The only remaining difference, that such a value cannot be stored in a variable, is the bullet before it.
-
-Options:
-
-- **(a)** Remove the bullet.
-- **(b)** Keep the bullet and change DSF back to refusing a collection of objects in an expression.
-
-Decision: (a), the bullet is removed. A one-line documentation change, not fragile.
-
-## 11. "An expression that cannot be evaluated is an error, not null"
-
-rrf-differences.md section 6.3 listed this as a difference, but RepRapFirmware also throws for an expression it cannot evaluate (`unknown value '<path>'`). Only the wording differs, which the bullet on reply wording covers.
-
-Options:
-
-- **(a)** Remove the bullet.
-- **(b)** Keep it.
-
-Decision: (a), the bullet is removed. A one-line documentation change, not fragile.
-
-## 12. Input shaping in rrf-differences.md
-
-rrf-differences.md section 7 said the expansion boards shape the moves, so the reported position leads the real one while accelerating. RepRapFirmware also has expansion boards shape the moves of their own drivers (`AxisShaper::UpdateRemoteInputShaping`), so its reported position leads in the same way for every driver on a CAN board. The difference follows from DSF having no drivers on the main board (section 1).
-
-Options:
-
-- **(a)** Remove the section.
-- **(b)** Keep it, reworded to say the reported position is unshaped for every driver, as it is in RepRapFirmware for drivers on expansion boards.
-- **(c)** Keep it as it is.
-
-Decision: (a), the section is removed and the pause section after it is now section 7, with the references to it corrected. A documentation change, not fragile.
-
-## 13. "Segments already sent to the boards are not recalled"
-
-rrf-differences.md listed this as a difference of the pause, but RepRapFirmware cannot recall a move it has committed either; it limits how soon the pause in the bullet before it can stop.
-
-Options:
-
-- **(a)** Fold it into the bullet before it.
-- **(b)** Keep it as its own bullet.
-
-Decision: (a), the pause bullet says it stops "at the earliest segment boundary it can, after the segments already sent to the boards", and keeps both bullets' links. A documentation change, not fragile.
-
 ## 14. Asking a switch's board for its state before a homing move
 
 rrf-differences.md section 2.3 said `M119` and homing use the state the boards report as it changes, and that no board is asked before a homing move; endstops.md called that deliberate. But endstops.md §13 lists as a known limit that RepRapFirmware's `SwitchEndstop::PrimeAxis` re-enables each remote handle and re-reads its state every move, which is how it notices a board that reset and lost its monitors.
@@ -184,13 +139,3 @@ Options:
 
 Decision: (a). `WRITING_SYSTEM_TESTS.md` says a code with no handler asserts `Reply.IsWarning(CodeErrors.NotSupported)` and a declined form `Reply.IsError(CodeErrors.NotSupported)`, which the scenarios already do. A documentation change, not fragile.
 
-## 18. "A pause from inside the job file runs out the queue, as in RepRapFirmware"
-
-[rrf-differences.md](../../src/Documentation/articles/rrf-differences.md) section 7 listed that `M25`, `M226`, `M600` and `M601` from inside the job file run out the queue, as in RepRapFirmware. It states sameness, as a contrast with the asynchronous pause, so its tests ([PauseFromWithinTheFile](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L24), [M226AndM226P0](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L70), [M601ResumedWithM24P0](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L107), [M600RunsFilamentChangeMacro](../../src/SystemTests/Scenarios/Behaviour/JobControl/SyncPauseTests.cs#L140)) assert nothing that differs from RepRapFirmware.
-
-Options:
-
-- **(a)** Remove the bullet.
-- **(b)** Keep it as a contrast with the pause bullet before it.
-
-Decision: (a), the bullet is removed. A one-line documentation change, not fragile.
