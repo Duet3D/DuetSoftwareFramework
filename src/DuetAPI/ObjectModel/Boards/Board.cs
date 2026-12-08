@@ -158,9 +158,8 @@ public partial class Board : ModelObject, IStaticModelObject
     /// Maximum number of heaters this board can control, or null if this board does not report one
     /// </summary>
     /// <remarks>
-    /// Only the main board has one, for the same reason as <see cref="FirmwareName"/>: it comes from
-    /// the object model table RepRapFirmware serves <c>boards[0]</c> from, and an expansion board
-    /// reports how many drivers it carries but never how many heaters
+    /// Only the main board has one, which is 0 because every heater is on an expansion board.
+    /// RepRapFirmware no longer reports this field for any board
     /// </remarks>
     public int? MaxHeaters
     {
