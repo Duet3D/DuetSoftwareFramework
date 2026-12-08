@@ -7,7 +7,15 @@
 #include <Motion/SegmentBuilder.h>
 #include <Motion/MoveTiming.h>
 
+#include <cmath>
+
 using Duet::Sbc::Motion::DriveTracker;
+
+namespace
+{
+	// How close to a whole step a drive's last segment has to end for its float rounding error to be taken off
+	constexpr motioncalc_t wholeStepTolerance = 0.05;
+}
 
 void DriveTracker::Init(size_t logicalDrive) noexcept
 {
@@ -75,7 +83,20 @@ void DriveTracker::EnterCurrentSegment() noexcept
 	// Truncation, not rounding, and the leftover is carried into the next segment. A drive only
 	// ever moves whole microsteps, so the fractional part has to go somewhere or a long run of
 	// moves would accumulate an error in the reported position.
-	m_netStepsThisSegment = (int32_t)(seg->GetLength() + m_distanceCarriedForwards);
+	const motioncalc_t endPosition = seg->GetLength() + m_distanceCarriedForwards;
+	m_netStepsThisSegment = (int32_t)endPosition;
+
+	// An axis that is about to stop must end on a whole step, but the segment lengths carry float rounding
+	// error (RepRapFirmware's DriveMovement::NewSegment)
+	if (seg->GetNext() == nullptr && !m_segmentFlags.isExtruder)
+	{
+		const auto roundedSteps = (int32_t)std::lrint(endPosition);
+		if (std::fabs(endPosition - (motioncalc_t)roundedSteps) < wholeStepTolerance)
+		{
+			seg->AdjustLength((motioncalc_t)roundedSteps - endPosition);
+			m_netStepsThisSegment = roundedSteps;
+		}
+	}
 	m_enteredCurrentSegment = true;
 }
 

@@ -168,6 +168,9 @@ class MoveSegment final
 	// Get the length
 	[[nodiscard]] motioncalc_t GetLength() const noexcept { return m_distance; }
 
+	// Correct the length by a fraction of a step
+	void AdjustLength(motioncalc_t adjustment) noexcept { m_distance += adjustment; }
+
 	// Set the parameters of this segment
 	void SetParameters(uint32_t pStartTime,
 					   uint32_t pDuration,
