@@ -121,7 +121,7 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
                 {
                     await File.WriteAllLinesAsync(maskRecord, maskedUnits, CancellationToken.None);
                 }
-                else
+                else if (File.Exists(maskRecord))
                 {
                     File.Delete(maskRecord);
                 }
@@ -153,7 +153,7 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
             {
                 await File.WriteAllLinesAsync(maskRecord, maskedUnits, cancellationToken);
             }
-            else
+            else if (File.Exists(maskRecord))
             {
                 File.Delete(maskRecord);
             }
