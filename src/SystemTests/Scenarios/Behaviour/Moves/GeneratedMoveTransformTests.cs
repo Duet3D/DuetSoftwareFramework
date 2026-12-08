@@ -187,7 +187,6 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// reads X 0, Y 0 (rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]   // X and Y can be read back a step short after the dive (KNOWN_BUGS.md)
     [RrfDifference]
     public async Task AProbeDiveCarriesTheSkewCorrectionAndTheHeadStaysWhereItReads()
     {
@@ -361,9 +360,7 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// </para>
     /// <para>
     /// Every tap is closed as on the bench, with the bed at Z0: the probe input closes, the controller stops the dive,
-    /// and the input is released once the tap has been judged. The position the engine reports after
-    /// a stop can leave X one step from where the travel before put it (KNOWN_BUGS.md), so X is
-    /// checked to within that step. The dive is the only move that watches the probe, on every driver
+    /// and the input is released once the tap has been judged. The dive is the only move that watches the probe, on every driver
     /// it turns, and the only one at Z's reduced acceleration (M201.1). The travels move the axis
     /// lettered X or Y, so they are XY movement and input shaped; a dive is isolated and a lift moves
     /// Z alone, so neither is
@@ -424,7 +421,7 @@ public class GeneratedMoveTransformTests : BenchFixture
             Assert.That(reply, Reply.IsSuccess("4 points probed"));
             Assert.That(moves.Select(move => StepsOf(move, UBoard, UDriver)), Has.All.Zero,
                         "U, the tool's other carriage, never moves");
-            Assert.That(travels.Select(move => StepsOf(move, XDriver)), Is.EqualTo(new[] { 1600, 1600, 0, -1600 }).Within(1),
+            Assert.That(travels.Select(move => StepsOf(move, XDriver)), Is.EqualTo(new[] { 1600, 1600, 0, -1600 }),
                         "the travels take the axis lettered X to 20, 40, 40 and 20");
             Assert.That(travels.Select(move => StepsOf(move, YDriver)), Is.EqualTo(new[] { 0, 0, 800, 0 }),
                         "and Y to 0, 0, 10 and 10");
@@ -447,9 +444,9 @@ public class GeneratedMoveTransformTests : BenchFixture
             Assert.That(travels.Concat(lifts).Select(WatchesNothing), Has.All.True, "on any driver");
             Assert.That(lifts.Select(Acceleration), Has.All.EqualTo(ZAcceleration).Within(0.1f),
                         "a lift accelerates at Z's own acceleration");
-            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.StepPos), Is.EqualTo(20 * XyuStepsPerMm).Within(1));
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.StepPos), Is.EqualTo(20 * XyuStepsPerMm));
             Assert.That(await bench.Host.ReadAxisAsync('U', axis => axis.StepPos), Is.EqualTo(20 * XyuStepsPerMm));
-            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(10.0f).Within(1.0f / XyuStepsPerMm),
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(10.0f).Within(1e-3f),
                         "X reads the mean of the tool's carriages, 20 on X and 20 − 20 on U");
             Assert.That(await bench.Host.ReadAxisAsync('U', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f),
                         "U reads its machine position plus the tool's offset");
@@ -550,6 +547,31 @@ public class GeneratedMoveTransformTests : BenchFixture
 
         Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.StepPos), Is.EqualTo(1 * ZStepsPerMm).Within(1),
                     "the map reads zero at the probed point, so Z goes to exactly where it was sent");
+    }
+
+    /// <summary>
+    /// G30 P with skew: the lift to the dive height, the travel to the point with the correction, the
+    /// dive and the return, as <c>g30-probe-point-with-axis-skew</c> recorded them
+    /// </summary>
+    [Test]
+    public async Task G30PTravelsToThePointWithTheSkewCorrection()
+    {
+        await using Bench bench = await Bench.StartAsync(XyzMachine + "\nM556 S100 X1 Y0 Z0 P0");
+        await RunAsync(bench, "G90\nG92 X0 Y0 Z0");
+
+        (string reply, IReadOnlyList<ScheduledMove> moves) = await RunCodeAsync(bench, "G30 P0 X0 Y50 Z-99999");
+
+        Assert.That(reply, Reply.IsError(NotTriggered));
+        Assert.That(moves, Has.Count.EqualTo(4), "lift, travel, dive and return");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(moves.Select(move => (StepsOf(move, XDriver), StepsOf(move, YDriver), StepsOf(move, ZDriver))),
+                        Is.EqualTo(new[] { (0, 0, 400), (40, 4000, 0), (0, 0, -40800), (0, 0, 40800) }));
+            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { false, false, true, false }));
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f));
+            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.UserPosition), Is.EqualTo(50.0f).Within(1e-3f));
+            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(1.0f).Within(1e-3f));
+        });
     }
 
     // ---- G1 ------------------------------------------------------------------------------------
@@ -807,33 +829,6 @@ public class GeneratedMoveTransformTests : BenchFixture
     }
 
     // ---- Known gaps ------------------------------------------------------------------------------
-
-    /// <summary>
-    /// G30 P with skew: the lift to the dive height, the travel to the point with the correction, the
-    /// dive and the return, as <c>g30-probe-point-with-axis-skew</c> recorded them
-    /// </summary>
-    /// <remarks>X can be read back a step out after the dive (KNOWN_BUGS.md)</remarks>
-    [Test]
-    [Category("KnownGap")]
-    public async Task G30PTravelsToThePointWithTheSkewCorrection()
-    {
-        await using Bench bench = await Bench.StartAsync(XyzMachine + "\nM556 S100 X1 Y0 Z0 P0");
-        await RunAsync(bench, "G90\nG92 X0 Y0 Z0");
-
-        (string reply, IReadOnlyList<ScheduledMove> moves) = await RunCodeAsync(bench, "G30 P0 X0 Y50 Z-99999");
-
-        Assert.That(reply, Reply.IsError(NotTriggered));
-        Assert.That(moves, Has.Count.EqualTo(4), "lift, travel, dive and return");
-        Assert.Multiple(async () =>
-        {
-            Assert.That(moves.Select(move => (StepsOf(move, XDriver), StepsOf(move, YDriver), StepsOf(move, ZDriver))),
-                        Is.EqualTo(new[] { (0, 0, 400), (40, 4000, 0), (0, 0, -40800), (0, 0, 40800) }));
-            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { false, false, true, false }));
-            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f));
-            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.UserPosition), Is.EqualTo(50.0f).Within(1e-3f));
-            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(1.0f).Within(1e-3f));
-        });
-    }
 
     /// <summary>
     /// Loading a height map moves the reported Z by the map's correction where the head is
