@@ -19,8 +19,10 @@ namespace DuetEmulation.Captures;
 /// </summary>
 /// <remarks>
 /// The object model is compared with its last snapshot whenever the recorder catches up, which is
-/// after each code finishes, each wait and each input it drives; a change is stamped with the time it
-/// was seen, which is when the code that made it had finished
+/// after each code finishes, after config.g, each wait and each input it drives; a change is stamped with
+/// the time it was seen. After a code and after config.g, that is once the stack has refreshed its live
+/// values (<see cref="Bench.RefreshLiveValuesAsync"/>), so that a change one made to a live value is seen
+/// with it
 /// </remarks>
 public sealed class Recorder
 {
@@ -116,6 +118,8 @@ public sealed class Recorder
         await CatchUpAsync(cancellationToken);
         Capture.Add([new ConfigStarted(Now)]);
         await _bench.RunConfigAsync(timeout, cancellationToken);
+        // config.g ends with a code like any other, so a change its last code made to a live value is seen with it
+        await _bench.RefreshLiveValuesAsync(cancellationToken);
         await CatchUpAsync(cancellationToken);
     }
 
@@ -266,9 +270,11 @@ public sealed class Recorder
         {
             CodeReply reply = await pending.WaitAsync(timeout, cancellationToken);
             double replied = recorder.Now;
-            // What the code sent and switched while it ran, then its reply, then what it changed in the object model
+            // What the code sent and switched while it ran, its reply, then what it changed once the live values have refreshed
             recorder.Capture.Add(recorder.TraceEvents());
             recorder.Capture.Add([new CodeReplied(replied, pending.Code, Severity(reply.Severity), reply.Text)]);
+            await recorder.Bench.RefreshLiveValuesAsync(cancellationToken);
+            recorder.Capture.Add(recorder.TraceEvents());
             recorder.Capture.Add(await recorder.ObjectModelEventsAsync(cancellationToken));
             return reply;
         }

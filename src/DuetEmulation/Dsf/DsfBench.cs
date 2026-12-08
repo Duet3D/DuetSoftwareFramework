@@ -4,7 +4,9 @@ using System.IO;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using DuetControlServer.Motion;
 using DuetEmulation.Boards;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DuetEmulation.Dsf;
 
@@ -153,6 +155,22 @@ public sealed class DsfBench : Bench
 
     private async Task<CodeReply> ExecuteAsync(string code, CancellationToken cancellationToken) =>
         CodeReply.Parse(await Dcs.ExecuteCodeAsync(code, cancellationToken));
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// DuetControlServer republishes them every <see cref="MotionService.LivePositionInterval"/> on a timer
+    /// that only emulated time moves on, and a code that needs nothing from the controller takes none. The
+    /// timer is given its interval unless a move is queued, whatever the machine's status: a queued move lets
+    /// the time pass itself, and waiting before the next code would keep that code's move out of the lookahead
+    /// </remarks>
+    public override async Task RefreshLiveValuesAsync(CancellationToken cancellationToken = default)
+    {
+        await _lockstep.CatchUpAsync(cancellationToken);
+        if (!Dcs.Services.GetRequiredService<MovePlanner>().IsMoving)
+        {
+            await _lockstep.RunForAsync(MotionService.LivePositionInterval, cancellationToken);
+        }
+    }
 
     /// <inheritdoc/>
     public override async Task<JsonNode?> GetObjectModelAsync(string key = "", CancellationToken cancellationToken = default)

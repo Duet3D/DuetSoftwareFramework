@@ -91,7 +91,7 @@ public sealed record CanFrameSent(double T, int Source, int Destination, string 
         (Message?.ToJsonString() ?? Data);
 }
 
-/// <summary>A value of the object model changed, seen when the code that changed it finished</summary>
+/// <summary>A value of the object model changed, seen once the code that changed it had finished and the stack had refreshed its live values</summary>
 public sealed record ObjectModelChanged(double T, string Path, JsonNode? Old, JsonNode? New) : CaptureEvent(T)
 {
     /// <inheritdoc/>
