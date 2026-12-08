@@ -272,39 +272,31 @@ namespace Duet::Sbc
 
 	void MotionService::PublishPositions()
 	{
-		// Seqlock: readers see an odd sequence while the write is in progress and try again. This
-		// replaces the firmware's "turn the step interrupt off", which is not available here and
-		// would have been the wrong shape anyway - the reader is a managed thread that may stop for
-		// a garbage collection in the middle of the read.
-		const uint32_t sequence = m_snapshotSequence.load(std::memory_order_relaxed);
-		m_snapshotSequence.store(sequence + 1, std::memory_order_release);
-		std::atomic_thread_fence(std::memory_order_release);
-
-		const uint32_t now = StepTimer::GetMovementTimerTicks();
-		m_snapshot.whenTicks = now;
-		// The spans are deduced from the arrays, so the lengths cannot drift from the things they
-		// describe
-		m_move.GetMotorPositions(m_snapshot.positions);
-		m_move.GetLivePositions(m_snapshot.livePositions, now);
-
-		std::atomic_thread_fence(std::memory_order_release);
-		m_snapshotSequence.store(sequence + 2, std::memory_order_release);
+		// Filled in place, so the arrays are not built elsewhere and then copied
+		m_snapshot.Update(
+			[this](PositionSnapshot& snapshot) noexcept
+			{
+				const uint32_t now = StepTimer::GetMovementTimerTicks();
+				snapshot.whenTicks = now;
+				// The spans are deduced from the arrays, so the lengths cannot drift from the things
+				// they describe
+				m_move.GetMotorPositions(snapshot.positions);
+				m_move.GetLivePositions(snapshot.livePositions, now);
+			});
 	}
 
 	size_t MotionService::GetMotorPositions(std::span<int32_t> positions, uint32_t *whenTicks) const
 	{
-		return ReadSnapshot(positions, whenTicks, m_snapshot.positions);
+		return ReadSnapshot(positions, whenTicks, &PositionSnapshot::positions);
 	}
 
 	size_t MotionService::GetLivePositions(std::span<int32_t> positions, uint32_t *whenTicks) const
 	{
-		return ReadSnapshot(positions, whenTicks, m_snapshot.livePositions);
+		return ReadSnapshot(positions, whenTicks, &PositionSnapshot::livePositions);
 	}
 
-	// Both readers share the retry loop: the seqlock protects the whole snapshot, so which array is
-	// being read makes no difference to how it has to be read.
 	size_t MotionService::ReadSnapshot(std::span<int32_t> positions, uint32_t *whenTicks,
-									   const int32_t (&source)[maxAxesPlusExtruders]) const
+									   int32_t (PositionSnapshot::*source)[maxAxesPlusExtruders]) const
 	{
 		if (positions.empty())
 		{
@@ -312,28 +304,17 @@ namespace Duet::Sbc
 		}
 		const size_t toCopy = std::min(positions.size(), maxAxesPlusExtruders);
 
-		for (;;)
+		const uint32_t when = m_snapshot.Read(
+			[&](const PositionSnapshot& snapshot) noexcept
+			{
+				std::memcpy(positions.data(), snapshot.*source, toCopy * sizeof(int32_t));
+				return snapshot.whenTicks;
+			});
+		if (whenTicks != nullptr)
 		{
-			const uint32_t before = m_snapshotSequence.load(std::memory_order_acquire);
-			if ((before & 1u) != 0)
-			{
-				continue;					// a write is in progress
-			}
-			std::atomic_thread_fence(std::memory_order_acquire);
-
-			const uint32_t when = m_snapshot.whenTicks;
-			std::memcpy(positions.data(), source, toCopy * sizeof(int32_t));
-
-			std::atomic_thread_fence(std::memory_order_acquire);
-			if (m_snapshotSequence.load(std::memory_order_relaxed) == before)
-			{
-				if (whenTicks != nullptr)
-				{
-					*whenTicks = when;
-				}
-				return toCopy;
-			}
+			*whenTicks = when;
 		}
+		return toCopy;
 	}
 
 	bool MotionService::SetMotorPositions(uint32_t driveMask, std::span<const int32_t> positions)

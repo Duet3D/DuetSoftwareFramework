@@ -36,6 +36,9 @@ target_link_libraries(local_clock_tests PRIVATE duet_motion)
 duet_realtime_core_add_test(activity_event_tests ActivityEventTests.cpp)
 target_link_libraries(activity_event_tests PRIVATE duet_realtime_core)
 
+duet_realtime_core_add_test(seqlock_tests SeqLockTests.cpp)
+target_link_libraries(seqlock_tests PRIVATE duet_motion)
+
 duet_realtime_core_add_test(step_timer_tests StepTimerTests.cpp)
 target_link_libraries(step_timer_tests PRIVATE duet_motion)
 

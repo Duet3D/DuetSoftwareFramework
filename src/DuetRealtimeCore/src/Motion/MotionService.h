@@ -33,6 +33,7 @@
 #include <Motion/MoveParams.h>
 #include <Motion/DDARing.h>
 #include <Platform/RingBuffer.h>
+#include <Platform/SeqLock.h>
 #include <Platform/Waker.h>
 
 #include <atomic>
@@ -313,8 +314,7 @@ namespace Duet::Sbc
 		};
 		RingState m_ringState[numRings];
 
-		// The position snapshot, published once per spin and read without a lock. `sequence` is odd
-		// while a write is in progress; a reader that sees it change across the read tries again.
+		// The position snapshot, published once per spin and read without a lock
 		struct PositionSnapshot
 		{
 			uint32_t whenTicks = 0;
@@ -328,11 +328,11 @@ namespace Duet::Sbc
 			// for reporting - two meanings, kept apart, rather than one that has to serve both.
 			int32_t livePositions[maxAxesPlusExtruders]{};
 		};
-		mutable std::atomic<uint32_t> m_snapshotSequence{0};
-		PositionSnapshot m_snapshot;
+		SeqLock<PositionSnapshot> m_snapshot;
 
+		// Copy one of the snapshot's position arrays, and the time it was taken at
 		size_t ReadSnapshot(std::span<int32_t> positions, uint32_t *whenTicks,
-							const int32_t (&source)[maxAxesPlusExtruders]) const;
+							int32_t (PositionSnapshot::*source)[maxAxesPlusExtruders]) const;
 
 		std::thread m_thread;
 		std::atomic<bool> m_stop{false};

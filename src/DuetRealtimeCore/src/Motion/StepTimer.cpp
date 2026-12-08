@@ -5,6 +5,7 @@
 #include "StepTimer.h"
 
 #include <Platform/LocalClock.h>
+#include <Platform/SeqLock.h>
 
 #include <atomic>
 #include <cinttypes>
@@ -24,12 +25,12 @@ namespace
 		double ticksPerNs;
 	};
 
-	// The published model, behind a seqlock. GetTimerTicks is called from the motion thread on
-	// every pass of the ring, and RecordMasterClockSample from the SPI interface thread once per
-	// transfer; a mutex between them would put the writer in a position to block the reader, which
-	// is the one thing this component must not do. Readers retry instead.
-	std::atomic<uint32_t> modelSeq{0};
-	ClockModel publishedModel{}; // only written between odd/even seq transitions
+	// The published model. GetTimerTicks is called from the motion thread on every pass of the ring,
+	// and RecordMasterClockSample from the SPI interface thread once per transfer; a mutex between
+	// them would put the writer in a position to block the reader, which is the one thing this
+	// component must not do. Init publishes from whichever thread initialises motion, so there are
+	// two writers, and the seqlock makes them take turns.
+	Duet::Sbc::SeqLock<ClockModel> publishedModel;
 
 	// Movement delay, in step clocks. Written rarely, read on the motion path.
 	std::atomic<uint32_t> movementDelay{0};
@@ -61,45 +62,6 @@ namespace
 	std::atomic<double> fittedTicksPerNs{nominalTicksPerNs};
 	std::atomic<uint32_t> publishedSampleCount{0};
 
-	ClockModel LoadModel() noexcept
-	{
-		for (;;)
-		{
-			const uint32_t before = modelSeq.load(std::memory_order_acquire);
-			if ((before & 1u) == 0)
-			{
-				const ClockModel model = publishedModel;
-				std::atomic_thread_fence(std::memory_order_acquire);
-				if (modelSeq.load(std::memory_order_relaxed) == before)
-				{
-					return model;
-				}
-			}
-			// A write is in progress, or landed mid-read. Writes happen once per SPI transfer and
-			// take a few dozen nanoseconds, so spinning here costs less than any alternative.
-		}
-	}
-
-	// Writers take turns: each claims the write by moving the sequence from even to odd itself, since
-	// Init publishes from whichever thread initialises motion while the interface thread publishes
-	// its fits. A plain store would let two writers interleave and leave the sequence odd for good,
-	// which every reader would then spin on.
-	void PublishModel(const ClockModel& model) noexcept
-	{
-		uint32_t seq = modelSeq.load(std::memory_order_relaxed);
-		while ((seq & 1u) != 0 || !modelSeq.compare_exchange_weak(seq, seq + 1, std::memory_order_acquire, std::memory_order_relaxed))
-		{
-			if ((seq & 1u) != 0)
-			{
-				seq = modelSeq.load(std::memory_order_relaxed);
-			}
-		}
-		std::atomic_thread_fence(std::memory_order_release);
-		publishedModel = model;
-		std::atomic_thread_fence(std::memory_order_release);
-		modelSeq.store(seq + 2, std::memory_order_release); // even: readable again
-	}
-
 	void ResetFit() noexcept
 	{
 		numSamples = 0;
@@ -125,14 +87,14 @@ namespace
 	// the jitter, which the next models take back up.
 	void PublishClamped(ClockModel model, int64_t nowNs) noexcept
 	{
-		const int64_t previousReading = TicksAt(LoadModel(), nowNs);
+		const int64_t previousReading = TicksAt(publishedModel.Read(), nowNs);
 		const int64_t newReading = TicksAt(model, nowNs);
 		if (newReading < previousReading)
 		{
 			model.masterTicks0 += previousReading - newReading;
 			numBackwardClamps.fetch_add(1, std::memory_order_relaxed);
 		}
-		PublishModel(model);
+		publishedModel.Write(model);
 	}
 
 } // namespace
@@ -152,12 +114,12 @@ void StepTimer::Init() noexcept
 	movementDelay.store(0, std::memory_order_relaxed);
 	movementDelayIncreased.store(false, std::memory_order_relaxed);
 
-	PublishModel(ClockModel{Duet::Sbc::LocalClock::NowNs(), 0, nominalTicksPerNs});
+	publishedModel.Write(ClockModel{Duet::Sbc::LocalClock::NowNs(), 0, nominalTicksPerNs});
 }
 
 StepTimer::Ticks StepTimer::GetTimerTicks() noexcept
 {
-	const ClockModel model = LoadModel();
+	const ClockModel model = publishedModel.Read();
 	return (Ticks)(uint64_t)TicksAt(model, Duet::Sbc::LocalClock::NowNs());
 }
 
