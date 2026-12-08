@@ -65,14 +65,14 @@ Decision: (c), following the convention rather than the one code that differs. `
 
 ## 7. Endstop switch input monitors use RRF's 30 ms minimum report interval, not 0
 
-RRF creates a switch endstop's input monitor with `SwitchEndstop::MinimumSwitchReportInterval`, 30 ms (`m574-endstop-switch-low` records `minInterval` 30). DSF sent 0, on the argument that it stops the move at the first edge and accepts the chatter. The interval does not delay the first edge, and the board timestamps the edge in its interrupt, so once the position at the trigger timestamp is used the revert lands on that edge whatever the interval.
+RRF creates a switch endstop's input monitor with [`SwitchEndstop::MinimumSwitchReportInterval`](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.h#L52), 30 ms (`m574-endstop-switch-low` records `minInterval` 30). DSF sent 0, on the argument that it stops the move at the first edge and accepts the chatter. The interval does not delay the first edge, and the board timestamps the edge in its interrupt, so once the position at the trigger timestamp is used the revert lands on that edge whatever the interval.
 
 Options:
 
 - **(a)** Keep 0: every change is reported, with no bound on how often a bouncing switch reports.
 - **(b)** Match RRF: 30 ms.
 
-Decision: (b). `EndstopMinReportInterval` in `MCodeHandler.Motion.cs` is 30, pinned by `M574Tests.SwitchEndstopAsksTheBoardCarryingItsPinToWatchIt`. A one-line change, and not fragile.
+Decision: (b). [`EndstopMinReportInterval`](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L81) is 30, pinned by `M574Tests.SwitchEndstopAsksTheBoardCarryingItsPinToWatchIt`. A one-line change, and not fragile.
 
 ## 9. Driver codes refused part way in rrf-differences.md
 
