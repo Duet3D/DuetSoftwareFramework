@@ -84,12 +84,18 @@ public class M308Tests : BenchFixture
     /// the board knows it, and records them; the new sensor is notReady until the board reports
     /// </summary>
     /// <remarks>
-    /// RemoteSensor::Configure sends CanMessageGenericConstructor::PopulateFromCommand of M308V1Params,
-    /// which strips the board address from P and carries no A. TemperatureSensor's constructor starts
-    /// lastResult at notReady. Regression case m308-thermistor-on-expansion: paramMap 0x00C8F
-    /// {S, P "temp0", Y "thermistor", T, B, C, R}
+    /// RepRapFirmware passes the M308 of an expansion board's sensor on to that board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L33-L57">RemoteSensor::Configure</see>)
+    /// and reports only the sensor's name, reading, state and the type <c>remote</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/TemperatureSensor.cpp#L20-L30">sensor object model</see>),
+    /// where for a sensor on its own board it also reports the port and the thermistor's r25, beta, c and rRef. DSF
+    /// records them for an expansion board's sensor too, so that it can give a board that reconnects its sensor again
+    /// (rrf-differences.md section 3). As in RepRapFirmware, the board is sent the port without the board address and
+    /// no A, and the new sensor is notReady until the board reports. Regression case m308-thermistor-on-expansion:
+    /// paramMap 0x00C8F {S, P "temp0", Y "thermistor", T, B, C, R}
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308SendsAThermistorToItsBoardAndRecordsIt()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -174,18 +180,18 @@ public class M308Tests : BenchFixture
     /// form, and sets sensors.analog[].type
     /// </summary>
     /// <remarks>
-    /// GetReducedString (StringParser.cpp) lowercases and drops '-' and '_' for both Y and P, which is
-    /// what CanMessageGenericConstructor sends: regression cases m308-linear-analog ("linearanalog"),
-    /// m308-rtd-max31865, m308-thermocouple-max31856, m308-mcu-temp-sensor
-    /// and m308-drivers-sensor ("dummy" port). The wiki says case, '-' and '_' are not significant.
-    /// The names are Duet3Expansion's SensorTypeDescriptors (Heating/Sensors/*.h); an additional output
-    /// (ads131.chan1, dht-humidity, bme-pressure, bme68x-gas, ...) takes the port S&lt;parent&gt;.&lt;output&gt;
-    /// (AdditionalOutputSensor::ConfigurePort). Duet3Expansion builds no DHT sensors (BoardDef.h
-    /// SUPPORT_DHT_SENSOR), but like RRF this side does not know what a board supports and leaves it to refuse.
-    /// RRF itself reports "remote" for every expansion-board sensor (RemoteSensor.h "TODO save the
-    /// actual type"); the object model has to say what the sensor is to recreate it
+    /// RepRapFirmware reports the type of every expansion board's sensor as <c>remote</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.h#L25">RemoteSensor</see>);
+    /// DSF reports the type the name stands for, which the object model needs to recreate the sensor
+    /// (rrf-differences.md section 3). The rest is as in RepRapFirmware: Y and P are matched ignoring case, '-' and '_'
+    /// and travel in that reduced form, as regression cases m308-linear-analog ("linearanalog"), m308-rtd-max31865,
+    /// m308-thermocouple-max31856, m308-mcu-temp-sensor and m308-drivers-sensor ("dummy" port) record. The names are
+    /// Duet3Expansion's sensor types; an additional output (ads131.chan1, dht-humidity, bme-pressure, bme68x-gas, ...)
+    /// takes the port S&lt;parent&gt;.&lt;output&gt;. Duet3Expansion builds no DHT sensors, but DSF, like
+    /// RepRapFirmware, leaves the board to refuse what it does not support
     /// </remarks>
     [TestCaseSource(nameof(SensorTypes))]
+    [RrfDifference]
     public async Task M308SendsTheReducedTypeNameAndRecordsTheType(string port, string typeName, AnalogSensorType type, string wireType)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -211,13 +217,17 @@ public class M308Tests : BenchFixture
     /// the name is spelt
     /// </summary>
     /// <remarks>
-    /// A deliberate difference (rrf-differences.md): RRF's RemoteSensor forwards Y"currentloop" to the board, whose
-    /// CurrentLoopTemperatureSensor reads L, H, C and D
+    /// RepRapFirmware passes <c>Y"currentloop"</c> on to the expansion board like any other type
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L33-L57">RemoteSensor::Configure</see>),
+    /// and Duet3Expansion, where built with SPI sensors, creates a current loop sensor that reads L, H, C and D, though
+    /// D is not among the parameters the M308 CAN message carries. DSF refuses the type because it is deprecated
+    /// (rrf-differences.md section 1)
     /// </remarks>
     [TestCase("current-loop")]
     [TestCase("currentloop")]
     [TestCase("Current_Loop")]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M308RefusesTheCurrentLoopSensor(string typeName)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -261,11 +271,16 @@ public class M308Tests : BenchFixture
     /// selects filtering; they reach the board as written and are recorded as the low and high readings
     /// </summary>
     /// <remarks>
-    /// LinearAnalogSensor::Configure reads B, C and F; regression case m308-linear-analog sends
-    /// {S, P "temp0", Y "linearanalog", F 1, B 0, C 100}. sensors.analog[].lowReading and .highReading
-    /// are documented as the linear analog sensor's, and beta and c as the thermistor's
+    /// RepRapFirmware reports lowReading and highReading for a linear analog sensor on its own board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/LinearAnalogSensor.cpp#L37-L41">LinearAnalogSensor</see>),
+    /// but passes an expansion board's M308 on and keeps none of it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L33-L57">RemoteSensor::Configure</see>).
+    /// DSF records the range and the filtering for an expansion board's sensor too, to recreate it
+    /// (rrf-differences.md section 3). Regression case m308-linear-analog sends
+    /// {S, P "temp0", Y "linearanalog", F 1, B 0, C 100}
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308LinearAnalogRecordsItsRange()
     {
         const float low = 0.0f, high = 100.0f;
@@ -303,12 +318,17 @@ public class M308Tests : BenchFixture
     /// and are recorded as the channel's low and high readings, so that a board that reconnects can be given them again
     /// </summary>
     /// <remarks>
-    /// Duet3Expansion's AdcSensorADS131A02Chan0::Configure reads B and C into readingAtMin[0] and readingAtMax[0];
-    /// ads131.chan1 is an AdditionalOutputSensor on output 1 of its parent, whose ConfigureAdditionalOutput reads
-    /// them into readingAtMin[1] and readingAtMax[1]. RRF's RemoteSensor forwards them and keeps none
+    /// RepRapFirmware reports lowReading and highReading for an ADS131 channel on its own board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/AdcSensorADS131A02.cpp#L104-L108">AdcSensorADS131A02Chan0</see>),
+    /// but passes an expansion board's M308 on and keeps none of it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L33-L57">RemoteSensor::Configure</see>).
+    /// DSF records the range for an expansion board's channel too, to recreate it (rrf-differences.md section 3).
+    /// Duet3Expansion takes B and C as the reading range of channel 0, and of channel 1 when the sensor is
+    /// ads131.chan1, an additional output of its parent
     /// </remarks>
     [TestCaseSource(nameof(Ads131Channels))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M308RecordsTheAds131ReadingRange(string typeName, AnalogSensorType type, string port, string recordedPort)
     {
         const float low = -10.0f, high = 250.0f;
@@ -339,12 +359,16 @@ public class M308Tests : BenchFixture
     /// as written and are recorded; an exponent the board ignores is not
     /// </summary>
     /// <remarks>
-    /// Duet3Expansion's TPiS_1T_1086_L5_5::Configure reads T, B and C for the environment thermistor (B without C
-    /// sets C to 0), F and W as the object and auxiliary mixes in 256ths, and R as the radiation exponent only when
-    /// it lies between 3.8 and 4.4
+    /// RepRapFirmware has no thermopile sensor of its own: it passes the M308 on to the expansion board and keeps
+    /// none of it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L33-L57">RemoteSensor::Configure</see>).
+    /// DSF records the settings the board takes, to recreate the sensor (rrf-differences.md section 3).
+    /// Duet3Expansion reads T, B and C for the environment thermistor (B without C sets C to 0), F and W as the object
+    /// and auxiliary mixes in 256ths, and R as the radiation exponent only when it lies between 3.8 and 4.4
     /// </remarks>
     [TestCase(4.0f, 4.0f)]
     [TestCase(5.0f, null)]
+    [RrfDifference]
     public async Task M308RecordsTheThermopileSettings(float exponent, float? recorded)
     {
         const float r25 = 100000.0f, beta = 4100.0f;
@@ -378,10 +402,16 @@ public class M308Tests : BenchFixture
     /// count and mains frequency, and a thermocouple's type letter and mains frequency
     /// </summary>
     /// <remarks>
-    /// Regression cases m308-rtd-max31865 (R400 W2 F50) and m308-thermocouple-max31856 (K"K" F50). K is
-    /// a single-character parameter (ParamDescriptor char_p)
+    /// RepRapFirmware reports rRef for an RTD on its own board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RtdSensor31865.cpp#L49-L52">RtdSensor31865</see>),
+    /// but passes an expansion board's M308 on and keeps none of it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L33-L57">RemoteSensor::Configure</see>).
+    /// DSF records the reference resistor, wire count, mains frequency and thermocouple type for an expansion board's
+    /// sensor, to recreate it (rrf-differences.md section 3). Regression cases m308-rtd-max31865 (R400 W2 F50) and
+    /// m308-thermocouple-max31856 (K"K" F50); K is a single-character parameter
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308SendsTheSpiSensorParameters()
     {
         const float rtdReference = 400.0f;
@@ -576,12 +606,14 @@ public class M308Tests : BenchFixture
     /// An amendment refused for a bad parameter changes nothing, not even the name, and no board hears of it
     /// </summary>
     /// <remarks>
-    /// RRF's RemoteSensor::Configure sets the name (ConfigureCommonParameters) before TryGetLimitedFValue('U', -20, 20) or
-    /// ('V', -0.2, 0.2) throws, so RRF renames the sensor and refuses the rest. DSF reads every parameter before it changes anything
-    /// (a deliberate difference, see rrf-differences.md)
+    /// RepRapFirmware sets the name from A before it checks U and V
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/TemperatureSensor.cpp#L158-L167">TemperatureSensor::ConfigureCommonParameters</see>),
+    /// so it refuses U outside -20 to 20 or V outside -0.2 to 0.2 with the sensor already renamed. DSF checks every
+    /// parameter before it changes anything (rrf-differences.md section 6.1)
     /// </remarks>
     [TestCase("U50", 'U')]
     [TestCase("V0.25", 'V')]
+    [RrfDifference]
     public async Task M308AmendmentRefusedForABadParameterKeepsTheName(string parameter, char letter)
     {
         await using Bench bench = await Bench.StartAsync($"{ThermistorSensor} A\"Test sensor\"");
@@ -711,13 +743,15 @@ public class M308Tests : BenchFixture
     /// is passed on, and the object model records the correction it measured
     /// </summary>
     /// <remarks>
-    /// Duet3Expansion's Thermistor::Configure answers "Measured L correction for port "temp0" is n" (or H) and keeps
-    /// n as adcLowOffset (adcHighOffset). RRF's RemoteSensor passes the reply on and keeps nothing; the object model
-    /// has to hold the value to give a board that reconnects
+    /// L999 or H999 makes Duet3Expansion measure the correction, answer "Measured L correction for port "temp0" is n"
+    /// (or H) and keep n. RepRapFirmware passes the M308 on and the board's answer back, and keeps nothing
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L33-L57">RemoteSensor::Configure</see>).
+    /// DSF records the correction so that it can give it to a board that reconnects (rrf-differences.md section 3)
     /// </remarks>
     [TestCase('L', -3)]
     [TestCase('H', 7)]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M308RecordsAMeasuredAdcCorrection(char letter, int correction)
     {
         string measured = Invariant($"Measured {letter} correction for port \"temp0\" is {correction}");
@@ -745,11 +779,14 @@ public class M308Tests : BenchFixture
     /// and recorded in sensors.analog[].offsetAdj and .slopeAdj
     /// </summary>
     /// <remarks>
-    /// TemperatureSensor::ConfigureCommonParameters reads them, M308V1Params carries them as float16.
-    /// RRF's RemoteSensor then clears its own copy (ClearAdjustments) so its object model reports 0
-    /// for an expansion-board sensor; the object model here has to hold them to recreate the sensor
+    /// RepRapFirmware passes U and V on to the expansion board, which applies them, and clears its own copy so as not
+    /// to apply them twice
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/RemoteSensor.cpp#L35-L36">RemoteSensor::Configure</see>),
+    /// so its offsetAdj and slopeAdj read 0 for an expansion board's sensor. DSF reports what M308 set, which the
+    /// object model needs to recreate the sensor (rrf-differences.md section 3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M308SendsAndRecordsTheReadingAdjustments()
     {
         const float offset = 1.5f, slope = -0.01f;
@@ -1097,6 +1134,7 @@ public class M308Tests : BenchFixture
     /// </remarks>
     [TestCase("temp0")]
     [TestCase("0.temp0")]
+    [RrfDifference]
     public async Task M308RefusesASensorPortOnBoardZero(string port)
     {
         await using Bench bench = await Bench.StartAsync();

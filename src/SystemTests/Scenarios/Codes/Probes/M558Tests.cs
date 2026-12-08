@@ -42,14 +42,15 @@ public class M558Tests : BenchFixture
     /// M558 writes every probe parameter into sensors.probes[0]
     /// </summary>
     /// <remarks>
-    /// RRF truth: ZProbe::Configure (ZProbe.cpp) for H, T, B, R, S and A; the type and port are
-    /// EndstopsManager::HandleM558 creating the probe. The OM fields are ZProbe.cpp's table:
-    /// diveHeights in mm, travelSpeed in mm/min, maxProbeCount from maxTaps, tolerance from S,
-    /// recoveryTime from R, disablesHeaters from B. The port is the DSF addition of
-    /// rrf-differences.md section 3. The speeds F sets are M558SetsProbingSpeeds'. Regression cases
-    /// m558-probe-travel-and-dive, m558-probe-tolerance and m558-report-probe
+    /// RepRapFirmware does not report the probe's port in the object model
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L86-L119">the probe's object model</see>).
+    /// DSF records it as <c>sensors.probes[].port</c>, because the object model has to hold enough to recreate the
+    /// machine (rrf-differences.md section 3). The other fields are as RepRapFirmware reports them. The speeds <c>F</c>
+    /// sets are checked by M558SetsProbingSpeeds. Regression cases <c>m558-probe-travel-and-dive</c>,
+    /// <c>m558-probe-tolerance</c> and <c>m558-report-probe</c>
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M558ConfiguresProbeInObjectModel()
     {
         await using Bench bench = await StartBenchAsync();
@@ -252,19 +253,21 @@ public class M558Tests : BenchFixture
     /// probe's handle, reading the pin digitally for a switch and as analog for an analog probe
     /// </summary>
     /// <remarks>
-    /// RRF truth: RemoteZProbe::Create (RemoteZProbe.cpp) sends CanMessageCreateInputMonitorV1 with
-    /// handle typeZprobe/probe number/0, the pin without its board address, and a threshold of
-    /// DefaultZProbeADValue for types 1, 11 and 12 and 0 otherwise, a nonzero threshold being what
-    /// makes the handle analog; the reply's extra byte is the input's state, which a digital probe
-    /// reports as reading 1000 (RemoteZProbe::GetRawReading). RRF creates at
-    /// ActiveProbeReportInterval (2 ms); DSF creates at the inactive 25 ms, the deliberate difference
-    /// of rrf-differences.md section 2.4. Regression cases m558-probe-type-switch,
-    /// m558-probe-type-bltouch, m558-probe-type-unmodulated and m558-probe-type-scanning
+    /// RepRapFirmware asks the board to report a new probe every 2 ms
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L164-L168">RemoteZProbe::Create</see>),
+    /// and only slows it to every 25 ms after the first probing move
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L136-L139">RemoteZProbe::SetProbing</see>).
+    /// DSF asks for 25 ms from the start, the rate RepRapFirmware uses whenever the probe is not probing, to keep the
+    /// bus quiet (rrf-differences.md section 2.4). The rest of the message is RepRapFirmware's: the handle, the pin
+    /// without its board address, and a nonzero threshold for an analog probe. Regression cases
+    /// <c>m558-probe-type-switch</c>, <c>m558-probe-type-bltouch</c>, <c>m558-probe-type-unmodulated</c> and
+    /// <c>m558-probe-type-scanning</c>
     /// </remarks>
     [TestCase(8, 0)]
     [TestCase(9, 0)]
     [TestCase(1, 500)]
     [TestCase(11, 500)]
+    [RrfDifference]
     public async Task M558CreatesInputMonitorOnTheBoard(int type, int threshold)
     {
         await using Bench bench = await Bench.With(Machines.Xyz)
@@ -627,13 +630,18 @@ public class M558Tests : BenchFixture
     /// probe is kept
     /// </summary>
     /// <remarks>
-    /// RRF truth is inconsistent here: RemoteZProbe::Create keeps the handle for any result below
-    /// error ("don't set the handle unless it is valid"), but EndstopsManager::HandleM558 deletes the
-    /// new probe for any result other than ok, warnings included, which then deletes the handle Create
-    /// kept. Every other remote input DSF creates passes a board's warning on and keeps the device
-    /// (MCodeHandler.Probes.cs, CreateProbeMonitorAsync), which is what this pins
+    /// When the board creates the probe's monitor but answers with a warning, RepRapFirmware replies with the warning
+    /// but deletes the new probe, telling the board to delete the monitor again
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L783-L790">M558</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L26-L38">~RemoteZProbe</see>).
+    /// That is inconsistent with the probe itself, which keeps the monitor after a warning
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L168-L171">RemoteZProbe::Create</see>),
+    /// and with a heater, which is kept when its board warns
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L580-L590">M950 H</see>).
+    /// DSF keeps the probe and passes the warning on (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M558PassesOnABoardWarningAndKeepsTheProbe()
     {
         const string warning = "Pin io1.in has no pull-up";

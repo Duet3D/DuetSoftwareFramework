@@ -22,14 +22,15 @@ public class M950FanTests : BenchFixture
     /// M950 F creates the fan with RepRapFirmware's defaults around the parameters it was given
     /// </summary>
     /// <remarks>
-    /// FansManager::ConfigureFanPort (FansManager.cpp) creates the fan and applies Q; the other
-    /// values are the Fan constructor's defaults (Fan.cpp): min DefaultMinFanPwm = 0.1, max 1.0,
-    /// blip DefaultFanBlipTime = 100 ms reported as 0.1 s, no name, no monitored sensors. The fan
-    /// lives on a CAN board, so actualValue and rpm are RemoteFan's (RemoteFan.cpp): -1 until the
-    /// board sends a fan report, and the bench's fake board never does. The constants are in CANlib
-    /// RRF3Common.h
+    /// RepRapFirmware's fan object model has no port
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Fans/Fan.cpp#L20-L39">fan object model</see>);
+    /// DSF records it in fans[].port so that it can create the fan again on a board that reconnects
+    /// (rrf-differences.md section 3). The other values are RepRapFirmware's defaults: min 0.1, max 1.0, blip 0.1 s
+    /// (100 ms), no name and no monitored sensors, with actualValue and rpm -1 until the board sends a fan report,
+    /// which the bench's fake board never does. The constants are in CANlib's RRF3Common.h
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950CreatesFanWithRrfDefaults()
     {
         await using Bench bench = await Bench.With(Fan0Config).KeepingConfigTraffic().StartAsync();
@@ -483,10 +484,16 @@ public class M950FanTests : BenchFixture
     /// A board that creates the fan with a warning has created it, and the warning is the reply
     /// </summary>
     /// <remarks>
-    /// FansManager::ConfigureFanPort keeps the fan only on ok, where ConfigureHeater keeps a heater on
-    /// any success; DSF keeps both (rrf-differences.md section 6.1)
+    /// RepRapFirmware keeps a new fan only when its board answers without a warning; on a warning it drops the fan and
+    /// tells the board to release the pin it has just set up
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Fans/FansManager.cpp#L125-L139">FansManager::ConfigureFanPort</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Fans/RemoteFan.cpp#L24-L37">RemoteFan::~RemoteFan</see>),
+    /// though it keeps a heater whose board warns
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L581-L588">Heat::ConfigureHeater</see>).
+    /// DSF creates the fan, as it does a heater, and passes the warning on (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABoardWarningStillCreatesTheFan()
     {
         const string warning = "Fan tacho pin is not interrupt capable";

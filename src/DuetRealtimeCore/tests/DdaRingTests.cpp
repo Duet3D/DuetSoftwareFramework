@@ -574,19 +574,19 @@ namespace
 	// --- Stopping early ---------------------------------------------------------------------
 	//
 	// Two ways to stop the ring before it has run: PauseMoves looks for a junction the toolpath is
-	// already slow enough to stop at, which is RepRapFirmware's, and Feedhold makes one. What both
-	// have to get right is the boundary between what may be dropped and what may not - a move whose
-	// segments have gone to the boards cannot be recalled - and that the moves left behind still add
-	// up to a motion that comes to rest.
+	// already slow enough to stop at, as RepRapFirmware does first, and Feedhold makes one, as
+	// RepRapFirmware's fast pause does when that search finds nothing. What both have to get right is
+	// the boundary between what may be dropped and what may not - a move whose segments have gone to
+	// the boards cannot be recalled - and that the moves left behind still add up to a motion that
+	// comes to rest.
 	//
 	// DuetControlServer asks only for the feedhold now: every asynchronous pause stops that way. The
-	// tests keep PauseMoves because it is the reference behaviour the deviation is measured against,
-	// and the pair of them is what shows the difference is real - a run these tests can stop by
-	// planning a deceleration is one the search declines to stop in at all.
+	// tests keep PauseMoves to show that the search alone finds no stopping point in a fast run, which
+	// is the case Feedhold exists for.
 
 	// A run of colinear moves along X, each starting where the last ended - which is what makes
-	// lookahead raise the junction speeds between them, and so what makes the run one that
-	// RepRapFirmware's search cannot stop in. Nothing is spun, so every move is still provisional.
+	// lookahead raise the junction speeds between them, and so what makes the run one that a search
+	// for a slow enough junction cannot stop in. Nothing is spun, so every move is still provisional.
 	//
 	// `restartable` clears the flag that says a print may resume from the end of a move, which is
 	// how an arc segment or a retraction reaches the ring.
@@ -611,9 +611,12 @@ namespace
 	}
 
 	// A ring of moves that never slow down between them melds into one run, so there is no junction
-	// at or below jerk anywhere in it. That is the case RepRapFirmware cannot stop early in, and it
-	// is the ordinary state of a machine printing at speed - so the answer has to be "no", not a
-	// stop at a junction the machine could not actually have taken.
+	// at or below jerk anywhere in it, which is the ordinary state of a machine printing at speed.
+	// PauseMoves only looks for such a junction and changes no move's speed, so its answer has to be
+	// "no", not a stop at a junction the machine could not actually have taken. RepRapFirmware's own
+	// pause does not give up here: when there is no such junction it turns the moves it has not
+	// committed to into a deceleration to a stop, as Feedhold does:
+	// https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDARing.cpp#L615-L773
 	void TestPauseMovesFindsNothingInAFastRun(DDARing& ring, RecordingSink& sink) noexcept
 	{
 		sink.Clear();
@@ -633,6 +636,11 @@ namespace
 
 	// The feedhold's whole purpose: where PauseMoves finds nothing, this makes a stopping point. What
 	// it must not do is drop everything - the machine has to be left enough distance to decelerate in.
+	// RepRapFirmware's pause makes a stopping point in this case too, but ends it wherever the
+	// deceleration reaches rest, where Feedhold ends it only at a boundary a print can resume from, and
+	// under S-curve acceleration it runs out the whole queue instead:
+	// https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDARing.cpp#L659-L666
+	// https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDARing.cpp#L735-L773
 	void TestFeedholdStopsWhereAPauseCannot(DDARing& ring, RecordingSink& sink) noexcept
 	{
 		sink.Clear();
@@ -655,7 +663,10 @@ namespace
 
 	// The first move keeps the start speed it already had, because the move before it is committed
 	// and its end speed has already gone to the boards. A feedhold that reduced it would be asking
-	// the machine to arrive at a speed it was never told to reach.
+	// the machine to arrive at a speed it was never told to reach. RepRapFirmware's pause also leaves
+	// committed moves and that start speed alone, so this is behaviour the two share:
+	// https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDARing.cpp#L651-L655
+	// https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDARing.cpp#L754-L757
 	void TestFeedholdLeavesCommittedMovesAlone(DDARing& ring, RecordingSink& sink) noexcept
 	{
 		sink.Clear();

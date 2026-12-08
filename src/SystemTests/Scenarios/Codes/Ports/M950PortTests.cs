@@ -63,11 +63,15 @@ public class M950PortTests : BenchFixture
     /// recorded
     /// </summary>
     /// <remarks>
-    /// GpOutputPort::Configure (GpOutPort.cpp): with C and no Q the frequency is
-    /// DefaultPinWritePwmFreq = 500 Hz for the non-servo form (RRF3Common.h). The OM table
-    /// (GpOutPort.cpp) reports freq and pwm
+    /// RepRapFirmware reports only an output's frequency and PWM in the object model, not its port
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpOutPort.cpp#L31-L38">the output's object model</see>).
+    /// DSF records it as <c>state.gpOut[].port</c>, because the object model has to hold enough to recreate the machine
+    /// (rrf-differences.md section 3). The rest is as in RepRapFirmware
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpOutPort.cpp#L91-L108">GpOutputPort::Configure</see>):
+    /// without <c>Q</c> an output runs at 500 Hz, which is sent to the board with the pin
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950CreatesGpOutPortWithDefaultFrequency()
     {
         await using Bench bench = await Bench.With($"M950 P0 C\"{Expansion.Out(Machines.DriverBoard, 4)}\"")
@@ -156,11 +160,14 @@ public class M950PortTests : BenchFixture
     /// M950 D configures the MB6HC's second SD slot, which RepRapFirmware refuses on an SBC
     /// </summary>
     /// <remarks>
-    /// Platform::ConfigurePort answers D with <c>SD card attached to Duet is not supported in SBC mode</c>
-    /// when it runs with an SBC, which DSF always is. The regression reference m950-sd-slot was
-    /// recorded on a standalone board, where the slot is created
+    /// RepRapFirmware refuses <c>M950 D</c> with "SD card attached to Duet is not supported in SBC mode" when it runs
+    /// with an SBC
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Platform.cpp#L4156-L4166">Platform::ConfigurePort</see>),
+    /// and DSF always does (rrf-differences.md section 1). The regression reference <c>m950-sd-slot</c> was recorded on
+    /// a standalone board, where the slot is created
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950DIsRefusedOnAnSbc()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -222,12 +229,16 @@ public class M950PortTests : BenchFixture
     /// state.gpOut[]
     /// </summary>
     /// <remarks>
-    /// The regression reference m950-error-port-in-use records the board's <c>Pin 3.out6 is not free</c>
-    /// as the code's error. RepRapFirmware then reports <c>state.gpOut[5]</c> with freq 500 and pwm 0
-    /// anyway, because GpOutputPort::Configure sets the board address before it sends; here the output
-    /// is not recorded (rrf-differences.md)
+    /// The regression reference <c>m950-error-port-in-use</c> records the board's <c>Pin 3.out6 is not free</c> as the
+    /// code's error. RepRapFirmware then still reports <c>state.gpOut[5]</c>, with freq 500 and pwm 0, because it
+    /// records the output's board before the board answers and does not undo that on a refusal
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpOutPort.cpp#L100-L123">GpOutputPort::Configure</see>).
+    /// A heater whose board refuses it is not kept
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L580-L590">M950 H</see>),
+    /// so DSF does not record the refused output either (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task APortThatIsInUseIsRefusedAndNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync($"M950 P4 C\"{Expansion.Out(Machines.DriverBoard, 6)}\"");
@@ -574,7 +585,16 @@ public class M950PortTests : BenchFixture
     /// state.gpOut[].servo says whether the port was created by M950 S or by M950 P, which the board
     /// drives differently and which is needed to create it again
     /// </summary>
+    /// <remarks>
+    /// RepRapFirmware tells the board whether an output is a servo when <c>M950</c> creates it, but does not keep that
+    /// or report it in the object model
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpOutPort.cpp#L31-L38">the output's object model</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpOutPort.cpp#L100-L108">GpOutputPort::Configure</see>).
+    /// DSF records it as <c>state.gpOut[].servo</c>, because it is needed to create the output again on a board that
+    /// restarts (rrf-differences.md section 3)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheObjectModelRecordsWhetherAnOutputIsAServo()
     {
         await using Bench bench = await Bench.StartAsync(

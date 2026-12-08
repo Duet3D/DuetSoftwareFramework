@@ -204,13 +204,17 @@ public class M569Tests : BenchFixture
     /// blanking time and hysteresis it contains
     /// </summary>
     /// <remarks>
-    /// <c>testcases/drivers/m569-chopper-control-register.yaml</c>: its reference, recorded on 3.7.0,
-    /// carries C in the message (paramMap 0x00801), the board answers with nothing, and the report
-    /// after it reads "ccr 0x010144, toff 4, tblank 2, ... hstart/hend/hdec 4/2/0". C has been in the
-    /// M569 parameter table since 3.7.0-rc.2 (CANlib CanMessageGenericTables.h); the case's known_bad
-    /// mark describes rc.1
+    /// RepRapFirmware passes C on to the board, but of a remote driver's configuration it records only the
+    /// direction and mode
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/StepperDrivers/DriverData.cpp#L35-L37">DriverData</see>).
+    /// DSF also records the register and the off time, blanking time and hysteresis it contains in
+    /// <c>boards[].drivers[].config</c>, so that a board that reconnects can be configured again from the object
+    /// model (rrf-differences.md section 3). The values are those of <c>m569-chopper-control-register.yaml</c>,
+    /// whose reference, recorded on 3.7.0, carries C to the board and reports "toff 4, tblank 2,
+    /// hstart/hend/hdec 4/2/0" after it; the case's known_bad mark describes 3.7.0-rc.1, which did not send C
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569CSetsTheChopperControlRegister()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -427,12 +431,15 @@ public class M569Tests : BenchFixture
     /// A driver on board 0 is refused before anything reaches the bus
     /// </summary>
     /// <remarks>
-    /// <c>testcases/drivers/error-bad-driver.yaml</c>, first line: <c>M569 P0.99</c> is an error in
-    /// RepRapFirmware too, where board 0 has its own drivers and 99 is out of range. Here board 0 runs
-    /// DuetCANMaster and has no drivers at all, so every driver number on it is refused
+    /// On RepRapFirmware board 0 is the main board, which has drivers of its own: <c>M569 P0.0</c> configures
+    /// its first driver, and <c>M569 P0.99</c> is refused only because there is no driver 99
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L1065-L1071">Move::ConfigureLocalDriver</see>,
+    /// <c>error-bad-driver.yaml</c>). In DSF board 0 runs DuetCANMaster and has no drivers, so every driver
+    /// number on it is refused (rrf-differences.md section 1)
     /// </remarks>
     [TestCase(0)]
     [TestCase(99)]
+    [RrfDifference]
     public async Task M569OnTheMainBoardIsRefused(int driver)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

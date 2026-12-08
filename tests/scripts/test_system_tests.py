@@ -1,6 +1,6 @@
 # pyright: strict
-"""The filter test.py system composes from --filter, --code and the category skips, and the declarations it
-resolves a result's name to."""
+"""The filters test.py unit and system compose from --filter, --code, --rrf-differences and the category skips,
+and the declarations test.py system resolves a result's name to."""
 
 from __future__ import annotations
 
@@ -10,13 +10,15 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import TestCase
 
+from common import coverage
 from common.system_tests import Declaration, Options, declarations, test_filter
 
 
-def options(filter: str | None = None, code: list[str] | None = None, skip_known_gaps: bool | None = None,
-            skip_long_running: bool | None = None, all: bool = False, tag_known_gaps: bool = False) -> Options:
+def options(filter: str | None = None, code: list[str] | None = None, rrf_differences: bool = False,
+            skip_known_gaps: bool | None = None, skip_long_running: bool | None = None, all: bool = False,
+            tag_known_gaps: bool = False) -> Options:
     return Options(configuration='Debug', results_dir='test-results', filter=filter, code=code or [],
-                   skip_known_gaps=skip_known_gaps, skip_long_running=skip_long_running, all=all, no_build=False,
+                   rrf_differences=rrf_differences, skip_known_gaps=skip_known_gaps, skip_long_running=skip_long_running, all=all, no_build=False,
                    slow=5.0, tag_known_gaps=tag_known_gaps, tag_long_running=False, dotnet_args=[])
 
 
@@ -37,10 +39,26 @@ class SystemTestFilterTest(TestCase):
              '(Name~Waits)&(TestCategory=M190|TestCategory=M191)'),
             (options(filter='Name~Waits', code=['M190'], skip_long_running=True),
              '((Name~Waits)&(TestCategory=M190))&TestCategory!=LongRunning'),
+            # The differences from RepRapFirmware are named as a code is, and narrow the rest
+            (options(rrf_differences=True), 'TestCategory=RrfDifference'),
+            (options(rrf_differences=True, skip_known_gaps=True), '(TestCategory=RrfDifference)&TestCategory!=KnownGap'),
+            (options(filter='Name~Waits', code=['M190', 'M191'], rrf_differences=True),
+             '(Name~Waits)&(TestCategory=M190|TestCategory=M191)&(TestCategory=RrfDifference)'),
         ]
         for given, expected in cases:
-            with self.subTest(filter=given.filter, code=given.code), redirect_stdout(io.StringIO()):
+            with self.subTest(filter=given.filter, code=given.code, rrf_differences=given.rrf_differences), \
+                    redirect_stdout(io.StringIO()):
                 self.assertEqual(test_filter(given), expected)
+
+    def test_unit_tests_narrow_their_filter_to_the_differences_from_rrf(self) -> None:
+        def unit(filter: str, rrf_differences: bool) -> coverage.Options:
+            return coverage.Options(configuration='Debug', results_dir='test-results', threshold=None, filter=filter,
+                                    rrf_differences=rrf_differences)
+
+        self.assertEqual(coverage.test_filter(unit(coverage.FILTER, False)), coverage.FILTER)
+        self.assertEqual(coverage.test_filter(unit(coverage.FILTER, True)),
+                         f'({coverage.FILTER})&(TestCategory=RrfDifference)')
+        self.assertEqual(coverage.test_filter(unit('Name~Axis', True)), '(Name~Axis)&(TestCategory=RrfDifference)')
 
     def test_tagging_known_gaps_runs_them_unless_a_code_or_filter_is_named(self) -> None:
         with redirect_stdout(io.StringIO()):
@@ -91,3 +109,24 @@ public class M1Tests
                                ('FromString', from_string), ('M1 from a property declared later', from_string)]:
             with self.subTest(name=name):
                 self.assertEqual(found.get(f'Scenarios.M1Tests.{name}'), expected)
+
+    def test_a_record_without_a_body_leaves_the_tests_after_it_in_their_class(self) -> None:
+        source = '''namespace Scenarios;
+
+public class M2Tests
+{
+    private sealed record Machine(int Model,
+                                  int Builder);
+
+    private sealed record Board(int Address);
+
+    [Test]
+    public void AfterTheRecords() { }
+}
+'''
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'Tests').mkdir()
+            (root / 'Tests' / 'M2Tests.cs').write_text(source)
+            found = declarations(root / 'Tests', root)
+        self.assertEqual(found.get('Scenarios.M2Tests.AfterTheRecords'), Declaration('Tests/M2Tests.cs', 11, ()))

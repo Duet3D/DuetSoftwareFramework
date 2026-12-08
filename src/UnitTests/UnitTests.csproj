@@ -57,4 +57,10 @@
 			<CopyToOutputDirectory>Never</CopyToOutputDirectory>
 		</None>
 	</ItemGroup>
+
+	<!-- Test helpers every test project shares, compiled into each rather than built as a library of their own -->
+	<ItemGroup>
+		<Compile Include="..\TestShared\**\*.cs" LinkBase="TestShared" />
+		<Using Include="TestShared" />
+	</ItemGroup>
 </Project>

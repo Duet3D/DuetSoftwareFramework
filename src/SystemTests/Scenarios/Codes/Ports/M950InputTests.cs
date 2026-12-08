@@ -40,13 +40,17 @@ public class M950InputTests : BenchFixture
     /// state the board answers with
     /// </summary>
     /// <remarks>
-    /// GpInputPort::Configure creates the handle with type gpIn, the input number as major and minor 0,
-    /// no threshold and MinimumGpinReportInterval 30 ms, and adopts the state from the reply's extra
-    /// byte (CanInterface::CreateHandle). The regression reference m950-gpio-input records
-    /// <c>{handle: 8256, minInterval: 30, pinName: "^io2.in", threshold: 0}</c>, a reply with extra 1,
-    /// and <c>sensors.gpIn[1].value</c> 1 with <c>sensors.gpIn[0]</c> null
+    /// RepRapFirmware reports only an input's value in the object model, not its port
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpInPort.cpp#L29-L34">the input's object model</see>).
+    /// DSF records it as <c>sensors.gpIn[].port</c>, because the object model has to hold enough to recreate the
+    /// machine (rrf-differences.md section 3). The message to the board and the state taken from its answer are as in
+    /// RepRapFirmware
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpInPort.cpp#L143-L159">GpInputPort::Configure</see>):
+    /// the regression reference <c>m950-gpio-input</c> records <c>{handle: 8256, minInterval: 30, pinName: "^io2.in",
+    /// threshold: 0}</c>, a reply with extra 1, and <c>sensors.gpIn[1].value</c> 1 with <c>sensors.gpIn[0]</c> null
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M950JWatchesThePinOnItsBoard()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -364,10 +368,15 @@ public class M950InputTests : BenchFixture
     /// the warning passed on
     /// </summary>
     /// <remarks>
-    /// GpInputPort::Configure binds the board only when CreateHandle returns ok; DSF keeps the input,
-    /// as a heater is kept (rrf-differences.md section 6.1)
+    /// When the board takes the pin but answers with a warning, RepRapFirmware passes the warning on but does not
+    /// create the input, so <c>sensors.gpIn[1]</c> stays null while the board goes on watching the pin
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpInPort.cpp#L145-L159">GpInputPort::Configure</see>).
+    /// A heater whose board warns is kept
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L580-L590">M950 H</see>),
+    /// so DSF creates the input too and passes the warning on (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABoardWarningStillCreatesTheInput()
     {
         const string warning = "Pin io2.in has no pull-up";
@@ -387,11 +396,16 @@ public class M950InputTests : BenchFixture
     /// A board that will not stop watching the old pin is a warning, and the input still moves to its new pin
     /// </summary>
     /// <remarks>
-    /// GpInputPort::Configure reports a failed CanInterface::DeleteHandle as a separate message, an
-    /// error if the board said error, and goes on; DSF adds it to the reply as a warning, as it does
-    /// for an output (rrf-differences.md section 6.1)
+    /// When the board that held the old pin will not stop watching it, RepRapFirmware reports that in a separate
+    /// message, an error if the board answered with an error, and goes on to the new pin
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpInPort.cpp#L82-L96">GpInputPort::Configure</see>).
+    /// For an output it reports the same failure as a warning whatever the board said
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GPIO/GpOutPort.cpp#L75-L89">GpOutputPort::Configure</see>).
+    /// DSF treats the input as the output and adds the board's message to the reply as a warning
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ABoardRefusingToReleaseTheOldPinIsAWarning()
     {
         const string refusal = "Handle not found";

@@ -125,10 +125,14 @@ public class M302Tests : BenchFixture
     /// the minimums while cold extrusion is allowed
     /// </summary>
     /// <remarks>
-    /// RRF keeps the flag and the minimums in Heat's private fields and reports only coldExtrudeTemperature and
-    /// coldRetractTemperature, which read 0 while cold extrusion is allowed (rrf-differences.md section 3)
+    /// RepRapFirmware keeps whether cold extrusion is allowed and the two minimums to itself, and reports only
+    /// coldExtrudeTemperature and coldRetractTemperature, which read 0 while cold extrusion is allowed
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L144-L145">heat object model</see>),
+    /// so minimums that M302 S or R set while it is allowed cannot be seen. DSF records the flag and both minimums,
+    /// so that the object model can recreate the interlock (rrf-differences.md section 3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheObjectModelRecordsTheWholeInterlock()
     {
         await using Bench bench = await Bench.StartAsync();

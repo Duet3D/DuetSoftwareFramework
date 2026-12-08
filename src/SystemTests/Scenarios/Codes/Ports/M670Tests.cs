@@ -12,9 +12,15 @@ public class M670Tests : BenchFixture
     /// M670 is declined as a warning and puts nothing on the bus
     /// </summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 670 configures IOBits, which DSF does not have (rrf-differences.md section 1)
+    /// RepRapFirmware's <c>M670</c> sets up IOBits, which drives main board outputs in step with moves, and refuses an
+    /// output on an expansion board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/PortControl.cpp#L35-L62">PortControl::Configure</see>).
+    /// In DSF every output is on an expansion board, so there is nothing IOBits could drive and <c>M670</c> is not
+    /// supported (rrf-differences.md section 1). The reply is a warning, as for every code DSF has no handler for
+    /// (decision 15 in DECISIONS.md)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M670IsNotSupported()
     {
         await using Bench bench = await Bench.StartAsync();

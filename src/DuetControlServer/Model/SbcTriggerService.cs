@@ -278,6 +278,9 @@ public sealed class SbcTriggerService(
     /// <summary>When a trigger may fire, as the M581 R parameter selects it, numbered as RepRapFirmware's TriggerItem reads it</summary>
     internal enum TriggerCondition
     {
+        /// <summary>Never: the trigger is kept but disabled</summary>
+        Disabled = -1,
+
         /// <summary>Whatever the machine is doing</summary>
         Always = 0,
 
@@ -295,18 +298,27 @@ public sealed class SbcTriggerService(
     /// <param name="cancellationToken">Optional cancellation token</param>
     private async Task<bool> IsTriggerConditionMetAsync(TriggerCondition condition, CancellationToken cancellationToken)
     {
-        if (condition == TriggerCondition.Always)
-        {
-            return true;
-        }
-
         using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            bool isPrinting = model.State.Status is MachineStatus.Processing
-                or MachineStatus.Pausing
-                or MachineStatus.Paused
-                or MachineStatus.Resuming;
-            return condition == TriggerCondition.WhilePrinting ? isPrinting : !isPrinting;
+            return ConditionAllows(condition, model.State.Status);
         }
+    }
+
+    /// <summary>
+    /// Whether a trigger with the given condition may fire while the machine has the given status
+    /// </summary>
+    /// <param name="condition">The trigger's condition</param>
+    /// <param name="status">The machine's status</param>
+    /// <returns>True if the trigger may fire</returns>
+    internal static bool ConditionAllows(TriggerCondition condition, MachineStatus status)
+    {
+        bool isPrinting = status is MachineStatus.Processing or MachineStatus.Pausing or MachineStatus.Paused or MachineStatus.Resuming;
+        return condition switch
+        {
+            TriggerCondition.Always => true,
+            TriggerCondition.WhilePrinting => isPrinting,
+            TriggerCondition.WhileNotPrinting => !isPrinting,
+            _ => false
+        };
     }
 }

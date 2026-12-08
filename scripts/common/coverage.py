@@ -4,6 +4,7 @@ unit command of scripts/test.py.
 
     scripts/test.py unit                          run them and summarise the coverage
     scripts/test.py unit --threshold 35           and fail if total line coverage is under 35%
+    scripts/test.py unit --rrf-differences        only the tests of deliberate differences from RepRapFirmware
 
 Coverage comes from the coverlet.collector package reference in UnitTests.csproj, so nothing has to be
 installed for this to work. What is measured, and what is left out, is configured in
@@ -26,6 +27,7 @@ import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.nunit_filter import RRF_DIFFERENCE, all_of
 from common.repo import RESULTS, ROOT, call
 
 PROJECT = ROOT / 'src' / 'UnitTests' / 'UnitTests.csproj'
@@ -42,6 +44,7 @@ class Options:
     results_dir: str
     threshold: float | None
     filter: str
+    rrf_differences: bool
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -52,6 +55,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument('--threshold', type=float, metavar='PCT',
                         help='exit non-zero if total line coverage is below this percentage')
     parser.add_argument('--filter', default=FILTER, metavar='EXPR', help=f'NUnit test filter (default: {FILTER})')
+    parser.add_argument('--rrf-differences', action='store_true',
+                        help=f'only the tests marked [{RRF_DIFFERENCE}], which assert a deliberate difference from '
+                             'RepRapFirmware; narrows --filter')
+
+
+def test_filter(options: Options) -> str:
+    """The filter the run is given: --filter, narrowed to the differences from RepRapFirmware if asked."""
+    return all_of([options.filter, *([f'TestCategory={RRF_DIFFERENCE}'] if options.rrf_differences else [])]) or ''
 
 
 def percent(rate: str | None) -> str:
@@ -70,7 +81,7 @@ def run(options: Options) -> int:
     results_dir.mkdir(parents=True, exist_ok=True)
 
     print(f'=== Running unit tests with coverage ({options.configuration}) ===', flush=True)
-    status = call(['dotnet', 'test', str(PROJECT), '-c', options.configuration, '--filter', options.filter,
+    status = call(['dotnet', 'test', str(PROJECT), '-c', options.configuration, '--filter', test_filter(options),
                    '--settings', str(RUNSETTINGS), '--collect', 'XPlat Code Coverage',
                    '--logger', 'trx;LogFileName=UnitTests.trx', '--results-directory', str(results_dir)], cwd=None)
     if status:

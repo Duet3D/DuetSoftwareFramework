@@ -129,12 +129,16 @@ public class M913Tests : BenchFixture
     /// A negative percentage is refused, leaving the model as it was and telling no board
     /// </summary>
     /// <remarks>
-    /// RRF reads an axis with GetNonNegativeFValue, which refuses it, but reads E with GetFloatArray
-    /// and clamps it to 0 in Move::SetMotorCurrent. Refusing it for the extruders too is the minimum
-    /// limit rrf-differences.md section 3.1 records
+    /// RepRapFirmware refuses a negative axis percentage the same way, but does not check an extruder's
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4500-L4525">M913</see>):
+    /// it quietly raises <c>E-10</c> to 0%
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L753-L755">Move::SetMotorCurrent</see>)
+    /// and sends the extruder's board a current of zero. DSF refuses a negative extruder percentage as it does a
+    /// negative axis percentage (rrf-differences.md section 3.1)
     /// </remarks>
     [TestCase("M913 X-10")]
     [TestCase("M913 E-10")]
+    [RrfDifference]
     public async Task M913RefusesANegativePercentage(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

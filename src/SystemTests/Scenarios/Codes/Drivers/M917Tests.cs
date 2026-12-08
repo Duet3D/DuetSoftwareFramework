@@ -71,8 +71,16 @@ public class M917Tests : BenchFixture
     }
 
     /// <summary>A negative E value refuses M917, and the extruder's standstill current is left as it was, and no board is told</summary>
-    /// <remarks>RRF GCodes2.cpp case 917 reads E with GetFloatArray and takes a negative value; rrf-differences.md section 3.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware refuses a negative axis value, but does not check an extruder's
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4500-L4525">M917</see>):
+    /// it quietly raises <c>E-10</c> to 0%
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L757-L760">Move::SetMotorCurrent</see>)
+    /// and sends that to the extruder's board. DSF refuses a negative extruder value as it does a negative axis
+    /// value (rrf-differences.md section 3.1)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M917RefusesANegativeExtruderValue()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

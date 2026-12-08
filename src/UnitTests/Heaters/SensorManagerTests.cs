@@ -44,7 +44,15 @@ public class SensorManagerTests
         return sensor;
     }
 
+    /// <summary>A new sensor is notReady and takes the slot of its number in sensors.analog[]</summary>
+    /// <remarks>
+    /// RepRapFirmware's new sensor starts notReady too, but counts the time since its last reading from when the board
+    /// started (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/TemperatureSensor.cpp#L48-L63">TemperatureSensor</see>),
+    /// so the first check makes it time out at once and notReady is never seen. DSF counts from when the sensor was
+    /// created, so a sensor reads notReady until its board has had time to report it (rrf-differences.md section 6.1)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public void ANewSensorIsNotReadyAndHoldsItsNumber()
     {
         AnalogSensor sensor = Create(3, "1.temp0");
@@ -139,11 +147,15 @@ public class SensorManagerTests
         });
     }
 
-    /// <summary>
-    /// A new sensor that is never read is not ready for 2 s and then times out; RepRapFirmware's times out at once
+    /// <summary>A new sensor that is never read is notReady for 2 s and then times out</summary>
+    /// <remarks>
+    /// RepRapFirmware's sensors time out after the same 2 s without a reading, but a new one counts from when the board
+    /// started (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Sensors/TemperatureSensor.cpp#L48-L63">TemperatureSensor</see>),
+    /// so it times out at once. DSF counts from when the sensor was created, giving its board time for a first reading
     /// (rrf-differences.md section 6.1)
-    /// </summary>
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public void ANeverReadSensorTimesOutAfterTwoSeconds()
     {
         AnalogSensor sensor = Create(2, "1.temp0");

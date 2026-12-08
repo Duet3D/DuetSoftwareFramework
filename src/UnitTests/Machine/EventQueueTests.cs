@@ -135,7 +135,15 @@ namespace UnitTests.Machine
             Assert.That(_queue.Processed, Is.EqualTo(0));
         }
 
+        /// <summary>A full queue drops its least urgent event to make room, which may be the new one</summary>
+        /// <remarks>
+        /// RepRapFirmware's queue has no limit but memory: it drops only an event like one already queued
+        /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Event.cpp#L37-L61">Event::AddEventV</see>),
+        /// as DSF also does. That does not bound M957, nor a board reporting a different device each time, so DSF holds at
+        /// most <see cref="EventQueue.MaxEvents"/> and keeps the most urgent (rrf-differences.md section 4)
+        /// </remarks>
         [Test]
+        [RrfDifference]
         public void TheLeastUrgentIsDroppedWhenFull()
         {
             for (int i = 0; i < EventQueue.MaxEvents; i++)
@@ -155,18 +163,29 @@ namespace UnitTests.Machine
             Assert.That(first!.Type, Is.EqualTo(EventType.ControllerDisconnect));
         }
 
-        /// <summary>The events of the link to DuetCANMaster are numbered after RepRapFirmware's own (rrf-differences.md section 4)</summary>
+        /// <summary>The events of the link to DuetCANMaster are numbered 128 and 129</summary>
+        /// <remarks>
+        /// RepRapFirmware has no such events; its own are numbered from 0, as the boards send them over CAN. DSF raises the
+        /// link events itself about its link to DuetCANMaster on board 0, never sends them over CAN, and numbers them from
+        /// 128, clear of any event type RepRapFirmware may add (rrf-differences.md section 4)
+        /// </remarks>
         [Test]
+        [RrfDifference]
         public void TheControllerEventsAreNumbered128And129()
         {
             Assert.That((int)EventType.ControllerDisconnect, Is.EqualTo(128));
             Assert.That((int)EventType.ControllerReconnect, Is.EqualTo(129));
         }
 
-        /// <summary>
-        /// At most 64 events wait, and the one dropped to make room is logged as a warning (rrf-differences.md section 4)
-        /// </summary>
+        /// <summary>At most 64 events wait, and the one dropped to make room is logged as a warning</summary>
+        /// <remarks>
+        /// RepRapFirmware's queue has no limit but memory, so it never drops an event for want of room
+        /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Event.cpp#L37-L61">Event::AddEventV</see>).
+        /// DSF limits the queue, because dropping only repeats of a queued event bounds neither M957 nor a board reporting
+        /// a different device each time, and warns of each event it drops (rrf-differences.md section 4)
+        /// </remarks>
         [Test]
+        [RrfDifference]
         public void AnEventDroppedWhenFullIsAWarning()
         {
             WarningLog<EventQueue> log = new();
@@ -186,7 +205,15 @@ namespace UnitTests.Machine
             });
         }
 
+        /// <summary>Every event type, DSF's link events included, has a macro named after it with hyphens for underscores</summary>
+        /// <remarks>
+        /// RepRapFirmware names an event's macro the same way
+        /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Event.cpp#L91-L100">Event::GetMacroFileName</see>),
+        /// but has no controller_disconnect or controller_reconnect. DSF adds these for its link to DuetCANMaster on
+        /// board 0, so they run controller-disconnect.g and controller-reconnect.g (rrf-differences.md section 4)
+        /// </remarks>
         [Test]
+        [RrfDifference]
         public void EveryEventTypeNamesItsMacro()
         {
             // A type added without a macro name would otherwise get a plausible file name nobody wrote

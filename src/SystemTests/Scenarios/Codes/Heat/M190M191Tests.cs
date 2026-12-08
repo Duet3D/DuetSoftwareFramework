@@ -159,14 +159,24 @@ public class M190M191Tests : BenchFixture
         });
     }
 
-    /// <summary>A warning from each heater of a slot is reported once the wait is over, not only the last</summary>
-    /// <remarks>RRF GCodes2.cpp case 190/191 keeps only the last heater's reply; rrf-differences.md section 6.1</remarks>
+    /// <summary>A warning from any heater of a slot is the reply once the wait is over, even if the last heater succeeds</summary>
+    /// <remarks>
+    /// RepRapFirmware passes on the text every heater's board answers with, but the code's result is that of the last
+    /// heater it switches on
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2519-L2524">M190/M191</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L940-L946">CanInterface::SendRequestAndGetStandardReply</see>),
+    /// so an earlier heater's warning or error is reported as a success when the last heater takes its setpoint. DSF
+    /// reports the most severe result of all the heaters, so heater 3's warning here is a warning reply where
+    /// RepRapFirmware would reply with success (rrf-differences.md section 6.1)
+    /// </remarks>
     [TestCase("M190")]
     [TestCase("M191")]
+    [RrfDifference]
     public async Task ReportsEveryHeaterOfSlot(string code)
     {
         await using Bench bench = await StartAsync($"{SetCode(code)} H3:4");
-        bench.CanMaster.AnswerWith<CanMessageSetHeaterTemperatureV1>(message => (CodeResult.Warning, $"heater {message.HeaterNumber} is still tuning"));
+        bench.CanMaster.AnswerWith<CanMessageSetHeaterTemperatureV1>(message =>
+            message.HeaterNumber == 3 ? (CodeResult.Warning, "heater 3 is still tuning") : (CodeResult.Ok, ""));
         HeatManager heat = bench.Host.Services.GetRequiredService<HeatManager>();
         await bench.ReportHeaterAsync(3, HeaterMode.Off, 25.0f);
         await bench.ReportHeaterAsync(4, HeaterMode.Off, 25.0f);
@@ -177,10 +187,7 @@ public class M190M191Tests : BenchFixture
         await bench.ReportHeaterAsync(4, HeaterMode.Stable, 50.0f);
 
         string reply = await waiting;
-        Assert.Multiple(() =>
-        {
-            Assert.That(reply, Reply.IsWarning("heater 3 is still tuning"));
-            Assert.That(reply, Reply.IsWarning("heater 4 is still tuning"));
-        });
+        Assert.That(reply, Reply.IsWarning("heater 3 is still tuning"),
+                    "heater 3's warning stands, although heater 4, switched on after it, took its setpoint");
     }
 }

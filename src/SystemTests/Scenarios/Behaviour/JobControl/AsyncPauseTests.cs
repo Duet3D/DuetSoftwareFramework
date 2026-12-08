@@ -35,6 +35,10 @@ public class AsyncPauseTests : BenchFixture
     /// records the interrupted G1 and its unscaled feed rate, and after the resume nothing is
     /// skipped and nothing is doubled
     /// </summary>
+    /// <remarks>
+    /// RepRapFirmware's fast pause also stops part way along the move
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/DDARing.cpp#L615-L773">DDARing::PauseMoves</see>)
+    /// </remarks>
     [Test]
     [Category("LongRunning")]
     public async Task PauseStopsMidMove()
@@ -84,8 +88,8 @@ public class AsyncPauseTests : BenchFixture
     /// A pause an event causes stops mid-move as M25 from the console does, and the resume completes the job
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's event pause stops only where the queue already slows down enough, so it usually runs out
-    /// everything queued (rrf-differences.md section 7)
+    /// An event's default pause takes the same path as <c>M25</c> in RepRapFirmware too
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1970-L1983">the event's pause</see>)
     /// </remarks>
     [Test]
     [Category("LongRunning")]

@@ -364,10 +364,15 @@ public class M143Tests : BenchFixture
     /// A disabled monitor keeps its sensor, limit and action in the object model, which the next M143 without S reuses
     /// </summary>
     /// <remarks>
-    /// RRF's Heater objectModelTable reports a disabled monitor's action and limit as null while HeaterMonitor keeps them;
-    /// DSF reports what it keeps, since the object model is the only place it keeps them (rrf-differences.md section 3)
+    /// RepRapFirmware keeps a disabled monitor's limit and action but reports both as null
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L60-L66">heater object model</see>),
+    /// and the next M143 without S takes that hidden limit
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L533-L534">Heater::ConfigureMonitor</see>).
+    /// DSF reports what it keeps, since the object model is the only place DSF keeps them and has to be able to
+    /// recreate the heater (rrf-differences.md section 3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ADisabledMonitorKeepsItsSettingsInTheObjectModel()
     {
         await using Bench bench = await Bench.StartAsync(MonitorConfig);
@@ -667,11 +672,15 @@ public class M143Tests : BenchFixture
 
     /// <summary>A monitor its board refuses is not recorded, and the heater's max is left as it was</summary>
     /// <remarks>
-    /// RRF has already changed its monitor when the board refuses it; DSF keeps the object model consistent with the board,
-    /// as it does for M570 (rrf-differences.md section 6.1)
+    /// RepRapFirmware changes the monitor before it sends it to the heater's board, and keeps the change whatever the
+    /// board answers
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L541-L551">Heater::ConfigureMonitor</see>),
+    /// so after a refusal heat.heaters[].monitors, max and min show a monitor the board does not have. DSF records
+    /// only what the board took, as it does for M570 (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task ARefusedMonitorIsNotRecorded()
     {
         const string refusal = "Unknown heater 0";
@@ -693,11 +702,15 @@ public class M143Tests : BenchFixture
 
     /// <summary>A monitor its board does not answer for is not recorded</summary>
     /// <remarks>
-    /// RRF keeps the new monitor after canResponseTimeout; DSF keeps the object model consistent with the board, as it does
-    /// for M570 (rrf-differences.md section 6.1)
+    /// RepRapFirmware changes the monitor before it sends it to the heater's board, and keeps the change when the
+    /// board does not answer
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L541-L551">Heater::ConfigureMonitor</see>),
+    /// so heat.heaters[].monitors shows a monitor the board may not have. DSF records only what the board is known to
+    /// have, as it does for M570 (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task AMonitorTheBoardDoesNotAnswerForIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync(MonitorConfig);

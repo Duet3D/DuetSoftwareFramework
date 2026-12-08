@@ -75,7 +75,17 @@ public class ColdExtrusionInterlockTests
         Assert.That(machine.Interlock.CanDriveExtruder(tool, forwards), Is.EqualTo(driven));
     }
 
+    /// <summary>A tool whose heater has faulted is not driven, however hot the heater reads</summary>
+    /// <remarks>
+    /// RepRapFirmware also stops a tool whose heater has faulted
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Tools/Tool.cpp#L686-L695">Tool::CanDriveExtruder</see>),
+    /// but only a heater on the main board marks its tool as faulted
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/LocalHeater.cpp#L1046-L1053">LocalHeater::RaiseHeaterFault</see>),
+    /// so a tool whose heater faults on an expansion board can still extrude. Every DSF heater is on an expansion board,
+    /// so DSF stops a tool whenever any of its heaters reports a fault (rrf-differences.md section 5)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public void AHeaterFaultStopsTheToolHoweverHotItIs()
     {
         Machine machine = NewMachine(200.0f, out Tool tool);

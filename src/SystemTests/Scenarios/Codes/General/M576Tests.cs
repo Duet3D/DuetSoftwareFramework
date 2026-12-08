@@ -12,9 +12,13 @@ public class M576Tests : BenchFixture
     /// M576 is declined as a warning and puts nothing on the bus
     /// </summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 576 sets the parameters of its SPI link to DSF; there is no such link when DSF is the machine control (rrf-differences.md section 1)
+    /// RepRapFirmware's M576 sets the timing of its SPI link to the SBC, and is an error when running standalone
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3983-L3993">M576</see>).
+    /// DSF talks to DuetCANMaster over a link M576 does not configure, so there is nothing for it to set; it is declined
+    /// as a code with no handler is (rrf-differences.md section 1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M576IsNotSupported()
     {
         await using Bench bench = await Bench.StartAsync();

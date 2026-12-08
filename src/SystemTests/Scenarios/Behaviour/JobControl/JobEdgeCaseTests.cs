@@ -131,11 +131,17 @@ public class JobEdgeCaseTests : BenchFixture
 
     /// <summary>A job paused inside a while loop makes the iterations that were left when it resumes</summary>
     /// <remarks>
-    /// RRF keeps the loop it has read ahead to (GCodeBuffer::RestartFrom only seeks), so an iteration that was read
-    /// before the pause counts as made
+    /// When RepRapFirmware's pause drops queued moves, it rewinds the job file to the first of them
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1159-L1171">DoAsynchronousPause</see>), but only the file position
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodeBuffer/GCodeBuffer.cpp#L1437-L1447">GCodeBuffer::RestartFrom</see>): the loop
+    /// count and the local variables stay as the file had been read ahead to. The replayed lines then run with a
+    /// later iteration's count, and the iterations that had been read ahead are not made again. DSF goes back to
+    /// the iteration and the local variables of the code the pause stopped in, so every iteration is made
+    /// (rrf-differences.md section 7)
     /// </remarks>
     [TestCaseSource(nameof(Loops))]
     [Category("LongRunning")]
+    [RrfDifference]
     public async Task PauseInsideWhileLoop(string loop)
     {
         await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, Machines.Xye.Homed)
@@ -157,7 +163,15 @@ public class JobEdgeCaseTests : BenchFixture
     }
 
     /// <summary>The local variables of an iteration are put back by a pause that no move of the job comes before</summary>
+    /// <remarks>
+    /// RepRapFirmware keeps the loop count and the local variables the job file has been read ahead to, whatever
+    /// a pause rewinds (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodeBuffer/GCodeBuffer.cpp#L1437-L1447">GCodeBuffer::RestartFrom</see>).
+    /// DSF puts back those of the code the pause stopped in, here a dwell with no move before it, so the variable
+    /// the resumed iteration declares is not already there. Whether RepRapFirmware gives a different result in
+    /// this test has not been checked on the emulation bench (rrf-differences.md section 7)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task PauseInsideWhileLoopBeforeTheFirstMove()
     {
         const string job = """

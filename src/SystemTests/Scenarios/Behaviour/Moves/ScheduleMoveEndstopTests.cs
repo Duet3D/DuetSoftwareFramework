@@ -56,7 +56,21 @@ public class ScheduleMoveEndstopTests : BenchFixture
         return record!.Value;
     }
 
+    /// <summary>
+    /// A homing move on X and Y, each with a switch, is flagged to check endstops and tells each driver which switch
+    /// stops it and what that switch stops: X's driver X's switch, Y's driver Y's, each its own axis
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware watches the switches itself: an expansion board reports a switch change to the main board, which
+    /// then tells the boards to stop
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L269-L280">SwitchEndstop::HandleRemoteInputChange</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L2921-L3005">Move::CheckEndstops</see>), so the moves it sends say nothing about
+    /// switches. DSF runs on an SBC, too far from the CAN bus to stop a move in time, so DuetCANMaster does the
+    /// stopping, and each move it is sent names, per driver, the switch's board and handle, what a trigger stops and
+    /// the group the driver belongs to (rrf-differences.md section 2)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task HomingMoveIsFlaggedAndTellsEachDriveWhichSwitchStopsIt()
     {
         await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"\nM574 Y1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 1)}\"")
@@ -251,12 +265,19 @@ public class ScheduleMoveEndstopTests : BenchFixture
     /// where the report of the stop found it
     /// </summary>
     /// <remarks>
-    /// DuetCANMaster decides that a switch stops the move and reports the step clock it fired at; DSF corrects the
-    /// position from that time (endstops.md, rrf-differences.md section 2). RepRapFirmware decides on its main board
-    /// from the input change report. The report arrives here well after the switch fired, so a position taken from
-    /// the report would read much further on
+    /// RepRapFirmware decides on its main board: the expansion board's report of the switch carries the time it
+    /// fired
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L269-L280">SwitchEndstop::HandleRemoteInputChange</see>),
+    /// and the main board works out the steps each drive had made by then and has the boards stop and step back
+    /// to that count
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L3277-L3316">Move::StopAxisOrExtruder</see>).
+    /// DSF runs on an SBC, too far from the CAN bus to stop a move in time, so DuetCANMaster stops the drivers
+    /// itself and reports the step clock the switch fired at, from which DSF sets the position (endstops.md,
+    /// rrf-differences.md section 2). Either way the axis ends where the switch fired: here the report arrives at
+    /// 40 mm for a switch that fired at 10 mm, so a position taken from the report would be 30 mm out
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task AMoveStoppedByASwitchEndsWhereTheSwitchFired()
     {
         const float firedAt = 10.0f, reportedAt = 40.0f;
@@ -363,10 +384,18 @@ public class ScheduleMoveEndstopTests : BenchFixture
     /// every 25 ms again once it has stopped
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware's ZProbeEndstop::PrimeAxis leaves a remote probe's report interval alone, so it stays at whatever
-    /// the last G30 left it at (rrf-differences.md section 2.4)
+    /// RepRapFirmware creates a remote probe reporting every 2 ms
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L168">RemoteZProbe::Create</see>),
+    /// and switches it to 2 ms at the start of each probing move and to 25 ms at the end
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/RemoteZProbe.cpp#L94-L138">RemoteZProbe::SetProbing</see>),
+    /// but leaves it alone when a homing move uses the probe as Z's endstop
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbeEndstop.cpp#L28-L34">ZProbeEndstop::PrimeAxis</see>).
+    /// Such a homing move gets a report every 2 ms until the first G30 or G29, and every 25 ms after it. DSF asks
+    /// for 2 ms before every move that may stop on the probe, homing included, and 25 ms otherwise
+    /// (rrf-differences.md section 2.4)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task HomingOnAProbeHasItsBoardReportQuickly()
     {
         await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M558 K0 P8 C\"{Expansion.GpioIn(Machines.DriverBoard, 2)}\" F300 H5\nM574 Z1 S2")

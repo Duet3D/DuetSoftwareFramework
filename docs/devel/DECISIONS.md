@@ -139,3 +139,14 @@ Options:
 
 Decision: (a). `WRITING_SYSTEM_TESTS.md` says a code with no handler asserts `Reply.IsWarning(CodeErrors.NotSupported)` and a declined form `Reply.IsError(CodeErrors.NotSupported)`, which the scenarios already do. A documentation change, not fragile.
 
+## 20. Negative values: an extruder's refused, an axis' raised to the minimum
+
+[rrf-differences.md section 3.1](../../src/Documentation/articles/rrf-differences.md) has DSF refuse a negative extruder value in `M92`, `M201`, `M203`, `M205`, `M350`, `M566`, `M906`, `M913` and `M917`. For `M201`, `M203`, `M205`, `M566`, `M913` and `M917` RepRapFirmware raises a negative axis value and a negative extruder value alike to the minimum (for example [Move::SetInstantDv](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L182-L184)), and DSF still raises a negative axis value ([MCodeHandler.Motion.cs:174](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L174)) while refusing an extruder's ([MCodeHandler.Motion.cs:188](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L188)), as [M201Tests.M201RefusesANegativeExtruderValue](../../src/SystemTests/Scenarios/Codes/Motion/M201Tests.cs#L85) asserts. So one code treats the two differently where RepRapFirmware does not. On the emulation bench RepRapFirmware gives an extruder 0.01 steps/mm for `M92 E-100`, 0.1 for `M201 E-100`, 30 for `M203 E-100`, 6.0 for `M566 E-60`, and 0 % for `M913 E-10` and `M917 E-10`; it stores `M906 E-100` as -100 mA, and `M350 E-1:64` skips extruder 0 and sets extruder 1 with no error.
+
+Options:
+
+- **(a)** Refuse a negative value for an axis too, in every code that refuses one for an extruder.
+- **(b)** Raise a negative extruder value to the minimum, as RepRapFirmware does, and refuse only where RepRapFirmware stores a negative value (`M906`) or skips it silently (`M350`).
+- **(c)** Keep it as it is.
+
+Decision: (a). A negative axis value is refused wherever a negative extruder value is, in `M201`, `M203`, `M205`, `M566`, `M913` and `M917`. A one-line reader change in each handler's axis branch, not fragile.

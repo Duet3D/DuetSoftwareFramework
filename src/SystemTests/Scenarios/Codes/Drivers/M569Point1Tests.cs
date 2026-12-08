@@ -28,10 +28,18 @@ public class M569Point1Tests : BenchFixture
     /// Every parameter reaches the board in its own field, and what the board took is recorded
     /// </summary>
     /// <remarks>
+    /// The message sent to the board is the same as RepRapFirmware's. The difference is what is recorded:
+    /// RepRapFirmware keeps none of M569.1, and of a remote driver's configuration reports only the direction and
+    /// mode
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/StepperDrivers/DriverData.cpp#L35-L37">DriverData</see>).
+    /// DSF records the closed loop configuration the board took under
+    /// <c>boards[].drivers[].config.closedLoop</c>, so that a board that reconnects can be configured again from
+    /// the object model (rrf-differences.md section 3). The fields sent are those of
     /// <c>m569-1-quadrature-encoder.yaml</c>, <c>m569-1-magnetic-encoder.yaml</c>, <c>m569-1-feedforward.yaml</c>,
     /// <c>m569-1-error-thresholds.yaml</c>, <c>m569-1-torque-constant.yaml</c> and <c>m569-1-deadband.yaml</c>
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569Point1ConfiguresClosedLoopControl()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

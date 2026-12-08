@@ -22,4 +22,10 @@
 
 	<!-- The scenarios run the real libduet_realtime_core.so, built for the host -->
 	<Import Project="..\DuetRealtimeCore\dotnet\HostLibrary.targets" />
+
+	<!-- Test helpers every test project shares, compiled into each rather than built as a library of their own -->
+	<ItemGroup>
+		<Compile Include="..\TestShared\**\*.cs" LinkBase="TestShared" />
+		<Using Include="TestShared" />
+	</ItemGroup>
 </Project>

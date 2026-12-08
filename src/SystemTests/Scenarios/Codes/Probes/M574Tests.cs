@@ -24,13 +24,16 @@ public class M574Tests : BenchFixture
     /// triggered and the port, and M574 with no axes reports the configuration
     /// </summary>
     /// <remarks>
-    /// RRF truth: EndstopsManager::HandleM574 (EndstopsManager.cpp) creates a SwitchEndstop at the
-    /// given position; the OM fields are Endstop.cpp's table (highEnd, triggered, type), with type 1
-    /// reported as "inputPin". The report wording is SwitchEndstop::AppendDetails. The port itself is
-    /// a DSF addition documented in rrf-differences.md section 3 (the object model has to be able to
-    /// recreate the machine)
+    /// RepRapFirmware does not report an endstop's port in the object model
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/Endstop.cpp#L24-L32">the endstop's object model</see>).
+    /// DSF records it as <c>sensors.endstops[].port</c>, because the object model has to hold enough to recreate the
+    /// machine (rrf-differences.md section 3). The type, <c>highEnd</c>, <c>triggered</c> and the report are as in
+    /// RepRapFirmware
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L491-L515">M574 P</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L235-L264">SwitchEndstop::AppendDetails</see>)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M574ConfiguresLowEndSwitchEndstop()
     {
         await using Bench bench = await StartBenchAsync();
@@ -299,11 +302,15 @@ public class M574Tests : BenchFixture
     /// More switches than an axis can have motors is refused, and nothing is configured
     /// </summary>
     /// <remarks>
-    /// RRF's SwitchEndstop::Configure stops reading at MaxDriversPerAxis and silently drops the rest,
-    /// which is not how RRF treats an over-long list anywhere else (M584 refuses an array too long for
-    /// the axis). DSF follows the convention and refuses, as rrf-differences.md section 3.1 records
+    /// RepRapFirmware takes as many switches as an axis may have drivers and silently ignores the rest of the list
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L66-L115">SwitchEndstop::Configure</see>).
+    /// Everywhere else it refuses a list that is too long, as <c>M584</c> does one with more drivers than an axis may
+    /// have
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L458-L462">M584</see>),
+    /// so DSF refuses this one too (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task MoreSwitchesThanAnAxisCanHaveAreRefused()
     {
         await using Bench bench = await StartBenchAsync();
@@ -324,12 +331,14 @@ public class M574Tests : BenchFixture
     /// sent or recorded
     /// </summary>
     /// <remarks>
-    /// RRF would assign the pin on its own main board (SwitchEndstop::Configure, local branch). Board
-    /// 0 here owns no pins, so DSF refuses, as rrf-differences.md section 1 documents ("A port name has
-    /// to name an expansion board")
+    /// RepRapFirmware takes a port with no board address, or on board 0, as a pin of its own main board
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L96-L105">SwitchEndstop::Configure</see>).
+    /// In DSF, board 0 is DuetCANMaster, which has no pins for endstops, so a port has to name an expansion board
+    /// (rrf-differences.md section 1)
     /// </remarks>
     [TestCase("io1.in")]
     [TestCase("0.io1.in")]
+    [RrfDifference]
     public async Task PortWithoutAnExpansionBoardIsRefused(string port)
     {
         await using Bench bench = await StartBenchAsync();
@@ -445,13 +454,16 @@ public class M574Tests : BenchFixture
     /// which the board takes as replacing the old one
     /// </summary>
     /// <remarks>
-    /// RRF's EndstopsManager::HandleM574 deletes the old SwitchEndstop first, so it sends actionDelete
-    /// for handle 0x1000 and then creates it again. DSF sends only the create: Duet3Expansion's
-    /// InputMonitor::Create deletes any monitor under the handle before assigning the new pin, so the
-    /// board ends in the same state. endstops.md section 3 ("Reconfiguring gives the old pins back
-    /// first") documents this
+    /// RepRapFirmware deletes the old endstop first, which tells the board to stop watching the old pin, and then asks
+    /// it to watch the new one
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L491-L515">M574 P</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L35-L56">SwitchEndstop::ReleasePorts</see>).
+    /// DSF sends only the request to watch the new pin: Duet3Expansion's <c>InputMonitor::Create</c> drops any monitor
+    /// under the same handle before it takes the new pin, so the board ends up the same. DSF tells a board to delete a
+    /// monitor only when the new configuration no longer uses its handle (rrf-differences.md section 2.3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task MovingASwitchToAnotherPinReplacesItsMonitor()
     {
         await using Bench bench = await StartBenchAsync();
@@ -626,12 +638,15 @@ public class M574Tests : BenchFixture
     /// An empty P on an axis that already has a switch is refused and leaves the switch as it was
     /// </summary>
     /// <remarks>
-    /// RRF's EndstopsManager::HandleM574 deletes the axis' endstop before SwitchEndstop::Configure
-    /// throws on the empty string, so RRF is left with no endstop. DSF refuses the code before
-    /// changing anything (WRITING_SYSTEM_TESTS.md, the state RRF leaves on the error path)
+    /// RepRapFirmware deletes the axis' endstop, freeing its pin, before it reads <c>P</c> and refuses the empty
+    /// string, so the axis is left with no endstop
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L491-L500">M574 P</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L59-L64">SwitchEndstop::Configure</see>).
+    /// DSF refuses the code before changing anything, as it does every refused code (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task EmptyPortLeavesAnExistingSwitchAlone()
     {
         await using Bench bench = await StartBenchAsync();
@@ -656,12 +671,17 @@ public class M574Tests : BenchFixture
     /// old pin, nothing new is asked for, and an axis without an endstop is left without one
     /// </summary>
     /// <remarks>
-    /// RRF truth: SwitchEndstop::Configure hands "nil" to IoPort::AssignPort, which takes it as
-    /// NoLogicalPin, so RRF stores a switch endstop with one port that never triggers. Everywhere else
-    /// "nil" deletes (M950 C"nil", M308 P"nil"), so DSF follows that convention (DECISIONS.md,
-    /// decision 6)
+    /// For <c>P"nil"</c> RepRapFirmware creates a switch endstop with no pin, which never triggers
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L96-L105">SwitchEndstop::Configure</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L258">IoPort::AssignPort</see>);
+    /// for <c>P"&lt;board&gt;.nil"</c> it asks the expansion board to watch a pin named <c>nil</c>, which the board
+    /// refuses. Everywhere else <c>nil</c> deletes, as in <c>M950 H C"nil"</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L552-L559">M950 H</see>)
+    /// and <c>M308 P"nil"</c>, so DSF treats both as position 0: it removes the endstop and frees its pins (decision 6
+    /// in DECISIONS.md, rrf-differences.md section 2.3)
     /// </remarks>
     [TestCaseSource(nameof(NilPorts))]
+    [RrfDifference]
     public async Task NilPortRemovesTheEndstop(string nil)
     {
         await using Bench bench = await StartBenchAsync();
@@ -697,13 +717,15 @@ public class M574Tests : BenchFixture
     /// that has a switch is not moved or removed, and no board is asked anything
     /// </summary>
     /// <remarks>
-    /// RRF truth: EndstopsManager::HandleM574 walks the axes in order and refuses Y with "Pin name
-    /// needed for switch-type endstop on Y axis", after it has already moved X to the high end
-    /// (SetAtHighEnd) or deleted it (DeleteObject, releasing its pin). DSF applies none of the code
-    /// when any axis is refused (WRITING_SYSTEM_TESTS.md, the state RRF leaves on the error path)
+    /// RepRapFirmware applies the axes one at a time, so when it refuses Y ("Pin name needed for switch-type endstop on
+    /// Y axis") it has already moved X to the high end (<c>M574 X2 Y2</c>) or deleted X's endstop and freed its pin
+    /// (<c>M574 X0 Y1</c>)
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L517-L575">M574</see>).
+    /// DSF applies none of the code when any axis is refused (rrf-differences.md section 6.1)
     /// </remarks>
     [TestCaseSource(nameof(SeveralAxesOneWithoutAPin))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task SeveralAxesWithoutAPinAreRefusedAsAWhole(string line)
     {
         await using Bench bench = await StartBenchAsync();
@@ -728,13 +750,17 @@ public class M574Tests : BenchFixture
     /// the endstop is recorded with the state the board answered with
     /// </summary>
     /// <remarks>
-    /// RRF's SwitchEndstop::Configure treats any result but ok from CanInterface::CreateHandle as a
-    /// failure: it drops the endstop, so sensors.endstops[0] is null, while the board, which accepted
-    /// the request, goes on watching the pin under handle 0x1000 for an endstop RRF no longer has.
-    /// DSF keeps the endstop the board is watching. Duet3Expansion's InputMonitor::Create answers only
-    /// ok or error, so this is a board that does not exist yet
+    /// When the board takes the pin but answers with a warning, RepRapFirmware passes the warning on but drops the
+    /// endstop, so <c>sensors.endstops[0]</c> is null while the board goes on watching the pin for an endstop
+    /// RepRapFirmware no longer has
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L86-L95">SwitchEndstop::Configure</see>).
+    /// Elsewhere a board's warning means it did what it was asked, as when <c>M950 H</c> keeps a heater
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L580-L590">M950 H</see>),
+    /// so DSF keeps the endstop the board is watching (rrf-differences.md section 2.3). Duet3Expansion answers only ok
+    /// or error, so the bench fakes a board that warns
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task BoardWarningOnCreateIsReportedAndTheEndstopKept()
     {
         const string warning = "Pin io1.in is shared";
@@ -1037,12 +1063,17 @@ public class M574Tests : BenchFixture
     /// claimed
     /// </summary>
     /// <remarks>
-    /// RRF's EndstopsManager::HandleM574 handles P before looking at the position, so it builds a
-    /// SwitchEndstop at noEndStop that claims the new pin, and sensors.endstops[0] stays a low-end
-    /// switch. The wiki says position 0 deletes the endstop and frees its inputs ("M574 X0 will delete
-    /// the X endstop and free up any inputs that it was using"), and DSF follows the wiki
+    /// With <c>P</c>, RepRapFirmware ignores position 0: it creates a switch endstop at no position, reported as a
+    /// low-end switch, that claims the new pin
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L491-L515">M574 P</see>).
+    /// Without <c>P</c>, position 0 deletes the endstop and frees its pins
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L524-L529">M574</see>),
+    /// which is what the G-code documentation says position 0 does ("M574 X0 will delete the X endstop and free up any
+    /// inputs that it was using"). DSF removes the endstop whether or not <c>P</c> is given
+    /// (rrf-differences.md section 2.3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task PositionZeroWithAPortStillRemovesTheEndstop()
     {
         await using Bench bench = await StartBenchAsync();
@@ -1075,14 +1106,15 @@ public class M574Tests : BenchFixture
     /// by asking the boards
     /// </summary>
     /// <remarks>
-    /// RRF truth: EndstopsManager::HandleM574 with no axes prints "Endstop configuration:" and a line
-    /// per axis, "none" or "low end "/"high end " plus AppendDetails. Reference m574-report-endstops
-    /// records "X: low end switch connected to pin 3.io1.in, min interval 30ms" for each switch, where
-    /// RRF's SwitchEndstop::AppendDetails asks each board for the pin name (actionReturnPinName) and
-    /// the board appends its interval. DSF answers from the port it recorded and sends nothing, which
-    /// rrf-differences.md section 2.3 documents
+    /// RepRapFirmware asks each switch's board for the name of its pin, and the board adds its report interval: the
+    /// reference <c>m574-report-endstops</c> records "X: low end switch connected to pin 3.io1.in, min interval 30ms"
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L235-L264">SwitchEndstop::AppendDetails</see>).
+    /// DSF has each endstop's port in the object model (rrf-differences.md section 3), so it reports the port it was
+    /// given and asks the boards nothing (rrf-differences.md section 2.3). The rest of the report is RepRapFirmware's
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L432-L466">M574</see>)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ReportListsEveryAxisWithoutAskingTheBoards()
     {
         await using Bench bench = await StartBenchAsync();
@@ -1263,14 +1295,15 @@ public class M574Tests : BenchFixture
     /// it in the full report, and P-1 reverts to stall detection
     /// </summary>
     /// <remarks>
-    /// RRF truth (3.7.0-beta.3 and later): EndstopsManager::HandleM574's E branch stores P in
-    /// extruderGpinNumbers, "M574 E0" replies "Extruder 0 endstop uses input pin 0" and M574 adds
-    /// "E0: input pin 0". Reference m574-filament-endstop-for-extruder records all three replies and no
-    /// CAN traffic. RRF does not report the binding in its object model; DSF records it as
-    /// move.extruders[].endstopInput (rrf-differences.md section 3). The input has to exist first, so
-    /// M950 J creates it
+    /// RepRapFirmware keeps the input an extruder's endstop uses but does not report it in the object model. DSF
+    /// records it as <c>move.extruders[].endstopInput</c>, because the object model has to hold enough to recreate the
+    /// machine (rrf-differences.md section 3). The replies are RepRapFirmware's (3.7.0-beta.3 and later,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L395-L466">M574 E</see>);
+    /// the reference <c>m574-filament-endstop-for-extruder</c> records all three and no CAN traffic. The input has to
+    /// exist first, so <c>M950 J</c> creates it
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task FilamentEndstopBindsAnInputToAnExtruder()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyze);

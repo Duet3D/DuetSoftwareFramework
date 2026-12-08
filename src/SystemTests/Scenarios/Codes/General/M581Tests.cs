@@ -63,14 +63,63 @@ public class M581Tests : BenchFixture
     }
 
     /// <summary>An R that names no condition is refused</summary>
-    /// <remarks>TriggerItem::Configure stores any R, and a trigger whose R is not 0, 1 or 2 never fires; DSF refuses it instead</remarks>
+    /// <remarks>
+    /// RepRapFirmware stores any R
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/TriggerItem.cpp#L220-L226">TriggerItem::Configure</see>).
+    /// It takes any negative R as disabling the trigger, which the G-code documentation describes for <c>R-1</c>, and
+    /// any other value but 0, 1 or 2 makes a trigger that never fires
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/TriggerItem.cpp#L37-L39">TriggerItem::Check</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/TriggerItem.cpp#L126-L130">its condition</see>).
+    /// DSF takes only the documented <c>R-1</c> as disabling the trigger and refuses an R outside -1 to 2, as it refuses
+    /// any other parameter that selects from a set of values (rrf-differences.md section 3.1)
+    /// </remarks>
     [TestCase(3)]
-    [TestCase(-1)]
+    [TestCase(-2)]
+    [RrfDifference]
     public async Task M581Dot1RefusesAnRThatNamesNoCondition(int condition)
     {
         await using Bench bench = await Bench.StartAsync("global fireTrigger = false");
 
         Assert.That(await bench.Host.ExecuteCodeAsync($"M581.1 T2 P\"global.fireTrigger\" R{condition}"),
                     Reply.IsError(CodeErrors.InvalidEnumValue<SbcTriggerService.TriggerCondition>('R')));
+    }
+
+    /// <summary>M581.1 R-1 configures a disabled trigger</summary>
+    /// <remarks>As in RepRapFirmware, whose G-code documentation gives <c>R-1</c> as disabling the trigger</remarks>
+    [Test]
+    public async Task M581Dot1TakesRMinus1AsADisabledTrigger()
+    {
+        await using Bench bench = await Bench.StartAsync("global fireTrigger = false");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M581.1 T2 P\"global.fireTrigger\" R-1"), Reply.IsEmpty);
+    }
+
+    /// <summary>
+    /// A trigger configured with R-1 does not run its macro when its expression becomes true, while a trigger with
+    /// R0 on the same expression does
+    /// </summary>
+    /// <remarks>
+    /// As in RepRapFirmware, which skips a trigger whose condition is negative
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/TriggerItem.cpp#L37-L39">TriggerItem::Check</see>)
+    /// </remarks>
+    [Category("KnownGap")]
+    [Test]
+    [Category("LongRunning")]
+    public async Task ADisabledTriggerDoesNotRunItsMacro()
+    {
+        await using Bench bench = await Bench.With("global fireTrigger = false\nglobal disabledRan = 0\nglobal enabledRan = 0\n")
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("trigger2.g", "set global.disabledRan = global.disabledRan + 1\n");
+                                                 sd.WriteSys("trigger3.g", "set global.enabledRan = global.enabledRan + 1\n");
+                                             })
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M581.1 T2 P\"global.fireTrigger\" R-1");
+        await bench.Host.ExecuteCodeAsync("M581.1 T3 P\"global.fireTrigger\" R0");
+        await bench.Host.ExecuteCodeAsync("set global.fireTrigger = true");
+
+        await bench.Host.WaitForGlobalAsync("enabledRan", 1, timeoutMs: 5_000);
+        Assert.That(await bench.Host.GlobalAsync("disabledRan"), Is.Zero, "the disabled trigger's macro did not run");
     }
 }

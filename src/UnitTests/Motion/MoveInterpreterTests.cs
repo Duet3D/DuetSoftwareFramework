@@ -1132,7 +1132,21 @@ public class MoveInterpreterTests
         });
     }
 
+    /// <summary>
+    /// With a tool that maps X onto U, a generated move leaves the axis lettered X where the machine has it: the skew
+    /// correction on X is taken off at the start and put back at the end
+    /// </summary>
+    /// <remarks>
+    /// A probing move is skewed with no tool, but after one RepRapFirmware reads the position back through the selected
+    /// tool's axis map
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1918-L1925">GCodes::LockMovementSystemAndWaitForStandstill</see>).
+    /// With X mapped onto U it takes the skew off U and none off the X carriage, so the X carriage's position keeps the
+    /// correction, and the next probing move, which adds it again, would move that carriage although nothing asked it
+    /// to. DSF reads the position back with no tool map, as the move was made, so X starts at 7.0 and ends at 7.3
+    /// (rrf-differences.md section 5.2)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public void AnAxisTheToolMapsAwayFromStaysWhereTheMachineIs()
     {
         // The tool transform gives X no coordinate, so the move has to keep it where it is - with the
@@ -1217,7 +1231,19 @@ public class MoveInterpreterTests
         Assert.That(machine.State.CurrentUserPosition[..3], Is.EqualTo(new[] { 0.0f, 0.0f, -101.0f }).Within(1e-4f));
     }
 
+    /// <summary>
+    /// After a generated move, the skew is taken off the axis lettered X, as the move was skewed, and X and U then read
+    /// as the selected tool's coordinates, U's machine position plus the tool's offset
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware takes the skew off through the selected tool's axis map
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L1918-L1925">GCodes::LockMovementSystemAndWaitForStandstill</see>),
+    /// so with X mapped onto U it takes the tanXZ correction off U, to which the probing move never added it, and the
+    /// tool's X would read 18.1 here rather than 18. DSF takes it off with no tool map, as the move was made
+    /// (rrf-differences.md section 5.2)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public void TheInterpreterFollowsWhereAGeneratedMoveStoppedIntoTheToolsCoordinates()
     {
         // The skew came off the axis lettered X and not off U, and U and X are then the selected

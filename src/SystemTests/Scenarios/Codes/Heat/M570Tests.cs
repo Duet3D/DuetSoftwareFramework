@@ -171,10 +171,14 @@ public class M570Tests : BenchFixture
 
     /// <summary>Settings the heater's board refuses are not recorded</summary>
     /// <remarks>
-    /// RepRapFirmware keeps the new values even when the board refuses them; DSF keeps the object
-    /// model and the board consistent (rrf-differences.md section 6.1)
+    /// RepRapFirmware reads P, T and R straight into the heater's settings before it sends them to the heater's board,
+    /// and keeps them whatever the board answers
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L493-L504">Heater::ConfigureFaultDetectionParameters</see>).
+    /// DSF records only what the board took, so that the object model and the board agree
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task ARefusedFaultDetectionChangeIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync(HeatConfig);
@@ -252,11 +256,14 @@ public class M570Tests : BenchFixture
 
     /// <summary>A board that never answers fails the code, and nothing of it is recorded</summary>
     /// <remarks>
-    /// CanInterface::SendRequestAndGetStandardReply returns a CAN response timeout. RepRapFirmware keeps the new
-    /// values all the same; DSF keeps the object model to what the board is known to have, as it does when the
+    /// RepRapFirmware reads P, T and R straight into the heater's settings before it sends them to the heater's board,
+    /// and keeps them when the board does not answer
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heater.cpp#L493-L504">Heater::ConfigureFaultDetectionParameters</see>).
+    /// DSF reports the timeout and keeps the object model to what the board is known to have, as it does when the
     /// board refuses them (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task AFaultDetectionChangeTheBoardNeverAnswersIsNotRecorded()
     {
         await using Bench bench = await Bench.StartAsync(HeatConfig);

@@ -24,8 +24,15 @@ public class M569Point3Tests : BenchFixture
     /// <summary>
     /// Every form is declined as an error, not the warning a code nothing knows gets, and nothing reaches the bus
     /// </summary>
-    /// <remarks><c>m569-3-read-encoder.yaml</c></remarks>
+    /// <remarks>
+    /// On the regression bench, which is not a Hangprinter, RepRapFirmware refuses these forms the same way
+    /// (<c>m569-3-read-encoder.yaml</c>). The difference is that RepRapFirmware reads the encoder of an ODrive on
+    /// its second CAN bus when the machine is a Hangprinter
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1162-L1172">CanInterface::ConfigureRemoteDriver</see>),
+    /// and DSF has no second CAN bus, so it refuses M569.3 on every machine (rrf-differences.md section 1)
+    /// </remarks>
     [TestCaseSource(nameof(Forms))]
+    [RrfDifference]
     public async Task M569Point3IsNotSupported(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);

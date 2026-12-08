@@ -187,12 +187,14 @@ public class M572Tests : BenchFixture
     /// Every malformed form is refused before anything is changed or sent
     /// </summary>
     /// <remarks>
-    /// RRF Move::ConfigurePressureAdvance: a negative coefficient is "pressure advance values must be
-    /// non-negative", two values need L ("missing parameter 'L'", which
-    /// <c>error-missing-parameters-tools.yaml</c> records for <c>M572 S0.9:0.1</c>) read with
-    /// GetNonNegativeFValue, and S holds at most two values. An extruder number past the last is
-    /// "Invalid extruder number"; RRF applies the extruders listed before it first, where this side
-    /// refuses the whole list (rrf-differences.md section 3.1)
+    /// RepRapFirmware refuses most of these before changing anything too
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L264-L284">Move::ConfigurePressureAdvance</see>):
+    /// a negative coefficient, two coefficients without L (<c>error-missing-parameters-tools.yaml</c> records
+    /// "missing parameter 'L'" for <c>M572 S0.9:0.1</c>), a negative L, more than two coefficients and a negative
+    /// extruder number. The difference is <c>M572 D0:2 S0.1</c>, naming an extruder that does not exist: RepRapFirmware
+    /// sets extruder 0's pressure advance and sends it to its board before reporting "Invalid extruder number"
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L297-L319">D list</see>).
+    /// DSF refuses the whole code, so a refused code changes nothing (rrf-differences.md section 3.1)
     /// </remarks>
     [TestCase("M572 D0 S-0.1")]
     [TestCase("M572 D0 S0.1:-0.1 L1")]
@@ -201,6 +203,7 @@ public class M572Tests : BenchFixture
     [TestCase("M572 D0 S0.1:0.2:0.3 L1")]
     [TestCase("M572 D0:2 S0.1")]
     [TestCase("M572 D-1 S0.1")]
+    [RrfDifference]
     public async Task M572RefusesAMalformedCode(string code)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config, TwoExtruders);

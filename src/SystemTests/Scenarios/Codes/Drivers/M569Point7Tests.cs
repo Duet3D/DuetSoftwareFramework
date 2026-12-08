@@ -23,10 +23,17 @@ public class M569Point7Tests : BenchFixture
     /// The port, delay and voltage reach the board and are recorded, and a bare M569.7 P answers with the board's report
     /// </summary>
     /// <remarks>
-    /// <c>m569-7-motor-brake-port.yaml</c>. The port name reaches the board with its board address stripped,
-    /// because the board it is sent to is the board it is on
+    /// The messages sent are RepRapFirmware's (<c>m569-7-motor-brake-port.yaml</c>): the port name reaches the
+    /// board without its board address, because the port must be on the driver's board. The difference is what
+    /// is recorded: RepRapFirmware keeps none of M569.7, and of a remote driver's configuration reports only the
+    /// direction and mode
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/StepperDrivers/DriverData.cpp#L35-L37">DriverData</see>).
+    /// DSF records the port, delay and voltage under
+    /// <c>boards[].drivers[].config.brake</c>, so that a board that reconnects can be given them again
+    /// (rrf-differences.md section 3)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M569Point7BindsTheBrakePort()
     {
         const byte board = DriversRig.ClosedLoopBoard;

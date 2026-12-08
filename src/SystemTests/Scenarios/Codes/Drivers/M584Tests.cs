@@ -86,11 +86,16 @@ public class M584Tests : BenchFixture
     /// names beyond the ones there are and drops the ones it no longer names
     /// </summary>
     /// <remarks>
-    /// <c>testcases/drivers/m584-map-extruder.yaml</c>: the extruder moves to the 1HCL with one
-    /// <c>setStepsPerMmAndMicrostepping</c> carrying its 420 steps per mm. RRF GCodes3.cpp DoDriveMapping
-    /// sets numExtruders to the length of the list
+    /// The mapping, the message and the count of extruders following the list are RepRapFirmware's
+    /// (<c>m584-map-extruder.yaml</c>: the extruder moves to the 1HCL with one <c>setStepsPerMmAndMicrostepping</c>
+    /// carrying its 420 steps per mm). What differs is the extruder the shorter list drops: RepRapFirmware only
+    /// lowers its count of extruders and keeps the dropped one's settings for a later M584 E to bring back
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L555-L583">GCodes::DoDriveMapping</see>),
+    /// where DSF deletes it with its settings, because DSF keeps no configuration outside the object model
+    /// (rrf-differences.md section 5.1; <see cref="M584RecreatesADeletedExtruderFromTheDefaults"/> shows the effect)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584MapsTheExtrudersAndTheirCountFollowsTheList()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -177,13 +182,16 @@ public class M584Tests : BenchFixture
     /// A board that never answers the step-mode reset does not stop M584, but is reported
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware discards what <c>Move::SetStepMode</c> returns (GCodes3.cpp DoDriveMapping) and
-    /// carries on, while the reply buffer keeps the text. The mapping is done and the new drivers are
-    /// told their settings; the drive is still marked as phase stepping, because RRF clears
-    /// <c>remotePhaseStepDrives</c> only once every driver took the reset. DSF reports the timeout as an
-    /// error where RRF reports it at OK severity (rrf-differences.md section 6.1)
+    /// Like RepRapFirmware, DSF still applies the mapping, tells the new drivers their settings, and leaves the
+    /// drive marked as phase stepping, since the board never said it had left phase stepping. The difference is
+    /// the reply: RepRapFirmware ignores the failed reset
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L538-L545">GCodes::DoDriveMapping</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L2578-L2589">Move::SetStepMode</see>)
+    /// and M584 succeeds, where DSF reports the board that did not answer as an error
+    /// (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584ReportsAStepModeResetThatWentUnanswered()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -239,8 +247,15 @@ public class M584Tests : BenchFixture
     }
 
     /// <summary>The machine starts with no axes: move.axes[] is empty until M584 creates one</summary>
-    /// <remarks>RRF starts with X, Y and Z on its first drivers (Move::Init); rrf-differences.md section 5.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware starts with X, Y and Z on the main board's first three drivers
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L184-L190">GCodes::Init</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L543-L553">Move::Init</see>).
+    /// DSF has no drivers on board 0, so there are no drivers a default axis could be given, and every axis is
+    /// created by M584 (rrf-differences.md section 5.1)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task TheMachineStartsWithNoAxes()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -250,10 +265,14 @@ public class M584Tests : BenchFixture
 
     /// <summary>M584 P hides the axes created last, which need not be the last letters: Z created after U is hidden first</summary>
     /// <remarks>
-    /// RRF hides the axes past the count, which are always the ones after X, Y and Z because those exist from the start;
-    /// here X, Y and Z are created like any other axis (rrf-differences.md section 5.1)
+    /// The rule is RepRapFirmware's: P keeps the first axes created visible and hides the rest
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L585-L598">GCodes::DoDriveMapping</see>).
+    /// What differs is the order: in RepRapFirmware X, Y and Z exist from the start, so they are always the first
+    /// three and P3 always leaves them visible. In DSF, X, Y and Z are created by M584 like any other axis, so
+    /// Z created after U is hidden first (rrf-differences.md section 5.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584PHidesTheAxesCreatedLast()
     {
         await using Bench bench = await Bench.StartAsync(
@@ -424,10 +443,13 @@ public class M584Tests : BenchFixture
     /// rotational in feedrate calculations, and without them the letter decides
     /// </summary>
     /// <remarks>
-    /// <c>testcases/drivers/m584-rotational-axes.yaml</c>, whose report is <c>(r)(c)V3.0 W3.1 A3.2</c>
-    /// for <c>V R1 S1</c>, <c>W R0 S0</c> and <c>A R0 S0</c>. RRF GCodes3.cpp DoDriveMapping: R is the
-    /// wrap type, defaulting to wrapping for A to D; S defaults to whether the axis wraps
-    /// (Move::SetAxisType)
+    /// How R, S and the letter decide the kind of axis, and the report, are RepRapFirmware's
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L516-L520">GCodes::DoDriveMapping</see>;
+    /// <c>m584-rotational-axes.yaml</c> reports <c>(r)(c)V3.0 W3.1 A3.2</c> for <c>V R1 S1</c>, <c>W R0 S0</c> and
+    /// <c>A R0 S0</c>). What differs is the object model: RepRapFirmware reports the kind only in M584's reply
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L256-L285">move.axes[]</see>),
+    /// where DSF records it in <c>move.axes[].rotational</c> and <c>.continuousRotation</c>, so that the machine
+    /// can be recreated from the object model (rrf-differences.md section 3)
     /// </remarks>
     [TestCase('U', "", false, false)]
     [TestCase('A', "", true, true)]
@@ -439,6 +461,7 @@ public class M584Tests : BenchFixture
     [TestCase('B', " R0", false, false)]
     [TestCase('U', " R0 S1", true, false)]
     [TestCase('A', " S0", false, true)]
+    [RrfDifference]
     public async Task M584RAndSSayWhatKindOfAxisIsCreated(char letter, string flags, bool rotational, bool continuous)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -652,12 +675,16 @@ public class M584Tests : BenchFixture
     /// More drivers than an axis or the extruders can have is refused, and nothing of the code is applied
     /// </summary>
     /// <remarks>
-    /// RRF GCodeBuffer GetDriverIdArray throws once the list is longer than MaxDriversPerAxis (8) or
-    /// MaxExtruders (20). RRF has applied the axis letters before the one that throws; DSF reads the
-    /// whole code first (rrf-differences.md section 3.1)
+    /// RepRapFirmware refuses a list longer than 8 drivers for an axis or 20 for the extruders too, but only when
+    /// it reaches it. It goes through the axis letters in a fixed order (X, Y, Z, U, ...) and then E, so the axes
+    /// it has handled by then are already remapped
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L455-L462">GCodes::DoDriveMapping</see>),
+    /// so <c>X</c> is left on its new driver, with no board told. DSF checks the whole code first and applies
+    /// none of it (rrf-differences.md section 3.1)
     /// </remarks>
     [TestCase('U', 9)]
     [TestCase('E', 21)]
+    [RrfDifference]
     public async Task M584RefusesTooManyDrivers(char letter, int count)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -713,12 +740,14 @@ public class M584Tests : BenchFixture
     /// than it has drives for, and applies nothing of the code
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp DoDriveMapping ignores an axis letter once there are MaxAxes (30 on a Duet 3
-    /// MB6HC) without saying so, and drops the last extruder when a new axis would take its drive
-    /// (<c>numTotalAxes + numExtruders &gt; MaxAxesPlusExtruders</c>, 32). DSF refuses both, as RRF
-    /// refuses a list of too many drivers (rrf-differences.md section 3.1)
+    /// A Duet 3 MB6HC has room for 30 axes and 32 drives. RepRapFirmware silently ignores a new axis letter
+    /// once there are 30 axes, silently drops the last extruder when a new axis needs its drive
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L510-L527">GCodes::DoDriveMapping</see>),
+    /// and does not check that an E list fits in the drives the axes leave. DSF refuses all of these and applies
+    /// nothing of the code, as RepRapFirmware refuses a list of too many drivers (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584RefusesMoreAxesThanTheMachineCanHave()
     {
         const int maxAxes = 30, maxDrives = 32;
@@ -755,13 +784,16 @@ public class M584Tests : BenchFixture
     /// A driver that a board on the bus does not have is refused, naming it, and nothing of the code is applied
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp DoDriveMapping replies "Driver 5.3 does not exist" for a driver at or past the
-    /// board's driver count, drops it from the list and applies the rest. DSF refuses the whole code,
-    /// and checks the extruders' drivers as it does the axes', which RRF does not (rrf-differences.md section 3.1)
+    /// For an axis, RepRapFirmware replies with the same error but drops the missing driver from the list and
+    /// applies the rest, so <c>U</c> is still created, with the drivers that do exist or none
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L464-L501">GCodes::DoDriveMapping</see>).
+    /// It does not check an extruder's driver at all, so <c>E</c> is mapped without an error. DSF refuses the
+    /// whole code in each case (rrf-differences.md section 3.1)
     /// </remarks>
     [TestCase("U{0}")]
     [TestCase("U{1}:{0}")]
     [TestCase("E{0}")]
+    [RrfDifference]
     public async Task M584RefusesADriverTheBoardDoesNotHave(string mapping)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -787,12 +819,18 @@ public class M584Tests : BenchFixture
     /// announced itself, and nothing of the code is applied
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp DoDriveMapping checks a driver only against a board it knows, and the move that
-    /// first uses the driver fails in CanMotion. DSF refuses the number at once, as it does a driver an
-    /// announced board does not have (rrf-differences.md section 3.1)
+    /// RepRapFirmware checks a driver number only against a board that has announced itself
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L468-L476">GCodes::DoDriveMapping</see>),
+    /// so it maps this driver. Its request for the driver's settings times out with an error, but the mapping stays,
+    /// and a move then sends the driver no steps, because a CAN movement message has no room for a driver numbered
+    /// this high
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanMotion.cpp#L96-L101">CanMotion::GetBuffer</see>).
+    /// DSF refuses the number at once, as it refuses a driver an announced board does not have
+    /// (rrf-differences.md section 3.1)
     /// </remarks>
     [TestCase("U{0}")]
     [TestCase("E{0}")]
+    [RrfDifference]
     public async Task M584RefusesADriverNumberNoBoardCanHave(string mapping)
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -878,12 +916,14 @@ public class M584Tests : BenchFixture
     /// that is already owned, and a bare letter releases the axis' drivers
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp GCodes::DoDriveMapping: a new letter appends an axis and assigns its drivers,
-    /// visible by default. The refusal of a driver owned by another drive and the release through a
-    /// bare letter are rrf-differences.md section 3.1 (RRF checks only that the driver exists and
-    /// never shrinks a mapping)
+    /// Creating a visible axis for a new letter and the report are RepRapFirmware's. Two parts differ
+    /// (rrf-differences.md section 3.1). RepRapFirmware checks only that a driver exists
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L464-L501">GCodes::DoDriveMapping</see>),
+    /// so it maps V onto X's driver and leaves one driver on two axes; DSF refuses it. And RepRapFirmware refuses a
+    /// letter with no driver, so it cannot take an axis' drivers away; DSF's bare <c>M584 U</c> releases them
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584MapsCreatesAndReleasesAxes()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
@@ -971,10 +1011,13 @@ public class M584Tests : BenchFixture
     /// An axis and an extruder naming the same driver in one code is refused, and nothing of the code is applied
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp DoDriveMapping applies both and leaves the driver on two drives; DSF refuses a driver
+    /// RepRapFirmware checks only that a driver exists
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L464-L501">GCodes::DoDriveMapping</see>),
+    /// so it creates U and maps the extruder, leaving one driver stepping both. DSF refuses a driver that
     /// another drive uses (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584RefusesAnAxisAndAnExtruderOnOneDriver()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config);
@@ -1035,10 +1078,14 @@ public class M584Tests : BenchFixture
     /// An extruder that a shorter E list deletes is created again from the defaults by a longer one
     /// </summary>
     /// <remarks>
-    /// RRF GCodes3.cpp DoDriveMapping only changes numExtruders, so an extruder brought back has the settings it
-    /// had. DSF deletes the extruder with its settings (rrf-differences.md section 5.1)
+    /// RepRapFirmware's shorter E list only lowers its count of extruders
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L555-L561">GCodes::DoDriveMapping</see>),
+    /// so an extruder brought back by a longer list has the steps per mm, acceleration and pressure advance it had.
+    /// DSF deletes the extruder with its settings, because it keeps no configuration outside the object model,
+    /// so the extruder comes back with the defaults (rrf-differences.md section 5.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584RecreatesADeletedExtruderFromTheDefaults()
     {
         await using Bench bench = await Bench.StartAsync(DriversRig.Config,
@@ -1065,8 +1112,14 @@ public class M584Tests : BenchFixture
     /// <summary>
     /// M584 X with no driver releases X's drivers, which another axis can then take, and X stays in move.axes[]
     /// </summary>
-    /// <remarks>RRF GCodes3.cpp DoDriveMapping reads the drivers with GetDriverIdArray, which refuses a letter with none; rrf-differences.md section 3.1</remarks>
+    /// <remarks>
+    /// RepRapFirmware refuses an axis letter with no driver ("expected number")
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L457-L462">GCodes::DoDriveMapping</see>),
+    /// so an axis' drivers can only be moved to other drivers, never taken away. DSF takes <c>M584 X</c> as
+    /// releasing X's drivers, so that another axis can use them (rrf-differences.md section 3.1)
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M584XWithNoDriverReleasesItsDrivers()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);

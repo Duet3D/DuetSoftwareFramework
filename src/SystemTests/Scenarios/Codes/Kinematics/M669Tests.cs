@@ -613,10 +613,16 @@ public class M669Tests : BenchFixture
 
     /// <summary>A geometry selected with a bad parameter is refused as a whole: the machine keeps the geometry it had</summary>
     /// <remarks>
-    /// RRF GCodes2.cpp case 669 selects the new kinematics before Kinematics::Configure reads the rest, so a refusal
-    /// leaves the SCARA selected with its defaults; rrf-differences.md section 3.1
+    /// RepRapFirmware selects the geometry <c>K</c> names before it reads the rest of the code, so when it refuses the
+    /// single <c>A</c> value the machine is left a SCARA, with the arm length <c>P</c> gave and the rest at their
+    /// defaults
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4191-L4229">M669</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/ScaraKinematics.cpp#L238-L244">ScaraKinematics::Configure</see>).
+    /// DSF applies nothing of a refused <c>M669</c>, so the machine stays Cartesian and homed, as a refused code leaves
+    /// the machine as it was (rrf-differences.md section 3.1)
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task M669RefusedWithAGeometryKeepsTheOldOne()
     {
         await using Bench bench = await StartXyzAsync();
@@ -638,11 +644,17 @@ public class M669Tests : BenchFixture
     /// they were given in
     /// </summary>
     /// <remarks>
-    /// Regression case m669-kinematics-polar; PolarKinematics::Configure. Its object model reports the turntable limits
-    /// in internal units (ttSpeedMax 0.0008, ttAccMax 7.1e-10); DSF reports what was configured
+    /// RepRapFirmware reports the turntable limits in its internal units
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L32-L33">the polar object model</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L93-L102">M669 A and F</see>):
+    /// the regression case <c>m669-kinematics-polar</c> records <c>ttSpeedMax</c> 0.0008 and <c>ttAccMax</c> 7.1e-10.
+    /// DSF reports them in the degrees per second and degrees per second squared they were given in, so the object
+    /// model holds what recreates the machine (rrf-differences.md section 3). The other fields and the report are
+    /// RepRapFirmware's
     /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresAPolarMachine()
     {
         await using Bench bench = await StartXyzAsync();
@@ -748,9 +760,17 @@ public class M669Tests : BenchFixture
     /// <summary>
     /// Every optional five-bar parameter, and the homing angles each work mode defaults to
     /// </summary>
-    /// <remarks>FiveBarScaraKinematics::Configure</remarks>
+    /// <remarks>
+    /// RepRapFirmware reports none of a five-bar SCARA's parameters in the object model
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/FiveBarScaraKinematics.cpp#L31-L39">the five-bar object model</see>),
+    /// only in the <c>M669</c> report. DSF records them in <c>move.kinematics</c>, because the object model has to hold
+    /// enough to recreate the machine (rrf-differences.md section 3). The report, and the defaults an omitted parameter
+    /// goes back to, are RepRapFirmware's
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/FiveBarScaraKinematics.cpp#L545-L620">FiveBarScaraKinematics::Configure</see>)
+    /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresEveryFiveBarParameter()
     {
         await using Bench bench = await StartXyzAsync();
@@ -805,9 +825,18 @@ public class M669Tests : BenchFixture
     ];
 
     /// <summary>The five-bar SCARA's refusals, each leaving the geometry it had and the axes homed</summary>
-    /// <remarks>FiveBarScaraKinematics::Configure: MustSee X, Y, P and D, then the L and D checks</remarks>
+    /// <remarks>
+    /// RepRapFirmware selects the five-bar SCARA before it checks the rest of the code
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L4191-L4229">M669</see>),
+    /// so each of these refusals leaves the machine a five-bar SCARA, with whatever of <c>X</c>, <c>Y</c> and <c>P</c>
+    /// was read before the bad parameter
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/FiveBarScaraKinematics.cpp#L568-L620">FiveBarScaraKinematics::Configure</see>).
+    /// DSF applies nothing of a refused <c>M669</c>, so the machine stays Cartesian and homed
+    /// (rrf-differences.md section 3.1)
+    /// </remarks>
     [TestCaseSource(nameof(IncompleteFiveBarScaras))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669RefusesAnIncompleteFiveBarScara(string code, string error)
     {
         await using Bench bench = await StartXyzAsync();
@@ -843,9 +872,17 @@ public class M669Tests : BenchFixture
     /// M669 configures a rotary delta: one value for all three arms or one each, the arm angle limits, the radii and the
     /// angle corrections; B also sets the X and Y limits. M666 sets each arm's endstop adjustment
     /// </summary>
-    /// <remarks>RotaryDeltaKinematics::Configure, cases 669 and 666</remarks>
+    /// <remarks>
+    /// RepRapFirmware reports none of a rotary delta's parameters in the object model
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/RotaryDeltaKinematics.cpp#L29-L34">the rotary delta object model</see>),
+    /// only in the <c>M669</c> and <c>M666</c> reports. DSF records them in <c>move.kinematics</c>, because the object
+    /// model has to hold enough to recreate the machine (rrf-differences.md section 3). The reports and the way the
+    /// parameters are read are RepRapFirmware's
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/RotaryDeltaKinematics.cpp#L100">RotaryDeltaKinematics::Configure</see>)
+    /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresARotaryDelta()
     {
         await using Bench bench = await StartXyzAsync();
@@ -968,9 +1005,17 @@ public class M669Tests : BenchFixture
     /// N sets the number of anchors, each anchor's letter its position and P the print radius. A further anchor needs the
     /// axis that drives it
     /// </summary>
-    /// <remarks>HangprinterKinematics::Configure, case 669; ANCHOR_CHARS "ABCDIJLO"</remarks>
+    /// <remarks>
+    /// RepRapFirmware's <c>move.kinematics.anchors</c> always has eight entries, however many anchors <c>N</c> set
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/HangprinterKinematics.cpp#L43-L48">the hangprinter object model</see>);
+    /// DSF's has one per anchor, so it says how many there are (rrf-differences.md section 3). The rest is
+    /// RepRapFirmware's
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/HangprinterKinematics.cpp#L216-L224">HangprinterKinematics::Configure</see>):
+    /// the anchors take the letters ABCDIJLO in order, and an anchor not given keeps its position
+    /// </remarks>
     [Test]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669ConfiguresAHangprinter()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, UAxis, VAxis);
@@ -1003,11 +1048,15 @@ public class M669Tests : BenchFixture
 
     /// <summary>The hangprinter's refusals, each leaving the geometry as it was</summary>
     /// <remarks>
-    /// HangprinterKinematics::Configure takes N unchecked, which overruns its arrays past eight anchors; DSF refuses a
-    /// count outside 3 to 8 (rrf-differences.md). Six anchors need a W axis this machine does not have
+    /// RepRapFirmware takes any <c>N</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/HangprinterKinematics.cpp#L216-L224">HangprinterKinematics::Configure</see>):
+    /// fewer than three anchors cannot position the head, and more than eight runs past the end of its anchor arrays.
+    /// DSF refuses a count outside 3 to 8 (rrf-differences.md section 3.1). Six anchors need a W axis, which this
+    /// machine does not have, as DSF takes further anchors by axis letter (rrf-differences.md section 5.1)
     /// </remarks>
     [TestCaseSource(nameof(BadHangprinterParameters))]
     [Category("KnownGap")]
+    [RrfDifference]
     public async Task M669RefusesABadHangprinterParameter(string code, string error)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, UAxis, VAxis);
