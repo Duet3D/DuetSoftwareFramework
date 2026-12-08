@@ -44,6 +44,10 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 
 - A probe's board reports it every 25 ms, and every 2 ms only while a move may stop on it, including a homing move that uses it as an endstop. RepRapFirmware starts at 2 ms and slows down after the first probing move. [M558Tests.M558CreatesInputMonitorOnTheBoard](../../SystemTests/Scenarios/Codes/Probes/M558Tests.cs), [ScheduleMoveEndstopTests.HomingOnAProbeHasItsBoardReportQuickly](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs)
 
+### 2.5 Homing a hidden axis
+
+- `G28` naming a hidden axis runs its `home<letter>.g`, as for a visible axis. RepRapFirmware looks for the macro only among the visible axes, so it answers "Homing file  not found" with an empty name, or that X and Y must be homed first. [G28Tests.G28NamingAHiddenAxisRunsItsMacro](../../SystemTests/Scenarios/Codes/Probes/G28Tests.cs)
+
 ## 3. The object model has to be able to recreate the machine
 
 Every setting is in the object model, even when the board is what acts on it. RepRapFirmware does not report these:

@@ -409,6 +409,45 @@ public class G28Tests : BenchFixture
         });
     }
 
+    /// <summary>G28 naming a hidden axis runs that axis' own macro, and needs no other axis homed first</summary>
+    /// <remarks>
+    /// RepRapFirmware takes the letter of a hidden axis in G28
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L3741">DoHome</see>),
+    /// but looks for its macro only among the visible axes
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/Kinematics.cpp#L190">GetHomingFileName</see>).
+    /// It finds none, so with X and Y unhomed it answers "Must home axes [XY] before homing [U]", and with them homed
+    /// "Homing file  not found" with an empty name
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L385">homing1</see>).
+    /// Both were seen on the emulation bench with U hidden by M584 P3, and on a machine running 3.6.3 with a hidden A.
+    /// That is a RepRapFirmware bug: the axis can be named but never homed. DSF runs home&lt;letter&gt;.g for it, as for
+    /// a visible axis (rrf-differences.md section 2.5)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G28NamingAHiddenAxisRunsItsMacro()
+    {
+        string hiddenU = $"""
+            M584 U{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)} P3
+            M92 U80
+            M208 U0:100
+            M574 U1 S1 P"{Expansion.GpioIn(Machines.DriverBoard, 2)}"
+            """;
+        await using Bench bench = await StartAsync(false, sd => sd.WriteSys("homeu.g", Macro("U", "G91\nG1 H1 U-150 F3000\nG90")), hiddenU);
+
+        Task<string> home = bench.Host.ExecuteCodeAsync("G28 U");
+        (uint MoveId, (byte Board, byte Driver)[] Drivers) move =
+            await WaitForArmedMoveAsync(bench.CanMaster, 0, "homeu.g's G1 H1 move arriving armed on U's endstop");
+        StopMove(bench.CanMaster, move);
+        string reply = await home;
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("U"), "homeu.g ran, with X and Y not homed");
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { false, false, false, true }));
+        });
+    }
+
     /// <summary>G28 waits for the moves already queued to finish before it homes anything</summary>
     /// <remarks>RRF truth: GCodes2.cpp case 28 calls LockCurrentMovementSystemAndWaitForStandstill before DoHome</remarks>
     [Test]
