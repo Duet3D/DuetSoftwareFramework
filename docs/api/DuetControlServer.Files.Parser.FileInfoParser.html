@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Files_Parser_FileInfoParser" data-uid="DuetControlServer.Files.Parser.FileInfoParser" class="text-break">
-Class FileInfoParser  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class FileInfoParser</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -149,11 +156,11 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
 </h2>
 
 
-  <a id="DuetControlServer_Files_Parser_FileInfoParser__ctor_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.#ctor*"></a>
+  <a id="DuetControlServer_Files_Parser_FileInfoParser__ctor_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.#ctor*" data-overload></a>
 
-  <h3 id="DuetControlServer_Files_Parser_FileInfoParser__ctor_DuetControlServer_Codes_CodeFactory_DuetControlServer_Codes_Meta_Expressions_DuetControlServer_Files_FilePathResolver_Microsoft_Extensions_Logging_ILogger_DuetControlServer_Files_Parser_FileInfoParser__Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.Files.Parser.FileInfoParser.#ctor(DuetControlServer.Codes.CodeFactory,DuetControlServer.Codes.Meta.Expressions,DuetControlServer.Files.FilePathResolver,Microsoft.Extensions.Logging.ILogger{DuetControlServer.Files.Parser.FileInfoParser},Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  FileInfoParser(CodeFactory, Expressions, FilePathResolver, ILogger&lt;FileInfoParser&gt;, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Files_Parser_FileInfoParser__ctor_DuetControlServer_Codes_CodeFactory_DuetControlServer_Codes_Meta_Expressions_DuetControlServer_Files_FilePathResolver_DuetControlServer_Model_ObjectModel_Microsoft_Extensions_Logging_ILogger_DuetControlServer_Files_Parser_FileInfoParser__Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.Files.Parser.FileInfoParser.#ctor(DuetControlServer.Codes.CodeFactory,DuetControlServer.Codes.Meta.Expressions,DuetControlServer.Files.FilePathResolver,DuetControlServer.Model.ObjectModel,Microsoft.Extensions.Logging.ILogger{DuetControlServer.Files.Parser.FileInfoParser},Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
+    <span dir="auto">FileInfoParser(CodeFactory, Expressions, FilePathResolver, ObjectModel, ILogger&lt;FileInfoParser&gt;, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Class used to retrieve information from G-code jobs</p>
@@ -161,7 +168,7 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public FileInfoParser(CodeFactory codeFactory, Expressions expressions, FilePathResolver filePath, ILogger&lt;FileInfoParser&gt; logger, IOptions&lt;Settings&gt; settings)</code></pre>
+    <pre><code class="lang-csharp hljs">public FileInfoParser(CodeFactory codeFactory, Expressions expressions, FilePathResolver filePath, ObjectModel model, ILogger&lt;FileInfoParser&gt; logger, IOptions&lt;Settings&gt; settings)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -175,8 +182,12 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
     <dt><code>filePath</code> <a class="xref" href="DuetControlServer.Files.FilePathResolver.html">FilePathResolver</a></dt>
     <dd><p>File path helper</p>
 </dd>
+    <dt><code>model</code> <a class="xref" href="DuetControlServer.Model.ObjectModel.html">ObjectModel</a></dt>
+    <dd><p>Object model</p>
+</dd>
     <dt><code>logger</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.logging.ilogger-1">ILogger</a>&lt;<a class="xref" href="DuetControlServer.Files.Parser.FileInfoParser.html">FileInfoParser</a>&gt;</dt>
-    <dd></dd>
+    <dd><p>Logger instance</p>
+</dd>
     <dt><code>settings</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.options.ioptions-1">IOptions</a>&lt;<a class="xref" href="DuetControlServer.Settings.html">Settings</a>&gt;</dt>
     <dd><p>Settings</p>
 </dd>
@@ -197,11 +208,11 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
 </h2>
 
 
-  <a id="DuetControlServer_Files_Parser_FileInfoParser_ParseAsync_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.ParseAsync*"></a>
+  <a id="DuetControlServer_Files_Parser_FileInfoParser_ParseAsync_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.ParseAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_Parser_FileInfoParser_ParseAsync_System_String_System_Boolean_System_Threading_CancellationToken_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.ParseAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
-  ParseAsync(string, bool, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ParseAsync(string, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Parse a G-code file</p>
@@ -227,7 +238,7 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/GCodeFileInfo.cs">GCodeFileInfo</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/GCodeFileInfo.cs">GCodeFileInfo</a>&gt;</dt>
     <dd><p>Information about the file</p>
 </dd>
   </dl>
@@ -242,14 +253,15 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
 
 
 
-  <a id="DuetControlServer_Files_Parser_FileInfoParser_ParseFileFragment_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.ParseFileFragment*"></a>
+  <a id="DuetControlServer_Files_Parser_FileInfoParser_ParseFileFragment_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.ParseFileFragment*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_Parser_FileInfoParser_ParseFileFragment_System_String_System_Int64_System_Boolean_System_Nullable_System_Int64__" data-uid="DuetControlServer.Files.Parser.FileInfoParser.ParseFileFragment(System.String,System.Int64,System.Boolean,System.Nullable{System.Int64})">
-  ParseFileFragment(string, long, bool, long?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ParseFileFragment(string, long, bool, long?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Retrieve a chunk of a thumbnail or a file fragment</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -259,19 +271,24 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>filename</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
+    <dd><p>G-code file to parse</p>
+</dd>
     <dt><code>offset</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
-    <dd></dd>
+    <dd><p>File offset to start from</p>
+</dd>
     <dt><code>isThumbnail</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd></dd>
+    <dd><p>Whether this is a thumbnail request</p>
+</dd>
     <dt><code>explicitLineNumber</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>?</dt>
-    <dd></dd>
+    <dd><p>Explicit line number if present</p>
+</dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
-    <dd></dd>
+    <dd><p>JSON response</p>
+</dd>
   </dl>
 
 
@@ -284,11 +301,11 @@ Class FileInfoParser  <a class="header-action link-secondary" title="View source
 
 
 
-  <a id="DuetControlServer_Files_Parser_FileInfoParser_UpdateSimulatedTimeAsync_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.UpdateSimulatedTimeAsync*"></a>
+  <a id="DuetControlServer_Files_Parser_FileInfoParser_UpdateSimulatedTimeAsync_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.UpdateSimulatedTimeAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_Parser_FileInfoParser_UpdateSimulatedTimeAsync_System_String_System_Int32_System_Threading_CancellationToken_" data-uid="DuetControlServer.Files.Parser.FileInfoParser.UpdateSimulatedTimeAsync(System.String,System.Int32,System.Threading.CancellationToken)">
-  UpdateSimulatedTimeAsync(string, int, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateSimulatedTimeAsync(string, int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/Parser/FileInfoParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update the last simulation time in a job file</p>

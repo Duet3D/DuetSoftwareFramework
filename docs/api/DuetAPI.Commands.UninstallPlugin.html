@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_Commands_UninstallPlugin" data-uid="DuetAPI.Commands.UninstallPlugin" class="text-break">
-Class UninstallPlugin  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class UninstallPlugin</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -167,11 +174,11 @@ public class UninstallPlugin : Command</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_Commands_UninstallPlugin__ctor_" data-uid="DuetAPI.Commands.UninstallPlugin.#ctor*"></a>
+  <a id="DuetAPI_Commands_UninstallPlugin__ctor_" data-uid="DuetAPI.Commands.UninstallPlugin.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_UninstallPlugin__ctor" data-uid="DuetAPI.Commands.UninstallPlugin.#ctor">
-  UninstallPlugin()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UninstallPlugin()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -197,11 +204,77 @@ public class UninstallPlugin : Command</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_Commands_UninstallPlugin_Plugin_" data-uid="DuetAPI.Commands.UninstallPlugin.Plugin*"></a>
+  <a id="DuetAPI_Commands_UninstallPlugin_ForRollback_" data-uid="DuetAPI.Commands.UninstallPlugin.ForRollback*" data-overload></a>
+
+  <h3 id="DuetAPI_Commands_UninstallPlugin_ForRollback" data-uid="DuetAPI.Commands.UninstallPlugin.ForRollback">
+    <span dir="auto">ForRollback</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates that a failed installation is being rolled back, so the regular plugin service removes the files
+even if the plugin requests super-user permissions. Reserved for internal purposes, do not use</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool ForRollback { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_Commands_UninstallPlugin_ForUpgrade_" data-uid="DuetAPI.Commands.UninstallPlugin.ForUpgrade*" data-overload></a>
+
+  <h3 id="DuetAPI_Commands_UninstallPlugin_ForUpgrade" data-uid="DuetAPI.Commands.UninstallPlugin.ForUpgrade">
+    <span dir="auto">ForUpgrade</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates that the plugin is being uninstalled for an upgrade, so only the files it installed are removed.
+Reserved for internal purposes, do not use</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool ForUpgrade { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_Commands_UninstallPlugin_Plugin_" data-uid="DuetAPI.Commands.UninstallPlugin.Plugin*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_UninstallPlugin_Plugin" data-uid="DuetAPI.Commands.UninstallPlugin.Plugin">
-  Plugin
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Plugin</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Plugins/UninstallPlugin.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Identifier of the plugin</p>
@@ -233,11 +306,11 @@ public class UninstallPlugin : Command</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_Commands_UninstallPlugin_UpdateFromJson_" data-uid="DuetAPI.Commands.UninstallPlugin.UpdateFromJson*"></a>
+  <a id="DuetAPI_Commands_UninstallPlugin_UpdateFromJson_" data-uid="DuetAPI.Commands.UninstallPlugin.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_UninstallPlugin_UpdateFromJson_System_Text_Json_JsonElement_" data-uid="DuetAPI.Commands.UninstallPlugin.UpdateFromJson(System.Text.Json.JsonElement)">
-  UpdateFromJson(JsonElement)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/UninstallPlugin.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/UninstallPlugin.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -275,11 +348,11 @@ public class UninstallPlugin : Command</code></pre>
 
 
 
-  <a id="DuetAPI_Commands_UninstallPlugin_UpdateFromJsonReader_" data-uid="DuetAPI.Commands.UninstallPlugin.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_Commands_UninstallPlugin_UpdateFromJsonReader_" data-uid="DuetAPI.Commands.UninstallPlugin.UpdateFromJsonReader*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_UninstallPlugin_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__" data-uid="DuetAPI.Commands.UninstallPlugin.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@)">
-  UpdateFromJsonReader(ref Utf8JsonReader)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/UninstallPlugin.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/UninstallPlugin.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>

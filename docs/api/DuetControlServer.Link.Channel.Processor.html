@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Link_Channel_Processor" data-uid="DuetControlServer.Link.Channel.Processor" class="text-break">
-Class Processor  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Processor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -149,11 +156,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 </h2>
 
 
-  <a id="DuetControlServer_Link_Channel_Processor__ctor_" data-uid="DuetControlServer.Link.Channel.Processor.#ctor*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor__ctor_" data-uid="DuetControlServer.Link.Channel.Processor.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor__ctor_DuetAPI_CodeChannel_DuetControlServer_Commands_CommandFactory_DuetControlServer_Codes_CodeProcessor_DuetControlServer_Files_FilePathResolver_DuetControlServer_Link_Adapter_ILinkAdapter_DuetControlServer_Link_LinkInterface_DuetControlServer_Files_JobProcessor_DuetControlServer_Files_FileFactory_DuetControlServer_Model_ObjectModel_Microsoft_Extensions_Hosting_IHostApplicationLifetime_Microsoft_Extensions_Logging_ILoggerFactory_Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.Link.Channel.Processor.#ctor(DuetAPI.CodeChannel,DuetControlServer.Commands.CommandFactory,DuetControlServer.Codes.CodeProcessor,DuetControlServer.Files.FilePathResolver,DuetControlServer.Link.Adapter.ILinkAdapter,DuetControlServer.Link.LinkInterface,DuetControlServer.Files.JobProcessor,DuetControlServer.Files.FileFactory,DuetControlServer.Model.ObjectModel,Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILoggerFactory,Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  Processor(CodeChannel, CommandFactory, CodeProcessor, FilePathResolver, ILinkAdapter, LinkInterface, JobProcessor, FileFactory, ObjectModel, IHostApplicationLifetime, ILoggerFactory, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Processor(CodeChannel, CommandFactory, CodeProcessor, FilePathResolver, ILinkAdapter, LinkInterface, JobProcessor, FileFactory, ObjectModel, IHostApplicationLifetime, ILoggerFactory, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor of a code channel processor</p>
@@ -170,7 +177,8 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
     <dd><p>Code channel of this instance</p>
 </dd>
     <dt><code>commandFactory</code> <a class="xref" href="DuetControlServer.Commands.CommandFactory.html">CommandFactory</a></dt>
-    <dd></dd>
+    <dd><p>Command factory</p>
+</dd>
     <dt><code>codeProcessor</code> <a class="xref" href="DuetControlServer.Codes.CodeProcessor.html">CodeProcessor</a></dt>
     <dd><p>Code processor</p>
 </dd>
@@ -193,7 +201,8 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
     <dd><p>Object model</p>
 </dd>
     <dt><code>lifetime</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.hosting.ihostapplicationlifetime">IHostApplicationLifetime</a></dt>
-    <dd></dd>
+    <dd><p>Host application lifetime</p>
+</dd>
     <dt><code>loggerFactory</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.logging.iloggerfactory">ILoggerFactory</a></dt>
     <dd><p>Logger factory</p>
 </dd>
@@ -217,11 +226,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 </h2>
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_BaseState_" data-uid="DuetControlServer.Link.Channel.Processor.BaseState*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_BaseState_" data-uid="DuetControlServer.Link.Channel.Processor.BaseState*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_BaseState" data-uid="DuetControlServer.Link.Channel.Processor.BaseState">
-  BaseState
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BaseState</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>First item on the stack</p>
@@ -249,11 +258,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_BufferedCodes_" data-uid="DuetControlServer.Link.Channel.Processor.BufferedCodes*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_BufferedCodes_" data-uid="DuetControlServer.Link.Channel.Processor.BufferedCodes*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_BufferedCodes" data-uid="DuetControlServer.Link.Channel.Processor.BufferedCodes">
-  BufferedCodes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BufferedCodes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of buffered G/M/T-codes that are being processed by the firmware</p>
@@ -281,11 +290,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_BytesBuffered_" data-uid="DuetControlServer.Link.Channel.Processor.BytesBuffered*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_BytesBuffered_" data-uid="DuetControlServer.Link.Channel.Processor.BytesBuffered*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_BytesBuffered" data-uid="DuetControlServer.Link.Channel.Processor.BytesBuffered">
-  BytesBuffered
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BytesBuffered</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Occupied space for buffered codes in bytes</p>
@@ -313,11 +322,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_Channel_" data-uid="DuetControlServer.Link.Channel.Processor.Channel*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_Channel_" data-uid="DuetControlServer.Link.Channel.Processor.Channel*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_Channel" data-uid="DuetControlServer.Link.Channel.Processor.Channel">
-  Channel
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Channel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>What code channel this class is about</p>
@@ -345,11 +354,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_CurrentState_" data-uid="DuetControlServer.Link.Channel.Processor.CurrentState*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_CurrentState_" data-uid="DuetControlServer.Link.Channel.Processor.CurrentState*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_CurrentState" data-uid="DuetControlServer.Link.Channel.Processor.CurrentState">
-  CurrentState
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CurrentState</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the current state from the stack</p>
@@ -377,11 +386,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_IsWaitingForAcknowledgment_" data-uid="DuetControlServer.Link.Channel.Processor.IsWaitingForAcknowledgment*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_IsWaitingForAcknowledgment_" data-uid="DuetControlServer.Link.Channel.Processor.IsWaitingForAcknowledgment*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_IsWaitingForAcknowledgment" data-uid="DuetControlServer.Link.Channel.Processor.IsWaitingForAcknowledgment">
-  IsWaitingForAcknowledgment
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsWaitingForAcknowledgment</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Checks if this channel is waiting for acknowledgement</p>
@@ -412,19 +421,20 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_PendingReplies_" data-uid="DuetControlServer.Link.Channel.Processor.PendingReplies*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_PendingReplies_" data-uid="DuetControlServer.Link.Channel.Processor.PendingReplies*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_PendingReplies" data-uid="DuetControlServer.Link.Channel.Processor.PendingReplies">
-  PendingReplies
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PendingReplies</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Stack of code replies for codes that pushed the stack (e.g. macro files or blocking messages)</p>
+  <div class="markdown level1 summary"><p>Queue of code replies for codes that pushed the stack (e.g. macro files or blocking messages).
+Replies must be consumed in arrival order, else multi-chunk replies are reassembled wrongly</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Stack&lt;Tuple&lt;MessageTypeFlags, string&gt;&gt; PendingReplies { get; }</code></pre>
+    <pre><code class="lang-csharp hljs">public Queue&lt;Tuple&lt;MessageTypeFlags, string&gt;&gt; PendingReplies { get; }</code></pre>
   </div>
 
 
@@ -433,7 +443,7 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.stack-1">Stack</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.tuple-2">Tuple</a>&lt;<a class="xref" href="DuetControlServer.Link.Protocol.Shared.MessageTypeFlags.html">MessageTypeFlags</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.queue-1">Queue</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.tuple-2">Tuple</a>&lt;<a class="xref" href="DuetControlServer.Link.Protocol.Shared.MessageTypeFlags.html">MessageTypeFlags</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;&gt;</dt>
     <dd></dd>
   </dl>
 
@@ -444,11 +454,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_Stack_" data-uid="DuetControlServer.Link.Channel.Processor.Stack*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_Stack_" data-uid="DuetControlServer.Link.Channel.Processor.Stack*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_Stack" data-uid="DuetControlServer.Link.Channel.Processor.Stack">
-  Stack
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Stack</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Stack of the different channel states</p>
@@ -480,11 +490,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 </h2>
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_AbortAllFilesAsync_" data-uid="DuetControlServer.Link.Channel.Processor.AbortAllFilesAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_AbortAllFilesAsync_" data-uid="DuetControlServer.Link.Channel.Processor.AbortAllFilesAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_AbortAllFilesAsync" data-uid="DuetControlServer.Link.Channel.Processor.AbortAllFilesAsync">
-  AbortAllFilesAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AbortAllFilesAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Abort all files asynchronously</p>
@@ -513,11 +523,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_CopyState_" data-uid="DuetControlServer.Link.Channel.Processor.CopyState*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_CopyState_" data-uid="DuetControlServer.Link.Channel.Processor.CopyState*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_CopyState_DuetControlServer_Link_Channel_Processor_" data-uid="DuetControlServer.Link.Channel.Processor.CopyState(DuetControlServer.Link.Channel.Processor)">
-  CopyState(Processor)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CopyState(Processor)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Copy the state from another channel processor</p>
@@ -546,11 +556,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_DoFirmwareCode_" data-uid="DuetControlServer.Link.Channel.Processor.DoFirmwareCode*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_DoFirmwareCode_" data-uid="DuetControlServer.Link.Channel.Processor.DoFirmwareCode*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_DoFirmwareCode_System_String_" data-uid="DuetControlServer.Link.Channel.Processor.DoFirmwareCode(System.String)">
-  DoFirmwareCode(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DoFirmwareCode(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Perform a regular code that was requested from the firmware</p>
@@ -579,11 +589,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_DoMacroFile_" data-uid="DuetControlServer.Link.Channel.Processor.DoMacroFile*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_DoMacroFile_" data-uid="DuetControlServer.Link.Channel.Processor.DoMacroFile*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_DoMacroFile_System_String_System_Boolean_" data-uid="DuetControlServer.Link.Channel.Processor.DoMacroFile(System.String,System.Boolean)">
-  DoMacroFile(string, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DoMacroFile(string, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempt to start a file macro</p>
@@ -615,11 +625,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_FilesAborted_" data-uid="DuetControlServer.Link.Channel.Processor.FilesAborted*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_FilesAborted_" data-uid="DuetControlServer.Link.Channel.Processor.FilesAborted*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_FilesAborted_System_Boolean_" data-uid="DuetControlServer.Link.Channel.Processor.FilesAborted(System.Boolean)">
-  FilesAborted(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FilesAborted(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when the last or all files have been aborted by the firmware</p>
@@ -648,11 +658,11 @@ Class Processor  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_FlushAllAsync_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAllAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_FlushAllAsync_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAllAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_FlushAllAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAllAsync(System.Threading.CancellationToken)">
-  FlushAllAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAllAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Flush all pending codes and return true on success or false on failure.
@@ -661,7 +671,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAllAsync(CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAllAsync(CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -673,7 +683,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes could be flushed</p>
 </dd>
   </dl>
@@ -688,11 +698,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_FlushAsync_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_FlushAsync_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_FlushAsync_DuetControlServer_Files_CodeFile_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAsync(DuetControlServer.Files.CodeFile,System.Threading.CancellationToken)">
-  FlushAsync(CodeFile, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(CodeFile, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Flush pending codes and return true on success or false on failure.
@@ -701,7 +711,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -716,7 +726,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes could be flushed</p>
 </dd>
   </dl>
@@ -731,11 +741,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_FlushAsync_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_FlushAsync_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_FlushAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.Channel.Processor.FlushAsync(System.Threading.CancellationToken)">
-  FlushAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Flush pending codes and return true on success or false on failure.
@@ -744,7 +754,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -756,7 +766,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes could be flushed</p>
 </dd>
   </dl>
@@ -771,11 +781,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_HandleReply_" data-uid="DuetControlServer.Link.Channel.Processor.HandleReply*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_HandleReply_" data-uid="DuetControlServer.Link.Channel.Processor.HandleReply*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_HandleReply_DuetControlServer_Link_Protocol_Shared_MessageTypeFlags_System_String_" data-uid="DuetControlServer.Link.Channel.Processor.HandleReply(DuetControlServer.Link.Protocol.Shared.MessageTypeFlags,System.String)">
-  HandleReply(MessageTypeFlags, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HandleReply(MessageTypeFlags, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Handle a G-code reply</p>
@@ -813,11 +823,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_Invalidate_" data-uid="DuetControlServer.Link.Channel.Processor.Invalidate*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_Invalidate_" data-uid="DuetControlServer.Link.Channel.Processor.Invalidate*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_Invalidate" data-uid="DuetControlServer.Link.Channel.Processor.Invalidate">
-  Invalidate()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Invalidate()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Invalidate every request and buffered code on this channel</p>
@@ -840,11 +850,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_InvalidateRegular_" data-uid="DuetControlServer.Link.Channel.Processor.InvalidateRegular*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_InvalidateRegular_" data-uid="DuetControlServer.Link.Channel.Processor.InvalidateRegular*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_InvalidateRegular" data-uid="DuetControlServer.Link.Channel.Processor.InvalidateRegular">
-  InvalidateRegular()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InvalidateRegular()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Invalidate buffered and regular codes + requests</p>
@@ -867,11 +877,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_Lock_" data-uid="DuetControlServer.Link.Channel.Processor.Lock*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_Lock_" data-uid="DuetControlServer.Link.Channel.Processor.Lock*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_Lock_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.Channel.Processor.Lock(System.Threading.CancellationToken)">
-  Lock(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Lock(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Lock access to this code channel</p>
@@ -905,11 +915,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_LockAllMovementSystemsAndWaitForStandstill_" data-uid="DuetControlServer.Link.Channel.Processor.LockAllMovementSystemsAndWaitForStandstill*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_LockAllMovementSystemsAndWaitForStandstill_" data-uid="DuetControlServer.Link.Channel.Processor.LockAllMovementSystemsAndWaitForStandstill*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_LockAllMovementSystemsAndWaitForStandstill" data-uid="DuetControlServer.Link.Channel.Processor.LockAllMovementSystemsAndWaitForStandstill">
-  LockAllMovementSystemsAndWaitForStandstill()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LockAllMovementSystemsAndWaitForStandstill()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Lock all movement systems and wait for standstill</p>
@@ -938,11 +948,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_LockAsync_" data-uid="DuetControlServer.Link.Channel.Processor.LockAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_LockAsync_" data-uid="DuetControlServer.Link.Channel.Processor.LockAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_LockAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.Channel.Processor.LockAsync(System.Threading.CancellationToken)">
-  LockAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LockAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Lock access to this code channel asynchronously</p>
@@ -950,7 +960,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public AwaitableDisposable&lt;IDisposable&gt; LockAsync(CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;IDisposable&gt; LockAsync(CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -961,7 +971,7 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><span class="xref">AwaitableDisposable</span>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a>&gt;</dt>
     <dd><p>Disposable lock</p>
 </dd>
   </dl>
@@ -976,11 +986,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_MacroFileClosed_" data-uid="DuetControlServer.Link.Channel.Processor.MacroFileClosed*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_MacroFileClosed_" data-uid="DuetControlServer.Link.Channel.Processor.MacroFileClosed*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_MacroFileClosed" data-uid="DuetControlServer.Link.Channel.Processor.MacroFileClosed">
-  MacroFileClosed()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MacroFileClosed()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when RepRapFirmware has closed the last macro file internally</p>
@@ -1003,11 +1013,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_MessageAcknowledged_" data-uid="DuetControlServer.Link.Channel.Processor.MessageAcknowledged*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_MessageAcknowledged_" data-uid="DuetControlServer.Link.Channel.Processor.MessageAcknowledged*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_MessageAcknowledged" data-uid="DuetControlServer.Link.Channel.Processor.MessageAcknowledged">
-  MessageAcknowledged()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MessageAcknowledged()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when a message has been acknowledged</p>
@@ -1030,11 +1040,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_Pop_" data-uid="DuetControlServer.Link.Channel.Processor.Pop*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_Pop_" data-uid="DuetControlServer.Link.Channel.Processor.Pop*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_Pop" data-uid="DuetControlServer.Link.Channel.Processor.Pop">
-  Pop()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Pop()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pop the last state from the stack</p>
@@ -1057,11 +1067,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_PopAsync_" data-uid="DuetControlServer.Link.Channel.Processor.PopAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_PopAsync_" data-uid="DuetControlServer.Link.Channel.Processor.PopAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_PopAsync" data-uid="DuetControlServer.Link.Channel.Processor.PopAsync">
-  PopAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PopAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pop the last state from the stack</p>
@@ -1090,11 +1100,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_PrintDiagnosticsAsync_" data-uid="DuetControlServer.Link.Channel.Processor.PrintDiagnosticsAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_PrintDiagnosticsAsync_" data-uid="DuetControlServer.Link.Channel.Processor.PrintDiagnosticsAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_PrintDiagnosticsAsync_System_Text_StringBuilder_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.Channel.Processor.PrintDiagnosticsAsync(System.Text.StringBuilder,System.Threading.CancellationToken)">
-  PrintDiagnosticsAsync(StringBuilder, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintDiagnosticsAsync(StringBuilder, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Print diagnostics of this class</p>
@@ -1132,11 +1142,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_PrintPaused_" data-uid="DuetControlServer.Link.Channel.Processor.PrintPaused*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_PrintPaused_" data-uid="DuetControlServer.Link.Channel.Processor.PrintPaused*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_PrintPaused" data-uid="DuetControlServer.Link.Channel.Processor.PrintPaused">
-  PrintPaused()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintPaused()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when the print has been paused on the file channel</p>
@@ -1159,11 +1169,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_Push_" data-uid="DuetControlServer.Link.Channel.Processor.Push*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_Push_" data-uid="DuetControlServer.Link.Channel.Processor.Push*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_Push_DuetControlServer_Files_CodeFile_" data-uid="DuetControlServer.Link.Channel.Processor.Push(DuetControlServer.Files.CodeFile)">
-  Push(CodeFile?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Push(CodeFile?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Push a new state on the stack</p>
@@ -1198,11 +1208,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_ResourceLocked_" data-uid="DuetControlServer.Link.Channel.Processor.ResourceLocked*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_ResourceLocked_" data-uid="DuetControlServer.Link.Channel.Processor.ResourceLocked*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_ResourceLocked" data-uid="DuetControlServer.Link.Channel.Processor.ResourceLocked">
-  ResourceLocked()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResourceLocked()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when a resource has been locked</p>
@@ -1225,11 +1235,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_SetMacroPausable_" data-uid="DuetControlServer.Link.Channel.Processor.SetMacroPausable*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_SetMacroPausable_" data-uid="DuetControlServer.Link.Channel.Processor.SetMacroPausable*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_SetMacroPausable_System_Boolean_" data-uid="DuetControlServer.Link.Channel.Processor.SetMacroPausable(System.Boolean)">
-  SetMacroPausable(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetMacroPausable(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Flag the currently executing macro file as (not) pausable</p>
@@ -1264,11 +1274,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_Spin_" data-uid="DuetControlServer.Link.Channel.Processor.Spin*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_Spin_" data-uid="DuetControlServer.Link.Channel.Processor.Spin*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_Spin" data-uid="DuetControlServer.Link.Channel.Processor.Spin">
-  Spin()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Spin()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Process pending requests on this channel</p>
@@ -1291,11 +1301,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_StartCopiedMacros_" data-uid="DuetControlServer.Link.Channel.Processor.StartCopiedMacros*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_StartCopiedMacros_" data-uid="DuetControlServer.Link.Channel.Processor.StartCopiedMacros*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_StartCopiedMacros" data-uid="DuetControlServer.Link.Channel.Processor.StartCopiedMacros">
-  StartCopiedMacros()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StartCopiedMacros()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Start copied macros. This must happen later to avoid race conditions</p>
@@ -1318,11 +1328,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_UnlockAll_" data-uid="DuetControlServer.Link.Channel.Processor.UnlockAll*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_UnlockAll_" data-uid="DuetControlServer.Link.Channel.Processor.UnlockAll*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_UnlockAll" data-uid="DuetControlServer.Link.Channel.Processor.UnlockAll">
-  UnlockAll()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UnlockAll()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unlock all resources occupied by the given channel</p>
@@ -1351,11 +1361,11 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
 
 
-  <a id="DuetControlServer_Link_Channel_Processor_WaitForAcknowledgement_" data-uid="DuetControlServer.Link.Channel.Processor.WaitForAcknowledgement*"></a>
+  <a id="DuetControlServer_Link_Channel_Processor_WaitForAcknowledgement_" data-uid="DuetControlServer.Link.Channel.Processor.WaitForAcknowledgement*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Processor_WaitForAcknowledgement" data-uid="DuetControlServer.Link.Channel.Processor.WaitForAcknowledgement">
-  WaitForAcknowledgement()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForAcknowledgement()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for a message to be acknowledged</p>
@@ -1364,6 +1374,33 @@ This method may be deprecated; in theory it should suffice to flush the pipeline
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">public void WaitForAcknowledgement()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Link_Channel_Processor_WaitForPrintCompletion_" data-uid="DuetControlServer.Link.Channel.Processor.WaitForPrintCompletion*" data-overload></a>
+
+  <h3 id="DuetControlServer_Link_Channel_Processor_WaitForPrintCompletion" data-uid="DuetControlServer.Link.Channel.Processor.WaitForPrintCompletion">
+    <span dir="auto">WaitForPrintCompletion()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Processor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Called when the print stopped notification has been sent to the firmware</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void WaitForPrintCompletion()</code></pre>
   </div>
 
 

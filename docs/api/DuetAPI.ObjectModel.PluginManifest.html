@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_PluginManifest" data-uid="DuetAPI.ObjectModel.PluginManifest" class="text-break">
-Class PluginManifest  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class PluginManifest</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class PluginManifest  <a class="header-action link-secondary" title="View source
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class PluginManifest : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class PluginManifest : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class PluginManifest  <a class="header-action link-secondary" title="View source
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -175,11 +183,11 @@ Class PluginManifest  <a class="header-action link-secondary" title="View source
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest__ctor_" data-uid="DuetAPI.ObjectModel.PluginManifest.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest__ctor_" data-uid="DuetAPI.ObjectModel.PluginManifest.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest__ctor" data-uid="DuetAPI.ObjectModel.PluginManifest.#ctor">
-  PluginManifest()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PluginManifest()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -205,11 +213,11 @@ Class PluginManifest  <a class="header-action link-secondary" title="View source
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Author_" data-uid="DuetAPI.ObjectModel.PluginManifest.Author*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Author_" data-uid="DuetAPI.ObjectModel.PluginManifest.Author*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Author" data-uid="DuetAPI.ObjectModel.PluginManifest.Author">
-  Author
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Author</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Author of the plugin</p>
@@ -237,11 +245,11 @@ Class PluginManifest  <a class="header-action link-secondary" title="View source
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Data_" data-uid="DuetAPI.ObjectModel.PluginManifest.Data*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Data_" data-uid="DuetAPI.ObjectModel.PluginManifest.Data*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Data" data-uid="DuetAPI.ObjectModel.PluginManifest.Data">
-  Data
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Data</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Custom plugin data to be populated in the object model (DSF/DWC in SBC mode - or - DWC in standalone mode).
@@ -276,11 +284,47 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
   </dl>
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_DwcDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.DwcDependencies*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Descriptor_" data-uid="DuetAPI.ObjectModel.PluginManifest.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_PluginManifest_Descriptor" data-uid="DuetAPI.ObjectModel.PluginManifest.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public virtual IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_PluginManifest_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_PluginManifest_DwcDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.DwcDependencies*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_DwcDependencies" data-uid="DuetAPI.ObjectModel.PluginManifest.DwcDependencies">
-  DwcDependencies
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DwcDependencies</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of DWC plugins this plugin depends on. Circular dependencies are not supported</p>
@@ -308,11 +352,11 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_DwcVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.DwcVersion*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_DwcVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.DwcVersion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_DwcVersion" data-uid="DuetAPI.ObjectModel.PluginManifest.DwcVersion">
-  DwcVersion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DwcVersion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Major/minor compatible DWC version</p>
@@ -340,11 +384,11 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Homepage_" data-uid="DuetAPI.ObjectModel.PluginManifest.Homepage*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Homepage_" data-uid="DuetAPI.ObjectModel.PluginManifest.Homepage*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Homepage" data-uid="DuetAPI.ObjectModel.PluginManifest.Homepage">
-  Homepage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Homepage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Link to the plugin homepage or source code repository</p>
@@ -372,11 +416,11 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Id_" data-uid="DuetAPI.ObjectModel.PluginManifest.Id*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Id_" data-uid="DuetAPI.ObjectModel.PluginManifest.Id*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Id" data-uid="DuetAPI.ObjectModel.PluginManifest.Id">
-  Id
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Id</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Identifier of this plugin. May consist of letters and digits only (max length 32 chars)</p>
@@ -401,17 +445,19 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
   <h4 class="section" id="DuetAPI_ObjectModel_PluginManifest_Id_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>For plugins with DWC components, this is the Webpack chunk name too</p>
+  <div class="markdown level1 remarks"><p>Compared case-insensitively, so two ids differing only in case refer to the same plugin and
+cannot be installed alongside each other. For plugins with DWC components, this is the Webpack
+chunk name too</p>
 </div>
 
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_License_" data-uid="DuetAPI.ObjectModel.PluginManifest.License*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_License_" data-uid="DuetAPI.ObjectModel.PluginManifest.License*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_License" data-uid="DuetAPI.ObjectModel.PluginManifest.License">
-  License
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">License</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>License of the plugin. Should follow the SPDX format (see <a href="https://spdx.org/licenses/">https://spdx.org/licenses/</a>)</p>
@@ -439,11 +485,11 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Name_" data-uid="DuetAPI.ObjectModel.PluginManifest.Name*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Name_" data-uid="DuetAPI.ObjectModel.PluginManifest.Name*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Name" data-uid="DuetAPI.ObjectModel.PluginManifest.Name">
-  Name
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Name</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Name of the plugin. May consist of letters, digits, dashes, and underscores only (max length 64 chars)</p>
@@ -471,11 +517,11 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_RrfVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.RrfVersion*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_RrfVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.RrfVersion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_RrfVersion" data-uid="DuetAPI.ObjectModel.PluginManifest.RrfVersion">
-  RrfVersion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RrfVersion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Major/minor supported RRF version (optional)</p>
@@ -503,11 +549,11 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcAutoRestart_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcAutoRestart*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcAutoRestart_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcAutoRestart*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcAutoRestart" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcAutoRestart">
-  SbcAutoRestart
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcAutoRestart</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Automatically restart the SBC process when terminated</p>
@@ -535,11 +581,11 @@ Before <a class="xref" href="DuetAPI.Commands.SetPluginData.html">SetPluginData<
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcConfigFiles_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcConfigFiles*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcConfigFiles_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcConfigFiles*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcConfigFiles" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcConfigFiles">
-  SbcConfigFiles
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcConfigFiles</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of files in the sys or virtual SD directory that should not be overwritten on upgrade</p>
@@ -571,11 +617,11 @@ virtual SD directory (e.g. sys/motion.conf). Drive indices as in 0:/sys/motion.c
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcDsfVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcDsfVersion*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcDsfVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcDsfVersion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcDsfVersion" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcDsfVersion">
-  SbcDsfVersion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcDsfVersion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Required DSF version for the plugin running on the SBC (ignored if there is no SBC executable)</p>
@@ -603,11 +649,11 @@ virtual SD directory (e.g. sys/motion.conf). Drive indices as in 0:/sys/motion.c
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcExecutable_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExecutable*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcExecutable_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExecutable*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcExecutable" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExecutable">
-  SbcExecutable
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcExecutable</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Filename in the dsf directory used to start the plugin</p>
@@ -639,11 +685,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcExecutableArguments_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExecutableArguments*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcExecutableArguments_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExecutableArguments*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcExecutableArguments" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExecutableArguments">
-  SbcExecutableArguments
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcExecutableArguments</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Command-line arguments for the executable</p>
@@ -671,11 +717,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcExtraExecutables_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExtraExecutables*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcExtraExecutables_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExtraExecutables*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcExtraExecutables" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcExtraExecutables">
-  SbcExtraExecutables
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcExtraExecutables</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of other filenames in the dsf directory that should be executable</p>
@@ -703,11 +749,46 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcNotifyStarted_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcNotifyStarted*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcMaskedUnits_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcMaskedUnits*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcMaskedUnits" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcMaskedUnits">
+    <span dir="auto">SbcMaskedUnits</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>List of systemd units brought along by the package dependencies that must not run (e.g. motion.service)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ObservableCollection&lt;string&gt; SbcMaskedUnits { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1">ObservableCollection</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_PluginManifest_SbcMaskedUnits_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>Only units that do not exist yet when the plugin is installed are masked, and they are unmasked again when it is uninstalled</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcNotifyStarted_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcNotifyStarted*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcNotifyStarted" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcNotifyStarted">
-  SbcNotifyStarted
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcNotifyStarted</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Plugin notifies DSF when it is fully started</p>
@@ -735,11 +816,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcOutputRedirected_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcOutputRedirected*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcOutputRedirected_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcOutputRedirected*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcOutputRedirected" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcOutputRedirected">
-  SbcOutputRedirected
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcOutputRedirected</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Defines if messages from stdout/stderr are output as generic messages</p>
@@ -767,11 +848,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPackageDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPackageDependencies*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPackageDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPackageDependencies*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcPackageDependencies" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPackageDependencies">
-  SbcPackageDependencies
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcPackageDependencies</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of packages this plugin depends on (apt packages in the case of DuetPi)</p>
@@ -799,11 +880,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPermissions_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPermissions*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPermissions_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPermissions*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcPermissions" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPermissions">
-  SbcPermissions
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcPermissions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of permissions required by the plugin executable running on the SBC</p>
@@ -831,11 +912,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPluginDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPluginDependencies*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPluginDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPluginDependencies*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcPluginDependencies" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPluginDependencies">
-  SbcPluginDependencies
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcPluginDependencies</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of SBC plugins this plugin depends on. Circular dependencies are not supported</p>
@@ -863,11 +944,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPythonDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPythonDependencies*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcPythonDependencies_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPythonDependencies*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcPythonDependencies" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcPythonDependencies">
-  SbcPythonDependencies
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcPythonDependencies</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of Python packages this plugin depends on</p>
@@ -895,11 +976,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_SbcRequired_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcRequired*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_SbcRequired_" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcRequired*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_SbcRequired" data-uid="DuetAPI.ObjectModel.PluginManifest.SbcRequired">
-  SbcRequired
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SbcRequired</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Set to true if a SBC is absolutely required for this plugin</p>
@@ -927,11 +1008,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Tags_" data-uid="DuetAPI.ObjectModel.PluginManifest.Tags*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Tags_" data-uid="DuetAPI.ObjectModel.PluginManifest.Tags*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Tags" data-uid="DuetAPI.ObjectModel.PluginManifest.Tags">
-  Tags
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Tags</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of general tags for search</p>
@@ -959,11 +1040,46 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Version_" data-uid="DuetAPI.ObjectModel.PluginManifest.Version*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.PluginManifest.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_PluginManifest_TypeDescriptor" data-uid="DuetAPI.ObjectModel.PluginManifest.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_PluginManifest_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_PluginManifest_Version_" data-uid="DuetAPI.ObjectModel.PluginManifest.Version*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Version" data-uid="DuetAPI.ObjectModel.PluginManifest.Version">
-  Version
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Version</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Version of the plugin</p>
@@ -995,11 +1111,11 @@ Supported architectures are: arm, arm64, x86, x86_64</p>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Assign_" data-uid="DuetAPI.ObjectModel.PluginManifest.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Assign_" data-uid="DuetAPI.ObjectModel.PluginManifest.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.PluginManifest.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -1029,11 +1145,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_CheckVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.CheckVersion*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_CheckVersion_" data-uid="DuetAPI.ObjectModel.PluginManifest.CheckVersion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_CheckVersion_System_String_System_String_" data-uid="DuetAPI.ObjectModel.PluginManifest.CheckVersion(System.String,System.String)">
-  CheckVersion(string, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CheckVersion(string, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Plugins/PluginManifest.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if the given version satisfies a required version</p>
@@ -1071,11 +1187,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_Clone_" data-uid="DuetAPI.ObjectModel.PluginManifest.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_Clone_" data-uid="DuetAPI.ObjectModel.PluginManifest.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_Clone" data-uid="DuetAPI.ObjectModel.PluginManifest.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -1107,11 +1223,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.PluginManifest.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.PluginManifest.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_PluginManifest_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.PluginManifest.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public virtual object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_PluginManifest_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.PluginManifest.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.PluginManifest.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1152,11 +1316,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.PluginManifest.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.PluginManifest.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.PluginManifest.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.PluginManifest.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/PluginManifest.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1164,7 +1328,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public virtual void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1175,6 +1339,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -1184,7 +1351,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_PluginManifest_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

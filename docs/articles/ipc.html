@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -16,17 +16,23 @@
       
       
       
-      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7-dev/src/Documentation/articles/ipc.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/Documentation/articles/ipc.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -195,7 +201,7 @@ under <code>src/DuetControlServer/Commands/</code>:</p>
 </tr>
 <tr>
 <td>ObjectModel</td>
-<td><code>GetObjectModel</code>, <code>QueryObjectModel</code>, <code>LockObjectModel</code>/<code>UnlockObjectModel</code>, <code>SetObjectModel</code>, <code>PatchObjectModel</code>, <code>SyncObjectModel</code></td>
+<td><code>GetObjectModel</code>, <code>QueryObjectModel</code>, <code>PatchObjectModel</code>, <code>SetWifiCountry</code>, <code>SyncObjectModel</code></td>
 <td><code>ObjectModelRead</code> / <code>ObjectModelReadWrite</code></td>
 </tr>
 <tr>
@@ -243,6 +249,28 @@ stages sit in the pipeline in <a href="gcode-flow.html#the-six-stage-code-pipeli
 <strong>Full</strong> mode (the whole model after every update) or <strong>Patch</strong> mode (only the JSON diff). An optional
 set of filter paths restricts what is sent. The <a href="components.html#duetwebserver">DuetWebServer WebSocket</a>
 and the <code>ModelObserver</code> tool both use this mode.</p>
+<p><code>Messages</code> is append-only. DCS reports new messages as additions and never tells the subscriber to
+remove them again, so a client in <strong>Patch</strong> mode must clear <code>messages[]</code> in its own copy of the model
+once it has processed the entries. Leaving them in place means every message ever received piles up
+for the lifetime of the connection, which is a memory leak - the .NET <code>MessageCollection</code> does not
+guard against it either, since its <code>UpdateFromJson</code> only adds items. In <strong>Full</strong> mode this does not
+apply: each update carries the whole model, and DCS clears its own list once the waiting clients have
+been served.</p>
+<p>The preferred way to use <code>SubscribeConnection</code> is precisely the case that needs this: subscribe in
+<strong>Patch</strong> mode and feed every patch into one <code>ObjectModel</code> instance that is kept for the lifetime of
+the connection, the same way <a href="components.html#duethttpclient">DuetHttpClient</a> maintains its model.
+<code>DuetWebServer</code>'s <code>Services/ModelObserver.cs</code> shows the loop - consume <code>model.Messages</code>, clear it, then
+ask for the next patch - and DuetHttpClient does the clearing itself unless
+<code>DuetHttpOptions.ObserveMessages</code> states that the consumer takes care of it. A client that keeps no
+model is unaffected either way: a <strong>Full</strong> subscription hands out a fresh instance per update, and a
+JSON-level merge that replaces arrays holds only the latest batch, since each patch carries just the
+new messages.</p>
+<p>Fields flagged as verbose or obsolete are left out unless the subscriber asks for them via the
+<code>Verbose</code> and <code>Obsolete</code> flags of <code>SubscribeInitMessage</code>. DCS reads those fields from RRF once on
+start-up and from then on only while at least one subscriber wants them, so a client that displays
+them has to keep the flag set for the lifetime of its connection. Both are properties of the
+connection and cannot be changed afterwards; the subscriber reconnects instead, which also delivers
+a fresh model carrying the extra fields.</p>
 <h3 id="pluginservice">PluginService</h3>
 <p>An internal mode used only by <a href="plugins.html">DuetPluginService</a>. It is bidirectional: DCS queues
 commands (such as &quot;start this plugin&quot;) for the plugin service to execute, and the plugin service uses
@@ -266,6 +294,10 @@ it there and relays the plugin's response back to the HTTP client. Setting <code
 <code>WebSocket</code> instead of an HTTP verb registers a bidirectional WebSocket endpoint. <code>RemoveHttpEndpoint</code>
 unregisters it. The <code>CustomHttpEndpoint</code>
 <a href="components.html#command-line-tools-and-example-plugins">example</a> is a complete reference.</p>
+<p>The forwarded request carries the transport peer's <code>remoteIPAddress</code> (null if it could not be
+determined) and <code>remotePort</code>. DuetWebServer sets both from the real connection, so a remote caller
+cannot spoof them - this lets an endpoint restrict actions to the local machine, e.g. by accepting a
+request only when <code>remoteIPAddress</code> is a loopback address.</p>
 <h2 id="see-also">See also</h2>
 <ul>
 <li><a href="components.html#client-libraries">Components</a> - the client libraries that speak this protocol</li>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_JsonModelDictionary" data-uid="DuetAPI.ObjectModel.JsonModelDictionary" class="text-break">
-Class JsonModelDictionary  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class JsonModelDictionary</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -167,11 +174,11 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary__ctor_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary__ctor_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary__ctor_System_Boolean_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.#ctor(System.Boolean)">
-  JsonModelDictionary(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">JsonModelDictionary(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Class for holding string keys and custom values</p>
@@ -207,15 +214,14 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Count_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Count*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Count_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Count*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Count" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Count">
-  Count
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Count</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Returns the number of items in this collection</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -239,15 +245,14 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_IsFixedSize_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsFixedSize*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_IsFixedSize_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsFixedSize*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_IsFixedSize" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsFixedSize">
-  IsFixedSize
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsFixedSize</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Whether this dictionary has a fixed size</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -271,15 +276,14 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_IsReadOnly_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsReadOnly*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_IsReadOnly_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsReadOnly*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_IsReadOnly" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsReadOnly">
-  IsReadOnly
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsReadOnly</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Whether the dictionary is read-only</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -303,15 +307,14 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_IsSynchronized_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsSynchronized*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_IsSynchronized_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsSynchronized*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_IsSynchronized" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.IsSynchronized">
-  IsSynchronized
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsSynchronized</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>If this is thread-safe</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -335,15 +338,14 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Item_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Item*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Item_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Item*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Item_System_Object_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Item(System.Object)">
-  this[object]
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">this[object]</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Basic index operator</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -353,8 +355,7 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
-    <dd><p>Key object</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -363,8 +364,7 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
-    <dd><p>Value if found</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -374,15 +374,14 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Item_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Item*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Item_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Item*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Item_System_String_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Item(System.String)">
-  this[string]
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">this[string]</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Index operator</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -392,8 +391,7 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd><p>Key</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -402,8 +400,7 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?</dt>
-    <dd><p>Value</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -413,15 +410,14 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Keys_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Keys*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Keys_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Keys*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Keys" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Keys">
-  Keys
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Keys</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>List of keys</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -445,11 +441,11 @@ public sealed class JsonModelDictionary : IDictionary&lt;string, JsonElement?&gt
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_NullRemovesItems_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.NullRemovesItems*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_NullRemovesItems_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.NullRemovesItems*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_NullRemovesItems" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.NullRemovesItems">
-  NullRemovesItems
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">NullRemovesItems</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Flags if keys can be removed again by setting their value to null</p>
@@ -478,15 +474,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_SyncRoot_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.SyncRoot*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_SyncRoot_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.SyncRoot*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_SyncRoot" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.SyncRoot">
-  SyncRoot
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SyncRoot</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Synchronization root</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -510,15 +505,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Values_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Values*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Values_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Values*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Values" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Values">
-  Values
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Values</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>List of values</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -546,15 +540,14 @@ public bool NullRemovesItems { get; }</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Add_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Add_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Add_System_Collections_Generic_KeyValuePair_System_String_System_Nullable_System_Text_Json_JsonElement___" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add(System.Collections.Generic.KeyValuePair{System.String,System.Nullable{System.Text.Json.JsonElement}})">
-  Add(KeyValuePair&lt;string, JsonElement?&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Add(KeyValuePair&lt;string, JsonElement?&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Add a new item</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -564,8 +557,7 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>item</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?&gt;</dt>
-    <dd><p>Item to add</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -579,15 +571,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Add_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Add_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Add_System_Object_System_Object_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add(System.Object,System.Object)">
-  Add(object, object?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Add(object, object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Add a new item</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -597,11 +588,9 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
-    <dd><p>Key to add</p>
-</dd>
+    <dd></dd>
     <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
-    <dd><p>Value to add</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -615,15 +604,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Add_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Add_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Add_System_String_System_Nullable_System_Text_Json_JsonElement__" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Add(System.String,System.Nullable{System.Text.Json.JsonElement})">
-  Add(string, JsonElement?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Add(string, JsonElement?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Add a new item</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -633,11 +621,9 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd><p>Key to add</p>
-</dd>
+    <dd></dd>
     <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?</dt>
-    <dd><p>Value to add</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -651,14 +637,15 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Assign_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Assign_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Assign the properties from another instance</p>
+  <div class="markdown level1 summary"><p>Assign the properties from another instance.
+This is required to update model properties which do not have a setter</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -684,15 +671,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Clear_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Clear*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Clear_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Clear*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Clear" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Clear">
-  Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clear()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Clear this dictionary</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -711,15 +697,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Clone_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Clone_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Clone" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Create a clone of this instance</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -743,15 +728,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Contains_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Contains*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Contains_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Contains*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Contains_System_Collections_Generic_KeyValuePair_System_String_System_Nullable_System_Text_Json_JsonElement___" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Contains(System.Collections.Generic.KeyValuePair{System.String,System.Nullable{System.Text.Json.JsonElement}})">
-  Contains(KeyValuePair&lt;string, JsonElement?&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Contains(KeyValuePair&lt;string, JsonElement?&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Check if a key-value pair exists</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -761,15 +745,13 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>item</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?&gt;</dt>
-    <dd><p>Item to check</p>
-</dd>
+    <dd></dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd><p>If the item exists in the dictionary</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -782,15 +764,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Contains_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Contains*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Contains_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Contains*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Contains_System_Object_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Contains(System.Object)">
-  Contains(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Contains(object)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Check if a key is present</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -800,15 +781,13 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
-    <dd><p>Key to check</p>
-</dd>
+    <dd></dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd><p>Whether the key is present</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -821,15 +800,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_ContainsKey_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.ContainsKey*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_ContainsKey_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.ContainsKey*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_ContainsKey_System_String_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.ContainsKey(System.String)">
-  ContainsKey(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ContainsKey(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Check if a key is present</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -839,15 +817,13 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd><p>Key to check</p>
-</dd>
+    <dd></dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd><p>Whether the key is present</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -860,15 +836,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_CopyTo_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.CopyTo*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_CopyTo_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.CopyTo*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_CopyTo_System_Array_System_Int32_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.CopyTo(System.Array,System.Int32)">
-  CopyTo(Array, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CopyTo(Array, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Copy this instance to another array</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -878,11 +853,9 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>array</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.array">Array</a></dt>
-    <dd><p>Destination array</p>
-</dd>
+    <dd></dd>
     <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
-    <dd><p>Start index</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -896,15 +869,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_CopyTo_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.CopyTo*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_CopyTo_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.CopyTo*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_CopyTo_System_Collections_Generic_KeyValuePair_System_String_System_Nullable_System_Text_Json_JsonElement_____System_Int32_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.CopyTo(System.Collections.Generic.KeyValuePair{System.String,System.Nullable{System.Text.Json.JsonElement}}[],System.Int32)">
-  CopyTo(KeyValuePair&lt;string, JsonElement?&gt;[], int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CopyTo(KeyValuePair&lt;string, JsonElement?&gt;[], int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Copy this instance to another dictionary</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -914,11 +886,9 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>array</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?&gt;[]</dt>
-    <dd><p>Destination array</p>
-</dd>
+    <dd></dd>
     <dt><code>arrayIndex</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
-    <dd><p>Start iondex</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -932,15 +902,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_GetEnumerator_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.GetEnumerator*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_GetEnumerator_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.GetEnumerator*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_GetEnumerator" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.GetEnumerator">
-  GetEnumerator()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetEnumerator()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Get an enumerator for this instance</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -951,8 +920,7 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerator-1">IEnumerator</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?&gt;&gt;</dt>
-    <dd><p>Enumerator instance</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -965,15 +933,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_System_Collections_Generic_KeyValuePair_System_String_System_Nullable_System_Text_Json_JsonElement___" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove(System.Collections.Generic.KeyValuePair{System.String,System.Nullable{System.Text.Json.JsonElement}})">
-  Remove(KeyValuePair&lt;string, JsonElement?&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Remove(KeyValuePair&lt;string, JsonElement?&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Remove a key-value pair if applicable</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -983,15 +950,13 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>item</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.keyvaluepair-2">KeyValuePair</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?&gt;</dt>
-    <dd><p>Item to remove</p>
-</dd>
+    <dd></dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd><p>If the key-value pair was present</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -1004,11 +969,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_System_Object_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove(System.Object)">
-  Remove(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Remove(object)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Remove a key (only supported if <a class="xref" href="DuetAPI.ObjectModel.JsonModelDictionary.html#DuetAPI_ObjectModel_JsonModelDictionary_NullRemovesItems">NullRemovesItems</a> is true)</p>
@@ -1037,11 +1002,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_Remove_System_String_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.Remove(System.String)">
-  Remove(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Remove(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Remove a key (only supported if <a class="xref" href="DuetAPI.ObjectModel.JsonModelDictionary.html#DuetAPI_ObjectModel_JsonModelDictionary_NullRemovesItems">NullRemovesItems</a> is true)</p>
@@ -1076,15 +1041,14 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_TryGetValue_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.TryGetValue*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_TryGetValue_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.TryGetValue*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_TryGetValue_System_String_System_Nullable_System_Text_Json_JsonElement___" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.TryGetValue(System.String,System.Nullable{System.Text.Json.JsonElement}@)">
-  TryGetValue(string, out JsonElement?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TryGetValue(string, out JsonElement?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Try to get a value</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -1094,18 +1058,15 @@ public bool NullRemovesItems { get; }</code></pre>
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>key</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd><p>Key to look up</p>
-</dd>
+    <dd></dd>
     <dt><code>value</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a>?</dt>
-    <dd><p>Retrieved value</p>
-</dd>
+    <dd></dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd><p>Whether the key could be found</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -1118,11 +1079,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1163,11 +1124,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_JsonModelDictionary_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_JsonModelDictionary_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON reader</p>
@@ -1175,7 +1136,7 @@ public bool NullRemovesItems { get; }</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1185,6 +1146,9 @@ public bool NullRemovesItems { get; }</code></pre>
 </dd>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
+</dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
 </dd>
   </dl>
 
@@ -1211,8 +1175,8 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_DictionaryCleared" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.DictionaryCleared">
-  DictionaryCleared
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DictionaryCleared</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Event that is called when the entire directory is cleared. Only used if <a class="xref" href="DuetAPI.ObjectModel.JsonModelDictionary.html#DuetAPI_ObjectModel_JsonModelDictionary_NullRemovesItems">NullRemovesItems</a> is false</p>
@@ -1242,8 +1206,8 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_PropertyChanged" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.PropertyChanged">
-  PropertyChanged
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PropertyChanged</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Event that is called when a key has been changed</p>
@@ -1273,8 +1237,8 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
   <h3 id="DuetAPI_ObjectModel_JsonModelDictionary_PropertyChanging" data-uid="DuetAPI.ObjectModel.JsonModelDictionary.PropertyChanging">
-  PropertyChanging
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PropertyChanging</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/JsonModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Event that is called when a key is being changed</p>

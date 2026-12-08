@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Model_ObjectModel" data-uid="DuetControlServer.Model.ObjectModel" class="text-break">
-Class ObjectModel  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ObjectModel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -99,7 +106,7 @@ Class ObjectModel  <a class="header-action link-secondary" title="View source" h
 
   <div class="codewrapper">
     <pre><code class="lang-csharp hljs">[DiagnosticsPriority(-3)]
-public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor, IDiagnostics</code></pre>
   </div>
 
 
@@ -123,6 +130,8 @@ public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObj
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
+      <div><a class="xref" href="DuetControlServer.Utility.IDiagnostics.html">IDiagnostics</a></div>
     </dd>
   </dl>
 
@@ -134,7 +143,7 @@ public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObj
       <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_UpdateFromFirmwareJson_System_String_System_Text_Json_JsonElement_System_Int32_System_Boolean_">ObjectModel.UpdateFromFirmwareJson(string, JsonElement, int, bool)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_UpdateFromFirmwareJsonReader_System_String_System_Text_Json_Utf8JsonReader__System_Int32_System_Boolean_">ObjectModel.UpdateFromFirmwareJsonReader(string, ref Utf8JsonReader, int, bool)</a>
+      <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_UpdateFromFirmwareJsonReader_System_String_System_Text_Json_Utf8JsonReader__System_Int32_System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_">ObjectModel.UpdateFromFirmwareJsonReader(string, ref Utf8JsonReader, int, bool, ModelUpdateScope)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_UpdateFromJson_System_Text_Json_JsonElement_">ObjectModel.UpdateFromJson(JsonElement)</a>
@@ -161,7 +170,10 @@ public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObj
       <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_">ObjectModel.UpdateFromJson(JsonElement, bool)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_">ObjectModel.UpdateFromJsonReader(ref Utf8JsonReader, bool)</a>
+      <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_">ObjectModel.UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_GetPropertyValue_System_Int32_">ObjectModel.GetPropertyValue(int)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_Boards">ObjectModel.Boards</a>
@@ -221,6 +233,12 @@ public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObj
       <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_Volumes">ObjectModel.Volumes</a>
     </div>
     <div>
+      <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_TypeDescriptor">ObjectModel.TypeDescriptor</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_Descriptor">ObjectModel.Descriptor</a>
+    </div>
+    <div>
       <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_OnDeserializationFailed">ObjectModel.OnDeserializationFailed</a>
     </div>
     <div>
@@ -261,11 +279,11 @@ public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObj
 </h2>
 
 
-  <a id="DuetControlServer_Model_ObjectModel__ctor_" data-uid="DuetControlServer.Model.ObjectModel.#ctor*"></a>
+  <a id="DuetControlServer_Model_ObjectModel__ctor_" data-uid="DuetControlServer.Model.ObjectModel.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel__ctor_Microsoft_Extensions_Hosting_IHostApplicationLifetime_Microsoft_Extensions_Logging_ILogger_DuetControlServer_Model_ObjectModel__Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.Model.ObjectModel.#ctor(Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILogger{DuetControlServer.Model.ObjectModel},Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  ObjectModel(IHostApplicationLifetime, ILogger&lt;ObjectModel&gt;, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ObjectModel(IHostApplicationLifetime, ILogger&lt;ObjectModel&gt;, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Main constructor</p>
@@ -305,14 +323,45 @@ public class ObjectModel : ObjectModel, INotifyPropertyChanging, IStaticModelObj
 
 
 
+  <h3 id="DuetControlServer_Model_ObjectModel_CurrentMachineMode" data-uid="DuetControlServer.Model.ObjectModel.CurrentMachineMode">
+    <span dir="auto">CurrentMachineMode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Machine mode as of the last object model update.
+Mirrored here so the code parser does not have to take a read lock per code</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public volatile MachineMode CurrentMachineMode</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.MachineMode.html">MachineMode</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
   <h3 id="DuetControlServer_Model_ObjectModel_MultipleMotionSystemsConfigured" data-uid="DuetControlServer.Model.ObjectModel.MultipleMotionSystemsConfigured">
-  MultipleMotionSystemsConfigured
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MultipleMotionSystemsConfigured</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates whether multiple motion systems are configured.
-When false, the channel Active check in FlushAsync is skipped for performance.
-Updated by the model update service when the &quot;move&quot; key is refreshed.</p>
+When false, the channel Active check in FlushAsync is skipped for performance</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -337,15 +386,52 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="DuetControlServer_Model_ObjectModel_PausedJobFilePosition_" data-uid="DuetControlServer.Model.ObjectModel.PausedJobFilePosition*" data-overload></a>
+
+  <h3 id="DuetControlServer_Model_ObjectModel_PausedJobFilePosition" data-uid="DuetControlServer.Model.ObjectModel.PausedJobFilePosition">
+    <span dir="auto">PausedJobFilePosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Position in the job file that a paused job carries on from, or -1 if no job is paused.
+The firmware reports the start of the code that paused the job instead, because it does not know where that code ends</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long PausedJobFilePosition { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnly_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnly*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnly_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnly*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadOnly" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnly">
-  AccessReadOnly()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadOnly()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model for read operations only</p>
@@ -353,13 +439,13 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public IDisposable AccessReadOnly()</code></pre>
+    <pre><code class="lang-csharp hljs">public LockWrapper AccessReadOnly()</code></pre>
   </div>
 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a></dt>
+    <dt><a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a></dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -374,11 +460,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnly_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnly*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnly_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnly*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadOnly_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnly(System.Threading.CancellationToken)">
-  AccessReadOnly(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadOnly(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model for read operations only</p>
@@ -386,7 +472,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public IDisposable AccessReadOnly(CancellationToken cancellationToken)</code></pre>
+    <pre><code class="lang-csharp hljs">public LockWrapper AccessReadOnly(CancellationToken cancellationToken)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -397,7 +483,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a></dt>
+    <dt><a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a></dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -412,11 +498,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnlyAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnlyAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnlyAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnlyAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadOnlyAsync" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnlyAsync">
-  AccessReadOnlyAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadOnlyAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model asynchronously for read operations only</p>
@@ -424,13 +510,13 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;IDisposable&gt; AccessReadOnlyAsync()</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;LockWrapper&gt; AccessReadOnlyAsync()</code></pre>
   </div>
 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a>&gt;</dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -445,11 +531,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnlyAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnlyAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadOnlyAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnlyAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadOnlyAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadOnlyAsync(System.Threading.CancellationToken)">
-  AccessReadOnlyAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadOnlyAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model asynchronously for read operations only</p>
@@ -457,7 +543,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;IDisposable&gt; AccessReadOnlyAsync(CancellationToken cancellationToken)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;LockWrapper&gt; AccessReadOnlyAsync(CancellationToken cancellationToken)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -468,7 +554,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a>&gt;</dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -483,11 +569,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadWrite_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWrite*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadWrite_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWrite*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadWrite" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWrite">
-  AccessReadWrite()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadWrite()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model for read/write operations</p>
@@ -495,13 +581,13 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public IDisposable AccessReadWrite()</code></pre>
+    <pre><code class="lang-csharp hljs">public LockWrapper AccessReadWrite()</code></pre>
   </div>
 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a></dt>
+    <dt><a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a></dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -516,11 +602,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadWrite_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWrite*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadWrite_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWrite*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadWrite_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWrite(System.Threading.CancellationToken)">
-  AccessReadWrite(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadWrite(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model for read/write operations</p>
@@ -528,7 +614,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public IDisposable AccessReadWrite(CancellationToken cancellationToken)</code></pre>
+    <pre><code class="lang-csharp hljs">public LockWrapper AccessReadWrite(CancellationToken cancellationToken)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -539,7 +625,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a></dt>
+    <dt><a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a></dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -554,11 +640,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadWriteAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWriteAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadWriteAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWriteAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadWriteAsync" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWriteAsync">
-  AccessReadWriteAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadWriteAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model asynchronously for read/write operations</p>
@@ -566,13 +652,13 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;IDisposable&gt; AccessReadWriteAsync()</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;LockWrapper&gt; AccessReadWriteAsync()</code></pre>
   </div>
 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a>&gt;</dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -587,11 +673,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_AccessReadWriteAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWriteAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_AccessReadWriteAsync_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWriteAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_AccessReadWriteAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.AccessReadWriteAsync(System.Threading.CancellationToken)">
-  AccessReadWriteAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AccessReadWriteAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Access the machine model asynchronously for read/write operations</p>
@@ -599,7 +685,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;IDisposable&gt; AccessReadWriteAsync(CancellationToken cancellationToken)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;LockWrapper&gt; AccessReadWriteAsync(CancellationToken cancellationToken)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -610,7 +696,7 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="DuetControlServer.Model.LockWrapper.html">LockWrapper</a>&gt;</dt>
     <dd><p>Disposable lock object to be used with a using directive</p>
 </dd>
   </dl>
@@ -625,11 +711,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_GetCpuHardware_" data-uid="DuetControlServer.Model.ObjectModel.GetCpuHardware*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_GetCpuHardware_" data-uid="DuetControlServer.Model.ObjectModel.GetCpuHardware*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_GetCpuHardware" data-uid="DuetControlServer.Model.ObjectModel.GetCpuHardware">
-  GetCpuHardware()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetCpuHardware()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the CPU hardware</p>
@@ -658,11 +744,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_GetCpuNumCores_" data-uid="DuetControlServer.Model.ObjectModel.GetCpuNumCores*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_GetCpuNumCores_" data-uid="DuetControlServer.Model.ObjectModel.GetCpuNumCores*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_GetCpuNumCores" data-uid="DuetControlServer.Model.ObjectModel.GetCpuNumCores">
-  GetCpuNumCores()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetCpuNumCores()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the number of processor cores/threads</p>
@@ -691,11 +777,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_GetDistribution_" data-uid="DuetControlServer.Model.ObjectModel.GetDistribution*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_GetDistribution_" data-uid="DuetControlServer.Model.ObjectModel.GetDistribution*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_GetDistribution" data-uid="DuetControlServer.Model.ObjectModel.GetDistribution">
-  GetDistribution()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetDistribution()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the current Linux distribution</p>
@@ -724,11 +810,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_GetDistributionBuildTime_" data-uid="DuetControlServer.Model.ObjectModel.GetDistributionBuildTime*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_GetDistributionBuildTime_" data-uid="DuetControlServer.Model.ObjectModel.GetDistributionBuildTime*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_GetDistributionBuildTime" data-uid="DuetControlServer.Model.ObjectModel.GetDistributionBuildTime">
-  GetDistributionBuildTime()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetDistributionBuildTime()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Determine when the current Linux distribution was built</p>
@@ -757,11 +843,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_GetSbcModel_" data-uid="DuetControlServer.Model.ObjectModel.GetSbcModel*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_GetSbcModel_" data-uid="DuetControlServer.Model.ObjectModel.GetSbcModel*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_GetSbcModel" data-uid="DuetControlServer.Model.ObjectModel.GetSbcModel">
-  GetSbcModel()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetSbcModel()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the SBC model name</p>
@@ -790,11 +876,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_GetSbcSerial_" data-uid="DuetControlServer.Model.ObjectModel.GetSbcSerial*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_GetSbcSerial_" data-uid="DuetControlServer.Model.ObjectModel.GetSbcSerial*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_GetSbcSerial" data-uid="DuetControlServer.Model.ObjectModel.GetSbcSerial">
-  GetSbcSerial()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetSbcSerial()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the SBC serial</p>
@@ -823,11 +909,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_GetTotalMemory_" data-uid="DuetControlServer.Model.ObjectModel.GetTotalMemory*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_GetTotalMemory_" data-uid="DuetControlServer.Model.ObjectModel.GetTotalMemory*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_GetTotalMemory" data-uid="DuetControlServer.Model.ObjectModel.GetTotalMemory">
-  GetTotalMemory()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetTotalMemory()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the total memory of this SBC</p>
@@ -855,11 +941,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_HandleMacroErrorAsync_" data-uid="DuetControlServer.Model.ObjectModel.HandleMacroErrorAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_HandleMacroErrorAsync_" data-uid="DuetControlServer.Model.ObjectModel.HandleMacroErrorAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_HandleMacroErrorAsync_System_String_System_Int64_System_String_" data-uid="DuetControlServer.Model.ObjectModel.HandleMacroErrorAsync(System.String,System.Int64,System.String)">
-  HandleMacroErrorAsync(string, long, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HandleMacroErrorAsync(string, long, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Handle a macro file error asynchronously. Must be called WITHOUT locking this instance first!</p>
@@ -901,19 +987,19 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_IsEmulatingMarlinAsync_" data-uid="DuetControlServer.Model.ObjectModel.IsEmulatingMarlinAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_IsEmulatingMarlin_" data-uid="DuetControlServer.Model.ObjectModel.IsEmulatingMarlin*" data-overload></a>
 
-  <h3 id="DuetControlServer_Model_ObjectModel_IsEmulatingMarlinAsync_DuetAPI_CodeChannel_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.IsEmulatingMarlinAsync(DuetAPI.CodeChannel,System.Threading.CancellationToken)">
-  IsEmulatingMarlinAsync(CodeChannel, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Model_ObjectModel_IsEmulatingMarlin_DuetAPI_CodeChannel_" data-uid="DuetControlServer.Model.ObjectModel.IsEmulatingMarlin(DuetAPI.CodeChannel)">
+    <span dir="auto">IsEmulatingMarlin(CodeChannel)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Check asynchronously if Marlin is being emulated on the given channel</p>
+  <div class="markdown level1 summary"><p>Check if Marlin is being emulated on the given channel</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; IsEmulatingMarlinAsync(CodeChannel channel, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public bool IsEmulatingMarlin(CodeChannel channel)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -921,14 +1007,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
     <dt><code>channel</code> <a class="xref" href="DuetAPI.CodeChannel.html">CodeChannel</a></dt>
     <dd><p>Code channel</p>
 </dd>
-    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
-    <dd><p>Cancellation token</p>
-</dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>True if Marlin is being emulated</p>
 </dd>
   </dl>
@@ -943,11 +1026,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_Output_" data-uid="DuetControlServer.Model.ObjectModel.Output*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_Output_" data-uid="DuetControlServer.Model.ObjectModel.Output*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_Output_DuetAPI_ObjectModel_EventLogLevel_DuetAPI_ObjectModel_Message_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.Output(DuetAPI.ObjectModel.EventLogLevel,DuetAPI.ObjectModel.Message,System.Threading.CancellationToken)">
-  Output(EventLogLevel, Message, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Output(EventLogLevel, Message, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Output a generic message</p>
@@ -967,7 +1050,8 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
     <dd><p>Message to output</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
-    <dd></dd>
+    <dd><p>Optional cancellation token</p>
+</dd>
   </dl>
 
   <h4 class="section">Returns</h4>
@@ -987,11 +1071,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_Output_" data-uid="DuetControlServer.Model.ObjectModel.Output*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_Output_" data-uid="DuetControlServer.Model.ObjectModel.Output*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_Output_DuetAPI_ObjectModel_Message_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.Output(DuetAPI.ObjectModel.Message,System.Threading.CancellationToken)">
-  Output(Message, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Output(Message, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Output a generic message</p>
@@ -1023,11 +1107,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_Output_" data-uid="DuetControlServer.Model.ObjectModel.Output*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_Output_" data-uid="DuetControlServer.Model.ObjectModel.Output*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_Output_DuetAPI_ObjectModel_MessageType_System_String_" data-uid="DuetControlServer.Model.ObjectModel.Output(DuetAPI.ObjectModel.MessageType,System.String)">
-  Output(MessageType, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Output(MessageType, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Output a generic message</p>
@@ -1059,11 +1143,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_OutputAsync_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_OutputAsync_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_OutputAsync_DuetAPI_ObjectModel_EventLogLevel_DuetAPI_ObjectModel_Message_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync(DuetAPI.ObjectModel.EventLogLevel,DuetAPI.ObjectModel.Message,System.Threading.CancellationToken)">
-  OutputAsync(EventLogLevel, Message, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">OutputAsync(EventLogLevel, Message, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Output a generic message asynchronously</p>
@@ -1104,11 +1188,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_OutputAsync_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_OutputAsync_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_OutputAsync_DuetAPI_ObjectModel_Message_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync(DuetAPI.ObjectModel.Message,System.Threading.CancellationToken)">
-  OutputAsync(Message, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">OutputAsync(Message, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Output a generic message asynchronously</p>
@@ -1146,11 +1230,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_OutputAsync_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_OutputAsync_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_OutputAsync_DuetAPI_ObjectModel_MessageType_System_String_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.OutputAsync(DuetAPI.ObjectModel.MessageType,System.String,System.Threading.CancellationToken)">
-  OutputAsync(MessageType, string, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">OutputAsync(MessageType, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Output a generic message asynchronously</p>
@@ -1191,11 +1275,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_PrintDiagnostics_" data-uid="DuetControlServer.Model.ObjectModel.PrintDiagnostics*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_PrintDiagnostics_" data-uid="DuetControlServer.Model.ObjectModel.PrintDiagnostics*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_PrintDiagnostics_System_Text_StringBuilder_" data-uid="DuetControlServer.Model.ObjectModel.PrintDiagnostics(System.Text.StringBuilder)">
-  PrintDiagnostics(StringBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintDiagnostics(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Report the diagnostics of this class</p>
@@ -1224,11 +1308,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_SetExecutingConfig_" data-uid="DuetControlServer.Model.ObjectModel.SetExecutingConfig*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_SetExecutingConfig_" data-uid="DuetControlServer.Model.ObjectModel.SetExecutingConfig*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_SetExecutingConfig_System_Boolean_" data-uid="DuetControlServer.Model.ObjectModel.SetExecutingConfig(System.Boolean)">
-  SetExecutingConfig(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetExecutingConfig(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Flag asynchronously that a start-up file is being executed. Must be called WITHOUT locking this instance first!</p>
@@ -1257,11 +1341,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_WaitForFullUpdate_" data-uid="DuetControlServer.Model.ObjectModel.WaitForFullUpdate*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_WaitForFullUpdate_" data-uid="DuetControlServer.Model.ObjectModel.WaitForFullUpdate*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_WaitForFullUpdate" data-uid="DuetControlServer.Model.ObjectModel.WaitForFullUpdate">
-  WaitForFullUpdate()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForFullUpdate()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for the model to be fully updated from RepRapFirmware</p>
@@ -1280,15 +1364,18 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
+  <h4 class="section" id="DuetControlServer_Model_ObjectModel_WaitForFullUpdate_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>An update that is already in progress may have read its data before the call, so this waits for the next one to complete</p>
+</div>
 
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_WaitForFullUpdateAsync_" data-uid="DuetControlServer.Model.ObjectModel.WaitForFullUpdateAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_WaitForFullUpdateAsync_" data-uid="DuetControlServer.Model.ObjectModel.WaitForFullUpdateAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_WaitForFullUpdateAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.WaitForFullUpdateAsync(System.Threading.CancellationToken)">
-  WaitForFullUpdateAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForFullUpdateAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait asynchronously for the model to be fully updated from RepRapFirmware</p>
@@ -1319,15 +1406,18 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
+  <h4 class="section" id="DuetControlServer_Model_ObjectModel_WaitForFullUpdateAsync_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>An update that is already in progress may have read its data before the call, so this waits for the next one to complete</p>
+</div>
 
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdate_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdate*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdate_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdate*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_WaitForUpdate" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdate">
-  WaitForUpdate()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForUpdate()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for an update to occur</p>
@@ -1350,11 +1440,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdate_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdate*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdate_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdate*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_WaitForUpdate_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdate(System.Threading.CancellationToken)">
-  WaitForUpdate(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForUpdate(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for an update to occur</p>
@@ -1383,11 +1473,11 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync">
-  WaitForUpdateAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForUpdateAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for an update to occur asynchronously</p>
@@ -1416,11 +1506,53 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
 
-  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync*"></a>
+  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync*" data-overload></a>
+
+  <h3 id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync_System_Int32_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync(System.Int32,System.Threading.CancellationToken)">
+    <span dir="auto">WaitForUpdateAsync(int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Wait for an update to occur asynchronously, giving up after the given timeout</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; WaitForUpdateAsync(int timeout, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>timeout</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Maximum time to wait in ms</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancellation token</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dd><p>True if an update occurred, false on timeout</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_ObjectModel_WaitForUpdateAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.ObjectModel.WaitForUpdateAsync(System.Threading.CancellationToken)">
-  WaitForUpdateAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForUpdateAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for an update to occur asynchronously</p>
@@ -1461,8 +1593,8 @@ Updated by the model update service when the &quot;move&quot; key is refreshed.<
 
 
   <h3 id="DuetControlServer_Model_ObjectModel_OnConnectionLost" data-uid="DuetControlServer.Model.ObjectModel.OnConnectionLost">
-  OnConnectionLost
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">OnConnectionLost</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/ObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Event that is raised when the connection to the firmware has been lost</p>

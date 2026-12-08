@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -16,17 +16,23 @@
       
       
       
-      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7-dev/src/Documentation/articles/rest-api.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/Documentation/articles/rest-api.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -128,7 +134,7 @@ compatibility. Every request is proxied to DCS over the <a href="ipc.html">IPC s
 <td>Return the full <a href="object-model.html">object model</a> as JSON</td>
 </tr>
 <tr>
-<td><code>WS /machine?sessionKey={key}</code></td>
+<td><code>WS /machine?sessionKey={key}&amp;verbose={true\|false}&amp;obsolete={true\|false}</code></td>
 <td>Subscribe to model updates over a WebSocket</td>
 </tr>
 </tbody>
@@ -137,6 +143,13 @@ compatibility. Every request is proxied to DCS over the <a href="ipc.html">IPC s
 for each change. The client replies <code>OK\n</code> to acknowledge each message and may send <code>PING\n</code> (the
 server answers <code>PONG\n</code>) as a keep-alive. This path is backed by a <a href="ipc.html#subscribe"><code>Subscribe</code> connection</a>
 to DCS.</p>
+<p>Those patches only ever add entries to <code>messages[]</code>, so the client has to clear that array itself once
+it has processed the new messages, else they accumulate until the WebSocket is closed, see the
+<a href="ipc.html#subscribe"><code>Subscribe</code> connection mode</a>.</p>
+<p><code>verbose</code> and <code>obsolete</code> default to <code>false</code> and add the object model fields flagged as verbose or
+obsolete to the subscription, see the <a href="ipc.html#subscribe"><code>Subscribe</code> connection mode</a>. Both are
+properties of the connection rather than of a request, so a client that changes its mind has to open
+the WebSocket again.</p>
 <h2 id="code-execution">Code execution</h2>
 <table>
 <thead>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Codes_CodeFactory" data-uid="DuetControlServer.Codes.CodeFactory" class="text-break">
-Class CodeFactory  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CodeFactory</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -150,11 +157,11 @@ It may be further enhanced to reuse of existing instances.</p>
 </h2>
 
 
-  <a id="DuetControlServer_Codes_CodeFactory__ctor_" data-uid="DuetControlServer.Codes.CodeFactory.#ctor*"></a>
+  <a id="DuetControlServer_Codes_CodeFactory__ctor_" data-uid="DuetControlServer.Codes.CodeFactory.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_CodeFactory__ctor_System_IServiceProvider_" data-uid="DuetControlServer.Codes.CodeFactory.#ctor(System.IServiceProvider)">
-  CodeFactory(IServiceProvider)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CodeFactory(IServiceProvider)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Factory to create code instances</p>
@@ -191,11 +198,11 @@ It may be further enhanced to reuse of existing instances.</p>
 </h2>
 
 
-  <a id="DuetControlServer_Codes_CodeFactory_Create_" data-uid="DuetControlServer.Codes.CodeFactory.Create*"></a>
+  <a id="DuetControlServer_Codes_CodeFactory_Create_" data-uid="DuetControlServer.Codes.CodeFactory.Create*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_CodeFactory_Create" data-uid="DuetControlServer.Codes.CodeFactory.Create">
-  Create()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Create()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Create a new code instance</p>
@@ -221,89 +228,6 @@ It may be further enhanced to reuse of existing instances.</p>
 
 
 
-
-
-
-  <a id="DuetControlServer_Codes_CodeFactory_Create_" data-uid="DuetControlServer.Codes.CodeFactory.Create*"></a>
-
-  <h3 id="DuetControlServer_Codes_CodeFactory_Create_System_String_" data-uid="DuetControlServer.Codes.CodeFactory.Create(System.String)">
-  Create(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Create a new code instance</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Code Create(string code)</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>code</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetControlServer.Commands.Code.html">Code</a></dt>
-    <dd><p>Code instance</p>
-</dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-
-  <a id="DuetControlServer_Codes_CodeFactory_Create_" data-uid="DuetControlServer.Codes.CodeFactory.Create*"></a>
-
-  <h3 id="DuetControlServer_Codes_CodeFactory_Create_System_Text_Json_JsonElement_" data-uid="DuetControlServer.Codes.CodeFactory.Create(System.Text.Json.JsonElement)">
-  Create(JsonElement)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/CodeFactory.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Create a new code instance</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Code Create(JsonElement json)</code></pre>
-  </div>
-
-  <h4 class="section">Parameters</h4>
-  <dl class="parameters">
-    <dt><code>json</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonelement">JsonElement</a></dt>
-    <dd><p>Code data</p>
-</dd>
-  </dl>
-
-  <h4 class="section">Returns</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetControlServer.Commands.Code.html">Code</a></dt>
-    <dd><p>Code instance</p>
-</dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <h4 class="section">Exceptions</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentexception">ArgumentException</a></dt>
-    <dd><p>Unsupported command</p>
-</dd>
-  </dl>
 
 
 

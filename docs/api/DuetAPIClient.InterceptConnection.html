@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPIClient_InterceptConnection" data-uid="DuetAPIClient.InterceptConnection" class="text-break">
-Class InterceptConnection  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class InterceptConnection</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -174,6 +181,15 @@ Class InterceptConnection  <a class="header-action link-secondary" title="View s
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModelAsync_System_Threading_CancellationToken_">BaseCommandConnection.GetObjectModelAsync(CancellationToken)</a>
     </div>
     <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModel_System_String___">BaseCommandConnection.GetObjectModel(params string[])</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModelAsync_System_String_System_Threading_CancellationToken_">BaseCommandConnection.GetObjectModelAsync(string, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModelAsync_System_Collections_Generic_IEnumerable_System_String__System_Threading_CancellationToken_">BaseCommandConnection.GetObjectModelAsync(IEnumerable&lt;string&gt;, CancellationToken)</a>
+    </div>
+    <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_QueryObjectModel_System_String_System_String_">BaseCommandConnection.QueryObjectModel(string, string)</a>
     </div>
     <div>
@@ -202,12 +218,6 @@ Class InterceptConnection  <a class="header-action link-secondary" title="View s
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_InvalidateChannelAsync_DuetAPI_CodeChannel_System_Threading_CancellationToken_">BaseCommandConnection.InvalidateChannelAsync(CodeChannel, CancellationToken)</a>
-    </div>
-    <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_LockObjectModel">BaseCommandConnection.LockObjectModel()</a>
-    </div>
-    <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_LockObjectModelAsync_System_Threading_CancellationToken_">BaseCommandConnection.LockObjectModelAsync(CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_NotifyPluginStarted_System_String_">BaseCommandConnection.NotifyPluginStarted(string)</a>
@@ -270,12 +280,6 @@ Class InterceptConnection  <a class="header-action link-secondary" title="View s
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_ResolvePathAsync_System_String_DuetAPI_Commands_FileDirectory_System_Threading_CancellationToken_">BaseCommandConnection.ResolvePathAsync(string, FileDirectory, CancellationToken)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetObjectModel_System_String_System_String_">BaseCommandConnection.SetObjectModel(string, string)</a>
-    </div>
-    <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetObjectModelAsync_System_String_System_String_System_Threading_CancellationToken_">BaseCommandConnection.SetObjectModelAsync(string, string, CancellationToken)</a>
-    </div>
-    <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetPluginData_System_String_System_Text_Json_JsonElement_System_String_">BaseCommandConnection.SetPluginData(string, JsonElement, string)</a>
     </div>
     <div>
@@ -286,6 +290,18 @@ Class InterceptConnection  <a class="header-action link-secondary" title="View s
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetUpdateStatusAsync_System_Boolean_System_Threading_CancellationToken_">BaseCommandConnection.SetUpdateStatusAsync(bool, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetUpdateStatus_System_String_System_Nullable_System_Single__">BaseCommandConnection.SetUpdateStatus(string, float?)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetUpdateStatusAsync_System_String_System_Nullable_System_Single__System_Threading_CancellationToken_">BaseCommandConnection.SetUpdateStatusAsync(string, float?, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetWifiCountry_System_String_">BaseCommandConnection.SetWifiCountry(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetWifiCountryAsync_System_String_System_Threading_CancellationToken_">BaseCommandConnection.SetWifiCountryAsync(string, CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_StartPlugin_System_String_">BaseCommandConnection.StartPlugin(string)</a>
@@ -373,11 +389,11 @@ Class InterceptConnection  <a class="header-action link-secondary" title="View s
 </h2>
 
 
-  <a id="DuetAPIClient_InterceptConnection__ctor_" data-uid="DuetAPIClient.InterceptConnection.#ctor*"></a>
+  <a id="DuetAPIClient_InterceptConnection__ctor_" data-uid="DuetAPIClient.InterceptConnection.#ctor*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection__ctor" data-uid="DuetAPIClient.InterceptConnection.#ctor">
-  InterceptConnection()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InterceptConnection()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a new connection in intercepting mode</p>
@@ -404,11 +420,11 @@ Class InterceptConnection  <a class="header-action link-secondary" title="View s
 </h2>
 
 
-  <a id="DuetAPIClient_InterceptConnection_AutoEvaluateExpressions_" data-uid="DuetAPIClient.InterceptConnection.AutoEvaluateExpressions*"></a>
+  <a id="DuetAPIClient_InterceptConnection_AutoEvaluateExpressions_" data-uid="DuetAPIClient.InterceptConnection.AutoEvaluateExpressions*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_AutoEvaluateExpressions" data-uid="DuetAPIClient.InterceptConnection.AutoEvaluateExpressions">
-  AutoEvaluateExpressions
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AutoEvaluateExpressions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Automatically evaluate expression parameters to their final values before sending it over to the client.
@@ -437,11 +453,11 @@ This requires <a class="xref" href="DuetAPIClient.InterceptConnection.html#DuetA
 
 
 
-  <a id="DuetAPIClient_InterceptConnection_AutoFlush_" data-uid="DuetAPIClient.InterceptConnection.AutoFlush*"></a>
+  <a id="DuetAPIClient_InterceptConnection_AutoFlush_" data-uid="DuetAPIClient.InterceptConnection.AutoFlush*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_AutoFlush" data-uid="DuetAPIClient.InterceptConnection.AutoFlush">
-  AutoFlush
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AutoFlush</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Automatically flush the code channel before notifying the client in case a code filter is specified</p>
@@ -474,11 +490,11 @@ This option is only used if at least one filter is used</p>
 
 
 
-  <a id="DuetAPIClient_InterceptConnection_Channels_" data-uid="DuetAPIClient.InterceptConnection.Channels*"></a>
+  <a id="DuetAPIClient_InterceptConnection_Channels_" data-uid="DuetAPIClient.InterceptConnection.Channels*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_Channels" data-uid="DuetAPIClient.InterceptConnection.Channels">
-  Channels
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Channels</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of input channels where codes may be intercepted. If the list is empty, all available channels are used</p>
@@ -495,7 +511,7 @@ This option is only used if at least one filter is used</p>
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="DuetAPI.CodeChannel.html">CodeChannel</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/CodeChannel.cs">CodeChannel</a>&gt;</dt>
     <dd></dd>
   </dl>
 
@@ -506,11 +522,11 @@ This option is only used if at least one filter is used</p>
 
 
 
-  <a id="DuetAPIClient_InterceptConnection_Filters_" data-uid="DuetAPIClient.InterceptConnection.Filters*"></a>
+  <a id="DuetAPIClient_InterceptConnection_Filters_" data-uid="DuetAPIClient.InterceptConnection.Filters*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_Filters" data-uid="DuetAPIClient.InterceptConnection.Filters">
-  Filters
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Filters</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of G/M/T-codes to filter or Q0 for comments</p>
@@ -541,11 +557,11 @@ This option is only used if at least one filter is used</p>
 
 
 
-  <a id="DuetAPIClient_InterceptConnection_Mode_" data-uid="DuetAPIClient.InterceptConnection.Mode*"></a>
+  <a id="DuetAPIClient_InterceptConnection_Mode_" data-uid="DuetAPIClient.InterceptConnection.Mode*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_Mode" data-uid="DuetAPIClient.InterceptConnection.Mode">
-  Mode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Mode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Mode of the interceptor</p>
@@ -573,11 +589,11 @@ This option is only used if at least one filter is used</p>
 
 
 
-  <a id="DuetAPIClient_InterceptConnection_PriortyCodes_" data-uid="DuetAPIClient.InterceptConnection.PriortyCodes*"></a>
+  <a id="DuetAPIClient_InterceptConnection_PriortyCodes_" data-uid="DuetAPIClient.InterceptConnection.PriortyCodes*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_PriortyCodes" data-uid="DuetAPIClient.InterceptConnection.PriortyCodes">
-  PriortyCodes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PriortyCodes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Defines if priority codes may be intercepted (e.g. M122 or M999)</p>
@@ -615,11 +631,11 @@ This option is only used if at least one filter is used</p>
 </h2>
 
 
-  <a id="DuetAPIClient_InterceptConnection_CancelCode_" data-uid="DuetAPIClient.InterceptConnection.CancelCode*"></a>
+  <a id="DuetAPIClient_InterceptConnection_CancelCode_" data-uid="DuetAPIClient.InterceptConnection.CancelCode*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_CancelCode" data-uid="DuetAPIClient.InterceptConnection.CancelCode">
-  CancelCode()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CancelCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to cancel the last received code (in intercepting mode)</p>
@@ -655,11 +671,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_CancelCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.CancelCodeAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_CancelCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.CancelCodeAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_CancelCodeAsync_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.CancelCodeAsync(System.Threading.CancellationToken)">
-  CancelCodeAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CancelCodeAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to cancel the last received code (in intercepting mode) asynchronously</p>
@@ -710,11 +726,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_Connect_" data-uid="DuetAPIClient.InterceptConnection.Connect*"></a>
+  <a id="DuetAPIClient_InterceptConnection_Connect_" data-uid="DuetAPIClient.InterceptConnection.Connect*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_Connect_DuetAPI_Connection_InterceptionMode_System_Collections_Generic_IEnumerable_DuetAPI_CodeChannel__System_Collections_Generic_IEnumerable_System_String__System_Boolean_System_String_" data-uid="DuetAPIClient.InterceptConnection.Connect(DuetAPI.Connection.InterceptionMode,System.Collections.Generic.IEnumerable{DuetAPI.CodeChannel},System.Collections.Generic.IEnumerable{System.String},System.Boolean,System.String)">
-  Connect(InterceptionMode, IEnumerable&lt;CodeChannel&gt;?, IEnumerable&lt;string&gt;?, bool, string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Connect(InterceptionMode, IEnumerable&lt;CodeChannel&gt;?, IEnumerable&lt;string&gt;?, bool, string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Establishes a connection to the given UNIX socket file</p>
@@ -730,7 +746,7 @@ This option is only used if at least one filter is used</p>
     <dt><code>mode</code> <a class="xref" href="DuetAPI.Connection.InterceptionMode.html">InterceptionMode</a></dt>
     <dd><p>Interception mode</p>
 </dd>
-    <dt><code>channels</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/CodeChannel.cs">CodeChannel</a>&gt;</dt>
+    <dt><code>channels</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/CodeChannel.cs">CodeChannel</a>&gt;</dt>
     <dd><p>List of input channels where codes may be intercepted or null for all available channels</p>
 </dd>
     <dt><code>filters</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
@@ -767,11 +783,11 @@ This option is only used if at least one filter is used</p>
 
 
 
-  <a id="DuetAPIClient_InterceptConnection_ConnectAsync_" data-uid="DuetAPIClient.InterceptConnection.ConnectAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_ConnectAsync_" data-uid="DuetAPIClient.InterceptConnection.ConnectAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_ConnectAsync_DuetAPI_Connection_InterceptionMode_System_Collections_Generic_IEnumerable_DuetAPI_CodeChannel__System_Collections_Generic_IEnumerable_System_String__System_Boolean_System_String_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.ConnectAsync(DuetAPI.Connection.InterceptionMode,System.Collections.Generic.IEnumerable{DuetAPI.CodeChannel},System.Collections.Generic.IEnumerable{System.String},System.Boolean,System.String,System.Threading.CancellationToken)">
-  ConnectAsync(InterceptionMode, IEnumerable&lt;CodeChannel&gt;?, IEnumerable&lt;string&gt;?, bool, string?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ConnectAsync(InterceptionMode, IEnumerable&lt;CodeChannel&gt;?, IEnumerable&lt;string&gt;?, bool, string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Establishes a connection to the given UNIX socket file asynchronously</p>
@@ -787,7 +803,7 @@ This option is only used if at least one filter is used</p>
     <dt><code>mode</code> <a class="xref" href="DuetAPI.Connection.InterceptionMode.html">InterceptionMode</a></dt>
     <dd><p>Interception mode</p>
 </dd>
-    <dt><code>channels</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/CodeChannel.cs">CodeChannel</a>&gt;</dt>
+    <dt><code>channels</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/CodeChannel.cs">CodeChannel</a>&gt;</dt>
     <dd><p>List of input channels where codes may be intercepted or null for all available channels</p>
 </dd>
     <dt><code>filters</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.ienumerable-1">IEnumerable</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
@@ -836,11 +852,11 @@ This option is only used if at least one filter is used</p>
 
 
 
-  <a id="DuetAPIClient_InterceptConnection_Flush_" data-uid="DuetAPIClient.InterceptConnection.Flush*"></a>
+  <a id="DuetAPIClient_InterceptConnection_Flush_" data-uid="DuetAPIClient.InterceptConnection.Flush*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_Flush" data-uid="DuetAPIClient.InterceptConnection.Flush">
-  Flush()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Flush()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When intercepting a code wait for all previous codes of the given channel to finish</p>
@@ -884,11 +900,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_FlushAsync_" data-uid="DuetAPIClient.InterceptConnection.FlushAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_FlushAsync_" data-uid="DuetAPIClient.InterceptConnection.FlushAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_FlushAsync_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.FlushAsync(System.Threading.CancellationToken)">
-  FlushAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When intercepting a code wait for all previous codes of the given channel to finish asynchronously</p>
@@ -938,11 +954,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_IgnoreCode_" data-uid="DuetAPIClient.InterceptConnection.IgnoreCode*"></a>
+  <a id="DuetAPIClient_InterceptConnection_IgnoreCode_" data-uid="DuetAPIClient.InterceptConnection.IgnoreCode*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_IgnoreCode" data-uid="DuetAPIClient.InterceptConnection.IgnoreCode">
-  IgnoreCode()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IgnoreCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to ignore the last received code (in intercepting mode)</p>
@@ -979,11 +995,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_IgnoreCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.IgnoreCodeAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_IgnoreCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.IgnoreCodeAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_IgnoreCodeAsync_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.IgnoreCodeAsync(System.Threading.CancellationToken)">
-  IgnoreCodeAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IgnoreCodeAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to ignore the last received code (in intercepting mode) asynchronously</p>
@@ -1035,11 +1051,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_ReceiveCode_" data-uid="DuetAPIClient.InterceptConnection.ReceiveCode*"></a>
+  <a id="DuetAPIClient_InterceptConnection_ReceiveCode_" data-uid="DuetAPIClient.InterceptConnection.ReceiveCode*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_ReceiveCode" data-uid="DuetAPIClient.InterceptConnection.ReceiveCode">
-  ReceiveCode()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ReceiveCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for a code to be intercepted and read it</p>
@@ -1081,11 +1097,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_ReceiveCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.ReceiveCodeAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_ReceiveCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.ReceiveCodeAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_ReceiveCodeAsync_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.ReceiveCodeAsync(System.Threading.CancellationToken)">
-  ReceiveCodeAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ReceiveCodeAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for a code to be intercepted and read it asynchronously</p>
@@ -1105,7 +1121,7 @@ This option is only used if at least one filter is used</p>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Code/Code.cs">Code</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Code/Code.cs">Code</a>&gt;</dt>
     <dd><p>Code being intercepted or null if the connection has been closed</p>
 </dd>
   </dl>
@@ -1136,11 +1152,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_ResolveCode_" data-uid="DuetAPIClient.InterceptConnection.ResolveCode*"></a>
+  <a id="DuetAPIClient_InterceptConnection_ResolveCode_" data-uid="DuetAPIClient.InterceptConnection.ResolveCode*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_ResolveCode_DuetAPI_ObjectModel_Message_" data-uid="DuetAPIClient.InterceptConnection.ResolveCode(DuetAPI.ObjectModel.Message)">
-  ResolveCode(Message)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResolveCode(Message)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to resolve the last received code with the given message details (in intercepting mode)</p>
@@ -1183,11 +1199,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_ResolveCode_" data-uid="DuetAPIClient.InterceptConnection.ResolveCode*"></a>
+  <a id="DuetAPIClient_InterceptConnection_ResolveCode_" data-uid="DuetAPIClient.InterceptConnection.ResolveCode*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_ResolveCode_DuetAPI_ObjectModel_MessageType_System_String_" data-uid="DuetAPIClient.InterceptConnection.ResolveCode(DuetAPI.ObjectModel.MessageType,System.String)">
-  ResolveCode(MessageType, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResolveCode(MessageType, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to resolve the last received code with the given message details (in intercepting mode)</p>
@@ -1233,11 +1249,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_ResolveCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.ResolveCodeAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_ResolveCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.ResolveCodeAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_ResolveCodeAsync_DuetAPI_ObjectModel_Message_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.ResolveCodeAsync(DuetAPI.ObjectModel.Message,System.Threading.CancellationToken)">
-  ResolveCodeAsync(Message, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResolveCodeAsync(Message, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to resolve the last received code with the given message details (in intercepting mode) asynchronously</p>
@@ -1292,11 +1308,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_ResolveCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.ResolveCodeAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_ResolveCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.ResolveCodeAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_ResolveCodeAsync_DuetAPI_ObjectModel_MessageType_System_String_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.ResolveCodeAsync(DuetAPI.ObjectModel.MessageType,System.String,System.Threading.CancellationToken)">
-  ResolveCodeAsync(MessageType, string, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResolveCodeAsync(MessageType, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Instruct the control server to resolve the last received code with the given message details (in intercepting mode) asynchronously</p>
@@ -1354,11 +1370,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_RewriteCode_" data-uid="DuetAPIClient.InterceptConnection.RewriteCode*"></a>
+  <a id="DuetAPIClient_InterceptConnection_RewriteCode_" data-uid="DuetAPIClient.InterceptConnection.RewriteCode*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_RewriteCode_DuetAPI_Commands_Code_" data-uid="DuetAPIClient.InterceptConnection.RewriteCode(DuetAPI.Commands.Code)">
-  RewriteCode(Code)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RewriteCode(Code)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Rewrite the code being intercepted. This effectively modifies the code before it is processed further</p>
@@ -1401,11 +1417,11 @@ This option is only used if at least one filter is used</p>
   </dl>
 
 
-  <a id="DuetAPIClient_InterceptConnection_RewriteCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.RewriteCodeAsync*"></a>
+  <a id="DuetAPIClient_InterceptConnection_RewriteCodeAsync_" data-uid="DuetAPIClient.InterceptConnection.RewriteCodeAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_InterceptConnection_RewriteCodeAsync_DuetAPI_Commands_Code_System_Threading_CancellationToken_" data-uid="DuetAPIClient.InterceptConnection.RewriteCodeAsync(DuetAPI.Commands.Code,System.Threading.CancellationToken)">
-  RewriteCodeAsync(Code, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RewriteCodeAsync(Code, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/CodeInterception/InterceptConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Rewrite the code being intercepted asynchronously. This effectively modifies the code before it is processed further</p>

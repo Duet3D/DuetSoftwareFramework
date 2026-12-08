@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Link_LinkInterface" data-uid="DuetControlServer.Link.LinkInterface" class="text-break">
-Class LinkInterface  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class LinkInterface</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -153,11 +160,11 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 </h2>
 
 
-  <a id="DuetControlServer_Link_LinkInterface__ctor_" data-uid="DuetControlServer.Link.LinkInterface.#ctor*"></a>
+  <a id="DuetControlServer_Link_LinkInterface__ctor_" data-uid="DuetControlServer.Link.LinkInterface.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface__ctor_DuetControlServer_Link_Channel_Manager_DuetControlServer_Link_Adapter_ILinkAdapter_Microsoft_Extensions_Logging_ILogger_DuetControlServer_Link_LinkInterface__Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.Link.LinkInterface.#ctor(DuetControlServer.Link.Channel.Manager,DuetControlServer.Link.Adapter.ILinkAdapter,Microsoft.Extensions.Logging.ILogger{DuetControlServer.Link.LinkInterface},Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  LinkInterface(Manager, ILinkAdapter, ILogger&lt;LinkInterface&gt;, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LinkInterface(Manager, ILinkAdapter, ILogger&lt;LinkInterface&gt;, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Main firmware interface</p>
@@ -199,11 +206,11 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 </h2>
 
 
-  <a id="DuetControlServer_Link_LinkInterface_AbortAllAsync_" data-uid="DuetControlServer.Link.LinkInterface.AbortAllAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_AbortAllAsync_" data-uid="DuetControlServer.Link.LinkInterface.AbortAllAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_AbortAllAsync_DuetAPI_CodeChannel_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.AbortAllAsync(DuetAPI.CodeChannel,System.Threading.CancellationToken)">
-  AbortAllAsync(CodeChannel, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AbortAllAsync(CodeChannel, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Abort all files in RRF on the given channel asynchronously</p>
@@ -247,11 +254,11 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_CopyStateAsync_" data-uid="DuetControlServer.Link.LinkInterface.CopyStateAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_CopyStateAsync_" data-uid="DuetControlServer.Link.LinkInterface.CopyStateAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_CopyStateAsync_DuetAPI_CodeChannel_DuetAPI_CodeChannel_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.CopyStateAsync(DuetAPI.CodeChannel,DuetAPI.CodeChannel,System.Threading.CancellationToken)">
-  CopyStateAsync(CodeChannel, CodeChannel, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CopyStateAsync(CodeChannel, CodeChannel, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Copy the state from one channel processor to another</p>
@@ -292,11 +299,11 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_EmergencyStopAsync_" data-uid="DuetControlServer.Link.LinkInterface.EmergencyStopAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_EmergencyStopAsync_" data-uid="DuetControlServer.Link.LinkInterface.EmergencyStopAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_EmergencyStopAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.EmergencyStopAsync(System.Threading.CancellationToken)">
-  EmergencyStopAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">EmergencyStopAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Request an immediate emergency stop</p>
@@ -331,11 +338,11 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_EvaluateExpressionAsync_" data-uid="DuetControlServer.Link.LinkInterface.EvaluateExpressionAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_EvaluateExpressionAsync_" data-uid="DuetControlServer.Link.LinkInterface.EvaluateExpressionAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_EvaluateExpressionAsync_DuetAPI_CodeChannel_System_String_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.EvaluateExpressionAsync(DuetAPI.CodeChannel,System.String,System.Threading.CancellationToken)">
-  EvaluateExpressionAsync(CodeChannel, string, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">EvaluateExpressionAsync(CodeChannel, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Evaluate an arbitrary expression</p>
@@ -391,11 +398,11 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_FlushAsync_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_FlushAsync_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_FlushAsync_DuetAPI_CodeChannel_System_Boolean_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync(DuetAPI.CodeChannel,System.Boolean,System.Threading.CancellationToken)">
-  FlushAsync(CodeChannel, bool, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(CodeChannel, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for all pending codes of the first or last stack item to finish</p>
@@ -403,7 +410,7 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(CodeChannel channel, bool flushAll, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(CodeChannel channel, bool flushAll, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -421,7 +428,7 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -436,11 +443,11 @@ public sealed class LinkInterface : IDiagnostics</code></pre>
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_FlushAsync_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_FlushAsync_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_FlushAsync_DuetControlServer_Commands_Code_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync(DuetControlServer.Commands.Code,System.Threading.CancellationToken)">
-  FlushAsync(Code, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(Code, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for all pending codes on the same stack level as the given code to finish.
@@ -449,7 +456,7 @@ By default this replaces all expressions as well for convenient parsing by the c
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(Code code, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(Code code, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -464,7 +471,7 @@ By default this replaces all expressions as well for convenient parsing by the c
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -479,11 +486,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_FlushAsync_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_FlushAsync_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_FlushAsync_DuetControlServer_Files_CodeFile_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.FlushAsync(DuetControlServer.Files.CodeFile,System.Threading.CancellationToken)">
-  FlushAsync(CodeFile, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(CodeFile, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for all pending codes to finish</p>
@@ -491,7 +498,7 @@ By default this replaces all expressions as well for convenient parsing by the c
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -506,7 +513,7 @@ By default this replaces all expressions as well for convenient parsing by the c
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -521,11 +528,51 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_LockAllMovementSystemsAndWaitForStandstill_" data-uid="DuetControlServer.Link.LinkInterface.LockAllMovementSystemsAndWaitForStandstill*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_InvalidateJobChannelsAsync_" data-uid="DuetControlServer.Link.LinkInterface.InvalidateJobChannelsAsync*" data-overload></a>
+
+  <h3 id="DuetControlServer_Link_LinkInterface_InvalidateJobChannelsAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.InvalidateJobChannelsAsync(System.Threading.CancellationToken)">
+    <span dir="auto">InvalidateJobChannelsAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Resolve the pending and buffered codes of the job channels and leave their macros, as a pause notification does.
+Used when a job is cancelled while a feed hold has stopped it, because no pause has cleaned up before</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task InvalidateJobChannelsAsync(CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Optional cancellation token</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd><p>Asynchronous task</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Link_LinkInterface_LockAllMovementSystemsAndWaitForStandstill_" data-uid="DuetControlServer.Link.LinkInterface.LockAllMovementSystemsAndWaitForStandstill*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_LockAllMovementSystemsAndWaitForStandstill_DuetAPI_CodeChannel_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.LockAllMovementSystemsAndWaitForStandstill(DuetAPI.CodeChannel,System.Threading.CancellationToken)">
-  LockAllMovementSystemsAndWaitForStandstill(CodeChannel, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LockAllMovementSystemsAndWaitForStandstill(CodeChannel, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Lock all movement systems and wait for standstill</p>
@@ -542,7 +589,8 @@ By default this replaces all expressions as well for convenient parsing by the c
     <dd><p>Code channel acquiring the lock</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
-    <dd></dd>
+    <dd><p>Optional cancellation token</p>
+</dd>
   </dl>
 
   <h4 class="section">Returns</h4>
@@ -571,11 +619,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_ObjectModelKeyChanged_" data-uid="DuetControlServer.Link.LinkInterface.ObjectModelKeyChanged*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_ObjectModelKeyChanged_" data-uid="DuetControlServer.Link.LinkInterface.ObjectModelKeyChanged*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_ObjectModelKeyChanged_System_String_" data-uid="DuetControlServer.Link.LinkInterface.ObjectModelKeyChanged(System.String)">
-  ObjectModelKeyChanged(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ObjectModelKeyChanged(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Notify that an object model key has changed</p>
@@ -604,11 +652,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_PrintDiagnostics_" data-uid="DuetControlServer.Link.LinkInterface.PrintDiagnostics*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_PrintDiagnostics_" data-uid="DuetControlServer.Link.LinkInterface.PrintDiagnostics*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_PrintDiagnostics_System_Text_StringBuilder_" data-uid="DuetControlServer.Link.LinkInterface.PrintDiagnostics(System.Text.StringBuilder)">
-  PrintDiagnostics(StringBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintDiagnostics(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Print diagnostics of this class</p>
@@ -637,11 +685,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_RequestObjectModel_" data-uid="DuetControlServer.Link.LinkInterface.RequestObjectModel*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_RequestObjectModel_" data-uid="DuetControlServer.Link.LinkInterface.RequestObjectModel*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_RequestObjectModel_System_String_System_String_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.RequestObjectModel(System.String,System.String,System.Threading.CancellationToken)">
-  RequestObjectModel(string, string, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RequestObjectModel(string, string, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Request a specific update of the object model</p>
@@ -682,11 +730,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_ResetFirmwareAsync_" data-uid="DuetControlServer.Link.LinkInterface.ResetFirmwareAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_ResetFirmwareAsync_" data-uid="DuetControlServer.Link.LinkInterface.ResetFirmwareAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_ResetFirmwareAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.ResetFirmwareAsync(System.Threading.CancellationToken)">
-  ResetFirmwareAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ResetFirmwareAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Perform a firmware reset and wait for it to finish</p>
@@ -721,11 +769,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_SendMessage_" data-uid="DuetControlServer.Link.LinkInterface.SendMessage*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_SendMessage_" data-uid="DuetControlServer.Link.LinkInterface.SendMessage*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_SendMessage_DuetControlServer_Link_Protocol_Shared_MessageTypeFlags_System_String_" data-uid="DuetControlServer.Link.LinkInterface.SendMessage(DuetControlServer.Link.Protocol.Shared.MessageTypeFlags,System.String)">
-  SendMessage(MessageTypeFlags, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SendMessage(MessageTypeFlags, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Send a message to the firmware</p>
@@ -769,11 +817,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_SetLastCodeResultAsync_" data-uid="DuetControlServer.Link.LinkInterface.SetLastCodeResultAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_SetLastCodeResultAsync_" data-uid="DuetControlServer.Link.LinkInterface.SetLastCodeResultAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_SetLastCodeResultAsync_DuetControlServer_Commands_Code_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.SetLastCodeResultAsync(DuetControlServer.Commands.Code,System.Threading.CancellationToken)">
-  SetLastCodeResultAsync(Code, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetLastCodeResultAsync(Code, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Set the last code result for a specific code channel</p>
@@ -787,7 +835,8 @@ By default this replaces all expressions as well for convenient parsing by the c
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>code</code> <a class="xref" href="DuetControlServer.Commands.Code.html">Code</a></dt>
-    <dd></dd>
+    <dd><p>Code holding the result</p>
+</dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>Optional cancellation token</p>
 </dd>
@@ -810,11 +859,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_SetMacroPausableAsync_" data-uid="DuetControlServer.Link.LinkInterface.SetMacroPausableAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_SetMacroPausableAsync_" data-uid="DuetControlServer.Link.LinkInterface.SetMacroPausableAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_SetMacroPausableAsync_DuetAPI_CodeChannel_System_Boolean_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.SetMacroPausableAsync(DuetAPI.CodeChannel,System.Boolean,System.Threading.CancellationToken)">
-  SetMacroPausableAsync(CodeChannel, bool, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetMacroPausableAsync(CodeChannel, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Attempt to flag the currently executing macro file as (not) pausable</p>
@@ -855,11 +904,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_SetPrintFileInfo_" data-uid="DuetControlServer.Link.LinkInterface.SetPrintFileInfo*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_SetPrintFileInfo_" data-uid="DuetControlServer.Link.LinkInterface.SetPrintFileInfo*" data-overload></a>
 
-  <h3 id="DuetControlServer_Link_LinkInterface_SetPrintFileInfo_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.SetPrintFileInfo(System.Threading.CancellationToken)">
-  SetPrintFileInfo(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Link_LinkInterface_SetPrintFileInfo_DuetAPI_ObjectModel_GCodeFileInfo_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.SetPrintFileInfo(DuetAPI.ObjectModel.GCodeFileInfo,System.Threading.CancellationToken)">
+    <span dir="auto">SetPrintFileInfo(GCodeFileInfo, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update the print file info in the firmware</p>
@@ -867,11 +916,14 @@ By default this replaces all expressions as well for convenient parsing by the c
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task SetPrintFileInfo(CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public Task&lt;Task&gt; SetPrintFileInfo(GCodeFileInfo info, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
+    <dt><code>info</code> <a class="xref" href="DuetAPI.ObjectModel.GCodeFileInfo.html">GCodeFileInfo</a></dt>
+    <dd><p>Information about the selected file</p>
+</dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>Optional cancellation token</p>
 </dd>
@@ -879,8 +931,8 @@ By default this replaces all expressions as well for convenient parsing by the c
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
-    <dd><p>Asynchronous task</p>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a>&gt;</dt>
+    <dd><p>Task that completes when the print file info has been sent</p>
 </dd>
   </dl>
 
@@ -890,6 +942,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
+  <h4 class="section" id="DuetControlServer_Link_LinkInterface_SetPrintFileInfo_DuetAPI_ObjectModel_GCodeFileInfo_System_Threading_CancellationToken__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>The returned task must not be awaited while the job processor is locked, because the link task
+needs that lock to abort or pause a job before it gets to send the print file info.
+The info is passed on rather than read from the object model, because an RRF update can reset the model's job file at any time</p>
+</div>
 
   <h4 class="section">Exceptions</h4>
   <dl class="parameters">
@@ -900,11 +957,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_SetVariableAsync_" data-uid="DuetControlServer.Link.LinkInterface.SetVariableAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_SetVariableAsync_" data-uid="DuetControlServer.Link.LinkInterface.SetVariableAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_SetVariableAsync_DuetAPI_CodeChannel_System_Boolean_System_String_System_String_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.SetVariableAsync(DuetAPI.CodeChannel,System.Boolean,System.String,System.String,System.Threading.CancellationToken)">
-  SetVariableAsync(CodeChannel, bool, string, string?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetVariableAsync(CodeChannel, bool, string, string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Set or delete a global or local variable</p>
@@ -966,11 +1023,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_StopPrintAsync_" data-uid="DuetControlServer.Link.LinkInterface.StopPrintAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_StopPrintAsync_" data-uid="DuetControlServer.Link.LinkInterface.StopPrintAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_StopPrintAsync_DuetControlServer_Link_Protocol_Shared_PrintStoppedReason_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.StopPrintAsync(DuetControlServer.Link.Protocol.Shared.PrintStoppedReason,System.Threading.CancellationToken)">
-  StopPrintAsync(PrintStoppedReason, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StopPrintAsync(PrintStoppedReason, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Notify the firmware that the file print has been stopped</p>
@@ -1017,11 +1074,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_UpdateFirmware_" data-uid="DuetControlServer.Link.LinkInterface.UpdateFirmware*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_UpdateFirmware_" data-uid="DuetControlServer.Link.LinkInterface.UpdateFirmware*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_UpdateFirmware_System_IO_Stream_System_IO_Stream_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.UpdateFirmware(System.IO.Stream,System.IO.Stream,System.Threading.CancellationToken)">
-  UpdateFirmware(Stream, Stream, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFirmware(Stream, Stream, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Perform an update of the main firmware via IAP</p>
@@ -1068,11 +1125,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_WaitForUpdate_" data-uid="DuetControlServer.Link.LinkInterface.WaitForUpdate*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_WaitForUpdate_" data-uid="DuetControlServer.Link.LinkInterface.WaitForUpdate*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_WaitForUpdate" data-uid="DuetControlServer.Link.LinkInterface.WaitForUpdate">
-  WaitForUpdate()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForUpdate()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for potential firmware update to finish</p>
@@ -1095,11 +1152,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Link_LinkInterface_WaitForUpdateAsync_" data-uid="DuetControlServer.Link.LinkInterface.WaitForUpdateAsync*"></a>
+  <a id="DuetControlServer_Link_LinkInterface_WaitForUpdateAsync_" data-uid="DuetControlServer.Link.LinkInterface.WaitForUpdateAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_LinkInterface_WaitForUpdateAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.LinkInterface.WaitForUpdateAsync(System.Threading.CancellationToken)">
-  WaitForUpdateAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForUpdateAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/LinkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for potential firmware update to finish</p>

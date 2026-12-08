@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -86,7 +92,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_NetworkState" data-uid="DuetAPI.ObjectModel.NetworkState" class="text-break">
-Enum NetworkState  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkState.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Enum NetworkState</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkState.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -114,36 +121,50 @@ public enum NetworkState</code></pre>
   <h2 id="fields">Fields
 </h2>
   <dl class="parameters">
-    <dt id="DuetAPI_ObjectModel_NetworkState_Active"><code>Active = 8</code></dt>
-    <dd><p>Network running</p>
+    <dt id="DuetAPI_ObjectModel_NetworkState_Active"><code>Active = 9</code></dt>
+  
+  <dd><p>Network running</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_NetworkState_ChangingMode"><code>ChangingMode = 4</code></dt>
-    <dd><p>Running and in the process of switching between modes (used by WiFi networking in standalone mode)</p>
+    <dt id="DuetAPI_ObjectModel_NetworkState_ChangingMode"><code>ChangingMode = 5</code></dt>
+  
+  <dd><p>Running and in the process of switching between modes (used by WiFi networking in standalone mode)</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_NetworkState_Connected"><code>Connected = 7</code></dt>
-    <dd><p>Just established a connection</p>
+    <dt id="DuetAPI_ObjectModel_NetworkState_Connected"><code>Connected = 8</code></dt>
+  
+  <dd><p>Just established a connection</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_NetworkState_Disabled"><code>Disabled = 0</code></dt>
-    <dd><p>Network disabled</p>
+  
+  <dd><p>Network disabled</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_NetworkState_Enabled"><code>Enabled = 1</code></dt>
-    <dd><p>Network enabled but not started yet</p>
+  
+  <dd><p>Network enabled but not started yet</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_NetworkState_EstablishingLink"><code>EstablishingLink = 5</code></dt>
-    <dd><p>Starting up, waiting for link</p>
+    <dt id="DuetAPI_ObjectModel_NetworkState_EstablishingLink"><code>EstablishingLink = 6</code></dt>
+  
+  <dd><p>Starting up, waiting for link</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_NetworkState_Idle"><code>Idle = 9</code></dt>
-    <dd><p>WiFi adapter is idle</p>
+    <dt id="DuetAPI_ObjectModel_NetworkState_Idle"><code>Idle = 10</code></dt>
+  
+  <dd><p>WiFi adapter is idle</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_NetworkState_InitFailed"><code>InitFailed = 2</code></dt>
+  
+  <dd><p>Tried to start the network but initialisation failed</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_NetworkState_ObtainingIP"><code>[JsonPropertyName(&quot;obtainingIP&quot;)]
-ObtainingIP = 6</code></dt>
-    <dd><p>Link established, waiting for DHCP</p>
+ObtainingIP = 7</code></dt>
+  
+  <dd><p>Link established, waiting for DHCP</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_NetworkState_Starting1"><code>Starting1 = 2</code></dt>
-    <dd><p>Starting up (used by WiFi networking in standalone mode)</p>
+    <dt id="DuetAPI_ObjectModel_NetworkState_Starting1"><code>Starting1 = 3</code></dt>
+  
+  <dd><p>Starting up (used by WiFi networking in standalone mode)</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_NetworkState_Starting2"><code>Starting2 = 3</code></dt>
-    <dd><p>Starting up (used by WiFi networking in standalone mode)</p>
+    <dt id="DuetAPI_ObjectModel_NetworkState_Starting2"><code>Starting2 = 4</code></dt>
+  
+  <dd><p>Starting up (used by WiFi networking in standalone mode)</p>
 </dd>
   </dl>
 

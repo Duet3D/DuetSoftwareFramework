@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetWebServer_Middleware_CustomEndpointMiddleware" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware" class="text-break">
-Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Middleware/CustomEndpointMiddleware.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CustomEndpointMiddleware</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Middleware/CustomEndpointMiddleware.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class CustomEndpointMiddleware</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class CustomEndpointMiddleware : IMiddleware</code></pre>
   </div>
 
 
@@ -112,6 +119,12 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
     </dd>
   </dl>
 
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.http.imiddleware">IMiddleware</a></div>
+    </dd>
+  </dl>
 
 
   <dl class="typelist inheritedMembers">
@@ -119,9 +132,6 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
     <dd>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
-    </div>
-    <div>
-      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.memberwiseclone">object.MemberwiseClone()</a>
     </div>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
@@ -149,11 +159,11 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
 </h2>
 
 
-  <a id="DuetWebServer_Middleware_CustomEndpointMiddleware__ctor_" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.#ctor*"></a>
+  <a id="DuetWebServer_Middleware_CustomEndpointMiddleware__ctor_" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.#ctor*" data-overload></a>
 
-  <h3 id="DuetWebServer_Middleware_CustomEndpointMiddleware__ctor_Microsoft_AspNetCore_Http_RequestDelegate_Microsoft_Extensions_Configuration_IConfiguration_Microsoft_Extensions_Logging_ILogger_DuetWebServer_Middleware_CustomEndpointMiddleware__Microsoft_Extensions_Hosting_IHostApplicationLifetime_DuetWebServer_Singletons_IModelProvider_DuetWebServer_Singletons_ISessionStorage_" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.#ctor(Microsoft.AspNetCore.Http.RequestDelegate,Microsoft.Extensions.Configuration.IConfiguration,Microsoft.Extensions.Logging.ILogger{DuetWebServer.Middleware.CustomEndpointMiddleware},Microsoft.Extensions.Hosting.IHostApplicationLifetime,DuetWebServer.Singletons.IModelProvider,DuetWebServer.Singletons.ISessionStorage)">
-  CustomEndpointMiddleware(RequestDelegate, IConfiguration, ILogger&lt;CustomEndpointMiddleware&gt;, IHostApplicationLifetime, IModelProvider, ISessionStorage)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Middleware/CustomEndpointMiddleware.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetWebServer_Middleware_CustomEndpointMiddleware__ctor_Microsoft_Extensions_Logging_ILogger_DuetWebServer_Middleware_CustomEndpointMiddleware__Microsoft_Extensions_Hosting_IHostApplicationLifetime_DuetWebServer_Singletons_IModelProvider_DuetWebServer_Singletons_ISessionStorage_Microsoft_Extensions_Options_IOptionsMonitor_DuetWebServer_Settings__" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.#ctor(Microsoft.Extensions.Logging.ILogger{DuetWebServer.Middleware.CustomEndpointMiddleware},Microsoft.Extensions.Hosting.IHostApplicationLifetime,DuetWebServer.Singletons.IModelProvider,DuetWebServer.Singletons.ISessionStorage,Microsoft.Extensions.Options.IOptionsMonitor{DuetWebServer.Settings})">
+    <span dir="auto">CustomEndpointMiddleware(ILogger&lt;CustomEndpointMiddleware&gt;, IHostApplicationLifetime, IModelProvider, ISessionStorage, IOptionsMonitor&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Middleware/CustomEndpointMiddleware.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Middleware providing with custom HTTP/WebSocket endpoints</p>
@@ -161,17 +171,11 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public CustomEndpointMiddleware(RequestDelegate next, IConfiguration configuration, ILogger&lt;CustomEndpointMiddleware&gt; logger, IHostApplicationLifetime applicationLifetime, IModelProvider modelProvider, ISessionStorage sessionStorage)</code></pre>
+    <pre><code class="lang-csharp hljs">public CustomEndpointMiddleware(ILogger&lt;CustomEndpointMiddleware&gt; logger, IHostApplicationLifetime applicationLifetime, IModelProvider modelProvider, ISessionStorage sessionStorage, IOptionsMonitor&lt;Settings&gt; settings)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
-    <dt><code>next</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.http.requestdelegate">RequestDelegate</a></dt>
-    <dd><p>Next request delegate</p>
-</dd>
-    <dt><code>configuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfiguration">IConfiguration</a></dt>
-    <dd><p>Application configuration</p>
-</dd>
     <dt><code>logger</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.logging.ilogger-1">ILogger</a>&lt;<a class="xref" href="DuetWebServer.Middleware.CustomEndpointMiddleware.html">CustomEndpointMiddleware</a>&gt;</dt>
     <dd><p>Logger instance</p>
 </dd>
@@ -183,6 +187,9 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
 </dd>
     <dt><code>sessionStorage</code> <a class="xref" href="DuetWebServer.Singletons.ISessionStorage.html">ISessionStorage</a></dt>
     <dd><p>Session storage</p>
+</dd>
+    <dt><code>settings</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.options.ioptionsmonitor-1">IOptionsMonitor</a>&lt;<a class="xref" href="DuetWebServer.Settings.html">Settings</a>&gt;</dt>
+    <dd><p>Application settings</p>
 </dd>
   </dl>
 
@@ -201,11 +208,11 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
 </h2>
 
 
-  <a id="DuetWebServer_Middleware_CustomEndpointMiddleware_InvokeAsync_" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.InvokeAsync*"></a>
+  <a id="DuetWebServer_Middleware_CustomEndpointMiddleware_InvokeAsync_" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.InvokeAsync*" data-overload></a>
 
-  <h3 id="DuetWebServer_Middleware_CustomEndpointMiddleware_InvokeAsync_Microsoft_AspNetCore_Http_HttpContext_" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.InvokeAsync(Microsoft.AspNetCore.Http.HttpContext)">
-  InvokeAsync(HttpContext)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Middleware/CustomEndpointMiddleware.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetWebServer_Middleware_CustomEndpointMiddleware_InvokeAsync_Microsoft_AspNetCore_Http_HttpContext_Microsoft_AspNetCore_Http_RequestDelegate_" data-uid="DuetWebServer.Middleware.CustomEndpointMiddleware.InvokeAsync(Microsoft.AspNetCore.Http.HttpContext,Microsoft.AspNetCore.Http.RequestDelegate)">
+    <span dir="auto">InvokeAsync(HttpContext, RequestDelegate)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Middleware/CustomEndpointMiddleware.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called when a new HTTP request is received</p>
@@ -213,13 +220,16 @@ Class CustomEndpointMiddleware  <a class="header-action link-secondary" title="V
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task InvokeAsync(HttpContext context)</code></pre>
+    <pre><code class="lang-csharp hljs">public Task InvokeAsync(HttpContext context, RequestDelegate next)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>context</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.http.httpcontext">HttpContext</a></dt>
     <dd><p>HTTP context</p>
+</dd>
+    <dt><code>next</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.http.requestdelegate">RequestDelegate</a></dt>
+    <dd><p>Next request delegate</p>
 </dd>
   </dl>
 

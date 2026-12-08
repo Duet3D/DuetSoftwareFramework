@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -86,7 +92,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_AnalogSensorType" data-uid="DuetAPI.ObjectModel.AnalogSensorType" class="text-break">
-Enum AnalogSensorType  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensorType.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Enum AnalogSensorType</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensorType.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -114,65 +121,125 @@ public enum AnalogSensorType</code></pre>
   <h2 id="fields">Fields
 </h2>
   <dl class="parameters">
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ADS131Chan0"><code>ADS131Chan0 = 14</code></dt>
-    <dd><p>ADS131 channel 0</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ADS131Chan0Bipolar"><code>ADS131Chan0Bipolar = 18</code></dt>
+  
+  <dd><p>ADS131 channel 0 (bipolar)</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ADS131Chan1"><code>ADS131Chan1 = 15</code></dt>
-    <dd><p>ADS131 channel 1</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ADS131Chan0Unipolar"><code>ADS131Chan0Unipolar = 17</code></dt>
+  
+  <dd><p>ADS131 channel 0 (unipolar)</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME280"><code>BME280 = 10</code></dt>
-    <dd><p>BME280 sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ADS131Chan1"><code>ADS131Chan1 = 19</code></dt>
+  
+  <dd><p>ADS131 channel 1</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME280Humidity"><code>BME280Humidity = 12</code></dt>
-    <dd><p>BME280 humidity sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME280"><code>BME280 = 9</code></dt>
+  
+  <dd><p>BME280 sensor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME280Pressure"><code>BME280Pressure = 11</code></dt>
-    <dd><p>BME280 pressure sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME280Humidity"><code>BME280Humidity = 11</code></dt>
+  
+  <dd><p>BME280 humidity sensor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_CurrentLoop"><code>CurrentLoop = 13</code></dt>
-    <dd><p>Current loop sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME280Pressure"><code>BME280Pressure = 10</code></dt>
+  
+  <dd><p>BME280 pressure sensor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DHT11"><code>DHT11 = 6</code></dt>
-    <dd><p>DHT11 sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME68x"><code>BME68x = 12</code></dt>
+  
+  <dd><p>BME68x temperature sensor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DHT21"><code>DHT21 = 7</code></dt>
-    <dd><p>DHT21 sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME68xGas"><code>BME68xGas = 15</code></dt>
+  
+  <dd><p>BME68x gas resistance sensor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DHT22"><code>DHT22 = 8</code></dt>
-    <dd><p>DHT22 sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME68xHumidity"><code>BME68xHumidity = 14</code></dt>
+  
+  <dd><p>BME68x humidity sensor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DHTHumidity"><code>DHTHumidity = 9</code></dt>
-    <dd><p>DHT humidity sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BME68xPressure"><code>BME68xPressure = 13</code></dt>
+  
+  <dd><p>BME68x pressure sensor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_Drivers"><code>Drivers = 17</code></dt>
-    <dd><p>On-board stepper driver sensors</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_BoardTemp"><code>BoardTemp = 23</code></dt>
+  
+  <dd><p>Board temperature sensor of an expansion board</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DriversDuex"><code>DriversDuex = 18</code></dt>
-    <dd><p>Stepper driver sensors on the DueX expansion board</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_Current"><code>Current = 24</code></dt>
+  
+  <dd><p>Heater current sensor of an expansion board</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_LinearAnalaog"><code>LinearAnalaog = 5</code></dt>
-    <dd><p>Linear analog sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_CurrentLoop"><code>CurrentLoop = 16</code></dt>
+  
+  <dd><p>Current loop sensor</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DHT21"><code>DHT21 = 6</code></dt>
+  
+  <dd><p>DHT21 sensor</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DHT22"><code>DHT22 = 7</code></dt>
+  
+  <dd><p>DHT22 sensor</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DHTHumidity"><code>DHTHumidity = 8</code></dt>
+  
+  <dd><p>DHT humidity sensor</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_Drivers"><code>Drivers = 21</code></dt>
+  
+  <dd><p>On-board stepper driver sensors</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_DriversDuex"><code>DriversDuex = 22</code></dt>
+  
+  <dd><p>Stepper driver sensors on the DueX expansion board</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_LinearAnalog"><code>LinearAnalog = 5</code></dt>
+  
+  <dd><p>Linear analog sensor</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_AnalogSensorType_MAX31855"><code>MAX31855 = 3</code></dt>
-    <dd><p>MAX31855 thermocouple</p>
+  
+  <dd><p>MAX31855 thermocouple</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_AnalogSensorType_MAX31856"><code>MAX31856 = 4</code></dt>
-    <dd><p>MAX31856 thermocouple</p>
+  
+  <dd><p>MAX31856 thermocouple</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_AnalogSensorType_MAX31865"><code>MAX31865 = 2</code></dt>
-    <dd><p>RTD MAX31865</p>
+  
+  <dd><p>RTD MAX31865</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_McuTemp"><code>McuTemp = 16</code></dt>
-    <dd><p>MCU temperature</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_McuTemp"><code>McuTemp = 20</code></dt>
+  
+  <dd><p>MCU temperature</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_AnalogSensorType_PT1000"><code>PT1000 = 1</code></dt>
-    <dd><p>PT1000 sensor</p>
+  
+  <dd><p>PT1000 sensor</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_Remote"><code>Remote = 28</code></dt>
+  
+  <dd><p>Sensor on a CAN-connected expansion board</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_AnalogSensorType_Thermistor"><code>Thermistor = 0</code></dt>
-    <dd><p>Regular temperature thermistor</p>
+  
+  <dd><p>Regular temperature thermistor</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_AnalogSensorType_Unknown"><code>Unknown = 19</code></dt>
-    <dd><p>Unknown temperature sensor</p>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ThermopileTPiSAmbient"><code>ThermopileTPiSAmbient = 26</code></dt>
+  
+  <dd><p>TPiS thermopile ambient temperature</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ThermopileTPiSEnvironment"><code>ThermopileTPiSEnvironment = 27</code></dt>
+  
+  <dd><p>TPiS thermopile environment temperature</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_ThermopileTPiSObject"><code>ThermopileTPiSObject = 25</code></dt>
+  
+  <dd><p>TPiS thermopile object temperature</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_AnalogSensorType_Unknown"><code>Unknown = 29</code></dt>
+  
+  <dd><p>Unknown temperature sensor</p>
 </dd>
   </dl>
 

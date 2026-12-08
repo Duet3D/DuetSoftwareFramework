@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_HeaterModel" data-uid="DuetAPI.ObjectModel.HeaterModel" class="text-break">
-Class HeaterModel  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class HeaterModel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class HeaterModel : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class HeaterModel : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel__ctor_" data-uid="DuetAPI.ObjectModel.HeaterModel.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel__ctor_" data-uid="DuetAPI.ObjectModel.HeaterModel.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel__ctor" data-uid="DuetAPI.ObjectModel.HeaterModel.#ctor">
-  HeaterModel()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HeaterModel()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_CoolingExp_" data-uid="DuetAPI.ObjectModel.HeaterModel.CoolingExp*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_CoolingExp_" data-uid="DuetAPI.ObjectModel.HeaterModel.CoolingExp*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_CoolingExp" data-uid="DuetAPI.ObjectModel.HeaterModel.CoolingExp">
-  CoolingExp
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CoolingExp</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Cooling rate exponent</p>
@@ -231,11 +239,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_CoolingRate_" data-uid="DuetAPI.ObjectModel.HeaterModel.CoolingRate*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_CoolingRate_" data-uid="DuetAPI.ObjectModel.HeaterModel.CoolingRate*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_CoolingRate" data-uid="DuetAPI.ObjectModel.HeaterModel.CoolingRate">
-  CoolingRate
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CoolingRate</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Cooling rate (in K/s)</p>
@@ -263,11 +271,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_DeadTime_" data-uid="DuetAPI.ObjectModel.HeaterModel.DeadTime*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_DeadTime_" data-uid="DuetAPI.ObjectModel.HeaterModel.DeadTime*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_DeadTime" data-uid="DuetAPI.ObjectModel.HeaterModel.DeadTime">
-  DeadTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DeadTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Dead time (in s)</p>
@@ -295,11 +303,47 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_Enabled_" data-uid="DuetAPI.ObjectModel.HeaterModel.Enabled*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_Descriptor_" data-uid="DuetAPI.ObjectModel.HeaterModel.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_HeaterModel_Descriptor" data-uid="DuetAPI.ObjectModel.HeaterModel.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_HeaterModel_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_HeaterModel_Enabled_" data-uid="DuetAPI.ObjectModel.HeaterModel.Enabled*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_Enabled" data-uid="DuetAPI.ObjectModel.HeaterModel.Enabled">
-  Enabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Enabled</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if this heater is enabled</p>
@@ -327,11 +371,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_FanCoolingRate_" data-uid="DuetAPI.ObjectModel.HeaterModel.FanCoolingRate*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_FanCoolingRate_" data-uid="DuetAPI.ObjectModel.HeaterModel.FanCoolingRate*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_FanCoolingRate" data-uid="DuetAPI.ObjectModel.HeaterModel.FanCoolingRate">
-  FanCoolingRate
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FanCoolingRate</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Cooling rate with the fan on (in K/s)</p>
@@ -359,11 +403,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_HeatingRate_" data-uid="DuetAPI.ObjectModel.HeaterModel.HeatingRate*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_HeatingRate_" data-uid="DuetAPI.ObjectModel.HeaterModel.HeatingRate*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_HeatingRate" data-uid="DuetAPI.ObjectModel.HeaterModel.HeatingRate">
-  HeatingRate
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HeatingRate</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Heating rate (in K/s)</p>
@@ -391,11 +435,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_Inverted_" data-uid="DuetAPI.ObjectModel.HeaterModel.Inverted*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_Inverted_" data-uid="DuetAPI.ObjectModel.HeaterModel.Inverted*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_Inverted" data-uid="DuetAPI.ObjectModel.HeaterModel.Inverted">
-  Inverted
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Inverted</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the heater PWM signal is inverted</p>
@@ -423,11 +467,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_MaxPwm_" data-uid="DuetAPI.ObjectModel.HeaterModel.MaxPwm*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_MaxPwm_" data-uid="DuetAPI.ObjectModel.HeaterModel.MaxPwm*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_MaxPwm" data-uid="DuetAPI.ObjectModel.HeaterModel.MaxPwm">
-  MaxPwm
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxPwm</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum PWM value</p>
@@ -455,11 +499,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_PID_" data-uid="DuetAPI.ObjectModel.HeaterModel.PID*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_PID_" data-uid="DuetAPI.ObjectModel.HeaterModel.PID*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_PID" data-uid="DuetAPI.ObjectModel.HeaterModel.PID">
-  PID
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PID</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Details about the PID controller</p>
@@ -487,11 +531,11 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_StandardVoltage_" data-uid="DuetAPI.ObjectModel.HeaterModel.StandardVoltage*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_StandardVoltage_" data-uid="DuetAPI.ObjectModel.HeaterModel.StandardVoltage*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_StandardVoltage" data-uid="DuetAPI.ObjectModel.HeaterModel.StandardVoltage">
-  StandardVoltage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StandardVoltage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Heat/HeaterModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Standard voltage or null if unknown</p>
@@ -519,15 +563,50 @@ Class HeaterModel  <a class="header-action link-secondary" title="View source" h
 
 
 
+  <a id="DuetAPI_ObjectModel_HeaterModel_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.HeaterModel.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_HeaterModel_TypeDescriptor" data-uid="DuetAPI.ObjectModel.HeaterModel.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_HeaterModel_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_Assign_" data-uid="DuetAPI.ObjectModel.HeaterModel.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_Assign_" data-uid="DuetAPI.ObjectModel.HeaterModel.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.HeaterModel.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -557,11 +636,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_Clone_" data-uid="DuetAPI.ObjectModel.HeaterModel.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_Clone_" data-uid="DuetAPI.ObjectModel.HeaterModel.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_Clone" data-uid="DuetAPI.ObjectModel.HeaterModel.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -593,11 +672,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.HeaterModel.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.HeaterModel.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_HeaterModel_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.HeaterModel.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_HeaterModel_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.HeaterModel.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.HeaterModel.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -638,11 +765,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.HeaterModel.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.HeaterModel.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.HeaterModel.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.HeaterModel.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HeaterModel.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -650,7 +777,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -661,6 +788,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -670,7 +800,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_HeaterModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

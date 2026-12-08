@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Model_SbcTriggerService" data-uid="DuetControlServer.Model.SbcTriggerService" class="text-break">
-Class SbcTriggerService  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class SbcTriggerService</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -161,11 +168,11 @@ whose expressions reference SBC object model fields (which RRF cannot evaluate)<
 </h2>
 
 
-  <a id="DuetControlServer_Model_SbcTriggerService__ctor_" data-uid="DuetControlServer.Model.SbcTriggerService.#ctor*"></a>
+  <a id="DuetControlServer_Model_SbcTriggerService__ctor_" data-uid="DuetControlServer.Model.SbcTriggerService.#ctor*" data-overload></a>
 
-  <h3 id="DuetControlServer_Model_SbcTriggerService__ctor_DuetControlServer_Codes_CodeFactory_DuetControlServer_Codes_Meta_Expressions_DuetControlServer_Model_ObjectModel_DuetControlServer_Model_Observer_Microsoft_Extensions_Logging_ILogger_DuetControlServer_Model_SbcTriggerService__" data-uid="DuetControlServer.Model.SbcTriggerService.#ctor(DuetControlServer.Codes.CodeFactory,DuetControlServer.Codes.Meta.Expressions,DuetControlServer.Model.ObjectModel,DuetControlServer.Model.Observer,Microsoft.Extensions.Logging.ILogger{DuetControlServer.Model.SbcTriggerService})">
-  SbcTriggerService(CodeFactory, Expressions, ObjectModel, Observer, ILogger&lt;SbcTriggerService&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Model_SbcTriggerService__ctor_DuetControlServer_Codes_CodeFactory_DuetControlServer_Utility_EventLogger_DuetControlServer_Codes_Meta_Expressions_DuetControlServer_Files_JobProcessor_DuetControlServer_Link_LinkInterface_DuetControlServer_Model_ObjectModel_DuetControlServer_Model_Observer_Microsoft_Extensions_Logging_ILogger_DuetControlServer_Model_SbcTriggerService__" data-uid="DuetControlServer.Model.SbcTriggerService.#ctor(DuetControlServer.Codes.CodeFactory,DuetControlServer.Utility.EventLogger,DuetControlServer.Codes.Meta.Expressions,DuetControlServer.Files.JobProcessor,DuetControlServer.Link.LinkInterface,DuetControlServer.Model.ObjectModel,DuetControlServer.Model.Observer,Microsoft.Extensions.Logging.ILogger{DuetControlServer.Model.SbcTriggerService})">
+    <span dir="auto">SbcTriggerService(CodeFactory, EventLogger, Expressions, JobProcessor, LinkInterface, ObjectModel, Observer, ILogger&lt;SbcTriggerService&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Singleton hosted service that tracks and evaluates M581.1 expression-based triggers
@@ -174,7 +181,7 @@ whose expressions reference SBC object model fields (which RRF cannot evaluate)<
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public SbcTriggerService(CodeFactory codeFactory, Expressions expressions, ObjectModel model, Observer observer, ILogger&lt;SbcTriggerService&gt; logger)</code></pre>
+    <pre><code class="lang-csharp hljs">public SbcTriggerService(CodeFactory codeFactory, EventLogger eventLogger, Expressions expressions, JobProcessor jobProcessor, LinkInterface linkInterface, ObjectModel model, Observer observer, ILogger&lt;SbcTriggerService&gt; logger)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -182,8 +189,17 @@ whose expressions reference SBC object model fields (which RRF cannot evaluate)<
     <dt><code>codeFactory</code> <a class="xref" href="DuetControlServer.Codes.CodeFactory.html">CodeFactory</a></dt>
     <dd><p>Factory to create code instances</p>
 </dd>
+    <dt><code>eventLogger</code> <a class="xref" href="DuetControlServer.Utility.EventLogger.html">EventLogger</a></dt>
+    <dd><p>Event logger</p>
+</dd>
     <dt><code>expressions</code> <a class="xref" href="DuetControlServer.Codes.Meta.Expressions.html">Expressions</a></dt>
     <dd><p>Expression evaluator</p>
+</dd>
+    <dt><code>jobProcessor</code> <a class="xref" href="DuetControlServer.Files.JobProcessor.html">JobProcessor</a></dt>
+    <dd><p>Job processor</p>
+</dd>
+    <dt><code>linkInterface</code> <a class="xref" href="DuetControlServer.Link.LinkInterface.html">LinkInterface</a></dt>
+    <dd><p>Link interface</p>
 </dd>
     <dt><code>model</code> <a class="xref" href="DuetControlServer.Model.ObjectModel.html">ObjectModel</a></dt>
     <dd><p>Object model</p>
@@ -207,19 +223,55 @@ whose expressions reference SBC object model fields (which RRF cannot evaluate)<
 
 
 
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="DuetControlServer_Model_SbcTriggerService_HasTriggers_" data-uid="DuetControlServer.Model.SbcTriggerService.HasTriggers*" data-overload></a>
+
+  <h3 id="DuetControlServer_Model_SbcTriggerService_HasTriggers" data-uid="DuetControlServer.Model.SbcTriggerService.HasTriggers">
+    <span dir="auto">HasTriggers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether any DSF-managed trigger is registered</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool HasTriggers { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetControlServer_Model_SbcTriggerService_ConfigureAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.ConfigureAsync*"></a>
+  <a id="DuetControlServer_Model_SbcTriggerService_ConfigureAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.ConfigureAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_SbcTriggerService_ConfigureAsync_DuetControlServer_Commands_Code_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.SbcTriggerService.ConfigureAsync(DuetControlServer.Commands.Code,System.Threading.CancellationToken)">
-  ConfigureAsync(Code, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ConfigureAsync(Code, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Register, update, or remove an SBC expression trigger from an M581.1 code.
-Returns null if the expression contains no SBC fields (so RRF can handle M581.1 itself),
+Returns null if the trigger is deleted or the expression contains no SBC fields (so RRF can handle M581.1 itself),
 or a <a class="xref" href="DuetAPI.ObjectModel.Message.html">Message</a> when the request was fully handled by this service.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
@@ -231,7 +283,7 @@ or a <a class="xref" href="DuetAPI.ObjectModel.Message.html">Message</a> when th
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>code</code> <a class="xref" href="DuetControlServer.Commands.Code.html">Code</a></dt>
-    <dd><p>M581.1 code with T, P, and optional R parameters</p>
+    <dd><p>M581.1 code with T, P, and optional R and K parameters</p>
 </dd>
     <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
     <dd><p>Cancellation token</p>
@@ -240,7 +292,7 @@ or a <a class="xref" href="DuetAPI.ObjectModel.Message.html">Message</a> when th
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Messages/Message.cs">Message</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Messages/Message.cs">Message</a>&gt;</dt>
     <dd><p>Result message, or null to pass the code on to RRF</p>
 </dd>
   </dl>
@@ -255,11 +307,11 @@ or a <a class="xref" href="DuetAPI.ObjectModel.Message.html">Message</a> when th
 
 
 
-  <a id="DuetControlServer_Model_SbcTriggerService_ExecuteAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.ExecuteAsync*"></a>
+  <a id="DuetControlServer_Model_SbcTriggerService_ExecuteAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.ExecuteAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_SbcTriggerService_ExecuteAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.SbcTriggerService.ExecuteAsync(System.Threading.CancellationToken)">
-  ExecuteAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExecuteAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Background loop that re-evaluates all registered triggers after each batch of OM changes.
@@ -293,27 +345,36 @@ Fires the corresponding trigger macro on a false-to-true transition.</p>
 
 
 
-  <a id="DuetControlServer_Model_SbcTriggerService_Remove_" data-uid="DuetControlServer.Model.SbcTriggerService.Remove*"></a>
+  <a id="DuetControlServer_Model_SbcTriggerService_RemoveAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.RemoveAsync*" data-overload></a>
 
-  <h3 id="DuetControlServer_Model_SbcTriggerService_Remove_System_Int32_" data-uid="DuetControlServer.Model.SbcTriggerService.Remove(System.Int32)">
-  Remove(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Model_SbcTriggerService_RemoveAsync_System_Int32_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.SbcTriggerService.RemoveAsync(System.Int32,System.Threading.CancellationToken)">
+    <span dir="auto">RemoveAsync(int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Remove a DSF-managed trigger, if one is registered for the given slot.
-Called when plain M581 (re)configures or deletes a trigger so RRF takes back ownership.</p>
+Called when M581 or M581.1 (re)configures or deletes a trigger so RRF takes back ownership.</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void Remove(int triggerNumber)</code></pre>
+    <pre><code class="lang-csharp hljs">public Task RemoveAsync(int triggerNumber, CancellationToken cancellationToken)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>triggerNumber</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
-    <dd><p>Trigger number (0–31)</p>
+    <dd><p>Trigger number (0-31)</p>
 </dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancellation token</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dd></dd>
   </dl>
 
 
@@ -326,12 +387,11 @@ Called when plain M581 (re)configures or deletes a trigger so RRF takes back own
 
 
 
-
-  <a id="DuetControlServer_Model_SbcTriggerService_StartAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.StartAsync*"></a>
+  <a id="DuetControlServer_Model_SbcTriggerService_StartAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.StartAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_SbcTriggerService_StartAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.SbcTriggerService.StartAsync(System.Threading.CancellationToken)">
-  StartAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StartAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Subscribes to OM change notifications when started</p>
@@ -364,11 +424,11 @@ Called when plain M581 (re)configures or deletes a trigger so RRF takes back own
 
 
 
-  <a id="DuetControlServer_Model_SbcTriggerService_StopAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.StopAsync*"></a>
+  <a id="DuetControlServer_Model_SbcTriggerService_StopAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.StopAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_SbcTriggerService_StopAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.SbcTriggerService.StopAsync(System.Threading.CancellationToken)">
-  StopAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StopAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unsubscribes from OM change notifications when stopped</p>
@@ -389,6 +449,52 @@ Called when plain M581 (re)configures or deletes a trigger so RRF takes back own
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
     <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Model_SbcTriggerService_UpdateAsync_" data-uid="DuetControlServer.Model.SbcTriggerService.UpdateAsync*" data-overload></a>
+
+  <h3 id="DuetControlServer_Model_SbcTriggerService_UpdateAsync_System_Int32_DuetControlServer_Commands_Code_System_Threading_CancellationToken_" data-uid="DuetControlServer.Model.SbcTriggerService.UpdateAsync(System.Int32,DuetControlServer.Commands.Code,System.Threading.CancellationToken)">
+    <span dir="auto">UpdateAsync(int, Code, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/SbcTriggerService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Apply the enable condition and action of an M581 or M581.1 without inputs or expression to a DSF-managed trigger,
+or report it if neither is given</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public Task&lt;Message?&gt; UpdateAsync(int triggerNumber, Code code, CancellationToken cancellationToken)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>triggerNumber</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Trigger number (0-31)</p>
+</dd>
+    <dt><code>code</code> <a class="xref" href="DuetControlServer.Commands.Code.html">Code</a></dt>
+    <dd><p>M581 or M581.1 code with optional R and K parameters</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Cancellation token</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Messages/Message.cs">Message</a>&gt;</dt>
+    <dd><p>Result message, or null to pass the code on to RRF</p>
+</dd>
   </dl>
 
 

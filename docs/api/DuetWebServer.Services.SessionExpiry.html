@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetWebServer_Services_SessionExpiry" data-uid="DuetWebServer.Services.SessionExpiry" class="text-break">
-Class SessionExpiry  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/SessionExpiry.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class SessionExpiry</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/SessionExpiry.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -169,11 +176,11 @@ Class SessionExpiry  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetWebServer_Services_SessionExpiry__ctor_" data-uid="DuetWebServer.Services.SessionExpiry.#ctor*"></a>
+  <a id="DuetWebServer_Services_SessionExpiry__ctor_" data-uid="DuetWebServer.Services.SessionExpiry.#ctor*" data-overload></a>
 
-  <h3 id="DuetWebServer_Services_SessionExpiry__ctor_Microsoft_Extensions_Configuration_IConfiguration_DuetWebServer_Singletons_ISessionStorage_" data-uid="DuetWebServer.Services.SessionExpiry.#ctor(Microsoft.Extensions.Configuration.IConfiguration,DuetWebServer.Singletons.ISessionStorage)">
-  SessionExpiry(IConfiguration, ISessionStorage)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/SessionExpiry.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetWebServer_Services_SessionExpiry__ctor_Microsoft_Extensions_Options_IOptionsMonitor_DuetWebServer_Settings__DuetWebServer_Singletons_ISessionStorage_" data-uid="DuetWebServer.Services.SessionExpiry.#ctor(Microsoft.Extensions.Options.IOptionsMonitor{DuetWebServer.Settings},DuetWebServer.Singletons.ISessionStorage)">
+    <span dir="auto">SessionExpiry(IOptionsMonitor&lt;Settings&gt;, ISessionStorage)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/SessionExpiry.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Service to automatically remove expired sessions</p>
@@ -181,13 +188,13 @@ Class SessionExpiry  <a class="header-action link-secondary" title="View source"
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public SessionExpiry(IConfiguration configuration, ISessionStorage sessionStorage)</code></pre>
+    <pre><code class="lang-csharp hljs">public SessionExpiry(IOptionsMonitor&lt;Settings&gt; settings, ISessionStorage sessionStorage)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
-    <dt><code>configuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfiguration">IConfiguration</a></dt>
-    <dd><p>App configuration</p>
+    <dt><code>settings</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.options.ioptionsmonitor-1">IOptionsMonitor</a>&lt;<a class="xref" href="DuetWebServer.Settings.html">Settings</a>&gt;</dt>
+    <dd><p>Application settings</p>
 </dd>
     <dt><code>sessionStorage</code> <a class="xref" href="DuetWebServer.Singletons.ISessionStorage.html">ISessionStorage</a></dt>
     <dd><p>Session storage</p>
@@ -209,11 +216,11 @@ Class SessionExpiry  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetWebServer_Services_SessionExpiry_ExecuteAsync_" data-uid="DuetWebServer.Services.SessionExpiry.ExecuteAsync*"></a>
+  <a id="DuetWebServer_Services_SessionExpiry_ExecuteAsync_" data-uid="DuetWebServer.Services.SessionExpiry.ExecuteAsync*" data-overload></a>
 
   <h3 id="DuetWebServer_Services_SessionExpiry_ExecuteAsync_System_Threading_CancellationToken_" data-uid="DuetWebServer.Services.SessionExpiry.ExecuteAsync(System.Threading.CancellationToken)">
-  ExecuteAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/SessionExpiry.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExecuteAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/SessionExpiry.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maintain active HTTP sessions once per second</p>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_IPC_Processors_PluginService" data-uid="DuetControlServer.IPC.Processors.PluginService" class="text-break">
-Class PluginService  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class PluginService</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class PluginService  <a class="header-action link-secondary" title="View source"
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class PluginService : IProcessor</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class PluginService : IProcessor, IDisposable</code></pre>
   </div>
 
 
@@ -116,6 +123,7 @@ Class PluginService  <a class="header-action link-secondary" title="View source"
     <dt>Implements</dt>
     <dd>
       <div><a class="xref" href="DuetControlServer.IPC.Processors.IProcessor.html">IProcessor</a></div>
+      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.idisposable">IDisposable</a></div>
     </dd>
   </dl>
 
@@ -152,11 +160,11 @@ Class PluginService  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Processors_PluginService__ctor_" data-uid="DuetControlServer.IPC.Processors.PluginService.#ctor*"></a>
+  <a id="DuetControlServer_IPC_Processors_PluginService__ctor_" data-uid="DuetControlServer.IPC.Processors.PluginService.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_PluginService__ctor_DuetControlServer_IPC_Connection_DuetAPI_Connection_InitMessages_ClientInitMessage_DuetControlServer_Commands_CommandFactory_DuetControlServer_Model_ObjectModel_Microsoft_Extensions_Logging_ILogger_DuetControlServer_IPC_Processors_PluginService__Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.IPC.Processors.PluginService.#ctor(DuetControlServer.IPC.Connection,DuetAPI.Connection.InitMessages.ClientInitMessage,DuetControlServer.Commands.CommandFactory,DuetControlServer.Model.ObjectModel,Microsoft.Extensions.Logging.ILogger{DuetControlServer.IPC.Processors.PluginService},Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  PluginService(Connection, ClientInitMessage, CommandFactory, ObjectModel, ILogger&lt;PluginService&gt;, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PluginService(Connection, ClientInitMessage, CommandFactory, ObjectModel, ILogger&lt;PluginService&gt;, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor of the plugin runner proxy processor</p>
@@ -204,11 +212,11 @@ Class PluginService  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Processors_PluginService_Connection_" data-uid="DuetControlServer.IPC.Processors.PluginService.Connection*"></a>
+  <a id="DuetControlServer_IPC_Processors_PluginService_Connection_" data-uid="DuetControlServer.IPC.Processors.PluginService.Connection*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_PluginService_Connection" data-uid="DuetControlServer.IPC.Processors.PluginService.Connection">
-  Connection
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Connection</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Connection to the IPC client served by this processor</p>
@@ -236,11 +244,11 @@ Class PluginService  <a class="header-action link-secondary" title="View source"
 
 
 
-  <a id="DuetControlServer_IPC_Processors_PluginService_ServicePid_" data-uid="DuetControlServer.IPC.Processors.PluginService.ServicePid*"></a>
+  <a id="DuetControlServer_IPC_Processors_PluginService_ServicePid_" data-uid="DuetControlServer.IPC.Processors.PluginService.ServicePid*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_PluginService_ServicePid" data-uid="DuetControlServer.IPC.Processors.PluginService.ServicePid">
-  ServicePid
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ServicePid</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Peer PID of the currently-connected non-root plugin service, or 0 if none is connected. Used by DCS to
@@ -274,11 +282,38 @@ or otherwise) cannot masquerade as the real DPS - its PID won't match</p>
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Processors_PluginService_IsConnected_" data-uid="DuetControlServer.IPC.Processors.PluginService.IsConnected*"></a>
+  <a id="DuetControlServer_IPC_Processors_PluginService_Dispose_" data-uid="DuetControlServer.IPC.Processors.PluginService.Dispose*" data-overload></a>
+
+  <h3 id="DuetControlServer_IPC_Processors_PluginService_Dispose" data-uid="DuetControlServer.IPC.Processors.PluginService.Dispose">
+    <span dir="auto">Dispose()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Dispose this instance</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void Dispose()</code></pre>
+  </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_IPC_Processors_PluginService_IsConnected_" data-uid="DuetControlServer.IPC.Processors.PluginService.IsConnected*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_PluginService_IsConnected_System_Boolean_" data-uid="DuetControlServer.IPC.Processors.PluginService.IsConnected(System.Boolean)">
-  IsConnected(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsConnected(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if the requested plugin service is currently connected</p>
@@ -313,11 +348,51 @@ or otherwise) cannot masquerade as the real DPS - its PID won't match</p>
 
 
 
-  <a id="DuetControlServer_IPC_Processors_PluginService_PerformCommandAsync_" data-uid="DuetControlServer.IPC.Processors.PluginService.PerformCommandAsync*"></a>
+  <a id="DuetControlServer_IPC_Processors_PluginService_IsServiceGone_" data-uid="DuetControlServer.IPC.Processors.PluginService.IsServiceGone*" data-overload></a>
+
+  <h3 id="DuetControlServer_IPC_Processors_PluginService_IsServiceGone_System_Boolean_" data-uid="DuetControlServer.IPC.Processors.PluginService.IsServiceGone(System.Boolean)">
+    <span dir="auto">IsServiceGone(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Check if the plugin service holding a registration is gone and terminate its processor if it is. A processor
+only notices a dead peer when it sends the next command, so a registration may be stale until then</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static bool IsServiceGone(bool asRoot)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>asRoot</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p>Whether to check the root plugin service</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p>True if the registration has been released for another plugin service</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_IPC_Processors_PluginService_PerformCommandAsync_" data-uid="DuetControlServer.IPC.Processors.PluginService.PerformCommandAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_PluginService_PerformCommandAsync_DuetAPI_Commands_BaseCommand_System_Boolean_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Processors.PluginService.PerformCommandAsync(DuetAPI.Commands.BaseCommand,System.Boolean,System.Threading.CancellationToken)">
-  PerformCommandAsync(BaseCommand, bool, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PerformCommandAsync(BaseCommand, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Perform a command via the plugin service</p>
@@ -358,11 +433,11 @@ or otherwise) cannot masquerade as the real DPS - its PID won't match</p>
 
 
 
-  <a id="DuetControlServer_IPC_Processors_PluginService_PerformCommandAsync_" data-uid="DuetControlServer.IPC.Processors.PluginService.PerformCommandAsync*"></a>
+  <a id="DuetControlServer_IPC_Processors_PluginService_PerformCommandAsync_" data-uid="DuetControlServer.IPC.Processors.PluginService.PerformCommandAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_PluginService_PerformCommandAsync__1_DuetAPI_Commands_BaseCommand_System_Boolean_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Processors.PluginService.PerformCommandAsync``1(DuetAPI.Commands.BaseCommand,System.Boolean,System.Threading.CancellationToken)">
-  PerformCommandAsync&lt;T&gt;(BaseCommand, bool, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PerformCommandAsync&lt;T&gt;(BaseCommand, bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Perform a command via the plugin service and return its typed result</p>
@@ -409,11 +484,11 @@ or otherwise) cannot masquerade as the real DPS - its PID won't match</p>
 
 
 
-  <a id="DuetControlServer_IPC_Processors_PluginService_ProcessAsync_" data-uid="DuetControlServer.IPC.Processors.PluginService.ProcessAsync*"></a>
+  <a id="DuetControlServer_IPC_Processors_PluginService_ProcessAsync_" data-uid="DuetControlServer.IPC.Processors.PluginService.ProcessAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_PluginService_ProcessAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Processors.PluginService.ProcessAsync(System.Threading.CancellationToken)">
-  ProcessAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ProcessAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/PluginService.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Handles the remote connection</p>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_StaticModelDictionary_1" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1" class="text-break">
-Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class StaticModelDictionary&lt;TValue&gt;</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -171,11 +178,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1__ctor_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1__ctor_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.#ctor*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1__ctor_System_Boolean_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.#ctor(System.Boolean)">
-  StaticModelDictionary(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1__ctor_System_Boolean_System_Boolean_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.#ctor(System.Boolean,System.Boolean)">
+    <span dir="auto">StaticModelDictionary(bool, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Class for holding string keys and custom values</p>
@@ -183,13 +190,16 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public StaticModelDictionary(bool nullRemovesItems)</code></pre>
+    <pre><code class="lang-csharp hljs">public StaticModelDictionary(bool nullRemovesItems, bool caseInsensitiveKeys = false)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>nullRemovesItems</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Defines if setting items to null effectively removes them</p>
+</dd>
+    <dt><code>caseInsensitiveKeys</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd><p>Defines if keys are compared case-insensitively</p>
 </dd>
   </dl>
 
@@ -200,7 +210,7 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_StaticModelDictionary_1__ctor_System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_StaticModelDictionary_1__ctor_System_Boolean_System_Boolean__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>Key names are NOT converted to camel-case (unlike regular class properties)</p>
 </div>
 
@@ -211,11 +221,44 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Count_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Count*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_CaseInsensitiveKeys_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CaseInsensitiveKeys*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_CaseInsensitiveKeys" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CaseInsensitiveKeys">
+    <span dir="auto">CaseInsensitiveKeys</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Flags if keys are compared case-insensitively</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public bool CaseInsensitiveKeys { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Count_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Count*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Count" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Count">
-  Count
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Count</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Returns the number of items in this collection</p>
@@ -243,11 +286,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsFixedSize_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsFixedSize*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsFixedSize_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsFixedSize*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsFixedSize" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsFixedSize">
-  IsFixedSize
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsFixedSize</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether this dictionary has a fixed size</p>
@@ -275,11 +318,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsReadOnly_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsReadOnly*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsReadOnly_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsReadOnly*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsReadOnly" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsReadOnly">
-  IsReadOnly
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsReadOnly</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether the dictionary is read-only</p>
@@ -307,11 +350,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsSynchronized_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsSynchronized*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsSynchronized_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsSynchronized*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_IsSynchronized" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.IsSynchronized">
-  IsSynchronized
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsSynchronized</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>If this is thread-safe</p>
@@ -339,11 +382,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Item_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Item*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Item_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Item*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Item_System_Object_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Item(System.Object)">
-  this[object]
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">this[object]</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Basic index operator</p>
@@ -378,11 +421,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Item_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Item*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Item_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Item*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Item_System_String_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Item(System.String)">
-  this[string]
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">this[string]</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Index operator</p>
@@ -417,11 +460,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Keys_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Keys*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Keys_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Keys*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Keys" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Keys">
-  Keys
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Keys</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of keys</p>
@@ -449,11 +492,11 @@ Class StaticModelDictionary&lt;TValue&gt;  <a class="header-action link-secondar
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_NullRemovesItems_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.NullRemovesItems*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_NullRemovesItems_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.NullRemovesItems*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_NullRemovesItems" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.NullRemovesItems">
-  NullRemovesItems
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">NullRemovesItems</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Flags if keys can be removed again by setting their value to null</p>
@@ -482,11 +525,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_SyncRoot_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.SyncRoot*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_SyncRoot_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.SyncRoot*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_SyncRoot" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.SyncRoot">
-  SyncRoot
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SyncRoot</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Synchronization root</p>
@@ -514,11 +557,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Values_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Values*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Values_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Values*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Values" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Values">
-  Values
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Values</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of values</p>
@@ -550,11 +593,11 @@ public bool NullRemovesItems { get; }</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_System_Collections_Generic_KeyValuePair_System_String__0__" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add(System.Collections.Generic.KeyValuePair{System.String,`0})">
-  Add(KeyValuePair&lt;string, TValue&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Add(KeyValuePair&lt;string, TValue&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Add a new item</p>
@@ -583,11 +626,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_System_Object_System_Object_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add(System.Object,System.Object)">
-  Add(object, object?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Add(object, object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Add a new item</p>
@@ -619,11 +662,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Add_System_String__0_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Add(System.String,`0)">
-  Add(string, TValue)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Add(string, TValue)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Add a new item</p>
@@ -655,11 +698,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Assign_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Assign_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance</p>
@@ -688,11 +731,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Clear_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Clear*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Clear_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Clear*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Clear" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Clear">
-  Clear()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clear()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clear this dictionary</p>
@@ -715,11 +758,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Clone_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Clone_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Clone" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Create a clone of this instance</p>
@@ -747,11 +790,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Contains_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Contains*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Contains_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Contains*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Contains_System_Collections_Generic_KeyValuePair_System_String__0__" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Contains(System.Collections.Generic.KeyValuePair{System.String,`0})">
-  Contains(KeyValuePair&lt;string, TValue&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Contains(KeyValuePair&lt;string, TValue&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if a key-value pair exists</p>
@@ -786,11 +829,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Contains_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Contains*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Contains_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Contains*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Contains_System_Object_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Contains(System.Object)">
-  Contains(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Contains(object)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if a key is present</p>
@@ -825,11 +868,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_ContainsKey_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.ContainsKey*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_ContainsKey_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.ContainsKey*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_ContainsKey_System_String_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.ContainsKey(System.String)">
-  ContainsKey(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ContainsKey(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if a key is present</p>
@@ -864,11 +907,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_CopyTo_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CopyTo*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_CopyTo_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CopyTo*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_CopyTo_System_Array_System_Int32_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CopyTo(System.Array,System.Int32)">
-  CopyTo(Array, int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CopyTo(Array, int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Copy this instance to another array</p>
@@ -900,11 +943,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_CopyTo_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CopyTo*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_CopyTo_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CopyTo*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_CopyTo_System_Collections_Generic_KeyValuePair_System_String__0____System_Int32_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.CopyTo(System.Collections.Generic.KeyValuePair{System.String,`0}[],System.Int32)">
-  CopyTo(KeyValuePair&lt;string, TValue&gt;[], int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CopyTo(KeyValuePair&lt;string, TValue&gt;[], int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Copy this instance to another dictionary</p>
@@ -936,11 +979,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_GetEnumerator_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.GetEnumerator*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_GetEnumerator_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.GetEnumerator*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_GetEnumerator" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.GetEnumerator">
-  GetEnumerator()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetEnumerator()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get an enumerator for this instance</p>
@@ -969,11 +1012,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_System_Collections_Generic_KeyValuePair_System_String__0__" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove(System.Collections.Generic.KeyValuePair{System.String,`0})">
-  Remove(KeyValuePair&lt;string, TValue&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Remove(KeyValuePair&lt;string, TValue&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Remove a key-value pair if applicable</p>
@@ -1008,11 +1051,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_System_Object_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove(System.Object)">
-  Remove(object)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Remove(object)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Remove a key (only supported if <a class="xref" href="DuetAPI.ObjectModel.StaticModelDictionary-1.html#DuetAPI_ObjectModel_StaticModelDictionary_1_NullRemovesItems">NullRemovesItems</a> is true)</p>
@@ -1041,11 +1084,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_Remove_System_String_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.Remove(System.String)">
-  Remove(string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Remove(string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Remove a key (only supported if <a class="xref" href="DuetAPI.ObjectModel.StaticModelDictionary-1.html#DuetAPI_ObjectModel_StaticModelDictionary_1_NullRemovesItems">NullRemovesItems</a> is true)</p>
@@ -1080,11 +1123,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_TryGetValue_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.TryGetValue*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_TryGetValue_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.TryGetValue*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_TryGetValue_System_String__0__" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.TryGetValue(System.String,`0@)">
-  TryGetValue(string, out TValue)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TryGetValue(string, out TValue)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Try to get a value</p>
@@ -1122,11 +1165,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1167,11 +1210,11 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_StaticModelDictionary_1_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON reader</p>
@@ -1179,7 +1222,7 @@ public bool NullRemovesItems { get; }</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1189,6 +1232,9 @@ public bool NullRemovesItems { get; }</code></pre>
 </dd>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
+</dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
 </dd>
   </dl>
 
@@ -1215,8 +1261,8 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_DictionaryCleared" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.DictionaryCleared">
-  DictionaryCleared
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DictionaryCleared</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Event that is called when the entire directory is cleared. Only used if <a class="xref" href="DuetAPI.ObjectModel.StaticModelDictionary-1.html#DuetAPI_ObjectModel_StaticModelDictionary_1_NullRemovesItems">NullRemovesItems</a> is false</p>
@@ -1246,8 +1292,8 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_PropertyChanged" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.PropertyChanged">
-  PropertyChanged
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PropertyChanged</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Event that is called when a key has been changed</p>
@@ -1277,8 +1323,8 @@ public bool NullRemovesItems { get; }</code></pre>
 
 
   <h3 id="DuetAPI_ObjectModel_StaticModelDictionary_1_PropertyChanging" data-uid="DuetAPI.ObjectModel.StaticModelDictionary`1.PropertyChanging">
-  PropertyChanging
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PropertyChanging</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Base/StaticModelDictionary.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Event that is called when a key is being changed</p>

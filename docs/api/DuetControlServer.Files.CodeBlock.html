@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Files_CodeBlock" data-uid="DuetControlServer.Files.CodeBlock" class="text-break">
-Class CodeBlock  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CodeBlock</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -146,11 +153,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 </h2>
 
 
-  <a id="DuetControlServer_Files_CodeBlock__ctor_" data-uid="DuetControlServer.Files.CodeBlock.#ctor*"></a>
+  <a id="DuetControlServer_Files_CodeBlock__ctor_" data-uid="DuetControlServer.Files.CodeBlock.#ctor*" data-overload></a>
 
-  <h3 id="DuetControlServer_Files_CodeBlock__ctor_DuetAPI_Commands_Code_System_Boolean_" data-uid="DuetControlServer.Files.CodeBlock.#ctor(DuetAPI.Commands.Code,System.Boolean)">
-  CodeBlock(Code, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Files_CodeBlock__ctor_DuetAPI_Commands_Code_System_Boolean_System_Nullable_DuetAPI_Commands_KeywordType__" data-uid="DuetControlServer.Files.CodeBlock.#ctor(DuetAPI.Commands.Code,System.Boolean,System.Nullable{DuetAPI.Commands.KeywordType})">
+    <span dir="auto">CodeBlock(Code, bool, KeywordType?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor of this class</p>
@@ -158,7 +165,7 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public CodeBlock(Code startingCode, bool processBlock)</code></pre>
+    <pre><code class="lang-csharp hljs">public CodeBlock(Code startingCode, bool processBlock, KeywordType? keyword = null)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -168,6 +175,9 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 </dd>
     <dt><code>processBlock</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether instructions from this block may be processed</p>
+</dd>
+    <dt><code>keyword</code> <a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Code/KeywordType.cs">KeywordType</a>?</dt>
+    <dd><p>Keyword to assume instead of the one of the starting code</p>
 </dd>
   </dl>
 
@@ -182,14 +192,16 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock__ctor_" data-uid="DuetControlServer.Files.CodeBlock.#ctor*"></a>
+  <a id="DuetControlServer_Files_CodeBlock__ctor_" data-uid="DuetControlServer.Files.CodeBlock.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock__ctor_DuetControlServer_Files_CodeBlock_" data-uid="DuetControlServer.Files.CodeBlock.#ctor(DuetControlServer.Files.CodeBlock)">
-  CodeBlock(CodeBlock)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CodeBlock(CodeBlock)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"></div>
+  <div class="markdown level1 summary"><p>Copy constructor used by with-expressions. The local variables need a deep copy, else forked
+files share the same list and clearing it in one file clears it in the other one too</p>
+</div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -199,7 +211,8 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>original</code> <a class="xref" href="DuetControlServer.Files.CodeBlock.html">CodeBlock</a></dt>
-    <dd></dd>
+    <dd><p>Block to copy from</p>
+</dd>
   </dl>
 
 
@@ -217,11 +230,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 </h2>
 
 
-  <a id="DuetControlServer_Files_CodeBlock_ContinueLoop_" data-uid="DuetControlServer.Files.CodeBlock.ContinueLoop*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_ContinueLoop_" data-uid="DuetControlServer.Files.CodeBlock.ContinueLoop*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_ContinueLoop" data-uid="DuetControlServer.Files.CodeBlock.ContinueLoop">
-  ContinueLoop
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ContinueLoop</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if continue was called in a while loop</p>
@@ -249,11 +262,43 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_EqualityContract_" data-uid="DuetControlServer.Files.CodeBlock.EqualityContract*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_EndPosition_" data-uid="DuetControlServer.Files.CodeBlock.EndPosition*" data-overload></a>
+
+  <h3 id="DuetControlServer_Files_CodeBlock_EndPosition" data-uid="DuetControlServer.Files.CodeBlock.EndPosition">
+    <span dir="auto">EndPosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>File position where the block ended, set when the block is closed</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public long EndPosition { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Files_CodeBlock_EqualityContract_" data-uid="DuetControlServer.Files.CodeBlock.EqualityContract*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_EqualityContract" data-uid="DuetControlServer.Files.CodeBlock.EqualityContract">
-  EqualityContract
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">EqualityContract</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -280,11 +325,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_ExpectingElse_" data-uid="DuetControlServer.Files.CodeBlock.ExpectingElse*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_ExpectingElse_" data-uid="DuetControlServer.Files.CodeBlock.ExpectingElse*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_ExpectingElse" data-uid="DuetControlServer.Files.CodeBlock.ExpectingElse">
-  ExpectingElse
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExpectingElse</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the corresponding condition may be followed by elif/else</p>
@@ -312,11 +357,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_FilePosition_" data-uid="DuetControlServer.Files.CodeBlock.FilePosition*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_FilePosition_" data-uid="DuetControlServer.Files.CodeBlock.FilePosition*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_FilePosition" data-uid="DuetControlServer.Files.CodeBlock.FilePosition">
-  FilePosition
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FilePosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>File position where the block started</p>
@@ -344,11 +389,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_HasLocalVariables_" data-uid="DuetControlServer.Files.CodeBlock.HasLocalVariables*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_HasLocalVariables_" data-uid="DuetControlServer.Files.CodeBlock.HasLocalVariables*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_HasLocalVariables" data-uid="DuetControlServer.Files.CodeBlock.HasLocalVariables">
-  HasLocalVariables
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HasLocalVariables</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if this block contains local variables</p>
@@ -376,11 +421,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_Indent_" data-uid="DuetControlServer.Files.CodeBlock.Indent*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_Indent_" data-uid="DuetControlServer.Files.CodeBlock.Indent*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_Indent" data-uid="DuetControlServer.Files.CodeBlock.Indent">
-  Indent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Indent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indentation of this block</p>
@@ -408,11 +453,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_Iterations_" data-uid="DuetControlServer.Files.CodeBlock.Iterations*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_Iterations_" data-uid="DuetControlServer.Files.CodeBlock.Iterations*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_Iterations" data-uid="DuetControlServer.Files.CodeBlock.Iterations">
-  Iterations
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Iterations</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Number of times this code block has been run so far</p>
@@ -440,11 +485,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_Keyword_" data-uid="DuetControlServer.Files.CodeBlock.Keyword*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_Keyword_" data-uid="DuetControlServer.Files.CodeBlock.Keyword*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_Keyword" data-uid="DuetControlServer.Files.CodeBlock.Keyword">
-  Keyword
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Keyword</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Keyword starting the block</p>
@@ -472,11 +517,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_LineNumber_" data-uid="DuetControlServer.Files.CodeBlock.LineNumber*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_LineNumber_" data-uid="DuetControlServer.Files.CodeBlock.LineNumber*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_LineNumber" data-uid="DuetControlServer.Files.CodeBlock.LineNumber">
-  LineNumber
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LineNumber</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Line number where the block started</p>
@@ -504,19 +549,19 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_LocalVariables_" data-uid="DuetControlServer.Files.CodeBlock.LocalVariables*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_LocalVariables_" data-uid="DuetControlServer.Files.CodeBlock.LocalVariables*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_LocalVariables" data-uid="DuetControlServer.Files.CodeBlock.LocalVariables">
-  LocalVariables
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LocalVariables</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>List of local variables</p>
+  <div class="markdown level1 summary"><p>List of local variables together with the file positions of the codes that declared them</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public List&lt;string&gt; LocalVariables { get; }</code></pre>
+    <pre><code class="lang-csharp hljs">public List&lt;(string Name, long Position)&gt; LocalVariables { get; }</code></pre>
   </div>
 
 
@@ -525,7 +570,7 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;(<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.int64-.name">Name</a>, <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.valuetuple-system.string,system.int64-.position">Position</a>)&gt;</dt>
     <dd></dd>
   </dl>
 
@@ -536,11 +581,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_ProcessBlock_" data-uid="DuetControlServer.Files.CodeBlock.ProcessBlock*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_ProcessBlock_" data-uid="DuetControlServer.Files.CodeBlock.ProcessBlock*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_ProcessBlock" data-uid="DuetControlServer.Files.CodeBlock.ProcessBlock">
-  ProcessBlock
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ProcessBlock</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Last evaluation result of the conditional start code indicating if this block is supposed to be processed</p>
@@ -568,11 +613,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_SeenCodes_" data-uid="DuetControlServer.Files.CodeBlock.SeenCodes*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_SeenCodes_" data-uid="DuetControlServer.Files.CodeBlock.SeenCodes*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_SeenCodes" data-uid="DuetControlServer.Files.CodeBlock.SeenCodes">
-  SeenCodes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SeenCodes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether any codes or echo instructions have been executed so far</p>
@@ -604,11 +649,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 </h2>
 
 
-  <a id="DuetControlServer_Files_CodeBlock_Equals_" data-uid="DuetControlServer.Files.CodeBlock.Equals*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_Equals_" data-uid="DuetControlServer.Files.CodeBlock.Equals*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_Equals_DuetControlServer_Files_CodeBlock_" data-uid="DuetControlServer.Files.CodeBlock.Equals(DuetControlServer.Files.CodeBlock)">
-  Equals(CodeBlock?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Equals(CodeBlock?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -640,11 +685,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_Equals_" data-uid="DuetControlServer.Files.CodeBlock.Equals*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_Equals_" data-uid="DuetControlServer.Files.CodeBlock.Equals*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_Equals_System_Object_" data-uid="DuetControlServer.Files.CodeBlock.Equals(System.Object)">
-  Equals(object?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Equals(object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -676,11 +721,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_GetHashCode_" data-uid="DuetControlServer.Files.CodeBlock.GetHashCode*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_GetHashCode_" data-uid="DuetControlServer.Files.CodeBlock.GetHashCode*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_GetHashCode" data-uid="DuetControlServer.Files.CodeBlock.GetHashCode">
-  GetHashCode()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetHashCode()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -707,11 +752,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_IsFinished_" data-uid="DuetControlServer.Files.CodeBlock.IsFinished*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_IsFinished_" data-uid="DuetControlServer.Files.CodeBlock.IsFinished*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_IsFinished_System_Int32_" data-uid="DuetControlServer.Files.CodeBlock.IsFinished(System.Int32)">
-  IsFinished(int)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsFinished(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if the given indentation level finishes this block</p>
@@ -746,11 +791,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_PrintMembers_" data-uid="DuetControlServer.Files.CodeBlock.PrintMembers*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_PrintMembers_" data-uid="DuetControlServer.Files.CodeBlock.PrintMembers*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_PrintMembers_System_Text_StringBuilder_" data-uid="DuetControlServer.Files.CodeBlock.PrintMembers(System.Text.StringBuilder)">
-  PrintMembers(StringBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintMembers(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -782,11 +827,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_ToString_" data-uid="DuetControlServer.Files.CodeBlock.ToString*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_ToString_" data-uid="DuetControlServer.Files.CodeBlock.ToString*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_ToString" data-uid="DuetControlServer.Files.CodeBlock.ToString">
-  ToString()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ToString()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -817,11 +862,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 </h2>
 
 
-  <a id="DuetControlServer_Files_CodeBlock_op_Equality_" data-uid="DuetControlServer.Files.CodeBlock.op_Equality*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_op_Equality_" data-uid="DuetControlServer.Files.CodeBlock.op_Equality*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_op_Equality_DuetControlServer_Files_CodeBlock_DuetControlServer_Files_CodeBlock_" data-uid="DuetControlServer.Files.CodeBlock.op_Equality(DuetControlServer.Files.CodeBlock,DuetControlServer.Files.CodeBlock)">
-  operator ==(CodeBlock?, CodeBlock?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">operator ==(CodeBlock?, CodeBlock?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -855,11 +900,11 @@ Class CodeBlock  <a class="header-action link-secondary" title="View source" hre
 
 
 
-  <a id="DuetControlServer_Files_CodeBlock_op_Inequality_" data-uid="DuetControlServer.Files.CodeBlock.op_Inequality*"></a>
+  <a id="DuetControlServer_Files_CodeBlock_op_Inequality_" data-uid="DuetControlServer.Files.CodeBlock.op_Inequality*" data-overload></a>
 
   <h3 id="DuetControlServer_Files_CodeBlock_op_Inequality_DuetControlServer_Files_CodeBlock_DuetControlServer_Files_CodeBlock_" data-uid="DuetControlServer.Files.CodeBlock.op_Inequality(DuetControlServer.Files.CodeBlock,DuetControlServer.Files.CodeBlock)">
-  operator !=(CodeBlock?, CodeBlock?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">operator !=(CodeBlock?, CodeBlock?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Files/CodeBlock.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>

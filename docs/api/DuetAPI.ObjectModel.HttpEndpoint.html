@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_HttpEndpoint" data-uid="DuetAPI.ObjectModel.HttpEndpoint" class="text-break">
-Class HttpEndpoint  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class HttpEndpoint</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class HttpEndpoint : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class HttpEndpoint : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint__ctor_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint__ctor_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint__ctor" data-uid="DuetAPI.ObjectModel.HttpEndpoint.#ctor">
-  HttpEndpoint()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HttpEndpoint()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -201,8 +209,8 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_RepRapFirmwareNamespace" data-uid="DuetAPI.ObjectModel.HttpEndpoint.RepRapFirmwareNamespace">
-  RepRapFirmwareNamespace
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RepRapFirmwareNamespace</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Namespace prefix used for RepRapFirmware HTTP requests</p>
@@ -234,11 +242,47 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_EndpointType_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.EndpointType*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_Descriptor_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_HttpEndpoint_Descriptor" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_HttpEndpoint_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_EndpointType_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.EndpointType*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_EndpointType" data-uid="DuetAPI.ObjectModel.HttpEndpoint.EndpointType">
-  EndpointType
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">EndpointType</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>HTTP type of this endpoint</p>
@@ -266,11 +310,11 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_IsUploadRequest_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.IsUploadRequest*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_IsUploadRequest_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.IsUploadRequest*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_IsUploadRequest" data-uid="DuetAPI.ObjectModel.HttpEndpoint.IsUploadRequest">
-  IsUploadRequest
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsUploadRequest</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether this is a upload request</p>
@@ -301,11 +345,11 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_Namespace_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Namespace*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_Namespace_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Namespace*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_Namespace" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Namespace">
-  Namespace
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Namespace</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Namespace of the endpoint</p>
@@ -336,11 +380,11 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_Path_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Path*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_Path_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Path*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_Path" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Path">
-  Path
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Path</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Path to the endpoint</p>
@@ -368,11 +412,46 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_UnixSocket_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UnixSocket*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_HttpEndpoint_TypeDescriptor" data-uid="DuetAPI.ObjectModel.HttpEndpoint.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_HttpEndpoint_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_UnixSocket_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UnixSocket*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_UnixSocket" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UnixSocket">
-  UnixSocket
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UnixSocket</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/HttpEndpoint.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Path to the UNIX socket</p>
@@ -404,11 +483,11 @@ Class HttpEndpoint  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_Assign_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_Assign_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -438,11 +517,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_Clone_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_Clone_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_Clone" data-uid="DuetAPI.ObjectModel.HttpEndpoint.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -474,11 +553,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_HttpEndpoint_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_HttpEndpoint_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -519,11 +646,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.HttpEndpoint.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/HttpEndpoint.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -531,7 +658,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -542,6 +669,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -551,7 +681,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_HttpEndpoint_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

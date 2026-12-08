@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor" class="text-break">
-Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Duet3DFilamentMonitor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Duet3DFilamentMonitor : FilamentMonitor, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class Duet3DFilamentMonitor : FilamentMonitor, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -122,6 +129,7 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -140,13 +148,16 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_">FilamentMonitor.UpdateFromJson(JsonElement, bool)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_">FilamentMonitor.UpdateFromJsonReader(ref Utf8JsonReader, bool)</a>
+      <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_">FilamentMonitor.UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_Enabled">FilamentMonitor.Enabled</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_EnableMode">FilamentMonitor.EnableMode</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_FilamentPresent">FilamentMonitor.FilamentPresent</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_Status">FilamentMonitor.Status</a>
@@ -195,11 +206,11 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor__ctor_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor__ctor_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor__ctor" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.#ctor">
-  Duet3DFilamentMonitor()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Duet3DFilamentMonitor()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -225,11 +236,11 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_AvgPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.AvgPercentage*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_AvgPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.AvgPercentage*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_AvgPercentage" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.AvgPercentage">
-  AvgPercentage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AvgPercentage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Average ratio of measured vs. commanded movement</p>
@@ -237,7 +248,8 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? AvgPercentage { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public int? AvgPercentage { get; set; }</code></pre>
   </div>
 
 
@@ -257,11 +269,47 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_LastPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.LastPercentage*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Descriptor_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Descriptor" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public override IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_LastPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.LastPercentage*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_LastPercentage" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.LastPercentage">
-  LastPercentage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastPercentage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Last ratio of measured vs. commanded movement</p>
@@ -269,7 +317,8 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? LastPercentage { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public int? LastPercentage { get; set; }</code></pre>
   </div>
 
 
@@ -289,11 +338,11 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_MaxPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.MaxPercentage*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_MaxPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.MaxPercentage*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_MaxPercentage" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.MaxPercentage">
-  MaxPercentage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxPercentage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum ratio of measured vs. commanded movement</p>
@@ -301,7 +350,8 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? MaxPercentage { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public int? MaxPercentage { get; set; }</code></pre>
   </div>
 
 
@@ -321,11 +371,11 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_MinPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.MinPercentage*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_MinPercentage_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.MinPercentage*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_MinPercentage" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.MinPercentage">
-  MinPercentage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MinPercentage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum ratio of measured vs. commanded movement</p>
@@ -333,7 +383,8 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? MinPercentage { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public int? MinPercentage { get; set; }</code></pre>
   </div>
 
 
@@ -353,11 +404,11 @@ Class Duet3DFilamentMonitor  <a class="header-action link-secondary" title="View
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Position_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Position*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Position_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Position*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Position" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Position">
-  Position
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Position</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reported sensor position of this filament monitor.
@@ -366,7 +417,8 @@ The maximum value depends on the type of the sensor, e.g. 0..1023 for a Duet3D M
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int Position { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public int Position { get; set; }</code></pre>
   </div>
 
 
@@ -386,11 +438,11 @@ The maximum value depends on the type of the sensor, e.g. 0..1023 for a Duet3D M
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_TotalExtrusion_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.TotalExtrusion*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_TotalExtrusion_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.TotalExtrusion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_TotalExtrusion" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.TotalExtrusion">
-  TotalExtrusion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TotalExtrusion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/Duet3DFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total extrusion commanded (in mm)</p>
@@ -398,7 +450,8 @@ The maximum value depends on the type of the sensor, e.g. 0..1023 for a Duet3D M
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public float TotalExtrusion { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public float TotalExtrusion { get; set; }</code></pre>
   </div>
 
 
@@ -418,15 +471,50 @@ The maximum value depends on the type of the sensor, e.g. 0..1023 for a Duet3D M
 
 
 
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Assign_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Assign_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Assign_DuetAPI_ObjectModel_IDynamicModelObject_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Assign(DuetAPI.ObjectModel.IDynamicModelObject)">
-  Assign(IDynamicModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IDynamicModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -462,11 +550,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Clone_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Clone_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_Clone" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -498,11 +586,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GeneratedUpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GeneratedUpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GeneratedUpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  GeneratedUpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GeneratedUpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -549,11 +637,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GeneratedUpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GeneratedUpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -561,7 +649,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public override IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public override IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -571,6 +659,9 @@ This is required to update model properties which do not have a setter</p>
 </dd>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
+</dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
 </dd>
   </dl>
 
@@ -587,7 +678,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 
@@ -595,6 +686,54 @@ This is required to update model properties which do not have a setter</p>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonexception">JsonException</a></dt>
     <dd><p>Failed to deserialize data</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Duet3DFilamentMonitor.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Duet3DFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Duet3DFilamentMonitor_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
 </dd>
   </dl>
 

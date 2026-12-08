@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_IPC_Processors_CodeInterception" data-uid="DuetControlServer.IPC.Processors.CodeInterception" class="text-break">
-Class CodeInterception  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CodeInterception</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -152,11 +159,11 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception__ctor_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.#ctor*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception__ctor_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.#ctor*" data-overload></a>
 
-  <h3 id="DuetControlServer_IPC_Processors_CodeInterception__ctor_DuetControlServer_IPC_Connection_DuetAPI_Connection_InitMessages_ClientInitMessage_DuetControlServer_Codes_CodeProcessor_Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.IPC.Processors.CodeInterception.#ctor(DuetControlServer.IPC.Connection,DuetAPI.Connection.InitMessages.ClientInitMessage,DuetControlServer.Codes.CodeProcessor,Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  CodeInterception(Connection, ClientInitMessage, CodeProcessor, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_IPC_Processors_CodeInterception__ctor_DuetControlServer_IPC_Connection_DuetAPI_Connection_InitMessages_ClientInitMessage_DuetControlServer_Codes_CodeProcessor_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.#ctor(DuetControlServer.IPC.Connection,DuetAPI.Connection.InitMessages.ClientInitMessage,DuetControlServer.Codes.CodeProcessor)">
+    <span dir="auto">CodeInterception(Connection, ClientInitMessage, CodeProcessor)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor of the interception processor</p>
@@ -164,7 +171,7 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public CodeInterception(Connection conn, ClientInitMessage initMessage, CodeProcessor codeProcessor, IOptions&lt;Settings&gt; settings)</code></pre>
+    <pre><code class="lang-csharp hljs">public CodeInterception(Connection conn, ClientInitMessage initMessage, CodeProcessor codeProcessor)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -177,9 +184,6 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 </dd>
     <dt><code>codeProcessor</code> <a class="xref" href="DuetControlServer.Codes.CodeProcessor.html">CodeProcessor</a></dt>
     <dd><p>Code processor</p>
-</dd>
-    <dt><code>settings</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.options.ioptions-1">IOptions</a>&lt;<a class="xref" href="DuetControlServer.Settings.html">Settings</a>&gt;</dt>
-    <dd><p>Settings</p>
 </dd>
   </dl>
 
@@ -198,11 +202,11 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_AllSupportedCommands_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.AllSupportedCommands*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_AllSupportedCommands_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.AllSupportedCommands*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_AllSupportedCommands" data-uid="DuetControlServer.IPC.Processors.CodeInterception.AllSupportedCommands">
-  AllSupportedCommands
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AllSupportedCommands</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of all supported commands</p>
@@ -210,7 +214,7 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static Type[] AllSupportedCommands { get; }</code></pre>
+    <pre><code class="lang-csharp hljs">public static SupportedCommand[] AllSupportedCommands { get; }</code></pre>
   </div>
 
 
@@ -219,7 +223,7 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a>[]</dt>
+    <dt><a class="xref" href="DuetControlServer.IPC.Processors.SupportedCommand.html">SupportedCommand</a>[]</dt>
     <dd></dd>
   </dl>
 
@@ -230,11 +234,11 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_Connection_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.Connection*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_Connection_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.Connection*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_Connection" data-uid="DuetControlServer.IPC.Processors.CodeInterception.Connection">
-  Connection
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Connection</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Connection to the IPC client served by this processor</p>
@@ -262,11 +266,11 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_SupportedCommands_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.SupportedCommands*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_SupportedCommands_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.SupportedCommands*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_SupportedCommands" data-uid="DuetControlServer.IPC.Processors.CodeInterception.SupportedCommands">
-  SupportedCommands
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SupportedCommands</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of specific commands supported in this mode</p>
@@ -274,7 +278,7 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static Type[] SupportedCommands { get; }</code></pre>
+    <pre><code class="lang-csharp hljs">public static SupportedCommand[] SupportedCommands { get; }</code></pre>
   </div>
 
 
@@ -283,7 +287,7 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a>[]</dt>
+    <dt><a class="xref" href="DuetControlServer.IPC.Processors.SupportedCommand.html">SupportedCommand</a>[]</dt>
     <dd></dd>
   </dl>
 
@@ -301,11 +305,11 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_Diagnostics_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.Diagnostics*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_Diagnostics_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.Diagnostics*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_Diagnostics_System_Text_StringBuilder_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.Diagnostics(System.Text.StringBuilder)">
-  Diagnostics(StringBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Diagnostics(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Print diagnostics</p>
@@ -334,11 +338,11 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_GetCodeBeingIntercepted_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.GetCodeBeingIntercepted*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_GetCodeBeingIntercepted_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.GetCodeBeingIntercepted*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_GetCodeBeingIntercepted_DuetControlServer_IPC_Connection_DuetAPI_Connection_InterceptionMode__" data-uid="DuetControlServer.IPC.Processors.CodeInterception.GetCodeBeingIntercepted(DuetControlServer.IPC.Connection,DuetAPI.Connection.InterceptionMode@)">
-  GetCodeBeingIntercepted(Connection?, out InterceptionMode)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetCodeBeingIntercepted(Connection?, out InterceptionMode)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the code being intercepted by a given connection</p>
@@ -376,11 +380,11 @@ Class CodeInterception  <a class="header-action link-secondary" title="View sour
 
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_InterceptAsync_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.InterceptAsync*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_InterceptAsync_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.InterceptAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_InterceptAsync_DuetControlServer_Commands_Code_DuetAPI_Connection_InterceptionMode_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.InterceptAsync(DuetControlServer.Commands.Code,DuetAPI.Connection.InterceptionMode,System.Threading.CancellationToken)">
-  InterceptAsync(Code, InterceptionMode, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">InterceptAsync(Code, InterceptionMode, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Called by the <a class="xref" href="DuetControlServer.Commands.Code.html">Code</a> class to intercept a code.
@@ -428,11 +432,11 @@ This method goes through each connected interception channel and notifies the cl
 
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_IsInterceptingConnection_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.IsInterceptingConnection*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_IsInterceptingConnection_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.IsInterceptingConnection*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_IsInterceptingConnection_DuetControlServer_IPC_Connection_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.IsInterceptingConnection(DuetControlServer.IPC.Connection)">
-  IsInterceptingConnection(Connection?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsInterceptingConnection(Connection?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Checks if the given connection is currently intercepting a code</p>
@@ -467,11 +471,11 @@ This method goes through each connected interception channel and notifies the cl
 
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_ProcessAsync_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.ProcessAsync*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_ProcessAsync_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.ProcessAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_ProcessAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.ProcessAsync(System.Threading.CancellationToken)">
-  ProcessAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ProcessAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Waits for commands to be received and enqueues them in a concurrent queue so that a <a class="xref" href="DuetControlServer.Commands.Code.html">Code</a>
@@ -507,11 +511,11 @@ can decide when to cancel/resume/resolve the execution.</p>
 
 
 
-  <a id="DuetControlServer_IPC_Processors_CodeInterception_SetLogger_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.SetLogger*"></a>
+  <a id="DuetControlServer_IPC_Processors_CodeInterception_SetLogger_" data-uid="DuetControlServer.IPC.Processors.CodeInterception.SetLogger*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Processors_CodeInterception_SetLogger_Microsoft_Extensions_Logging_ILogger_DuetControlServer_IPC_Processors_CodeInterception__" data-uid="DuetControlServer.IPC.Processors.CodeInterception.SetLogger(Microsoft.Extensions.Logging.ILogger{DuetControlServer.IPC.Processors.CodeInterception})">
-  SetLogger(ILogger&lt;CodeInterception&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetLogger(ILogger&lt;CodeInterception&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Processors/CodeInterception.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Set the logger (called during initialization)</p>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_MessageBox" data-uid="DuetAPI.ObjectModel.MessageBox" class="text-break">
-Class MessageBox  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class MessageBox</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class MessageBox : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class MessageBox : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox__ctor_" data-uid="DuetAPI.ObjectModel.MessageBox.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox__ctor_" data-uid="DuetAPI.ObjectModel.MessageBox.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox__ctor" data-uid="DuetAPI.ObjectModel.MessageBox.#ctor">
-  MessageBox()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MessageBox()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_AxisControls_" data-uid="DuetAPI.ObjectModel.MessageBox.AxisControls*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_AxisControls_" data-uid="DuetAPI.ObjectModel.MessageBox.AxisControls*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_AxisControls" data-uid="DuetAPI.ObjectModel.MessageBox.AxisControls">
-  AxisControls
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AxisControls</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Bitmap of the axis movement controls to show (indices)</p>
@@ -231,11 +239,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_CancelButton_" data-uid="DuetAPI.ObjectModel.MessageBox.CancelButton*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_CancelButton_" data-uid="DuetAPI.ObjectModel.MessageBox.CancelButton*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_CancelButton" data-uid="DuetAPI.ObjectModel.MessageBox.CancelButton">
-  CancelButton
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CancelButton</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if a cancel button is supposed to be shown</p>
@@ -263,11 +271,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Choices_" data-uid="DuetAPI.ObjectModel.MessageBox.Choices*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Choices_" data-uid="DuetAPI.ObjectModel.MessageBox.Choices*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Choices" data-uid="DuetAPI.ObjectModel.MessageBox.Choices">
-  Choices
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Choices</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of possible choices (only for mode 4)</p>
@@ -295,11 +303,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Default_" data-uid="DuetAPI.ObjectModel.MessageBox.Default*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Default_" data-uid="DuetAPI.ObjectModel.MessageBox.Default*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Default" data-uid="DuetAPI.ObjectModel.MessageBox.Default">
-  Default
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Default</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Default value (only for modes &gt;= 4)</p>
@@ -327,11 +335,47 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Max_" data-uid="DuetAPI.ObjectModel.MessageBox.Max*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Descriptor_" data-uid="DuetAPI.ObjectModel.MessageBox.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_MessageBox_Descriptor" data-uid="DuetAPI.ObjectModel.MessageBox.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_MessageBox_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_MessageBox_Max_" data-uid="DuetAPI.ObjectModel.MessageBox.Max*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Max" data-uid="DuetAPI.ObjectModel.MessageBox.Max">
-  Max
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Max</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum input value (only for modes &gt;= 5)</p>
@@ -359,11 +403,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Message_" data-uid="DuetAPI.ObjectModel.MessageBox.Message*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Message_" data-uid="DuetAPI.ObjectModel.MessageBox.Message*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Message" data-uid="DuetAPI.ObjectModel.MessageBox.Message">
-  Message
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Message</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Content of the message box</p>
@@ -391,11 +435,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Min_" data-uid="DuetAPI.ObjectModel.MessageBox.Min*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Min_" data-uid="DuetAPI.ObjectModel.MessageBox.Min*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Min" data-uid="DuetAPI.ObjectModel.MessageBox.Min">
-  Min
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Min</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum input value (only for modes &gt;= 5)</p>
@@ -423,11 +467,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Mode_" data-uid="DuetAPI.ObjectModel.MessageBox.Mode*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Mode_" data-uid="DuetAPI.ObjectModel.MessageBox.Mode*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Mode" data-uid="DuetAPI.ObjectModel.MessageBox.Mode">
-  Mode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Mode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Mode of the message box to display</p>
@@ -455,11 +499,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Seq_" data-uid="DuetAPI.ObjectModel.MessageBox.Seq*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Seq_" data-uid="DuetAPI.ObjectModel.MessageBox.Seq*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Seq" data-uid="DuetAPI.ObjectModel.MessageBox.Seq">
-  Seq
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Seq</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sequence number of the message box</p>
@@ -490,11 +534,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Timeout_" data-uid="DuetAPI.ObjectModel.MessageBox.Timeout*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Timeout_" data-uid="DuetAPI.ObjectModel.MessageBox.Timeout*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Timeout" data-uid="DuetAPI.ObjectModel.MessageBox.Timeout">
-  Timeout
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Timeout</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total timeout for this message box (in ms)</p>
@@ -522,11 +566,11 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Title_" data-uid="DuetAPI.ObjectModel.MessageBox.Title*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Title_" data-uid="DuetAPI.ObjectModel.MessageBox.Title*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Title" data-uid="DuetAPI.ObjectModel.MessageBox.Title">
-  Title
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Title</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/MessageBox.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Title of the message box</p>
@@ -554,15 +598,50 @@ Class MessageBox  <a class="header-action link-secondary" title="View source" hr
 
 
 
+  <a id="DuetAPI_ObjectModel_MessageBox_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.MessageBox.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_MessageBox_TypeDescriptor" data-uid="DuetAPI.ObjectModel.MessageBox.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_MessageBox_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Assign_" data-uid="DuetAPI.ObjectModel.MessageBox.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Assign_" data-uid="DuetAPI.ObjectModel.MessageBox.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.MessageBox.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -592,11 +671,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_Clone_" data-uid="DuetAPI.ObjectModel.MessageBox.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_Clone_" data-uid="DuetAPI.ObjectModel.MessageBox.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_Clone" data-uid="DuetAPI.ObjectModel.MessageBox.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -628,11 +707,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.MessageBox.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.MessageBox.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_MessageBox_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.MessageBox.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_MessageBox_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_MessageBox_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.MessageBox.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_MessageBox_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.MessageBox.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -673,11 +800,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_MessageBox_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.MessageBox.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_MessageBox_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.MessageBox.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_MessageBox_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.MessageBox.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_MessageBox_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.MessageBox.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/MessageBox.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -685,7 +812,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -696,6 +823,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -705,7 +835,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_MessageBox_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_MessageBox_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

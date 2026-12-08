@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPIClient_CommandConnection" data-uid="DuetAPIClient.CommandConnection" class="text-break">
-Class CommandConnection  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CommandConnection</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -174,6 +181,15 @@ Class CommandConnection  <a class="header-action link-secondary" title="View sou
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModelAsync_System_Threading_CancellationToken_">BaseCommandConnection.GetObjectModelAsync(CancellationToken)</a>
     </div>
     <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModel_System_String___">BaseCommandConnection.GetObjectModel(params string[])</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModelAsync_System_String_System_Threading_CancellationToken_">BaseCommandConnection.GetObjectModelAsync(string, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_GetObjectModelAsync_System_Collections_Generic_IEnumerable_System_String__System_Threading_CancellationToken_">BaseCommandConnection.GetObjectModelAsync(IEnumerable&lt;string&gt;, CancellationToken)</a>
+    </div>
+    <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_QueryObjectModel_System_String_System_String_">BaseCommandConnection.QueryObjectModel(string, string)</a>
     </div>
     <div>
@@ -202,12 +218,6 @@ Class CommandConnection  <a class="header-action link-secondary" title="View sou
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_InvalidateChannelAsync_DuetAPI_CodeChannel_System_Threading_CancellationToken_">BaseCommandConnection.InvalidateChannelAsync(CodeChannel, CancellationToken)</a>
-    </div>
-    <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_LockObjectModel">BaseCommandConnection.LockObjectModel()</a>
-    </div>
-    <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_LockObjectModelAsync_System_Threading_CancellationToken_">BaseCommandConnection.LockObjectModelAsync(CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_NotifyPluginStarted_System_String_">BaseCommandConnection.NotifyPluginStarted(string)</a>
@@ -270,12 +280,6 @@ Class CommandConnection  <a class="header-action link-secondary" title="View sou
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_ResolvePathAsync_System_String_DuetAPI_Commands_FileDirectory_System_Threading_CancellationToken_">BaseCommandConnection.ResolvePathAsync(string, FileDirectory, CancellationToken)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetObjectModel_System_String_System_String_">BaseCommandConnection.SetObjectModel(string, string)</a>
-    </div>
-    <div>
-      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetObjectModelAsync_System_String_System_String_System_Threading_CancellationToken_">BaseCommandConnection.SetObjectModelAsync(string, string, CancellationToken)</a>
-    </div>
-    <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetPluginData_System_String_System_Text_Json_JsonElement_System_String_">BaseCommandConnection.SetPluginData(string, JsonElement, string)</a>
     </div>
     <div>
@@ -286,6 +290,18 @@ Class CommandConnection  <a class="header-action link-secondary" title="View sou
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetUpdateStatusAsync_System_Boolean_System_Threading_CancellationToken_">BaseCommandConnection.SetUpdateStatusAsync(bool, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetUpdateStatus_System_String_System_Nullable_System_Single__">BaseCommandConnection.SetUpdateStatus(string, float?)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetUpdateStatusAsync_System_String_System_Nullable_System_Single__System_Threading_CancellationToken_">BaseCommandConnection.SetUpdateStatusAsync(string, float?, CancellationToken)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetWifiCountry_System_String_">BaseCommandConnection.SetWifiCountry(string)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_SetWifiCountryAsync_System_String_System_Threading_CancellationToken_">BaseCommandConnection.SetWifiCountryAsync(string, CancellationToken)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPIClient.BaseCommandConnection.html#DuetAPIClient_BaseCommandConnection_StartPlugin_System_String_">BaseCommandConnection.StartPlugin(string)</a>
@@ -373,11 +389,11 @@ Class CommandConnection  <a class="header-action link-secondary" title="View sou
 </h2>
 
 
-  <a id="DuetAPIClient_CommandConnection__ctor_" data-uid="DuetAPIClient.CommandConnection.#ctor*"></a>
+  <a id="DuetAPIClient_CommandConnection__ctor_" data-uid="DuetAPIClient.CommandConnection.#ctor*" data-overload></a>
 
   <h3 id="DuetAPIClient_CommandConnection__ctor" data-uid="DuetAPIClient.CommandConnection.#ctor">
-  CommandConnection()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CommandConnection()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Create a new connection in command mode</p>
@@ -404,11 +420,11 @@ Class CommandConnection  <a class="header-action link-secondary" title="View sou
 </h2>
 
 
-  <a id="DuetAPIClient_CommandConnection_Connect_" data-uid="DuetAPIClient.CommandConnection.Connect*"></a>
+  <a id="DuetAPIClient_CommandConnection_Connect_" data-uid="DuetAPIClient.CommandConnection.Connect*" data-overload></a>
 
   <h3 id="DuetAPIClient_CommandConnection_Connect_System_String_" data-uid="DuetAPIClient.CommandConnection.Connect(System.String)">
-  Connect(string?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Connect(string?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Establish a connection to the given UNIX socket file</p>
@@ -449,11 +465,11 @@ Class CommandConnection  <a class="header-action link-secondary" title="View sou
 
 
 
-  <a id="DuetAPIClient_CommandConnection_ConnectAsync_" data-uid="DuetAPIClient.CommandConnection.ConnectAsync*"></a>
+  <a id="DuetAPIClient_CommandConnection_ConnectAsync_" data-uid="DuetAPIClient.CommandConnection.ConnectAsync*" data-overload></a>
 
   <h3 id="DuetAPIClient_CommandConnection_ConnectAsync_System_String_System_Threading_CancellationToken_" data-uid="DuetAPIClient.CommandConnection.ConnectAsync(System.String,System.Threading.CancellationToken)">
-  ConnectAsync(string?, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ConnectAsync(string?, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPIClient/Commands/CommandConnection.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Establish a connection to the given UNIX socket file</p>

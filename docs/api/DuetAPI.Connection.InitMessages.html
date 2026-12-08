@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -98,8 +104,10 @@ It allows a client to select the connection mode (<a class="xref" href="DuetAPI.
     </dl>
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.Connection.InitMessages.CodeStreamInitMessage.html">CodeStreamInitMessage</a></dt>
-      <dd><p>Enter code streaming connection mode
-In this connection mode G/M/T-codes are processed asynchronously (up to <a class="xref" href="DuetAPI.Connection.InitMessages.CodeStreamInitMessage.html#DuetAPI_Connection_InitMessages_CodeStreamInitMessage_BufferSize">BufferSize</a>)</p>
+      <dd><p>Enter code streaming connection mode.
+In this connection mode G/M/T-codes are sent as text lines and processed asynchronously (up to <a class="xref" href="DuetAPI.Connection.InitMessages.CodeStreamInitMessage.html#DuetAPI_Connection_InitMessages_CodeStreamInitMessage_BufferSize">BufferSize</a>), and their replies are received as text.
+To upload a file, send M559 or M560, wait for the &quot;Writing to file&quot; reply and then send the file content as raw bytes:
+as many as the S parameter says, or up to the end-of-file string <code>&lt;!-- <strong>EoF</strong> --&gt;</code> if there is no S parameter.</p>
 </dd>
     </dl>
     <dl class="jumplist">

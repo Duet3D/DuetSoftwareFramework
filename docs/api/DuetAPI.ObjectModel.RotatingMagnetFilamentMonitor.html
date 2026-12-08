@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor" class="text-break">
-Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class RotatingMagnetFilamentMonitor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class RotatingMagnetFilamentMonitor : Duet3DFilamentMonitor, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class RotatingMagnetFilamentMonitor : Duet3DFilamentMonitor, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -123,6 +130,7 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -152,13 +160,16 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_">FilamentMonitor.UpdateFromJson(JsonElement, bool)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_">FilamentMonitor.UpdateFromJsonReader(ref Utf8JsonReader, bool)</a>
+      <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_">FilamentMonitor.UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_Enabled">FilamentMonitor.Enabled</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_EnableMode">FilamentMonitor.EnableMode</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_FilamentPresent">FilamentMonitor.FilamentPresent</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.FilamentMonitor.html#DuetAPI_ObjectModel_FilamentMonitor_Status">FilamentMonitor.Status</a>
@@ -207,11 +218,11 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor__ctor_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor__ctor_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor__ctor" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.#ctor">
-  RotatingMagnetFilamentMonitor()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RotatingMagnetFilamentMonitor()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor of this class</p>
@@ -238,11 +249,44 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Calibrated_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Calibrated*"></a>
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Agc_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Agc*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Agc" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Agc">
+    <span dir="auto">Agc</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>AGC reading of this filament monitor (null if unknown)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Live]
+public int? Agc { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Calibrated_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Calibrated*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Calibrated" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Calibrated">
-  Calibrated
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Calibrated</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Calibrated properties of this filament monitor</p>
@@ -250,7 +294,8 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public RotatingMagnetFilamentMonitorCalibrated? Calibrated { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public RotatingMagnetFilamentMonitorCalibrated? Calibrated { get; set; }</code></pre>
   </div>
 
 
@@ -270,11 +315,11 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
 
 
 
-  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Configured_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Configured*"></a>
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Configured_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Configured*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Configured" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Configured">
-  Configured
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Configured</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/RotatingMagnetFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configured properties of this filament monitor</p>
@@ -302,15 +347,86 @@ Class RotatingMagnetFilamentMonitor  <a class="header-action link-secondary" tit
 
 
 
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Descriptor_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Descriptor" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public override IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_TypeDescriptor" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Assign_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Assign_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Assign_DuetAPI_ObjectModel_IDynamicModelObject_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Assign(DuetAPI.ObjectModel.IDynamicModelObject)">
-  Assign(IDynamicModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IDynamicModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -346,11 +462,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Clone_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Clone_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_Clone" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -382,11 +498,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GeneratedUpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GeneratedUpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GeneratedUpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  GeneratedUpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GeneratedUpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -433,11 +549,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GeneratedUpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GeneratedUpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -445,7 +561,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public override IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public override IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -455,6 +571,9 @@ This is required to update model properties which do not have a setter</p>
 </dd>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
+</dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
 </dd>
   </dl>
 
@@ -471,7 +590,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 
@@ -479,6 +598,54 @@ This is required to update model properties which do not have a setter</p>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonexception">JsonException</a></dt>
     <dd><p>Failed to deserialize data</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.RotatingMagnetFilamentMonitor.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/RotatingMagnetFilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_RotatingMagnetFilamentMonitor_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
 </dd>
   </dl>
 

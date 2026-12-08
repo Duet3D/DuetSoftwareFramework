@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Job" data-uid="DuetAPI.ObjectModel.Job" class="text-break">
-Class Job  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Job</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class Job  <a class="header-action link-secondary" title="View source" href="htt
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Job : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class Job : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class Job  <a class="header-action link-secondary" title="View source" href="htt
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class Job  <a class="header-action link-secondary" title="View source" href="htt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Job__ctor_" data-uid="DuetAPI.ObjectModel.Job.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Job__ctor_" data-uid="DuetAPI.ObjectModel.Job.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job__ctor" data-uid="DuetAPI.ObjectModel.Job.#ctor">
-  Job()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Job()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class Job  <a class="header-action link-secondary" title="View source" href="htt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Job_Build_" data-uid="DuetAPI.ObjectModel.Job.Build*"></a>
+  <a id="DuetAPI_ObjectModel_Job_Build_" data-uid="DuetAPI.ObjectModel.Job.Build*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_Build" data-uid="DuetAPI.ObjectModel.Job.Build">
-  Build
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Build</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Information about the current build or null if not available</p>
@@ -232,11 +240,47 @@ public Build? Build { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_Duration_" data-uid="DuetAPI.ObjectModel.Job.Duration*"></a>
+  <a id="DuetAPI_ObjectModel_Job_Descriptor_" data-uid="DuetAPI.ObjectModel.Job.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Job_Descriptor" data-uid="DuetAPI.ObjectModel.Job.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Job_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Job_Duration_" data-uid="DuetAPI.ObjectModel.Job.Duration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_Duration" data-uid="DuetAPI.ObjectModel.Job.Duration">
-  Duration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Duration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total active duration of the current job file (in s or null)</p>
@@ -265,11 +309,11 @@ public int? Duration { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_File_" data-uid="DuetAPI.ObjectModel.Job.File*"></a>
+  <a id="DuetAPI_ObjectModel_Job_File_" data-uid="DuetAPI.ObjectModel.Job.File*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_File" data-uid="DuetAPI.ObjectModel.Job.File">
-  File
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">File</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Information about the file being processed</p>
@@ -297,11 +341,11 @@ public int? Duration { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_FilePosition_" data-uid="DuetAPI.ObjectModel.Job.FilePosition*"></a>
+  <a id="DuetAPI_ObjectModel_Job_FilePosition_" data-uid="DuetAPI.ObjectModel.Job.FilePosition*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_FilePosition" data-uid="DuetAPI.ObjectModel.Job.FilePosition">
-  FilePosition
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FilePosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current position in the file being processed (in bytes or null)</p>
@@ -330,11 +374,11 @@ public long? FilePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_LastDuration_" data-uid="DuetAPI.ObjectModel.Job.LastDuration*"></a>
+  <a id="DuetAPI_ObjectModel_Job_LastDuration_" data-uid="DuetAPI.ObjectModel.Job.LastDuration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_LastDuration" data-uid="DuetAPI.ObjectModel.Job.LastDuration">
-  LastDuration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastDuration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total duration of the last job (in s or null)</p>
@@ -362,11 +406,11 @@ public long? FilePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_LastFileAborted_" data-uid="DuetAPI.ObjectModel.Job.LastFileAborted*"></a>
+  <a id="DuetAPI_ObjectModel_Job_LastFileAborted_" data-uid="DuetAPI.ObjectModel.Job.LastFileAborted*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_LastFileAborted" data-uid="DuetAPI.ObjectModel.Job.LastFileAborted">
-  LastFileAborted
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastFileAborted</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the last file was aborted (unexpected cancellation)</p>
@@ -395,11 +439,11 @@ public bool LastFileAborted { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_LastFileCancelled_" data-uid="DuetAPI.ObjectModel.Job.LastFileCancelled*"></a>
+  <a id="DuetAPI_ObjectModel_Job_LastFileCancelled_" data-uid="DuetAPI.ObjectModel.Job.LastFileCancelled*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_LastFileCancelled" data-uid="DuetAPI.ObjectModel.Job.LastFileCancelled">
-  LastFileCancelled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastFileCancelled</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the last file was cancelled (user cancelled)</p>
@@ -428,11 +472,11 @@ public bool LastFileCancelled { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_LastFileName_" data-uid="DuetAPI.ObjectModel.Job.LastFileName*"></a>
+  <a id="DuetAPI_ObjectModel_Job_LastFileName_" data-uid="DuetAPI.ObjectModel.Job.LastFileName*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_LastFileName" data-uid="DuetAPI.ObjectModel.Job.LastFileName">
-  LastFileName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastFileName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Name of the last file processed or null if none</p>
@@ -460,11 +504,11 @@ public bool LastFileCancelled { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_LastFileSimulated_" data-uid="DuetAPI.ObjectModel.Job.LastFileSimulated*"></a>
+  <a id="DuetAPI_ObjectModel_Job_LastFileSimulated_" data-uid="DuetAPI.ObjectModel.Job.LastFileSimulated*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_LastFileSimulated" data-uid="DuetAPI.ObjectModel.Job.LastFileSimulated">
-  LastFileSimulated
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastFileSimulated</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the last file processed was simulated</p>
@@ -496,11 +540,11 @@ public bool LastFileSimulated { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_LastWarmUpDuration_" data-uid="DuetAPI.ObjectModel.Job.LastWarmUpDuration*"></a>
+  <a id="DuetAPI_ObjectModel_Job_LastWarmUpDuration_" data-uid="DuetAPI.ObjectModel.Job.LastWarmUpDuration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_LastWarmUpDuration" data-uid="DuetAPI.ObjectModel.Job.LastWarmUpDuration">
-  LastWarmUpDuration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastWarmUpDuration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Warm-up duration of the last print or null if not available (in s)</p>
@@ -528,11 +572,11 @@ public bool LastFileSimulated { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_Layer_" data-uid="DuetAPI.ObjectModel.Job.Layer*"></a>
+  <a id="DuetAPI_ObjectModel_Job_Layer_" data-uid="DuetAPI.ObjectModel.Job.Layer*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_Layer" data-uid="DuetAPI.ObjectModel.Job.Layer">
-  Layer
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Layer</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Number of the current layer or null not available</p>
@@ -561,44 +605,11 @@ public int? Layer { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_LayerTime_" data-uid="DuetAPI.ObjectModel.Job.LayerTime*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Job_LayerTime" data-uid="DuetAPI.ObjectModel.Job.LayerTime">
-  LayerTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Time elapsed since the last layer change (in s or null)</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[Live]
-public float? LayerTime { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>?</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Job_Layers_" data-uid="DuetAPI.ObjectModel.Job.Layers*"></a>
+  <a id="DuetAPI_ObjectModel_Job_Layers_" data-uid="DuetAPI.ObjectModel.Job.Layers*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_Layers" data-uid="DuetAPI.ObjectModel.Job.Layers">
-  Layers
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Layers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Information about the past layers</p>
@@ -638,11 +649,44 @@ updates about this property to avoid memory leaks</p>
   </dl>
 
 
-  <a id="DuetAPI_ObjectModel_Job_PauseDuration_" data-uid="DuetAPI.ObjectModel.Job.PauseDuration*"></a>
+  <a id="DuetAPI_ObjectModel_Job_LayerTime_" data-uid="DuetAPI.ObjectModel.Job.LayerTime*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Job_LayerTime" data-uid="DuetAPI.ObjectModel.Job.LayerTime">
+    <span dir="auto">LayerTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Time elapsed since the last layer change (in s or null)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Live]
+public float? LayerTime { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Job_PauseDuration_" data-uid="DuetAPI.ObjectModel.Job.PauseDuration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_PauseDuration" data-uid="DuetAPI.ObjectModel.Job.PauseDuration">
-  PauseDuration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PauseDuration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total pause time since the job started</p>
@@ -671,11 +715,11 @@ public int? PauseDuration { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_RawExtrusion_" data-uid="DuetAPI.ObjectModel.Job.RawExtrusion*"></a>
+  <a id="DuetAPI_ObjectModel_Job_RawExtrusion_" data-uid="DuetAPI.ObjectModel.Job.RawExtrusion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_RawExtrusion" data-uid="DuetAPI.ObjectModel.Job.RawExtrusion">
-  RawExtrusion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RawExtrusion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total extrusion amount without extrusion factors applied (in mm)</p>
@@ -704,11 +748,11 @@ public float? RawExtrusion { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_TimesLeft_" data-uid="DuetAPI.ObjectModel.Job.TimesLeft*"></a>
+  <a id="DuetAPI_ObjectModel_Job_TimesLeft_" data-uid="DuetAPI.ObjectModel.Job.TimesLeft*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_TimesLeft" data-uid="DuetAPI.ObjectModel.Job.TimesLeft">
-  TimesLeft
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TimesLeft</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Estimated times left</p>
@@ -737,11 +781,46 @@ public TimesLeft TimesLeft { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_WarmUpDuration_" data-uid="DuetAPI.ObjectModel.Job.WarmUpDuration*"></a>
+  <a id="DuetAPI_ObjectModel_Job_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Job.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Job_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Job.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Job_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Job_WarmUpDuration_" data-uid="DuetAPI.ObjectModel.Job.WarmUpDuration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_WarmUpDuration" data-uid="DuetAPI.ObjectModel.Job.WarmUpDuration">
-  WarmUpDuration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WarmUpDuration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/Job.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Time needed to heat up the heaters (in s or null)</p>
@@ -774,11 +853,11 @@ public int? WarmUpDuration { get; set; }</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Job_Assign_" data-uid="DuetAPI.ObjectModel.Job.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Job_Assign_" data-uid="DuetAPI.ObjectModel.Job.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.Job.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -808,11 +887,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_Clone_" data-uid="DuetAPI.ObjectModel.Job.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Job_Clone_" data-uid="DuetAPI.ObjectModel.Job.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_Clone" data-uid="DuetAPI.ObjectModel.Job.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -844,11 +923,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Job.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Job_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Job.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Job_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Job.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Job_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Job_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Job.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Job_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Job.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -889,11 +1016,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Job_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Job.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Job_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Job.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Job_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Job.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Job_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Job.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Job.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -901,7 +1028,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -912,6 +1039,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -921,7 +1051,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Job_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Job_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

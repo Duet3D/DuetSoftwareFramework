@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -86,7 +92,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_TemperatureError" data-uid="DuetAPI.ObjectModel.TemperatureError" class="text-break">
-Enum TemperatureError  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/TemperatureError.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Enum TemperatureError</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/TemperatureError.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -114,62 +121,97 @@ public enum TemperatureError</code></pre>
   <h2 id="fields">Fields
 </h2>
   <dl class="parameters">
+    <dt id="DuetAPI_ObjectModel_TemperatureError_AmbientReadingTooHigh"><code>AmbientReadingTooHigh = 21</code></dt>
+  
+  <dd><p>Ambient reading too high (for composite sensors that read ambient temperature to calculate object temperature)</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_TemperatureError_AmbientReadingTooLow"><code>AmbientReadingTooLow = 20</code></dt>
+  
+  <dd><p>Ambient reading too low (for composite sensors that read ambient temperature to calculate object temperature)</p>
+</dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_BadResponse"><code>BadResponse = 11</code></dt>
-    <dd><p>Bad sensor response</p>
+  
+  <dd><p>Bad sensor response</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_BadVref"><code>BadVref = 16</code></dt>
-    <dd><p>Bad VREF detected</p>
+  
+  <dd><p>Bad VREF detected</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_BadVssa"><code>BadVssa = 17</code></dt>
-    <dd><p>Bad VSSA detected</p>
+  
+  <dd><p>Bad VSSA detected</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_BusBusy"><code>BusBusy = 10</code></dt>
-    <dd><p>Sensor bus is busy</p>
+  
+  <dd><p>Sensor bus is busy</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_HardwareError"><code>HardwareError = 7</code></dt>
-    <dd><p>Hardware error</p>
+  
+  <dd><p>Hardware error</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_InvalidOutputNumber"><code>InvalidOutputNumber = 9</code></dt>
-    <dd><p>Invalid output number</p>
+  
+  <dd><p>Invalid output number</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_IoError"><code>IoError = 6</code></dt>
-    <dd><p>IO error</p>
+  
+  <dd><p>IO error</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_NotInitialised"><code>NotInitialised = 13</code></dt>
-    <dd><p>Sensor not initialized</p>
+  
+  <dd><p>Sensor not initialized</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_NotReady"><code>NotReady = 8</code></dt>
-    <dd><p>Not ready</p>
+  
+  <dd><p>Not ready</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_Ok"><code>Ok = 0</code></dt>
-    <dd><p>Sensor is functional</p>
+  
+  <dd><p>Sensor is functional</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_OpenCircuit"><code>OpenCircuit = 4</code></dt>
-    <dd><p>Sensor circuit is open</p>
+  
+  <dd><p>Sensor circuit is open</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_OverOrUnderVoltage"><code>OverOrUnderVoltage = 15</code></dt>
-    <dd><p>Sensor exceeded min/max voltage</p>
+  
+  <dd><p>Sensor exceeded min/max voltage</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_TemperatureError_ReadingTooHigh"><code>ReadingTooHigh = 19</code></dt>
+  
+  <dd><p>Sensor reading too high</p>
+</dd>
+    <dt id="DuetAPI_ObjectModel_TemperatureError_ReadingTooLow"><code>ReadingTooLow = 18</code></dt>
+  
+  <dd><p>Sensor reading too low</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_ShortCircuit"><code>ShortCircuit = 1</code></dt>
-    <dd><p>Short circuit detected</p>
+  
+  <dd><p>Short circuit detected</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_ShortToGround"><code>ShortToGround = 3</code></dt>
-    <dd><p>Short to GND detected</p>
+  
+  <dd><p>Short to GND detected</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_ShortToVcc"><code>ShortToVcc = 2</code></dt>
-    <dd><p>Short to VCC detected</p>
+  
+  <dd><p>Short to VCC detected</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_Timeout"><code>Timeout = 5</code></dt>
-    <dd><p>Timeout while waiting for sensor data</p>
+  
+  <dd><p>Timeout while waiting for sensor data</p>
 </dd>
-    <dt id="DuetAPI_ObjectModel_TemperatureError_UnknownError"><code>UnknownError = 18</code></dt>
-    <dd><p>Unknown error</p>
+    <dt id="DuetAPI_ObjectModel_TemperatureError_UnknownError"><code>UnknownError = 22</code></dt>
+  
+  <dd><p>Unknown error</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_UnknownPort"><code>UnknownPort = 12</code></dt>
-    <dd><p>Unknown sensor port</p>
+  
+  <dd><p>Unknown sensor port</p>
 </dd>
     <dt id="DuetAPI_ObjectModel_TemperatureError_UnknownSensor"><code>UnknownSensor = 14</code></dt>
-    <dd><p>Unknown sensor</p>
+  
+  <dd><p>Unknown sensor</p>
 </dd>
   </dl>
 

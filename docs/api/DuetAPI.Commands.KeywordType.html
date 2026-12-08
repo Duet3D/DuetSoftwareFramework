@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -86,7 +92,8 @@
 
 
   <h1 id="DuetAPI_Commands_KeywordType" data-uid="DuetAPI.Commands.KeywordType" class="text-break">
-Enum KeywordType  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Code/KeywordType.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Enum KeywordType</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Code/KeywordType.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -115,43 +122,56 @@ public enum KeywordType : byte</code></pre>
 </h2>
   <dl class="parameters">
     <dt id="DuetAPI_Commands_KeywordType_Abort"><code>Abort = 6</code></dt>
-    <dd><p>Abort instruction</p>
+  
+  <dd><p>Abort instruction</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Break"><code>Break = 5</code></dt>
-    <dd><p>Break instruction</p>
+  
+  <dd><p>Break instruction</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Continue"><code>Continue = 10</code></dt>
-    <dd><p>Continue instruction</p>
+  
+  <dd><p>Continue instruction</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Echo"><code>Echo = 9</code></dt>
-    <dd><p>Echo operation</p>
+  
+  <dd><p>Echo operation</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Else"><code>Else = 3</code></dt>
-    <dd><p>Else condition</p>
+  
+  <dd><p>Else condition</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_ElseIf"><code>ElseIf = 2</code></dt>
-    <dd><p>Else-if condition</p>
+  
+  <dd><p>Else-if condition</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Global"><code>Global = 11</code></dt>
-    <dd><p>Global operation</p>
+  
+  <dd><p>Global operation</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_If"><code>If = 1</code></dt>
-    <dd><p>If condition</p>
+  
+  <dd><p>If condition</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_None"><code>None = 0</code></dt>
-    <dd><p>No conditional code</p>
+  
+  <dd><p>No conditional code</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Set"><code>Set = 8</code></dt>
-    <dd><p>Set operation</p>
+  
+  <dd><p>Set operation</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Skip"><code>Skip = 12</code></dt>
-    <dd><p>Skip the rest of the current line (no-op)</p>
+  
+  <dd><p>Skip the rest of the current line (no-op)</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_Var"><code>Var = 7</code></dt>
-    <dd><p>Var operation</p>
+  
+  <dd><p>Var operation</p>
 </dd>
     <dt id="DuetAPI_Commands_KeywordType_While"><code>While = 4</code></dt>
-    <dd><p>While condition</p>
+  
+  <dd><p>While condition</p>
 </dd>
   </dl>
 

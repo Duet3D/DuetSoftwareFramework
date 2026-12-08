@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetWebServer_Services_ModelObserver" data-uid="DuetWebServer.Services.ModelObserver" class="text-break">
-Class ModelObserver  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ModelObserver</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -166,11 +173,11 @@ Class ModelObserver  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetWebServer_Services_ModelObserver__ctor_" data-uid="DuetWebServer.Services.ModelObserver.#ctor*"></a>
+  <a id="DuetWebServer_Services_ModelObserver__ctor_" data-uid="DuetWebServer.Services.ModelObserver.#ctor*" data-overload></a>
 
-  <h3 id="DuetWebServer_Services_ModelObserver__ctor_Microsoft_Extensions_Configuration_IConfiguration_Microsoft_Extensions_Logging_ILogger_DuetWebServer_Services_ModelObserver__DuetWebServer_Singletons_IModelProvider_DuetWebServer_Singletons_ISessionStorage_" data-uid="DuetWebServer.Services.ModelObserver.#ctor(Microsoft.Extensions.Configuration.IConfiguration,Microsoft.Extensions.Logging.ILogger{DuetWebServer.Services.ModelObserver},DuetWebServer.Singletons.IModelProvider,DuetWebServer.Singletons.ISessionStorage)">
-  ModelObserver(IConfiguration, ILogger&lt;ModelObserver&gt;, IModelProvider, ISessionStorage)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetWebServer_Services_ModelObserver__ctor_Microsoft_Extensions_Options_IOptionsMonitor_DuetWebServer_Settings__Microsoft_Extensions_Logging_ILogger_DuetWebServer_Services_ModelObserver__DuetWebServer_Singletons_IModelProvider_DuetWebServer_Singletons_ISessionStorage_" data-uid="DuetWebServer.Services.ModelObserver.#ctor(Microsoft.Extensions.Options.IOptionsMonitor{DuetWebServer.Settings},Microsoft.Extensions.Logging.ILogger{DuetWebServer.Services.ModelObserver},DuetWebServer.Singletons.IModelProvider,DuetWebServer.Singletons.ISessionStorage)">
+    <span dir="auto">ModelObserver(IOptionsMonitor&lt;Settings&gt;, ILogger&lt;ModelObserver&gt;, IModelProvider, ISessionStorage)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Class used to observe the machine model</p>
@@ -178,13 +185,13 @@ Class ModelObserver  <a class="header-action link-secondary" title="View source"
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public ModelObserver(IConfiguration configuration, ILogger&lt;ModelObserver&gt; logger, IModelProvider modelProvider, ISessionStorage sessionStorage)</code></pre>
+    <pre><code class="lang-csharp hljs">public ModelObserver(IOptionsMonitor&lt;Settings&gt; settings, ILogger&lt;ModelObserver&gt; logger, IModelProvider modelProvider, ISessionStorage sessionStorage)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
-    <dt><code>configuration</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.configuration.iconfiguration">IConfiguration</a></dt>
-    <dd><p>App configuration</p>
+    <dt><code>settings</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.options.ioptionsmonitor-1">IOptionsMonitor</a>&lt;<a class="xref" href="DuetWebServer.Settings.html">Settings</a>&gt;</dt>
+    <dd><p>Application settings</p>
 </dd>
     <dt><code>logger</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.logging.ilogger-1">ILogger</a>&lt;<a class="xref" href="DuetWebServer.Services.ModelObserver.html">ModelObserver</a>&gt;</dt>
     <dd><p>Logger instance</p>
@@ -214,8 +221,8 @@ Class ModelObserver  <a class="header-action link-secondary" title="View source"
 
 
   <h3 id="DuetWebServer_Services_ModelObserver_CorsPolicy" data-uid="DuetWebServer.Services.ModelObserver.CorsPolicy">
-  CorsPolicy
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CorsPolicy</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configured CORS policy for cross-origin requests</p>
@@ -247,11 +254,11 @@ Class ModelObserver  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetWebServer_Services_ModelObserver_CheckWebSocketOrigin_" data-uid="DuetWebServer.Services.ModelObserver.CheckWebSocketOrigin*"></a>
+  <a id="DuetWebServer_Services_ModelObserver_CheckWebSocketOrigin_" data-uid="DuetWebServer.Services.ModelObserver.CheckWebSocketOrigin*" data-overload></a>
 
   <h3 id="DuetWebServer_Services_ModelObserver_CheckWebSocketOrigin_Microsoft_AspNetCore_Http_HttpContext_" data-uid="DuetWebServer.Services.ModelObserver.CheckWebSocketOrigin(Microsoft.AspNetCore.Http.HttpContext)">
-  CheckWebSocketOrigin(HttpContext)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CheckWebSocketOrigin(HttpContext)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check the origin of an incoming WebSocket request and set the status on error</p>
@@ -286,11 +293,11 @@ Class ModelObserver  <a class="header-action link-secondary" title="View source"
 
 
 
-  <a id="DuetWebServer_Services_ModelObserver_ExecuteAsync_" data-uid="DuetWebServer.Services.ModelObserver.ExecuteAsync*"></a>
+  <a id="DuetWebServer_Services_ModelObserver_ExecuteAsync_" data-uid="DuetWebServer.Services.ModelObserver.ExecuteAsync*" data-overload></a>
 
   <h3 id="DuetWebServer_Services_ModelObserver_ExecuteAsync_System_Threading_CancellationToken_" data-uid="DuetWebServer.Services.ModelObserver.ExecuteAsync(System.Threading.CancellationToken)">
-  ExecuteAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExecuteAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetWebServer/Services/ModelObserver.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Synchronize all registered endpoints and user sessions</p>

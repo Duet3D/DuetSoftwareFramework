@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_DSF" data-uid="DuetAPI.ObjectModel.DSF" class="text-break">
-Class DSF  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class DSF</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class DSF : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class DSF : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_DSF__ctor_" data-uid="DuetAPI.ObjectModel.DSF.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_DSF__ctor_" data-uid="DuetAPI.ObjectModel.DSF.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF__ctor" data-uid="DuetAPI.ObjectModel.DSF.#ctor">
-  DSF()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DSF()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_DSF_BuildDateTime_" data-uid="DuetAPI.ObjectModel.DSF.BuildDateTime*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_BuildDateTime_" data-uid="DuetAPI.ObjectModel.DSF.BuildDateTime*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_BuildDateTime" data-uid="DuetAPI.ObjectModel.DSF.BuildDateTime">
-  BuildDateTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BuildDateTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Datetime when DSF was built</p>
@@ -231,11 +239,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_CommunicationMethod_" data-uid="DuetAPI.ObjectModel.DSF.CommunicationMethod*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_CommunicationMethod_" data-uid="DuetAPI.ObjectModel.DSF.CommunicationMethod*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_CommunicationMethod" data-uid="DuetAPI.ObjectModel.DSF.CommunicationMethod">
-  CommunicationMethod
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CommunicationMethod</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Communication method used to talk to the firmware</p>
@@ -263,11 +271,47 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_HttpEndpoints_" data-uid="DuetAPI.ObjectModel.DSF.HttpEndpoints*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_Descriptor_" data-uid="DuetAPI.ObjectModel.DSF.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_DSF_Descriptor" data-uid="DuetAPI.ObjectModel.DSF.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_DSF_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_DSF_HttpEndpoints_" data-uid="DuetAPI.ObjectModel.DSF.HttpEndpoints*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_HttpEndpoints" data-uid="DuetAPI.ObjectModel.DSF.HttpEndpoints">
-  HttpEndpoints
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HttpEndpoints</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of registered third-party HTTP endpoints</p>
@@ -295,11 +339,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_Is64Bit_" data-uid="DuetAPI.ObjectModel.DSF.Is64Bit*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_Is64Bit_" data-uid="DuetAPI.ObjectModel.DSF.Is64Bit*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_Is64Bit" data-uid="DuetAPI.ObjectModel.DSF.Is64Bit">
-  Is64Bit
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Is64Bit</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the process is 64-bit</p>
@@ -327,11 +371,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_PluginSupport_" data-uid="DuetAPI.ObjectModel.DSF.PluginSupport*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_PluginSupport_" data-uid="DuetAPI.ObjectModel.DSF.PluginSupport*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_PluginSupport" data-uid="DuetAPI.ObjectModel.DSF.PluginSupport">
-  PluginSupport
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PluginSupport</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if DSF allows the installation and usage of third-party plugins</p>
@@ -359,11 +403,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_RootPluginSupport_" data-uid="DuetAPI.ObjectModel.DSF.RootPluginSupport*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_RootPluginSupport_" data-uid="DuetAPI.ObjectModel.DSF.RootPluginSupport*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_RootPluginSupport" data-uid="DuetAPI.ObjectModel.DSF.RootPluginSupport">
-  RootPluginSupport
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RootPluginSupport</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if DSF allows the installation and usage of third-party root plugins (potentially dangerous, disabled by default)</p>
@@ -394,11 +438,46 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_UserSessions_" data-uid="DuetAPI.ObjectModel.DSF.UserSessions*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.DSF.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_DSF_TypeDescriptor" data-uid="DuetAPI.ObjectModel.DSF.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_DSF_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_DSF_UserSessions_" data-uid="DuetAPI.ObjectModel.DSF.UserSessions*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_UserSessions" data-uid="DuetAPI.ObjectModel.DSF.UserSessions">
-  UserSessions
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UserSessions</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of user sessions</p>
@@ -426,11 +505,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_Version_" data-uid="DuetAPI.ObjectModel.DSF.Version*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_Version_" data-uid="DuetAPI.ObjectModel.DSF.Version*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_Version" data-uid="DuetAPI.ObjectModel.DSF.Version">
-  Version
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Version</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/SBC/DSF/DSF.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Version of Duet Software Framework (provided by Duet Control Server)</p>
@@ -462,11 +541,11 @@ Class DSF  <a class="header-action link-secondary" title="View source" href="htt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_DSF_Assign_" data-uid="DuetAPI.ObjectModel.DSF.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_Assign_" data-uid="DuetAPI.ObjectModel.DSF.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.DSF.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -496,11 +575,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_Clone_" data-uid="DuetAPI.ObjectModel.DSF.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_Clone_" data-uid="DuetAPI.ObjectModel.DSF.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_Clone" data-uid="DuetAPI.ObjectModel.DSF.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -532,11 +611,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.DSF.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.DSF.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_DSF_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.DSF.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_DSF_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_DSF_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.DSF.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_DSF_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.DSF.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -577,11 +704,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_DSF_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.DSF.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_DSF_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.DSF.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_DSF_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.DSF.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_DSF_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.DSF.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/DSF.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -589,7 +716,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -600,6 +727,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -609,7 +739,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_DSF_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_DSF_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

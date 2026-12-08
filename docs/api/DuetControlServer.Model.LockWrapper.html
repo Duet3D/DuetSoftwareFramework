@@ -1,10 +1,10 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
-      <title>Class LockWrapper </title>
+      <title>Struct LockWrapper </title>
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <meta name="title" content="Class LockWrapper ">
+      <meta name="title" content="Struct LockWrapper ">
       
       <meta name="description" content="Wrapper around the lock which notifies subscribers whenever an update has been processed. It is also able to detect the origin of model-related deadlocks">
       <link rel="icon" href="../favicon.ico">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Model_LockWrapper" data-uid="DuetControlServer.Model.LockWrapper" class="text-break">
-Class LockWrapper  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/LockWrapper.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Struct LockWrapper</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/LockWrapper.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -99,19 +106,12 @@ It is also able to detect the origin of model-related deadlocks</p>
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class LockWrapper : IDisposable</code></pre>
+    <pre><code class="lang-csharp hljs">public readonly struct LockWrapper : IDisposable</code></pre>
   </div>
 
 
 
 
-  <dl class="typelist inheritance">
-    <dt>Inheritance</dt>
-    <dd>
-      <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
-      <div><span class="xref">LockWrapper</span></div>
-    </dd>
-  </dl>
 
   <dl class="typelist implements">
     <dt>Implements</dt>
@@ -125,13 +125,16 @@ It is also able to detect the origin of model-related deadlocks</p>
     <dt>Inherited Members</dt>
     <dd>
     <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.valuetype.equals">ValueType.Equals(object)</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.valuetype.gethashcode">ValueType.GetHashCode()</a>
+    </div>
+    <div>
+      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.valuetype.tostring">ValueType.ToString()</a>
+    </div>
+    <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gettype">object.GetType()</a>
-    </div>
-    <div>
-      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.tostring">object.ToString()</a>
-    </div>
-    <div>
-      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object)">object.Equals(object)</a>
     </div>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.equals#system-object-equals(system-object-system-object)">object.Equals(object, object)</a>
@@ -139,25 +142,26 @@ It is also able to detect the origin of model-related deadlocks</p>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.referenceequals">object.ReferenceEquals(object, object)</a>
     </div>
-    <div>
-      <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object.gethashcode">object.GetHashCode()</a>
-    </div>
   </dd></dl>
 
 
 
 
+  <h2 id="DuetControlServer_Model_LockWrapper_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>This is a struct so the object model accessors do not allocate on every lock acquisition.
+Do not box instances into IDisposable unless the lock is actually held long-term</p>
+</div>
 
 
   <h2 class="section" id="constructors">Constructors
 </h2>
 
 
-  <a id="DuetControlServer_Model_LockWrapper__ctor_" data-uid="DuetControlServer.Model.LockWrapper.#ctor*"></a>
+  <a id="DuetControlServer_Model_LockWrapper__ctor_" data-uid="DuetControlServer.Model.LockWrapper.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_LockWrapper__ctor_System_IDisposable_System_Boolean_DuetControlServer_Model_LockWrapper_OnUpdatedHandler_Microsoft_Extensions_Hosting_IHostApplicationLifetime_DuetControlServer_Model_ObjectModel_Microsoft_Extensions_Logging_ILogger_Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.Model.LockWrapper.#ctor(System.IDisposable,System.Boolean,DuetControlServer.Model.LockWrapper.OnUpdatedHandler,Microsoft.Extensions.Hosting.IHostApplicationLifetime,DuetControlServer.Model.ObjectModel,Microsoft.Extensions.Logging.ILogger,Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  LockWrapper(IDisposable, bool, OnUpdatedHandler, IHostApplicationLifetime, ObjectModel, ILogger, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/LockWrapper.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LockWrapper(IDisposable, bool, OnUpdatedHandler, IHostApplicationLifetime, ObjectModel, ILogger, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/LockWrapper.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor of the lock wrapper</p>
@@ -208,11 +212,11 @@ It is also able to detect the origin of model-related deadlocks</p>
 </h2>
 
 
-  <a id="DuetControlServer_Model_LockWrapper_Dispose_" data-uid="DuetControlServer.Model.LockWrapper.Dispose*"></a>
+  <a id="DuetControlServer_Model_LockWrapper_Dispose_" data-uid="DuetControlServer.Model.LockWrapper.Dispose*" data-overload></a>
 
   <h3 id="DuetControlServer_Model_LockWrapper_Dispose" data-uid="DuetControlServer.Model.LockWrapper.Dispose">
-  Dispose()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Model/LockWrapper.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Dispose()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Model/LockWrapper.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Dispose method that is called when the lock is released</p>

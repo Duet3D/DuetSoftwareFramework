@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_CurrentMove" data-uid="DuetAPI.ObjectModel.CurrentMove" class="text-break">
-Class CurrentMove  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CurrentMove</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class CurrentMove  <a class="header-action link-secondary" title="View source" h
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class CurrentMove : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class CurrentMove : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class CurrentMove  <a class="header-action link-secondary" title="View source" h
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class CurrentMove  <a class="header-action link-secondary" title="View source" h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove__ctor_" data-uid="DuetAPI.ObjectModel.CurrentMove.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove__ctor_" data-uid="DuetAPI.ObjectModel.CurrentMove.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove__ctor" data-uid="DuetAPI.ObjectModel.CurrentMove.#ctor">
-  CurrentMove()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CurrentMove()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class CurrentMove  <a class="header-action link-secondary" title="View source" h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_Acceleration_" data-uid="DuetAPI.ObjectModel.CurrentMove.Acceleration*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_Acceleration_" data-uid="DuetAPI.ObjectModel.CurrentMove.Acceleration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_Acceleration" data-uid="DuetAPI.ObjectModel.CurrentMove.Acceleration">
-  Acceleration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Acceleration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Acceleration of the current move (in mm/s^2)</p>
@@ -232,11 +240,11 @@ public float Acceleration { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_Deceleration_" data-uid="DuetAPI.ObjectModel.CurrentMove.Deceleration*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_Deceleration_" data-uid="DuetAPI.ObjectModel.CurrentMove.Deceleration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_Deceleration" data-uid="DuetAPI.ObjectModel.CurrentMove.Deceleration">
-  Deceleration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Deceleration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Deceleration of the current move (in mm/s^2)</p>
@@ -265,11 +273,47 @@ public float Deceleration { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_Distance_" data-uid="DuetAPI.ObjectModel.CurrentMove.Distance*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_Descriptor_" data-uid="DuetAPI.ObjectModel.CurrentMove.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_CurrentMove_Descriptor" data-uid="DuetAPI.ObjectModel.CurrentMove.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_CurrentMove_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_CurrentMove_Distance_" data-uid="DuetAPI.ObjectModel.CurrentMove.Distance*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_Distance" data-uid="DuetAPI.ObjectModel.CurrentMove.Distance">
-  Distance
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Distance</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total distance of the current move (in mm)</p>
@@ -298,11 +342,11 @@ public float Distance { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_Duration_" data-uid="DuetAPI.ObjectModel.CurrentMove.Duration*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_Duration_" data-uid="DuetAPI.ObjectModel.CurrentMove.Duration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_Duration" data-uid="DuetAPI.ObjectModel.CurrentMove.Duration">
-  Duration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Duration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Duration of the current move (in s)</p>
@@ -331,11 +375,11 @@ public float Duration { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_ExtrusionRate_" data-uid="DuetAPI.ObjectModel.CurrentMove.ExtrusionRate*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_ExtrusionRate_" data-uid="DuetAPI.ObjectModel.CurrentMove.ExtrusionRate*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_ExtrusionRate" data-uid="DuetAPI.ObjectModel.CurrentMove.ExtrusionRate">
-  ExtrusionRate
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExtrusionRate</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current extrusion rate (in mm/s)</p>
@@ -364,11 +408,44 @@ public float ExtrusionRate { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_LaserPwm_" data-uid="DuetAPI.ObjectModel.CurrentMove.LaserPwm*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_FilePosition_" data-uid="DuetAPI.ObjectModel.CurrentMove.FilePosition*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_CurrentMove_FilePosition" data-uid="DuetAPI.ObjectModel.CurrentMove.FilePosition">
+    <span dir="auto">FilePosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Position in the job file of the move being executed (in bytes or null)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Live]
+public long? FilePosition { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int64">long</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_CurrentMove_LaserPwm_" data-uid="DuetAPI.ObjectModel.CurrentMove.LaserPwm*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_LaserPwm" data-uid="DuetAPI.ObjectModel.CurrentMove.LaserPwm">
-  LaserPwm
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LaserPwm</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Laser PWM of the current move (0..1) or null if not applicable</p>
@@ -397,11 +474,11 @@ public float? LaserPwm { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_RequestedSpeed_" data-uid="DuetAPI.ObjectModel.CurrentMove.RequestedSpeed*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_RequestedSpeed_" data-uid="DuetAPI.ObjectModel.CurrentMove.RequestedSpeed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_RequestedSpeed" data-uid="DuetAPI.ObjectModel.CurrentMove.RequestedSpeed">
-  RequestedSpeed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RequestedSpeed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Requested speed of the current move (in mm/s)</p>
@@ -430,11 +507,11 @@ public float RequestedSpeed { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_TopSpeed_" data-uid="DuetAPI.ObjectModel.CurrentMove.TopSpeed*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_TopSpeed_" data-uid="DuetAPI.ObjectModel.CurrentMove.TopSpeed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_TopSpeed" data-uid="DuetAPI.ObjectModel.CurrentMove.TopSpeed">
-  TopSpeed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TopSpeed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/CurrentMove.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Top speed of the current move (in mm/s)</p>
@@ -463,15 +540,50 @@ public float TopSpeed { get; set; }</code></pre>
 
 
 
+  <a id="DuetAPI_ObjectModel_CurrentMove_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.CurrentMove.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_CurrentMove_TypeDescriptor" data-uid="DuetAPI.ObjectModel.CurrentMove.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_CurrentMove_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_Assign_" data-uid="DuetAPI.ObjectModel.CurrentMove.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_Assign_" data-uid="DuetAPI.ObjectModel.CurrentMove.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.CurrentMove.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -501,11 +613,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_Clone_" data-uid="DuetAPI.ObjectModel.CurrentMove.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_Clone_" data-uid="DuetAPI.ObjectModel.CurrentMove.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_Clone" data-uid="DuetAPI.ObjectModel.CurrentMove.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -537,11 +649,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.CurrentMove.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.CurrentMove.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_CurrentMove_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.CurrentMove.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_CurrentMove_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.CurrentMove.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.CurrentMove.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -582,11 +742,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.CurrentMove.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.CurrentMove.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.CurrentMove.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.CurrentMove.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/CurrentMove.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -594,7 +754,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -605,6 +765,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -614,7 +777,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_CurrentMove_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

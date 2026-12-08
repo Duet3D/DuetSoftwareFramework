@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_LedStrip" data-uid="DuetAPI.ObjectModel.LedStrip" class="text-break">
-Class LedStrip  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class LedStrip</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class LedStrip : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class LedStrip : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip__ctor_" data-uid="DuetAPI.ObjectModel.LedStrip.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip__ctor_" data-uid="DuetAPI.ObjectModel.LedStrip.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip__ctor" data-uid="DuetAPI.ObjectModel.LedStrip.#ctor">
-  LedStrip()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LedStrip()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_Board_" data-uid="DuetAPI.ObjectModel.LedStrip.Board*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_Board_" data-uid="DuetAPI.ObjectModel.LedStrip.Board*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_Board" data-uid="DuetAPI.ObjectModel.LedStrip.Board">
-  Board
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Board</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Board address of the corresponding pin</p>
@@ -231,11 +239,11 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_ColorOrder_" data-uid="DuetAPI.ObjectModel.LedStrip.ColorOrder*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_ColorOrder_" data-uid="DuetAPI.ObjectModel.LedStrip.ColorOrder*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_ColorOrder" data-uid="DuetAPI.ObjectModel.LedStrip.ColorOrder">
-  ColorOrder
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ColorOrder</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Order in which colour components are sent to the strip</p>
@@ -263,11 +271,47 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_MaxLeds_" data-uid="DuetAPI.ObjectModel.LedStrip.MaxLeds*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_Descriptor_" data-uid="DuetAPI.ObjectModel.LedStrip.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_LedStrip_Descriptor" data-uid="DuetAPI.ObjectModel.LedStrip.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_LedStrip_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_LedStrip_MaxLeds_" data-uid="DuetAPI.ObjectModel.LedStrip.MaxLeds*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_MaxLeds" data-uid="DuetAPI.ObjectModel.LedStrip.MaxLeds">
-  MaxLeds
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxLeds</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of LEDs that can be addressed on this strip</p>
@@ -295,11 +339,11 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_Pin_" data-uid="DuetAPI.ObjectModel.LedStrip.Pin*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_Pin_" data-uid="DuetAPI.ObjectModel.LedStrip.Pin*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_Pin" data-uid="DuetAPI.ObjectModel.LedStrip.Pin">
-  Pin
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Pin</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Name of the pin this LED strip is connected to</p>
@@ -327,11 +371,11 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_StopMovement_" data-uid="DuetAPI.ObjectModel.LedStrip.StopMovement*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_StopMovement_" data-uid="DuetAPI.ObjectModel.LedStrip.StopMovement*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_StopMovement" data-uid="DuetAPI.ObjectModel.LedStrip.StopMovement">
-  StopMovement
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StopMovement</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if this strip is bit-banged and therefore requires motion to be stopped before sending a command</p>
@@ -359,11 +403,11 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_Type_" data-uid="DuetAPI.ObjectModel.LedStrip.Type*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_Type_" data-uid="DuetAPI.ObjectModel.LedStrip.Type*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_Type" data-uid="DuetAPI.ObjectModel.LedStrip.Type">
-  Type
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Type</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/LedStrips/LedStrip.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Type of this LED strip</p>
@@ -391,15 +435,50 @@ Class LedStrip  <a class="header-action link-secondary" title="View source" href
 
 
 
+  <a id="DuetAPI_ObjectModel_LedStrip_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.LedStrip.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_LedStrip_TypeDescriptor" data-uid="DuetAPI.ObjectModel.LedStrip.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_LedStrip_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_Assign_" data-uid="DuetAPI.ObjectModel.LedStrip.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_Assign_" data-uid="DuetAPI.ObjectModel.LedStrip.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.LedStrip.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -429,11 +508,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_Clone_" data-uid="DuetAPI.ObjectModel.LedStrip.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_Clone_" data-uid="DuetAPI.ObjectModel.LedStrip.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_Clone" data-uid="DuetAPI.ObjectModel.LedStrip.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -465,11 +544,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.LedStrip.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.LedStrip.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_LedStrip_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.LedStrip.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_LedStrip_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_LedStrip_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.LedStrip.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LedStrip_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.LedStrip.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -510,11 +637,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_LedStrip_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.LedStrip.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_LedStrip_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.LedStrip.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_LedStrip_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.LedStrip.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_LedStrip_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.LedStrip.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LedStrip.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -522,7 +649,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -533,6 +660,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -542,7 +672,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_LedStrip_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_LedStrip_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_IPC_Server" data-uid="DuetControlServer.IPC.Server" class="text-break">
-Class Server  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Server</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -162,11 +169,11 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Server__ctor_" data-uid="DuetControlServer.IPC.Server.#ctor*"></a>
+  <a id="DuetControlServer_IPC_Server__ctor_" data-uid="DuetControlServer.IPC.Server.#ctor*" data-overload></a>
 
-  <h3 id="DuetControlServer_IPC_Server__ctor_DuetControlServer_Commands_CommandFactory_DuetControlServer_IPC_Processors_ProcessorFactory_DuetControlServer_IPC_LockManager_DuetControlServer_Model_ObjectModel_Microsoft_Extensions_Hosting_IHostApplicationLifetime_Microsoft_Extensions_Logging_ILogger_DuetControlServer_IPC_Server__Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.IPC.Server.#ctor(DuetControlServer.Commands.CommandFactory,DuetControlServer.IPC.Processors.ProcessorFactory,DuetControlServer.IPC.LockManager,DuetControlServer.Model.ObjectModel,Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILogger{DuetControlServer.IPC.Server},Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  Server(CommandFactory, ProcessorFactory, LockManager, ObjectModel, IHostApplicationLifetime, ILogger&lt;Server&gt;, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_IPC_Server__ctor_DuetControlServer_Commands_CommandFactory_DuetControlServer_IPC_Processors_ProcessorFactory_DuetControlServer_Model_ObjectModel_Microsoft_Extensions_Hosting_IHostApplicationLifetime_Microsoft_Extensions_Logging_ILogger_DuetControlServer_IPC_Server__Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.IPC.Server.#ctor(DuetControlServer.Commands.CommandFactory,DuetControlServer.IPC.Processors.ProcessorFactory,DuetControlServer.Model.ObjectModel,Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Logging.ILogger{DuetControlServer.IPC.Server},Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
+    <span dir="auto">Server(CommandFactory, ProcessorFactory, ObjectModel, IHostApplicationLifetime, ILogger&lt;Server&gt;, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Class that holds main functionality for inter-process communication</p>
@@ -174,7 +181,7 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Server(CommandFactory commandFactory, ProcessorFactory processorFactory, LockManager lockManager, ObjectModel model, IHostApplicationLifetime lifetime, ILogger&lt;Server&gt; logger, IOptions&lt;Settings&gt; settings)</code></pre>
+    <pre><code class="lang-csharp hljs">public Server(CommandFactory commandFactory, ProcessorFactory processorFactory, ObjectModel model, IHostApplicationLifetime lifetime, ILogger&lt;Server&gt; logger, IOptions&lt;Settings&gt; settings)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -184,9 +191,6 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
 </dd>
     <dt><code>processorFactory</code> <a class="xref" href="DuetControlServer.IPC.Processors.ProcessorFactory.html">ProcessorFactory</a></dt>
     <dd><p>Factory to create connection processors</p>
-</dd>
-    <dt><code>lockManager</code> <a class="xref" href="DuetControlServer.IPC.LockManager.html">LockManager</a></dt>
-    <dd><p>Lock manager to handle read/write locks</p>
 </dd>
     <dt><code>model</code> <a class="xref" href="DuetControlServer.Model.ObjectModel.html">ObjectModel</a></dt>
     <dd><p>Object model</p>
@@ -219,8 +223,8 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
 
 
   <h3 id="DuetControlServer_IPC_Server_MinimumProtocolVersion" data-uid="DuetControlServer.IPC.Server.MinimumProtocolVersion">
-  MinimumProtocolVersion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MinimumProtocolVersion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum supported protocol version number</p>
@@ -258,11 +262,11 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
 </h2>
 
 
-  <a id="DuetControlServer_IPC_Server_ExecuteAsync_" data-uid="DuetControlServer.IPC.Server.ExecuteAsync*"></a>
+  <a id="DuetControlServer_IPC_Server_ExecuteAsync_" data-uid="DuetControlServer.IPC.Server.ExecuteAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Server_ExecuteAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Server.ExecuteAsync(System.Threading.CancellationToken)">
-  ExecuteAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExecuteAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Process incoming connections</p>
@@ -296,11 +300,11 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
 
 
 
-  <a id="DuetControlServer_IPC_Server_PrintDiagnostics_" data-uid="DuetControlServer.IPC.Server.PrintDiagnostics*"></a>
+  <a id="DuetControlServer_IPC_Server_PrintDiagnostics_" data-uid="DuetControlServer.IPC.Server.PrintDiagnostics*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Server_PrintDiagnostics_System_Text_StringBuilder_" data-uid="DuetControlServer.IPC.Server.PrintDiagnostics(System.Text.StringBuilder)">
-  PrintDiagnostics(StringBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintDiagnostics(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Print diagnostics</p>
@@ -329,11 +333,11 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
 
 
 
-  <a id="DuetControlServer_IPC_Server_StartAsync_" data-uid="DuetControlServer.IPC.Server.StartAsync*"></a>
+  <a id="DuetControlServer_IPC_Server_StartAsync_" data-uid="DuetControlServer.IPC.Server.StartAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Server_StartAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Server.StartAsync(System.Threading.CancellationToken)">
-  StartAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StartAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Initialize the IPC subsystem and start listening for connections</p>
@@ -366,11 +370,11 @@ public sealed class Server : BackgroundService, IHostedService, IDisposable, IDi
 
 
 
-  <a id="DuetControlServer_IPC_Server_StopAsync_" data-uid="DuetControlServer.IPC.Server.StopAsync*"></a>
+  <a id="DuetControlServer_IPC_Server_StopAsync_" data-uid="DuetControlServer.IPC.Server.StopAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_IPC_Server_StopAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.IPC.Server.StopAsync(System.Threading.CancellationToken)">
-  StopAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StopAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/IPC/Server.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Stop the IPC server and close the UNIX socket</p>

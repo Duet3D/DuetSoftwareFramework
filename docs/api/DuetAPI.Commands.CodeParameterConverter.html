@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_Commands_CodeParameterConverter" data-uid="DuetAPI.Commands.CodeParameterConverter" class="text-break">
-Class CodeParameterConverter  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CodeParameterConverter</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -163,11 +170,11 @@ Class CodeParameterConverter  <a class="header-action link-secondary" title="Vie
 </h2>
 
 
-  <a id="DuetAPI_Commands_CodeParameterConverter__ctor_" data-uid="DuetAPI.Commands.CodeParameterConverter.#ctor*"></a>
+  <a id="DuetAPI_Commands_CodeParameterConverter__ctor_" data-uid="DuetAPI.Commands.CodeParameterConverter.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_CodeParameterConverter__ctor" data-uid="DuetAPI.Commands.CodeParameterConverter.#ctor">
-  CodeParameterConverter()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CodeParameterConverter()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -193,15 +200,14 @@ Class CodeParameterConverter  <a class="header-action link-secondary" title="Vie
 </h2>
 
 
-  <a id="DuetAPI_Commands_CodeParameterConverter_Read_" data-uid="DuetAPI.Commands.CodeParameterConverter.Read*"></a>
+  <a id="DuetAPI_Commands_CodeParameterConverter_Read_" data-uid="DuetAPI.Commands.CodeParameterConverter.Read*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_CodeParameterConverter_Read_System_Text_Json_Utf8JsonReader__System_Type_System_Text_Json_JsonSerializerOptions_" data-uid="DuetAPI.Commands.CodeParameterConverter.Read(System.Text.Json.Utf8JsonReader@,System.Type,System.Text.Json.JsonSerializerOptions)">
-  Read(ref Utf8JsonReader, Type, JsonSerializerOptions)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Read(ref Utf8JsonReader, Type, JsonSerializerOptions)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Read a CodeParameter object from JSON</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -211,21 +217,17 @@ Class CodeParameterConverter  <a class="header-action link-secondary" title="Vie
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>reader</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.utf8jsonreader">Utf8JsonReader</a></dt>
-    <dd><p>JSON reader</p>
-</dd>
+    <dd></dd>
     <dt><code>typeToConvert</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.type">Type</a></dt>
-    <dd><p>Type to convert</p>
-</dd>
+    <dd></dd>
     <dt><code>options</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions">JsonSerializerOptions</a></dt>
-    <dd><p>Serializer options</p>
-</dd>
+    <dd></dd>
   </dl>
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
     <dt><a class="xref" href="DuetAPI.Commands.CodeParameter.html">CodeParameter</a></dt>
-    <dd><p>Read value</p>
-</dd>
+    <dd></dd>
   </dl>
 
 
@@ -238,15 +240,14 @@ Class CodeParameterConverter  <a class="header-action link-secondary" title="Vie
 
 
 
-  <a id="DuetAPI_Commands_CodeParameterConverter_Write_" data-uid="DuetAPI.Commands.CodeParameterConverter.Write*"></a>
+  <a id="DuetAPI_Commands_CodeParameterConverter_Write_" data-uid="DuetAPI.Commands.CodeParameterConverter.Write*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_CodeParameterConverter_Write_System_Text_Json_Utf8JsonWriter_DuetAPI_Commands_CodeParameter_System_Text_Json_JsonSerializerOptions_" data-uid="DuetAPI.Commands.CodeParameterConverter.Write(System.Text.Json.Utf8JsonWriter,DuetAPI.Commands.CodeParameter,System.Text.Json.JsonSerializerOptions)">
-  Write(Utf8JsonWriter, CodeParameter, JsonSerializerOptions)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Write(Utf8JsonWriter, CodeParameter, JsonSerializerOptions)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Code/Parameter.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Write a CodeParameter to JSON</p>
-</div>
+  <div class="markdown level1 summary"></div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
@@ -256,14 +257,11 @@ Class CodeParameterConverter  <a class="header-action link-secondary" title="Vie
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>writer</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.utf8jsonwriter">Utf8JsonWriter</a></dt>
-    <dd><p>JSON writer</p>
-</dd>
+    <dd></dd>
     <dt><code>value</code> <a class="xref" href="DuetAPI.Commands.CodeParameter.html">CodeParameter</a></dt>
-    <dd><p>Value to serialize</p>
-</dd>
+    <dd></dd>
     <dt><code>options</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonserializeroptions">JsonSerializerOptions</a></dt>
-    <dd><p>Write options</p>
-</dd>
+    <dd></dd>
   </dl>
 
 

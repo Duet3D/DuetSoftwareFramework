@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Axis" data-uid="DuetAPI.ObjectModel.Axis" class="text-break">
-Class Axis  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Axis</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Axis : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class Axis : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Axis__ctor_" data-uid="DuetAPI.ObjectModel.Axis.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Axis__ctor_" data-uid="DuetAPI.ObjectModel.Axis.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis__ctor" data-uid="DuetAPI.ObjectModel.Axis.#ctor">
-  Axis()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Axis()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -201,8 +209,8 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
   <h3 id="DuetAPI_ObjectModel_Axis_Letters" data-uid="DuetAPI.ObjectModel.Axis.Letters">
-  Letters
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Letters</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of supported axis letters</p>
@@ -234,11 +242,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Acceleration_" data-uid="DuetAPI.ObjectModel.Axis.Acceleration*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Acceleration_" data-uid="DuetAPI.ObjectModel.Axis.Acceleration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Acceleration" data-uid="DuetAPI.ObjectModel.Axis.Acceleration">
-  Acceleration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Acceleration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Acceleration of this axis (in mm/s^2)</p>
@@ -266,11 +274,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Babystep_" data-uid="DuetAPI.ObjectModel.Axis.Babystep*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Babystep_" data-uid="DuetAPI.ObjectModel.Axis.Babystep*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Babystep" data-uid="DuetAPI.ObjectModel.Axis.Babystep">
-  Babystep
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Babystep</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Babystep amount (in mm)</p>
@@ -298,11 +306,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Backlash_" data-uid="DuetAPI.ObjectModel.Axis.Backlash*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Backlash_" data-uid="DuetAPI.ObjectModel.Axis.Backlash*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Backlash" data-uid="DuetAPI.ObjectModel.Axis.Backlash">
-  Backlash
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Backlash</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configured backlash of this axis (in mm)</p>
@@ -330,14 +338,15 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Current_" data-uid="DuetAPI.ObjectModel.Axis.Current*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Current_" data-uid="DuetAPI.ObjectModel.Axis.Current*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Current" data-uid="DuetAPI.ObjectModel.Axis.Current">
-  Current
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Current</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Motor current (in mA)</p>
+  <div class="markdown level1 summary"><p>Configured motor current (in mA) as set by M906.
+The actual current may be lower because the driver quantises it and caps it at its own maximum</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -362,11 +371,47 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Drivers_" data-uid="DuetAPI.ObjectModel.Axis.Drivers*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Descriptor_" data-uid="DuetAPI.ObjectModel.Axis.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Axis_Descriptor" data-uid="DuetAPI.ObjectModel.Axis.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Axis_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Axis_Drivers_" data-uid="DuetAPI.ObjectModel.Axis.Drivers*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Drivers" data-uid="DuetAPI.ObjectModel.Axis.Drivers">
-  Drivers
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Drivers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of the assigned drivers</p>
@@ -394,11 +439,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Homed_" data-uid="DuetAPI.ObjectModel.Axis.Homed*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Homed_" data-uid="DuetAPI.ObjectModel.Axis.Homed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Homed" data-uid="DuetAPI.ObjectModel.Axis.Homed">
-  Homed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Homed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether or not the axis is homed</p>
@@ -426,11 +471,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Jerk_" data-uid="DuetAPI.ObjectModel.Axis.Jerk*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Jerk_" data-uid="DuetAPI.ObjectModel.Axis.Jerk*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Jerk" data-uid="DuetAPI.ObjectModel.Axis.Jerk">
-  Jerk
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Jerk</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Motor jerk (in mm/min)</p>
@@ -458,11 +503,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Letter_" data-uid="DuetAPI.ObjectModel.Axis.Letter*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Letter_" data-uid="DuetAPI.ObjectModel.Axis.Letter*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Letter" data-uid="DuetAPI.ObjectModel.Axis.Letter">
-  Letter
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Letter</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Letter of this axis</p>
@@ -490,11 +535,11 @@ Class Axis  <a class="header-action link-secondary" title="View source" href="ht
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_MachinePosition_" data-uid="DuetAPI.ObjectModel.Axis.MachinePosition*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_MachinePosition_" data-uid="DuetAPI.ObjectModel.Axis.MachinePosition*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_MachinePosition" data-uid="DuetAPI.ObjectModel.Axis.MachinePosition">
-  MachinePosition
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MachinePosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current machine position (in mm) or null if unknown/unset</p>
@@ -526,11 +571,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Max_" data-uid="DuetAPI.ObjectModel.Axis.Max*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Max_" data-uid="DuetAPI.ObjectModel.Axis.Max*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Max" data-uid="DuetAPI.ObjectModel.Axis.Max">
-  Max
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Max</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum travel of this axis (in mm)</p>
@@ -558,11 +603,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_MaxProbed_" data-uid="DuetAPI.ObjectModel.Axis.MaxProbed*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_MaxProbed_" data-uid="DuetAPI.ObjectModel.Axis.MaxProbed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_MaxProbed" data-uid="DuetAPI.ObjectModel.Axis.MaxProbed">
-  MaxProbed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxProbed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether the axis maximum was probed</p>
@@ -590,11 +635,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Microstepping_" data-uid="DuetAPI.ObjectModel.Axis.Microstepping*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Microstepping_" data-uid="DuetAPI.ObjectModel.Axis.Microstepping*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Microstepping" data-uid="DuetAPI.ObjectModel.Axis.Microstepping">
-  Microstepping
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Microstepping</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Microstepping configuration</p>
@@ -622,11 +667,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Min_" data-uid="DuetAPI.ObjectModel.Axis.Min*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Min_" data-uid="DuetAPI.ObjectModel.Axis.Min*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Min" data-uid="DuetAPI.ObjectModel.Axis.Min">
-  Min
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Min</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum travel of this axis (in mm)</p>
@@ -654,11 +699,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_MinProbed_" data-uid="DuetAPI.ObjectModel.Axis.MinProbed*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_MinProbed_" data-uid="DuetAPI.ObjectModel.Axis.MinProbed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_MinProbed" data-uid="DuetAPI.ObjectModel.Axis.MinProbed">
-  MinProbed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MinProbed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether the axis minimum was probed</p>
@@ -686,11 +731,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_PercentCurrent_" data-uid="DuetAPI.ObjectModel.Axis.PercentCurrent*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_PercentCurrent_" data-uid="DuetAPI.ObjectModel.Axis.PercentCurrent*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_PercentCurrent" data-uid="DuetAPI.ObjectModel.Axis.PercentCurrent">
-  PercentCurrent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PercentCurrent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Percentage applied to the motor current (0..100)</p>
@@ -718,14 +763,15 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_PercentStstCurrent_" data-uid="DuetAPI.ObjectModel.Axis.PercentStstCurrent*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_PercentStstCurrent_" data-uid="DuetAPI.ObjectModel.Axis.PercentStstCurrent*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_PercentStstCurrent" data-uid="DuetAPI.ObjectModel.Axis.PercentStstCurrent">
-  PercentStstCurrent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PercentStstCurrent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Percentage applied to the motor current during standstill (0..100 or null if not supported)</p>
+  <div class="markdown level1 summary"><p>Configured percentage applied to the motor current during standstill as set by M917 (0..100 or null if not supported).
+The actual standstill current is subject to the same driver limits as the motor current</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -750,11 +796,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_PhaseStep_" data-uid="DuetAPI.ObjectModel.Axis.PhaseStep*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_PhaseStep_" data-uid="DuetAPI.ObjectModel.Axis.PhaseStep*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_PhaseStep" data-uid="DuetAPI.ObjectModel.Axis.PhaseStep">
-  PhaseStep
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PhaseStep</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether or not the axis is currently using phase stepping</p>
@@ -782,11 +828,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_PrintingJerk_" data-uid="DuetAPI.ObjectModel.Axis.PrintingJerk*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_PrintingJerk_" data-uid="DuetAPI.ObjectModel.Axis.PrintingJerk*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_PrintingJerk" data-uid="DuetAPI.ObjectModel.Axis.PrintingJerk">
-  PrintingJerk
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintingJerk</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Motor jerk during the current print only (in mm/s)</p>
@@ -814,11 +860,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_ReducedAcceleration_" data-uid="DuetAPI.ObjectModel.Axis.ReducedAcceleration*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_ReducedAcceleration_" data-uid="DuetAPI.ObjectModel.Axis.ReducedAcceleration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_ReducedAcceleration" data-uid="DuetAPI.ObjectModel.Axis.ReducedAcceleration">
-  ReducedAcceleration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ReducedAcceleration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Reduced accelerations used by Z probing and stall homing moves (in mm/s^2)</p>
@@ -846,11 +892,11 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Speed_" data-uid="DuetAPI.ObjectModel.Axis.Speed*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Speed_" data-uid="DuetAPI.ObjectModel.Axis.Speed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Speed" data-uid="DuetAPI.ObjectModel.Axis.Speed">
-  Speed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Speed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum speed (in mm/min)</p>
@@ -878,11 +924,44 @@ public float? MachinePosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_StepPos_" data-uid="DuetAPI.ObjectModel.Axis.StepPos*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_State_" data-uid="DuetAPI.ObjectModel.Axis.State*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Axis_State" data-uid="DuetAPI.ObjectModel.Axis.State">
+    <span dir="auto">State</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>State of the drivers of this axis</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Live]
+public DriverState State { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.DriverState.html">DriverState</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Axis_StepPos_" data-uid="DuetAPI.ObjectModel.Axis.StepPos*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_StepPos" data-uid="DuetAPI.ObjectModel.Axis.StepPos">
-  StepPos
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StepPos</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current step position of the axis (in steps)</p>
@@ -911,11 +990,11 @@ public int StepPos { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_StepsPerMm_" data-uid="DuetAPI.ObjectModel.Axis.StepsPerMm*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_StepsPerMm_" data-uid="DuetAPI.ObjectModel.Axis.StepsPerMm*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_StepsPerMm" data-uid="DuetAPI.ObjectModel.Axis.StepsPerMm">
-  StepsPerMm
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StepsPerMm</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Number of microsteps per mm</p>
@@ -943,11 +1022,46 @@ public int StepPos { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_UserPosition_" data-uid="DuetAPI.ObjectModel.Axis.UserPosition*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Axis.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Axis_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Axis.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Axis_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Axis_UserPosition_" data-uid="DuetAPI.ObjectModel.Axis.UserPosition*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_UserPosition" data-uid="DuetAPI.ObjectModel.Axis.UserPosition">
-  UserPosition
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UserPosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current user position (in mm) or null if unknown</p>
@@ -979,11 +1093,11 @@ public float? UserPosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Visible_" data-uid="DuetAPI.ObjectModel.Axis.Visible*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Visible_" data-uid="DuetAPI.ObjectModel.Axis.Visible*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Visible" data-uid="DuetAPI.ObjectModel.Axis.Visible">
-  Visible
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Visible</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether or not the axis is visible</p>
@@ -1011,11 +1125,11 @@ public float? UserPosition { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_WorkplaceOffsets_" data-uid="DuetAPI.ObjectModel.Axis.WorkplaceOffsets*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_WorkplaceOffsets_" data-uid="DuetAPI.ObjectModel.Axis.WorkplaceOffsets*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_WorkplaceOffsets" data-uid="DuetAPI.ObjectModel.Axis.WorkplaceOffsets">
-  WorkplaceOffsets
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WorkplaceOffsets</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Axis.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Offsets of this axis for each workplace (in mm)</p>
@@ -1047,11 +1161,11 @@ public float? UserPosition { get; set; }</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Assign_" data-uid="DuetAPI.ObjectModel.Axis.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Assign_" data-uid="DuetAPI.ObjectModel.Axis.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.Axis.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -1081,11 +1195,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_Clone_" data-uid="DuetAPI.ObjectModel.Axis.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_Clone_" data-uid="DuetAPI.ObjectModel.Axis.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_Clone" data-uid="DuetAPI.ObjectModel.Axis.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -1117,11 +1231,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Axis.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Axis.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Axis_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Axis.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Axis_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Axis_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Axis.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Axis_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Axis.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1162,11 +1324,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Axis_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Axis.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Axis_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Axis.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Axis_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Axis.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Axis_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Axis.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Axis.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1174,7 +1336,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1185,6 +1347,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -1194,7 +1359,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Axis_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Axis_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Utility_CRC32" data-uid="DuetControlServer.Utility.CRC32" class="text-break">
-Class CRC32  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Utility/CRC32.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class CRC32</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Utility/CRC32.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -152,11 +159,11 @@ Class CRC32  <a class="header-action link-secondary" title="View source" href="h
 </h2>
 
 
-  <a id="DuetControlServer_Utility_CRC32_Calculate_" data-uid="DuetControlServer.Utility.CRC32.Calculate*"></a>
+  <a id="DuetControlServer_Utility_CRC32_Calculate_" data-uid="DuetControlServer.Utility.CRC32.Calculate*" data-overload></a>
 
-  <h3 id="DuetControlServer_Utility_CRC32_Calculate_System_Span_System_Byte__" data-uid="DuetControlServer.Utility.CRC32.Calculate(System.Span{System.Byte})">
-  Calculate(Span&lt;byte&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Utility/CRC32.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Utility_CRC32_Calculate_System_ReadOnlySpan_System_Byte__" data-uid="DuetControlServer.Utility.CRC32.Calculate(System.ReadOnlySpan{System.Byte})">
+    <span dir="auto">Calculate(ReadOnlySpan&lt;byte&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Utility/CRC32.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Calculate the CRC32 checksum for the given byte span</p>
@@ -164,12 +171,12 @@ Class CRC32  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public static uint Calculate(Span&lt;byte&gt; buffer)</code></pre>
+    <pre><code class="lang-csharp hljs">public static uint Calculate(ReadOnlySpan&lt;byte&gt; buffer)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
-    <dt><code>buffer</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.span-1">Span</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dt><code>buffer</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.readonlyspan-1">ReadOnlySpan</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
     <dd><p>Input data</p>
 </dd>
   </dl>
@@ -191,11 +198,11 @@ Class CRC32  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetControlServer_Utility_CRC32_CalculateAsync_" data-uid="DuetControlServer.Utility.CRC32.CalculateAsync*"></a>
+  <a id="DuetControlServer_Utility_CRC32_CalculateAsync_" data-uid="DuetControlServer.Utility.CRC32.CalculateAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Utility_CRC32_CalculateAsync_System_IO_Stream_System_Int32_System_Threading_CancellationToken_" data-uid="DuetControlServer.Utility.CRC32.CalculateAsync(System.IO.Stream,System.Int32,System.Threading.CancellationToken)">
-  CalculateAsync(Stream, int, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Utility/CRC32.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CalculateAsync(Stream, int, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Utility/CRC32.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Calculate the CRC32 checksum for the given stream</p>

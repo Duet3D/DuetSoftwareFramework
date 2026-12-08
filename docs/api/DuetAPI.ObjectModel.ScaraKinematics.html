@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_ScaraKinematics" data-uid="DuetAPI.ObjectModel.ScaraKinematics" class="text-break">
-Class ScaraKinematics  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ScaraKinematics</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class ScaraKinematics : ZLeadscrewKinematics, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class ScaraKinematics : ZLeadscrewKinematics, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -123,6 +130,7 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -137,7 +145,7 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
       <a class="xref" href="DuetAPI.ObjectModel.Kinematics.html#DuetAPI_ObjectModel_Kinematics_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_">Kinematics.UpdateFromJson(JsonElement, bool)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPI.ObjectModel.Kinematics.html#DuetAPI_ObjectModel_Kinematics_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_">Kinematics.UpdateFromJsonReader(ref Utf8JsonReader, bool)</a>
+      <a class="xref" href="DuetAPI.ObjectModel.Kinematics.html#DuetAPI_ObjectModel_Kinematics_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_">Kinematics.UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.ObjectModel.Kinematics.html#DuetAPI_ObjectModel_Kinematics_Name">Kinematics.Name</a>
@@ -186,11 +194,11 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics__ctor_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics__ctor_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics__ctor" data-uid="DuetAPI.ObjectModel.ScaraKinematics.#ctor">
-  ScaraKinematics()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ScaraKinematics()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -212,14 +220,15 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 
 
 
-  <h2 class="section" id="fields">Fields
+  <h2 class="section" id="properties">Properties
 </h2>
 
 
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_Crosstalk_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Crosstalk*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_Crosstalk" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Crosstalk">
-  Crosstalk
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Crosstalk</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Proximal to distal, proximal to Z and distal to Z crosstalk</p>
@@ -227,13 +236,14 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public ObservableCollection&lt;float&gt; Crosstalk</code></pre>
+    <pre><code class="lang-csharp hljs">public ObservableCollection&lt;float&gt; Crosstalk { get; }</code></pre>
   </div>
 
 
 
 
-  <h4 class="section">Field Value</h4>
+
+  <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1">ObservableCollection</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
     <dd></dd>
@@ -246,78 +256,47 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 
 
 
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_Descriptor_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Descriptor*" data-overload></a>
 
-
-  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_PsiLimits" data-uid="DuetAPI.ObjectModel.ScaraKinematics.PsiLimits">
-  PsiLimits
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_Descriptor" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Psi limits (in degrees)</p>
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public ObservableCollection&lt;float&gt; PsiLimits</code></pre>
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public override IModelObjectDescriptor Descriptor { get; }</code></pre>
   </div>
 
 
 
 
-  <h4 class="section">Field Value</h4>
+
+  <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1">ObservableCollection</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
     <dd></dd>
   </dl>
 
 
 
 
-
-
-
-
-
-
-  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_ThetaLimits" data-uid="DuetAPI.ObjectModel.ScaraKinematics.ThetaLimits">
-  ThetaLimits
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Theta limits (in degrees)</p>
+  <h4 class="section" id="DuetAPI_ObjectModel_ScaraKinematics_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
 </div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public ObservableCollection&lt;float&gt; ThetaLimits</code></pre>
-  </div>
 
 
 
 
-  <h4 class="section">Field Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1">ObservableCollection</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-  <h2 class="section" id="properties">Properties
-</h2>
-
-
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_DistalLength_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.DistalLength*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_DistalLength_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.DistalLength*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_DistalLength" data-uid="DuetAPI.ObjectModel.ScaraKinematics.DistalLength">
-  DistalLength
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DistalLength</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Distal arm length (in mm)</p>
@@ -345,11 +324,11 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_MinRadius_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.MinRadius*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_MinRadius_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.MinRadius*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_MinRadius" data-uid="DuetAPI.ObjectModel.ScaraKinematics.MinRadius">
-  MinRadius
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MinRadius</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Requested minimum radius (in mm)</p>
@@ -377,11 +356,11 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_ProximalLength_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.ProximalLength*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_ProximalLength_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.ProximalLength*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_ProximalLength" data-uid="DuetAPI.ObjectModel.ScaraKinematics.ProximalLength">
-  ProximalLength
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ProximalLength</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Proximal arm length (in mm)</p>
@@ -409,11 +388,110 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_XOffset_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.XOffset*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_PsiLimits_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.PsiLimits*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_PsiLimits" data-uid="DuetAPI.ObjectModel.ScaraKinematics.PsiLimits">
+    <span dir="auto">PsiLimits</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Psi limits (in degrees)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ObservableCollection&lt;float&gt; PsiLimits { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1">ObservableCollection</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_ThetaLimits_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.ThetaLimits*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_ThetaLimits" data-uid="DuetAPI.ObjectModel.ScaraKinematics.ThetaLimits">
+    <span dir="auto">ThetaLimits</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Theta limits (in degrees)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ObservableCollection&lt;float&gt; ThetaLimits { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1">ObservableCollection</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_TypeDescriptor" data-uid="DuetAPI.ObjectModel.ScaraKinematics.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_ScaraKinematics_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_XOffset_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.XOffset*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_XOffset" data-uid="DuetAPI.ObjectModel.ScaraKinematics.XOffset">
-  XOffset
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">XOffset</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>X offset (in mm)</p>
@@ -441,11 +519,11 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_YOffset_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.YOffset*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_YOffset_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.YOffset*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_YOffset" data-uid="DuetAPI.ObjectModel.ScaraKinematics.YOffset">
-  YOffset
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">YOffset</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Kinematics/ScaraKinematics.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Y offset (in mm)</p>
@@ -477,11 +555,11 @@ Class ScaraKinematics  <a class="header-action link-secondary" title="View sourc
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_Assign_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_Assign_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_Assign_DuetAPI_ObjectModel_IDynamicModelObject_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Assign(DuetAPI.ObjectModel.IDynamicModelObject)">
-  Assign(IDynamicModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IDynamicModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -517,11 +595,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_Clone_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_Clone_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_Clone" data-uid="DuetAPI.ObjectModel.ScaraKinematics.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -553,11 +631,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GeneratedUpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GeneratedUpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GeneratedUpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  GeneratedUpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GeneratedUpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -604,11 +682,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GeneratedUpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GeneratedUpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -616,7 +694,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public override IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public override IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -626,6 +704,9 @@ This is required to update model properties which do not have a setter</p>
 </dd>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
+</dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
 </dd>
   </dl>
 
@@ -642,7 +723,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_ScaraKinematics_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 
@@ -650,6 +731,54 @@ This is required to update model properties which do not have a setter</p>
   <dl class="parameters">
     <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.jsonexception">JsonException</a></dt>
     <dd><p>Failed to deserialize data</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_ScaraKinematics_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_ScaraKinematics_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.ScaraKinematics.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ScaraKinematics.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public override object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_ScaraKinematics_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
 </dd>
   </dl>
 

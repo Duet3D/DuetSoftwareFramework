@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_NetworkInterface" data-uid="DuetAPI.ObjectModel.NetworkInterface" class="text-break">
-Class NetworkInterface  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class NetworkInterface</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class NetworkInterface  <a class="header-action link-secondary" title="View sour
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class NetworkInterface : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class NetworkInterface : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class NetworkInterface  <a class="header-action link-secondary" title="View sour
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class NetworkInterface  <a class="header-action link-secondary" title="View sour
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface__ctor_" data-uid="DuetAPI.ObjectModel.NetworkInterface.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface__ctor_" data-uid="DuetAPI.ObjectModel.NetworkInterface.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface__ctor" data-uid="DuetAPI.ObjectModel.NetworkInterface.#ctor">
-  NetworkInterface()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">NetworkInterface()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class NetworkInterface  <a class="header-action link-secondary" title="View sour
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_ActiveProtocols_" data-uid="DuetAPI.ObjectModel.NetworkInterface.ActiveProtocols*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_ActiveProtocols_" data-uid="DuetAPI.ObjectModel.NetworkInterface.ActiveProtocols*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_ActiveProtocols" data-uid="DuetAPI.ObjectModel.NetworkInterface.ActiveProtocols">
-  ActiveProtocols
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ActiveProtocols</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of active protocols</p>
@@ -232,11 +240,11 @@ public ObservableCollection&lt;NetworkProtocol&gt; ActiveProtocols { get; }</cod
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_ActualIP_" data-uid="DuetAPI.ObjectModel.NetworkInterface.ActualIP*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_ActualIP_" data-uid="DuetAPI.ObjectModel.NetworkInterface.ActualIP*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_ActualIP" data-uid="DuetAPI.ObjectModel.NetworkInterface.ActualIP">
-  ActualIP
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ActualIP</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Actual IPv4 address of the network adapter or null if unknown</p>
@@ -264,11 +272,11 @@ public ObservableCollection&lt;NetworkProtocol&gt; ActiveProtocols { get; }</cod
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_ConfiguredIP_" data-uid="DuetAPI.ObjectModel.NetworkInterface.ConfiguredIP*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_ConfiguredIP_" data-uid="DuetAPI.ObjectModel.NetworkInterface.ConfiguredIP*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_ConfiguredIP" data-uid="DuetAPI.ObjectModel.NetworkInterface.ConfiguredIP">
-  ConfiguredIP
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ConfiguredIP</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configured IPv4 address of the network adapter or null if unknown</p>
@@ -297,11 +305,47 @@ public string? ConfiguredIP { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_DnsServer_" data-uid="DuetAPI.ObjectModel.NetworkInterface.DnsServer*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Descriptor_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_NetworkInterface_Descriptor" data-uid="DuetAPI.ObjectModel.NetworkInterface.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_NetworkInterface_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_NetworkInterface_DnsServer_" data-uid="DuetAPI.ObjectModel.NetworkInterface.DnsServer*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_DnsServer" data-uid="DuetAPI.ObjectModel.NetworkInterface.DnsServer">
-  DnsServer
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DnsServer</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configured IPv4 DNS server of the network adapter or null if unknown</p>
@@ -330,11 +374,11 @@ public string? DnsServer { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_FirmwareVersion_" data-uid="DuetAPI.ObjectModel.NetworkInterface.FirmwareVersion*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_FirmwareVersion_" data-uid="DuetAPI.ObjectModel.NetworkInterface.FirmwareVersion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_FirmwareVersion" data-uid="DuetAPI.ObjectModel.NetworkInterface.FirmwareVersion">
-  FirmwareVersion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FirmwareVersion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Version of the network interface or null if unknown.
@@ -363,11 +407,11 @@ This is only reported by ESP-based boards in standalone mode</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_Gateway_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Gateway*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Gateway_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Gateway*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_Gateway" data-uid="DuetAPI.ObjectModel.NetworkInterface.Gateway">
-  Gateway
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Gateway</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>IPv4 gateway of the network adapter or null if unknown</p>
@@ -395,11 +439,11 @@ This is only reported by ESP-based boards in standalone mode</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_Mac_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Mac*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Mac_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Mac*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_Mac" data-uid="DuetAPI.ObjectModel.NetworkInterface.Mac">
-  Mac
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Mac</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Physical address of the network adapter or null if unknown</p>
@@ -427,44 +471,11 @@ This is only reported by ESP-based boards in standalone mode</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_NumReconnects_" data-uid="DuetAPI.ObjectModel.NetworkInterface.NumReconnects*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_NetworkInterface_NumReconnects" data-uid="DuetAPI.ObjectModel.NetworkInterface.NumReconnects">
-  NumReconnects
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Number of reconnect attempts or null if unknown.
-This is only reported by ESP-based boards in standalone mode</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? NumReconnects { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a>?</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_NetworkInterface_RSSI_" data-uid="DuetAPI.ObjectModel.NetworkInterface.RSSI*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_RSSI_" data-uid="DuetAPI.ObjectModel.NetworkInterface.RSSI*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_RSSI" data-uid="DuetAPI.ObjectModel.NetworkInterface.RSSI">
-  RSSI
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RSSI</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Received signal strength indicator of the WiFi adapter (only WiFi, in dBm, or null if unknown)</p>
@@ -493,44 +504,11 @@ public int? RSSI { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_SSID_" data-uid="DuetAPI.ObjectModel.NetworkInterface.SSID*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_NetworkInterface_SSID" data-uid="DuetAPI.ObjectModel.NetworkInterface.SSID">
-  SSID
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>SSID of the WiFi network or null if not applicable</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[SbcProperty(true)]
-public string? SSID { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_NetworkInterface_Speed_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Speed*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Speed_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Speed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_Speed" data-uid="DuetAPI.ObjectModel.NetworkInterface.Speed">
-  Speed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Speed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Speed of the network interface (in MBit, null if unknown, 0 if not connected)</p>
@@ -559,11 +537,44 @@ public int? Speed { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_State_" data-uid="DuetAPI.ObjectModel.NetworkInterface.State*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_SSID_" data-uid="DuetAPI.ObjectModel.NetworkInterface.SSID*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_NetworkInterface_SSID" data-uid="DuetAPI.ObjectModel.NetworkInterface.SSID">
+    <span dir="auto">SSID</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>SSID of the WiFi network or null if not applicable</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[SbcProperty(true)]
+public string? SSID { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_NetworkInterface_State_" data-uid="DuetAPI.ObjectModel.NetworkInterface.State*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_State" data-uid="DuetAPI.ObjectModel.NetworkInterface.State">
-  State
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">State</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>State of this network interface or null if unknown</p>
@@ -591,11 +602,11 @@ public int? Speed { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_Subnet_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Subnet*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Subnet_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Subnet*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_Subnet" data-uid="DuetAPI.ObjectModel.NetworkInterface.Subnet">
-  Subnet
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Subnet</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Subnet of the network adapter or null if unknown</p>
@@ -623,11 +634,11 @@ public int? Speed { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_Type_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Type*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Type_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Type*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_Type" data-uid="DuetAPI.ObjectModel.NetworkInterface.Type">
-  Type
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Type</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Type of this network interface</p>
@@ -635,7 +646,8 @@ public int? Speed { get; set; }</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public NetworkInterfaceType Type { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public NetworkInterfaceType Type { get; set; }</code></pre>
   </div>
 
 
@@ -655,11 +667,46 @@ public int? Speed { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_WifiCountry_" data-uid="DuetAPI.ObjectModel.NetworkInterface.WifiCountry*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.NetworkInterface.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_NetworkInterface_TypeDescriptor" data-uid="DuetAPI.ObjectModel.NetworkInterface.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_NetworkInterface_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_NetworkInterface_WifiCountry_" data-uid="DuetAPI.ObjectModel.NetworkInterface.WifiCountry*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_WifiCountry" data-uid="DuetAPI.ObjectModel.NetworkInterface.WifiCountry">
-  WifiCountry
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WifiCountry</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Network/NetworkInterface.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>WiFi country code if this is a WiFi adapter and if the country code can be determined</p>
@@ -696,11 +743,11 @@ This is required due to missing Linux permissions of the control server.</p>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_Assign_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Assign_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -730,11 +777,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_Clone_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_Clone_" data-uid="DuetAPI.ObjectModel.NetworkInterface.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_Clone" data-uid="DuetAPI.ObjectModel.NetworkInterface.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -766,11 +813,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.NetworkInterface.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.NetworkInterface.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_NetworkInterface_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.NetworkInterface.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_NetworkInterface_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.NetworkInterface.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.NetworkInterface.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -811,11 +906,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.NetworkInterface.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.NetworkInterface.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.NetworkInterface.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.NetworkInterface.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/NetworkInterface.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -823,7 +918,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -834,6 +929,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -843,7 +941,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_NetworkInterface_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

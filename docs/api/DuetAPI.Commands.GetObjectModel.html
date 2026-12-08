@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_Commands_GetObjectModel" data-uid="DuetAPI.Commands.GetObjectModel" class="text-break">
-Class GetObjectModel  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class GetObjectModel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -110,7 +117,7 @@ public class GetObjectModel : Command&lt;ObjectModel&gt;</code></pre>
     <dd>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
       <div><a class="xref" href="DuetAPI.Commands.BaseCommand.html">BaseCommand</a></div>
-      <div><a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Command.cs">Command</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/ObjectModel.cs">ObjectModel</a>&gt;</div>
+      <div><a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Command.cs">Command</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/ObjectModel.cs">ObjectModel</a>&gt;</div>
       <div><span class="xref">GetObjectModel</span></div>
     </dd>
   </dl>
@@ -167,11 +174,11 @@ public class GetObjectModel : Command&lt;ObjectModel&gt;</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_Commands_GetObjectModel__ctor_" data-uid="DuetAPI.Commands.GetObjectModel.#ctor*"></a>
+  <a id="DuetAPI_Commands_GetObjectModel__ctor_" data-uid="DuetAPI.Commands.GetObjectModel.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_GetObjectModel__ctor" data-uid="DuetAPI.Commands.GetObjectModel.#ctor">
-  GetObjectModel()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GetObjectModel()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -193,15 +200,61 @@ public class GetObjectModel : Command&lt;ObjectModel&gt;</code></pre>
 
 
 
+  <h2 class="section" id="properties">Properties
+</h2>
+
+
+  <a id="DuetAPI_Commands_GetObjectModel_Filters_" data-uid="DuetAPI.Commands.GetObjectModel.Filters*" data-overload></a>
+
+  <h3 id="DuetAPI_Commands_GetObjectModel_Filters" data-uid="DuetAPI.Commands.GetObjectModel.Filters">
+    <span dir="auto">Filters</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Optional object model key paths to retrieve, e.g. &quot;network.interfaces&quot; or &quot;move.axes&quot;</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public List&lt;string&gt; Filters { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.generic.list-1">List</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a>&gt;</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_Commands_GetObjectModel_Filters_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>If any key paths are given, the returned instance holds only the requested parts and every other property
+is left at its default value. There is no way to tell those apart from values that are genuinely unset</p>
+</div>
+
+
+  <dl class="typelist seealso">
+    <dt>See Also</dt>
+    <dd>
+    <div><a class="xref" href="DuetAPI.Commands.QueryObjectModel.html#DuetAPI_Commands_QueryObjectModel_Key">Key</a></div>
+    </dd>
+  </dl>
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_Commands_GetObjectModel_UpdateFromJson_" data-uid="DuetAPI.Commands.GetObjectModel.UpdateFromJson*"></a>
+  <a id="DuetAPI_Commands_GetObjectModel_UpdateFromJson_" data-uid="DuetAPI.Commands.GetObjectModel.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_GetObjectModel_UpdateFromJson_System_Text_Json_JsonElement_" data-uid="DuetAPI.Commands.GetObjectModel.UpdateFromJson(System.Text.Json.JsonElement)">
-  UpdateFromJson(JsonElement)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/GetObjectModel.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/GetObjectModel.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -239,11 +292,11 @@ public class GetObjectModel : Command&lt;ObjectModel&gt;</code></pre>
 
 
 
-  <a id="DuetAPI_Commands_GetObjectModel_UpdateFromJsonReader_" data-uid="DuetAPI.Commands.GetObjectModel.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_Commands_GetObjectModel_UpdateFromJsonReader_" data-uid="DuetAPI.Commands.GetObjectModel.UpdateFromJsonReader*" data-overload></a>
 
   <h3 id="DuetAPI_Commands_GetObjectModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__" data-uid="DuetAPI.Commands.GetObjectModel.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@)">
-  UpdateFromJsonReader(ref Utf8JsonReader)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/GetObjectModel.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/GetObjectModel.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>

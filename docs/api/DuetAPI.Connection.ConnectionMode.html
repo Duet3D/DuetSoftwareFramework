@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -86,7 +92,8 @@
 
 
   <h1 id="DuetAPI_Connection_ConnectionMode" data-uid="DuetAPI.Connection.ConnectionMode" class="text-break">
-Enum ConnectionMode  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Connection/Modes/ConnectionMode.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Enum ConnectionMode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Connection/Modes/ConnectionMode.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -115,23 +122,31 @@ public enum ConnectionMode</code></pre>
 </h2>
   <dl class="parameters">
     <dt id="DuetAPI_Connection_ConnectionMode_CodeStream"><code>CodeStream = 4</code></dt>
-    <dd><p>Code stream mode. This mode lets users send and receive code replies asynchronously using a single socket connection</p>
+  
+  <dd><p>Code stream mode. This mode lets users send and receive code replies asynchronously using a single socket connection.
+Codes are sent as text lines and replies are received as text, like on a serial port of the machine.
+Files can be uploaded with M559 and M560, whose file content follows the code as raw bytes.</p>
 </dd>
     <dt id="DuetAPI_Connection_ConnectionMode_Command"><code>Command = 1</code></dt>
-    <dd><p>Command mode. This allows clients to send general purpose messages to the control server like
+  
+  <dd><p>Command mode. This allows clients to send general purpose messages to the control server like
 G-codes or requests of the full object model</p>
 </dd>
     <dt id="DuetAPI_Connection_ConnectionMode_Intercept"><code>Intercept = 2</code></dt>
-    <dd><p>Interception mode. This allows clients to intercept G/M/T-codes before or after they are initially processed</p>
+  
+  <dd><p>Interception mode. This allows clients to intercept G/M/T-codes before or after they are initially processed</p>
 </dd>
     <dt id="DuetAPI_Connection_ConnectionMode_PluginService"><code>PluginService = 5</code></dt>
-    <dd><p>Plugin service mode. This mode is used internally and should not be used by third-party plugins!</p>
+  
+  <dd><p>Plugin service mode. This mode is used internally and should not be used by third-party plugins!</p>
 </dd>
     <dt id="DuetAPI_Connection_ConnectionMode_Subscribe"><code>Subscribe = 3</code></dt>
-    <dd><p>Subscription mode. In this mode object model updates are transmitted to the client after each update</p>
+  
+  <dd><p>Subscription mode. In this mode object model updates are transmitted to the client after each update</p>
 </dd>
     <dt id="DuetAPI_Connection_ConnectionMode_Unknown"><code>Unknown = 0</code></dt>
-    <dd><p>Unknown connection type. If this is used, the connection is immediately terminated</p>
+  
+  <dd><p>Unknown connection type. If this is used, the connection is immediately terminated</p>
 </dd>
   </dl>
 

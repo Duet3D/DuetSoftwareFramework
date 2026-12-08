@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Codes_ChannelProcessor" data-uid="DuetControlServer.Codes.ChannelProcessor" class="text-break">
-Class ChannelProcessor  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ChannelProcessor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -148,11 +155,11 @@ Note that code files and events disrupting the code flow require their own stack
 </h2>
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor__ctor_" data-uid="DuetControlServer.Codes.ChannelProcessor.#ctor*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor__ctor_" data-uid="DuetControlServer.Codes.ChannelProcessor.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor__ctor_DuetAPI_CodeChannel_Microsoft_Extensions_Logging_ILogger_DuetControlServer_Codes_ChannelProcessor__System_IServiceProvider_" data-uid="DuetControlServer.Codes.ChannelProcessor.#ctor(DuetAPI.CodeChannel,Microsoft.Extensions.Logging.ILogger{DuetControlServer.Codes.ChannelProcessor},System.IServiceProvider)">
-  ChannelProcessor(CodeChannel, ILogger&lt;ChannelProcessor&gt;, IServiceProvider)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ChannelProcessor(CodeChannel, ILogger&lt;ChannelProcessor&gt;, IServiceProvider)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor for the channel processor</p>
@@ -169,7 +176,8 @@ Note that code files and events disrupting the code flow require their own stack
     <dd><p>Code channel</p>
 </dd>
     <dt><code>logger</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/microsoft.extensions.logging.ilogger-1">ILogger</a>&lt;<a class="xref" href="DuetControlServer.Codes.ChannelProcessor.html">ChannelProcessor</a>&gt;</dt>
-    <dd></dd>
+    <dd><p>Logger instance</p>
+</dd>
     <dt><code>serviceProvider</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.iserviceprovider">IServiceProvider</a></dt>
     <dd><p>Service provider to create pipeline instances</p>
 </dd>
@@ -192,8 +200,8 @@ Note that code files and events disrupting the code flow require their own stack
 
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_Channel" data-uid="DuetControlServer.Codes.ChannelProcessor.Channel">
-  Channel
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Channel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Channel of this pipeline</p>
@@ -223,8 +231,8 @@ Note that code files and events disrupting the code flow require their own stack
 
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_Logger" data-uid="DuetControlServer.Codes.ChannelProcessor.Logger">
-  Logger
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Logger</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Logger instance</p>
@@ -256,11 +264,43 @@ Note that code files and events disrupting the code flow require their own stack
 </h2>
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_HasValidJobFile_" data-uid="DuetControlServer.Codes.ChannelProcessor.HasValidJobFile*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_ExecuteAllCommands_" data-uid="DuetControlServer.Codes.ChannelProcessor.ExecuteAllCommands*" data-overload></a>
+
+  <h3 id="DuetControlServer_Codes_ChannelProcessor_ExecuteAllCommands" data-uid="DuetControlServer.Codes.ChannelProcessor.ExecuteAllCommands">
+    <span dir="auto">ExecuteAllCommands</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Mirrors RRF's executeAllCommands flag, cleared only on the file channels while the input reader is forked</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool ExecuteAllCommands { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Codes_ChannelProcessor_HasValidJobFile_" data-uid="DuetControlServer.Codes.ChannelProcessor.HasValidJobFile*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_HasValidJobFile" data-uid="DuetControlServer.Codes.ChannelProcessor.HasValidJobFile">
-  HasValidJobFile
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HasValidJobFile</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if the pipeline has a valid job file assigned</p>
@@ -288,15 +328,81 @@ Note that code files and events disrupting the code flow require their own stack
 
 
 
+  <a id="DuetControlServer_Codes_ChannelProcessor_IsExecuting_" data-uid="DuetControlServer.Codes.ChannelProcessor.IsExecuting*" data-overload></a>
+
+  <h3 id="DuetControlServer_Codes_ChannelProcessor_IsExecuting" data-uid="DuetControlServer.Codes.ChannelProcessor.IsExecuting">
+    <span dir="auto">IsExecuting</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Whether this channel is currently executing G/M/T-codes, mirroring RRF's GCodeMachineState.Executing().
+Kept locally because the object model copy of inputs[].active lags behind executed M596 codes</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public bool IsExecuting { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_Diagnostics_" data-uid="DuetControlServer.Codes.ChannelProcessor.Diagnostics*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_CopyCommandedQueuesFrom_" data-uid="DuetControlServer.Codes.ChannelProcessor.CopyCommandedQueuesFrom*" data-overload></a>
+
+  <h3 id="DuetControlServer_Codes_ChannelProcessor_CopyCommandedQueuesFrom_DuetControlServer_Codes_ChannelProcessor_" data-uid="DuetControlServer.Codes.ChannelProcessor.CopyCommandedQueuesFrom(DuetControlServer.Codes.ChannelProcessor)">
+    <span dir="auto">CopyCommandedQueuesFrom(ChannelProcessor)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Copy the commanded motion systems from another channel when the file input reader is forked</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void CopyCommandedQueuesFrom(ChannelProcessor other)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>other</code> <a class="xref" href="DuetControlServer.Codes.ChannelProcessor.html">ChannelProcessor</a></dt>
+    <dd><p>Channel processor to copy from</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Codes_ChannelProcessor_Diagnostics_" data-uid="DuetControlServer.Codes.ChannelProcessor.Diagnostics*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_Diagnostics_System_Text_StringBuilder_" data-uid="DuetControlServer.Codes.ChannelProcessor.Diagnostics(System.Text.StringBuilder)">
-  Diagnostics(StringBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Diagnostics(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get diagnostics from this pipeline</p>
@@ -325,11 +431,11 @@ Note that code files and events disrupting the code flow require their own stack
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_ExecuteAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.ExecuteAsync*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_ExecuteAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.ExecuteAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_ExecuteAsync" data-uid="DuetControlServer.Codes.ChannelProcessor.ExecuteAsync">
-  ExecuteAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExecuteAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Lifecycle of this pipeline</p>
@@ -358,11 +464,11 @@ Note that code files and events disrupting the code flow require their own stack
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_DuetControlServer_Commands_Code_System_Threading_CancellationToken_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync(DuetControlServer.Commands.Code,System.Threading.CancellationToken)">
-  FlushAsync(Code, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(Code, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for all pending codes on the same stack level as the given code to finish.
@@ -371,7 +477,7 @@ By default this replaces all expressions as well for convenient parsing by the c
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(Code code, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(Code code, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -386,7 +492,7 @@ By default this replaces all expressions as well for convenient parsing by the c
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -401,11 +507,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_DuetControlServer_Files_CodeFile_System_Threading_CancellationToken_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync(DuetControlServer.Files.CodeFile,System.Threading.CancellationToken)">
-  FlushAsync(CodeFile, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(CodeFile, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for all pending codes on the same stack level as the given file to finish</p>
@@ -413,7 +519,7 @@ By default this replaces all expressions as well for convenient parsing by the c
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -428,7 +534,7 @@ By default this replaces all expressions as well for convenient parsing by the c
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -443,11 +549,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_FlushAsync_System_Boolean_System_Threading_CancellationToken_" data-uid="DuetControlServer.Codes.ChannelProcessor.FlushAsync(System.Boolean,System.Threading.CancellationToken)">
-  FlushAsync(bool, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for all pending codes to finish</p>
@@ -455,7 +561,7 @@ By default this replaces all expressions as well for convenient parsing by the c
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Task&lt;bool&gt; FlushAsync(bool flushAll, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public ValueTask&lt;bool&gt; FlushAsync(bool flushAll, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -470,7 +576,7 @@ By default this replaces all expressions as well for convenient parsing by the c
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -485,11 +591,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_IsIdle_" data-uid="DuetControlServer.Codes.ChannelProcessor.IsIdle*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_IsIdle_" data-uid="DuetControlServer.Codes.ChannelProcessor.IsIdle*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_IsIdle_DuetControlServer_Commands_Code_" data-uid="DuetControlServer.Codes.ChannelProcessor.IsIdle(DuetControlServer.Commands.Code)">
-  IsIdle(Code?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsIdle(Code?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if all stages starting with a certain one are idle</p>
@@ -524,11 +630,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_Pop_" data-uid="DuetControlServer.Codes.ChannelProcessor.Pop*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_Pop_" data-uid="DuetControlServer.Codes.ChannelProcessor.Pop*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_Pop" data-uid="DuetControlServer.Codes.ChannelProcessor.Pop">
-  Pop()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Pop()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pop the last state from the stack</p>
@@ -551,11 +657,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_Push_" data-uid="DuetControlServer.Codes.ChannelProcessor.Push*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_Push_" data-uid="DuetControlServer.Codes.ChannelProcessor.Push*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_Push_DuetControlServer_Files_CodeFile_" data-uid="DuetControlServer.Codes.ChannelProcessor.Push(DuetControlServer.Files.CodeFile)">
-  Push(CodeFile?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Push(CodeFile?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Push a new state on the stack</p>
@@ -589,11 +695,44 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_SetJobFile_" data-uid="DuetControlServer.Codes.ChannelProcessor.SetJobFile*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_SetCommandedQueue_" data-uid="DuetControlServer.Codes.ChannelProcessor.SetCommandedQueue*" data-overload></a>
+
+  <h3 id="DuetControlServer_Codes_ChannelProcessor_SetCommandedQueue_System_Int32_" data-uid="DuetControlServer.Codes.ChannelProcessor.SetCommandedQueue(System.Int32)">
+    <span dir="auto">SetCommandedQueue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Update the commanded motion system of the current stack level after M596 was executed on this channel</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public void SetCommandedQueue(int queueNumber)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>queueNumber</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>New commanded motion system number</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Codes_ChannelProcessor_SetJobFile_" data-uid="DuetControlServer.Codes.ChannelProcessor.SetJobFile*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_SetJobFile_DuetControlServer_Files_CodeFile_" data-uid="DuetControlServer.Codes.ChannelProcessor.SetJobFile(DuetControlServer.Files.CodeFile)">
-  SetJobFile(CodeFile?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetJobFile(CodeFile?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Set the job file of this channel</p>
@@ -622,11 +761,11 @@ By default this replaces all expressions as well for convenient parsing by the c
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_WriteCode_" data-uid="DuetControlServer.Codes.ChannelProcessor.WriteCode*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_WriteCode_" data-uid="DuetControlServer.Codes.ChannelProcessor.WriteCode*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_WriteCode_DuetControlServer_Commands_Code_DuetControlServer_Codes_PipelineStage_" data-uid="DuetControlServer.Codes.ChannelProcessor.WriteCode(DuetControlServer.Commands.Code,DuetControlServer.Codes.PipelineStage)">
-  WriteCode(Code, PipelineStage)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WriteCode(Code, PipelineStage)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Execute a given code on this pipeline stage.
@@ -659,11 +798,11 @@ This should not be used unless the corresponding code channel is unbounded</p>
 
 
 
-  <a id="DuetControlServer_Codes_ChannelProcessor_WriteCodeAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.WriteCodeAsync*"></a>
+  <a id="DuetControlServer_Codes_ChannelProcessor_WriteCodeAsync_" data-uid="DuetControlServer.Codes.ChannelProcessor.WriteCodeAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_ChannelProcessor_WriteCodeAsync_DuetControlServer_Commands_Code_DuetControlServer_Codes_PipelineStage_" data-uid="DuetControlServer.Codes.ChannelProcessor.WriteCodeAsync(DuetControlServer.Commands.Code,DuetControlServer.Codes.PipelineStage)">
-  WriteCodeAsync(Code, PipelineStage)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WriteCodeAsync(Code, PipelineStage)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/ChannelProcessor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Execute a given code on a given pipeline stage</p>

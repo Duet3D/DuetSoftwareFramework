@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured" class="text-break">
-Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class LaserFilamentMonitorConfigured</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class LaserFilamentMonitorConfigured : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class LaserFilamentMonitorConfigured : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured__ctor_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured__ctor_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured__ctor" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.#ctor">
-  LaserFilamentMonitorConfigured()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LaserFilamentMonitorConfigured()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_AllMoves_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.AllMoves*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_AllMoves_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.AllMoves*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_AllMoves" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.AllMoves">
-  AllMoves
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AllMoves</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether all moves and not only printing moves are supposed to be checked</p>
@@ -231,11 +239,79 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
 
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_PercentMax_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.PercentMax*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_CalibrationFactor_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.CalibrationFactor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_CalibrationFactor" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.CalibrationFactor">
+    <span dir="auto">CalibrationFactor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Calibration factor of this sensor</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public float CalibrationFactor { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Descriptor_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Descriptor" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_PercentMax_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.PercentMax*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_PercentMax" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.PercentMax">
-  PercentMax
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PercentMax</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum percentage (0..1 or greater)</p>
@@ -263,11 +339,11 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
 
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_PercentMin_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.PercentMin*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_PercentMin_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.PercentMin*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_PercentMin" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.PercentMin">
-  PercentMin
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PercentMin</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum percentage (0..1)</p>
@@ -295,11 +371,11 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
 
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_SampleDistance_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.SampleDistance*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_SampleDistance_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.SampleDistance*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_SampleDistance" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.SampleDistance">
-  SampleDistance
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SampleDistance</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/LaserFilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Sample distance (in mm)</p>
@@ -327,15 +403,50 @@ Class LaserFilamentMonitorConfigured  <a class="header-action link-secondary" ti
 
 
 
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_TypeDescriptor" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Assign_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Assign_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -365,11 +476,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Clone_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Clone_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_Clone" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -401,11 +512,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -446,11 +605,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.LaserFilamentMonitorConfigured.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/LaserFilamentMonitorConfigured.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -458,7 +617,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -469,6 +628,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -478,7 +640,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_LaserFilamentMonitorConfigured_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

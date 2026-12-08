@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Inputs" data-uid="DuetAPI.ObjectModel.Inputs" class="text-break">
-Class Inputs  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Inputs</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -140,6 +147,9 @@ Class Inputs  <a class="header-action link-secondary" title="View source" href="
     <dt>Inherited Members</dt>
     <dd>
     <div>
+      <a class="xref" href="DuetAPI.ObjectModel.StaticModelCollection-1.html#DuetAPI_ObjectModel_StaticModelCollection_1_CreateItem_System_Int32_">StaticModelCollection&lt;InputChannel&gt;.CreateItem(int)</a>
+    </div>
+    <div>
       <a class="xref" href="DuetAPI.ObjectModel.StaticModelCollection-1.html#DuetAPI_ObjectModel_StaticModelCollection_1_ClearItems">StaticModelCollection&lt;InputChannel&gt;.ClearItems()</a>
     </div>
     <div>
@@ -158,10 +168,10 @@ Class Inputs  <a class="header-action link-secondary" title="View source" href="
       <a class="xref" href="DuetAPI.ObjectModel.StaticModelCollection-1.html#DuetAPI_ObjectModel_StaticModelCollection_1_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_System_Int32_System_Boolean_">StaticModelCollection&lt;InputChannel&gt;.UpdateFromJson(JsonElement, bool, int, bool)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPI.ObjectModel.StaticModelCollection-1.html#DuetAPI_ObjectModel_StaticModelCollection_1_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_System_Int32_System_Boolean_">StaticModelCollection&lt;InputChannel&gt;.UpdateFromJsonReader(ref Utf8JsonReader, bool, int, bool)</a>
+      <a class="xref" href="DuetAPI.ObjectModel.StaticModelCollection-1.html#DuetAPI_ObjectModel_StaticModelCollection_1_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_System_Int32_System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_">StaticModelCollection&lt;InputChannel&gt;.UpdateFromJsonReader(ref Utf8JsonReader, bool, int, bool, ModelUpdateScope)</a>
     </div>
     <div>
-      <a class="xref" href="DuetAPI.ObjectModel.StaticModelCollection-1.html#DuetAPI_ObjectModel_StaticModelCollection_1_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_">StaticModelCollection&lt;InputChannel&gt;.UpdateFromJsonReader(ref Utf8JsonReader, bool)</a>
+      <a class="xref" href="DuetAPI.ObjectModel.StaticModelCollection-1.html#DuetAPI_ObjectModel_StaticModelCollection_1_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_">StaticModelCollection&lt;InputChannel&gt;.UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</a>
     </div>
     <div>
       <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.collections.objectmodel.observablecollection-1.move">ObservableCollection&lt;InputChannel&gt;.Move(int, int)</a>
@@ -264,11 +274,11 @@ Class Inputs  <a class="header-action link-secondary" title="View source" href="
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Inputs__ctor_" data-uid="DuetAPI.ObjectModel.Inputs.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs__ctor_" data-uid="DuetAPI.ObjectModel.Inputs.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs__ctor" data-uid="DuetAPI.ObjectModel.Inputs.#ctor">
-  Inputs()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Inputs()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Default constructor of this class</p>
@@ -297,8 +307,8 @@ Class Inputs  <a class="header-action link-secondary" title="View source" href="
 
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Total" data-uid="DuetAPI.ObjectModel.Inputs.Total">
-  Total
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Total</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Total number of supported input channel</p>
@@ -328,8 +338,8 @@ Class Inputs  <a class="header-action link-secondary" title="View source" href="
 
 
   <h3 id="DuetAPI_ObjectModel_Inputs_ValidChannels" data-uid="DuetAPI.ObjectModel.Inputs.ValidChannels">
-  ValidChannels
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ValidChannels</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enumeration of valid code channels</p>
@@ -361,11 +371,11 @@ Class Inputs  <a class="header-action link-secondary" title="View source" href="
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Autopause_" data-uid="DuetAPI.ObjectModel.Inputs.Autopause*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Autopause_" data-uid="DuetAPI.ObjectModel.Inputs.Autopause*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Autopause" data-uid="DuetAPI.ObjectModel.Inputs.Autopause">
-  Autopause
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Autopause</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code chanel for auto pause events</p>
@@ -394,11 +404,11 @@ public InputChannel? Autopause { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Aux_" data-uid="DuetAPI.ObjectModel.Inputs.Aux*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Aux_" data-uid="DuetAPI.ObjectModel.Inputs.Aux*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Aux" data-uid="DuetAPI.ObjectModel.Inputs.Aux">
-  Aux
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Aux</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for AUX (UART/PanelDue)</p>
@@ -427,11 +437,11 @@ public InputChannel? Aux { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Daemon_" data-uid="DuetAPI.ObjectModel.Inputs.Daemon*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Daemon_" data-uid="DuetAPI.ObjectModel.Inputs.Daemon*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Daemon" data-uid="DuetAPI.ObjectModel.Inputs.Daemon">
-  Daemon
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Daemon</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Code channel that executes the daemon process</p>
@@ -460,11 +470,11 @@ public InputChannel? Daemon { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_File_" data-uid="DuetAPI.ObjectModel.Inputs.File*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_File_" data-uid="DuetAPI.ObjectModel.Inputs.File*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_File" data-uid="DuetAPI.ObjectModel.Inputs.File">
-  File
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">File</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for primary file prints</p>
@@ -493,11 +503,11 @@ public InputChannel? File { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_File2_" data-uid="DuetAPI.ObjectModel.Inputs.File2*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_File2_" data-uid="DuetAPI.ObjectModel.Inputs.File2*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_File2" data-uid="DuetAPI.ObjectModel.Inputs.File2">
-  File2
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">File2</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for secondary file prints</p>
@@ -529,11 +539,11 @@ public InputChannel? File2 { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_HTTP_" data-uid="DuetAPI.ObjectModel.Inputs.HTTP*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_HTTP_" data-uid="DuetAPI.ObjectModel.Inputs.HTTP*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_HTTP" data-uid="DuetAPI.ObjectModel.Inputs.HTTP">
-  HTTP
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HTTP</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for HTTP requests</p>
@@ -562,11 +572,11 @@ public InputChannel? HTTP { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Item_" data-uid="DuetAPI.ObjectModel.Inputs.Item*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Item_" data-uid="DuetAPI.ObjectModel.Inputs.Item*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Item_DuetAPI_CodeChannel_" data-uid="DuetAPI.ObjectModel.Inputs.Item(DuetAPI.CodeChannel)">
-  this[CodeChannel]
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">this[CodeChannel]</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Index operator for easy access via an <a class="xref" href="DuetAPI.CodeChannel.html">CodeChannel</a> value</p>
@@ -601,11 +611,11 @@ public InputChannel? HTTP { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_LCD_" data-uid="DuetAPI.ObjectModel.Inputs.LCD*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_LCD_" data-uid="DuetAPI.ObjectModel.Inputs.LCD*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_LCD" data-uid="DuetAPI.ObjectModel.Inputs.LCD">
-  LCD
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LCD</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for AUX (UART/PanelDue)</p>
@@ -634,11 +644,11 @@ public InputChannel? LCD { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Queue_" data-uid="DuetAPI.ObjectModel.Inputs.Queue*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Queue_" data-uid="DuetAPI.ObjectModel.Inputs.Queue*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Queue" data-uid="DuetAPI.ObjectModel.Inputs.Queue">
-  Queue
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Queue</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for the primary code queue</p>
@@ -667,11 +677,11 @@ public InputChannel? Queue { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Queue2_" data-uid="DuetAPI.ObjectModel.Inputs.Queue2*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Queue2_" data-uid="DuetAPI.ObjectModel.Inputs.Queue2*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Queue2" data-uid="DuetAPI.ObjectModel.Inputs.Queue2">
-  Queue2
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Queue2</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for the secondary code queue</p>
@@ -703,11 +713,11 @@ public InputChannel? Queue2 { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_SBC_" data-uid="DuetAPI.ObjectModel.Inputs.SBC*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_SBC_" data-uid="DuetAPI.ObjectModel.Inputs.SBC*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_SBC" data-uid="DuetAPI.ObjectModel.Inputs.SBC">
-  SBC
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SBC</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Default G/M/T-code channel for generic codes</p>
@@ -736,11 +746,11 @@ public InputChannel? SBC { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Telnet_" data-uid="DuetAPI.ObjectModel.Inputs.Telnet*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Telnet_" data-uid="DuetAPI.ObjectModel.Inputs.Telnet*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Telnet" data-uid="DuetAPI.ObjectModel.Inputs.Telnet">
-  Telnet
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Telnet</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for Telnet requests</p>
@@ -769,11 +779,11 @@ public InputChannel? Telnet { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_Trigger_" data-uid="DuetAPI.ObjectModel.Inputs.Trigger*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_Trigger_" data-uid="DuetAPI.ObjectModel.Inputs.Trigger*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_Trigger" data-uid="DuetAPI.ObjectModel.Inputs.Trigger">
-  Trigger
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Trigger</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for running triggers or config.g</p>
@@ -802,11 +812,11 @@ public InputChannel? Trigger { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_USB_" data-uid="DuetAPI.ObjectModel.Inputs.USB*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_USB_" data-uid="DuetAPI.ObjectModel.Inputs.USB*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_USB" data-uid="DuetAPI.ObjectModel.Inputs.USB">
-  USB
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">USB</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for USB</p>
@@ -835,11 +845,11 @@ public InputChannel? USB { get; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Inputs_USB2_" data-uid="DuetAPI.ObjectModel.Inputs.USB2*"></a>
+  <a id="DuetAPI_ObjectModel_Inputs_USB2_" data-uid="DuetAPI.ObjectModel.Inputs.USB2*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Inputs_USB2" data-uid="DuetAPI.ObjectModel.Inputs.USB2">
-  USB2
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">USB2</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Inputs/Inputs.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>G/M/T-code channel for the secondary USB channel</p>

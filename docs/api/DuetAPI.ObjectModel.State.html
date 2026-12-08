@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_State" data-uid="DuetAPI.ObjectModel.State" class="text-break">
-Class State  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class State</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class State  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class State : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class State : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class State  <a class="header-action link-secondary" title="View source" href="h
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class State  <a class="header-action link-secondary" title="View source" href="h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_State__ctor_" data-uid="DuetAPI.ObjectModel.State.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_State__ctor_" data-uid="DuetAPI.ObjectModel.State.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State__ctor" data-uid="DuetAPI.ObjectModel.State.#ctor">
-  State()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">State()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class State  <a class="header-action link-secondary" title="View source" href="h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_State_AtxPower_" data-uid="DuetAPI.ObjectModel.State.AtxPower*"></a>
+  <a id="DuetAPI_ObjectModel_State_AtxPower_" data-uid="DuetAPI.ObjectModel.State.AtxPower*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_AtxPower" data-uid="DuetAPI.ObjectModel.State.AtxPower">
-  AtxPower
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AtxPower</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>State of the ATX power pin (if controlled)</p>
@@ -231,11 +239,11 @@ Class State  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_State_AtxPowerPort_" data-uid="DuetAPI.ObjectModel.State.AtxPowerPort*"></a>
+  <a id="DuetAPI_ObjectModel_State_AtxPowerPort_" data-uid="DuetAPI.ObjectModel.State.AtxPowerPort*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_AtxPowerPort" data-uid="DuetAPI.ObjectModel.State.AtxPowerPort">
-  AtxPowerPort
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AtxPowerPort</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Port of the ATX power pin or null if not assigned</p>
@@ -263,11 +271,11 @@ Class State  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_State_Beep_" data-uid="DuetAPI.ObjectModel.State.Beep*"></a>
+  <a id="DuetAPI_ObjectModel_State_Beep_" data-uid="DuetAPI.ObjectModel.State.Beep*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_Beep" data-uid="DuetAPI.ObjectModel.State.Beep">
-  Beep
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Beep</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Information about a requested beep or null if none is requested</p>
@@ -295,11 +303,11 @@ Class State  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_State_CurrentTool_" data-uid="DuetAPI.ObjectModel.State.CurrentTool*"></a>
+  <a id="DuetAPI_ObjectModel_State_CurrentTool_" data-uid="DuetAPI.ObjectModel.State.CurrentTool*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_CurrentTool" data-uid="DuetAPI.ObjectModel.State.CurrentTool">
-  CurrentTool
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CurrentTool</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Number of the currently selected tool or -1 if none is selected</p>
@@ -328,11 +336,11 @@ public int CurrentTool { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_DeferredPowerDown_" data-uid="DuetAPI.ObjectModel.State.DeferredPowerDown*"></a>
+  <a id="DuetAPI_ObjectModel_State_DeferredPowerDown_" data-uid="DuetAPI.ObjectModel.State.DeferredPowerDown*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_DeferredPowerDown" data-uid="DuetAPI.ObjectModel.State.DeferredPowerDown">
-  DeferredPowerDown
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DeferredPowerDown</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>When provided it normally has value 0 normally and 1 when a deferred power down is pending</p>
@@ -363,11 +371,47 @@ public int CurrentTool { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_DisplayMessage_" data-uid="DuetAPI.ObjectModel.State.DisplayMessage*"></a>
+  <a id="DuetAPI_ObjectModel_State_Descriptor_" data-uid="DuetAPI.ObjectModel.State.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_State_Descriptor" data-uid="DuetAPI.ObjectModel.State.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_State_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_State_DisplayMessage_" data-uid="DuetAPI.ObjectModel.State.DisplayMessage*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_DisplayMessage" data-uid="DuetAPI.ObjectModel.State.DisplayMessage">
-  DisplayMessage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DisplayMessage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Persistent message to display (see M117)</p>
@@ -395,11 +439,11 @@ public int CurrentTool { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_GpOut_" data-uid="DuetAPI.ObjectModel.State.GpOut*"></a>
+  <a id="DuetAPI_ObjectModel_State_GpOut_" data-uid="DuetAPI.ObjectModel.State.GpOut*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_GpOut" data-uid="DuetAPI.ObjectModel.State.GpOut">
-  GpOut
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GpOut</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of general-purpose output ports</p>
@@ -407,7 +451,8 @@ public int CurrentTool { get; set; }</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public StaticModelCollection&lt;GpOutputPort?&gt; GpOut { get; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public StaticModelCollection&lt;GpOutputPort?&gt; GpOut { get; }</code></pre>
   </div>
 
 
@@ -433,11 +478,11 @@ public int CurrentTool { get; set; }</code></pre>
   </dl>
 
 
-  <a id="DuetAPI_ObjectModel_State_LaserPwm_" data-uid="DuetAPI.ObjectModel.State.LaserPwm*"></a>
+  <a id="DuetAPI_ObjectModel_State_LaserPwm_" data-uid="DuetAPI.ObjectModel.State.LaserPwm*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_LaserPwm" data-uid="DuetAPI.ObjectModel.State.LaserPwm">
-  LaserPwm
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LaserPwm</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Laser PWM of the next commanded move (0..1) or null if not applicable</p>
@@ -466,11 +511,11 @@ public float? LaserPwm { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_LogFile_" data-uid="DuetAPI.ObjectModel.State.LogFile*"></a>
+  <a id="DuetAPI_ObjectModel_State_LogFile_" data-uid="DuetAPI.ObjectModel.State.LogFile*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_LogFile" data-uid="DuetAPI.ObjectModel.State.LogFile">
-  LogFile
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LogFile</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Log file being written to or null if logging is disabled</p>
@@ -499,11 +544,11 @@ public string? LogFile { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_LogLevel_" data-uid="DuetAPI.ObjectModel.State.LogLevel*"></a>
+  <a id="DuetAPI_ObjectModel_State_LogLevel_" data-uid="DuetAPI.ObjectModel.State.LogLevel*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_LogLevel" data-uid="DuetAPI.ObjectModel.State.LogLevel">
-  LogLevel
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LogLevel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current log level</p>
@@ -532,11 +577,11 @@ public EventLogLevel LogLevel { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_MachineMode_" data-uid="DuetAPI.ObjectModel.State.MachineMode*"></a>
+  <a id="DuetAPI_ObjectModel_State_MachineMode_" data-uid="DuetAPI.ObjectModel.State.MachineMode*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_MachineMode" data-uid="DuetAPI.ObjectModel.State.MachineMode">
-  MachineMode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MachineMode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current mode of operation</p>
@@ -564,11 +609,11 @@ public EventLogLevel LogLevel { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_MacroRestarted_" data-uid="DuetAPI.ObjectModel.State.MacroRestarted*"></a>
+  <a id="DuetAPI_ObjectModel_State_MacroRestarted_" data-uid="DuetAPI.ObjectModel.State.MacroRestarted*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_MacroRestarted" data-uid="DuetAPI.ObjectModel.State.MacroRestarted">
-  MacroRestarted
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MacroRestarted</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the current macro file was restarted after a pause</p>
@@ -596,11 +641,11 @@ public EventLogLevel LogLevel { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_MessageBox_" data-uid="DuetAPI.ObjectModel.State.MessageBox*"></a>
+  <a id="DuetAPI_ObjectModel_State_MessageBox_" data-uid="DuetAPI.ObjectModel.State.MessageBox*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_MessageBox" data-uid="DuetAPI.ObjectModel.State.MessageBox">
-  MessageBox
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MessageBox</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Details about a requested message box or null if none is requested</p>
@@ -628,11 +673,11 @@ public EventLogLevel LogLevel { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_MsUpTime_" data-uid="DuetAPI.ObjectModel.State.MsUpTime*"></a>
+  <a id="DuetAPI_ObjectModel_State_MsUpTime_" data-uid="DuetAPI.ObjectModel.State.MsUpTime*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_MsUpTime" data-uid="DuetAPI.ObjectModel.State.MsUpTime">
-  MsUpTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MsUpTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Millisecond fraction of <a class="xref" href="DuetAPI.ObjectModel.State.html#DuetAPI_ObjectModel_State_UpTime">UpTime</a></p>
@@ -661,11 +706,11 @@ public int MsUpTime { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_NextTool_" data-uid="DuetAPI.ObjectModel.State.NextTool*"></a>
+  <a id="DuetAPI_ObjectModel_State_NextTool_" data-uid="DuetAPI.ObjectModel.State.NextTool*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_NextTool" data-uid="DuetAPI.ObjectModel.State.NextTool">
-  NextTool
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">NextTool</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Number of the next tool to be selected</p>
@@ -694,11 +739,11 @@ public int NextTool { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_PluginsStarted_" data-uid="DuetAPI.ObjectModel.State.PluginsStarted*"></a>
+  <a id="DuetAPI_ObjectModel_State_PluginsStarted_" data-uid="DuetAPI.ObjectModel.State.PluginsStarted*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_PluginsStarted" data-uid="DuetAPI.ObjectModel.State.PluginsStarted">
-  PluginsStarted
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PluginsStarted</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>This value is set to true when the plugins have been started</p>
@@ -727,19 +772,19 @@ public bool PluginsStarted { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_PowerFailScript_" data-uid="DuetAPI.ObjectModel.State.PowerFailScript*"></a>
+  <a id="DuetAPI_ObjectModel_State_PowerFailScript_" data-uid="DuetAPI.ObjectModel.State.PowerFailScript*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_PowerFailScript" data-uid="DuetAPI.ObjectModel.State.PowerFailScript">
-  PowerFailScript
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PowerFailScript</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Script to execute when the power fails</p>
+  <div class="markdown level1 summary"><p>Script to execute when the power fails or null if none is configured</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string PowerFailScript { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">public string? PowerFailScript { get; set; }</code></pre>
   </div>
 
 
@@ -759,11 +804,11 @@ public bool PluginsStarted { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_PreviousTool_" data-uid="DuetAPI.ObjectModel.State.PreviousTool*"></a>
+  <a id="DuetAPI_ObjectModel_State_PreviousTool_" data-uid="DuetAPI.ObjectModel.State.PreviousTool*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_PreviousTool" data-uid="DuetAPI.ObjectModel.State.PreviousTool">
-  PreviousTool
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PreviousTool</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Number of the previous tool</p>
@@ -792,11 +837,11 @@ public int PreviousTool { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_RestorePoints_" data-uid="DuetAPI.ObjectModel.State.RestorePoints*"></a>
+  <a id="DuetAPI_ObjectModel_State_RestorePoints_" data-uid="DuetAPI.ObjectModel.State.RestorePoints*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_RestorePoints" data-uid="DuetAPI.ObjectModel.State.RestorePoints">
-  RestorePoints
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RestorePoints</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of restore points</p>
@@ -825,11 +870,11 @@ public StaticModelCollection&lt;RestorePoint&gt; RestorePoints { get; }</code></
 
 
 
-  <a id="DuetAPI_ObjectModel_State_StartupError_" data-uid="DuetAPI.ObjectModel.State.StartupError*"></a>
+  <a id="DuetAPI_ObjectModel_State_StartupError_" data-uid="DuetAPI.ObjectModel.State.StartupError*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_StartupError" data-uid="DuetAPI.ObjectModel.State.StartupError">
-  StartupError
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StartupError</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>First error on start-up or null if there was none</p>
@@ -858,11 +903,11 @@ public StartupError? StartupError { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_Status_" data-uid="DuetAPI.ObjectModel.State.Status*"></a>
+  <a id="DuetAPI_ObjectModel_State_Status_" data-uid="DuetAPI.ObjectModel.State.Status*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_Status" data-uid="DuetAPI.ObjectModel.State.Status">
-  Status
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Status</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current state of the machine</p>
@@ -891,11 +936,11 @@ public MachineStatus Status { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_ThisActive_" data-uid="DuetAPI.ObjectModel.State.ThisActive*"></a>
+  <a id="DuetAPI_ObjectModel_State_ThisActive_" data-uid="DuetAPI.ObjectModel.State.ThisActive*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_ThisActive" data-uid="DuetAPI.ObjectModel.State.ThisActive">
-  ThisActive
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ThisActive</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Shorthand for inputs[state.thisInput].active</p>
@@ -903,8 +948,7 @@ public MachineStatus Status { get; set; }</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[Verbose]
-public bool? ThisActive { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">public bool? ThisActive { get; set; }</code></pre>
   </div>
 
 
@@ -924,11 +968,11 @@ public bool? ThisActive { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_ThisInput_" data-uid="DuetAPI.ObjectModel.State.ThisInput*"></a>
+  <a id="DuetAPI_ObjectModel_State_ThisInput_" data-uid="DuetAPI.ObjectModel.State.ThisInput*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_ThisInput" data-uid="DuetAPI.ObjectModel.State.ThisInput">
-  ThisInput
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ThisInput</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Index of the current G-code input channel (see <a class="xref" href="DuetAPI.ObjectModel.ObjectModel.html#DuetAPI_ObjectModel_ObjectModel_Inputs">Inputs</a>)</p>
@@ -961,11 +1005,11 @@ The value of this property is always null in object model queries</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_Time_" data-uid="DuetAPI.ObjectModel.State.Time*"></a>
+  <a id="DuetAPI_ObjectModel_State_Time_" data-uid="DuetAPI.ObjectModel.State.Time*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_Time" data-uid="DuetAPI.ObjectModel.State.Time">
-  Time
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Time</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Internal date and time in RepRapFirmware or null if unknown</p>
@@ -995,11 +1039,46 @@ public DateTime? Time { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_UpTime_" data-uid="DuetAPI.ObjectModel.State.UpTime*"></a>
+  <a id="DuetAPI_ObjectModel_State_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.State.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_State_TypeDescriptor" data-uid="DuetAPI.ObjectModel.State.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_State_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_State_UpTime_" data-uid="DuetAPI.ObjectModel.State.UpTime*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_UpTime" data-uid="DuetAPI.ObjectModel.State.UpTime">
-  UpTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/State/State.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>How long the machine has been running (in s)</p>
@@ -1032,11 +1111,11 @@ public int UpTime { get; set; }</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_State_Assign_" data-uid="DuetAPI.ObjectModel.State.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_State_Assign_" data-uid="DuetAPI.ObjectModel.State.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.State.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -1066,11 +1145,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_Clone_" data-uid="DuetAPI.ObjectModel.State.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_State_Clone_" data-uid="DuetAPI.ObjectModel.State.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_Clone" data-uid="DuetAPI.ObjectModel.State.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -1102,11 +1181,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.State.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_State_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.State.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_State_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.State.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_State_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_State_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.State.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_State_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.State.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1147,11 +1274,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_State_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.State.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_State_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.State.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_State_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.State.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_State_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.State.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/State.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1159,7 +1286,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1170,6 +1297,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -1179,7 +1309,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_State_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_State_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

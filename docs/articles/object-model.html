@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -16,17 +16,23 @@
       
       
       
-      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7-dev/src/Documentation/articles/object-model.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/Documentation/articles/object-model.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -228,6 +234,15 @@ written this way.</p>
 merges each section with the generated <code>UpdateFromFirmwareJson</code> methods, skipping <code>[SbcProperty]</code>
 fields. Per-section sequence numbers (<code>Seqs</code>) tell DCS which sections actually changed since the last
 poll, so it only re-requests what moved.</p>
+<p>Those requests do not ask RRF for null values, which would otherwise be spelled out for every unset
+field on every poll. A property missing from the response is turned back into null by the generated
+<code>UpdateFromJsonReader</code> methods instead: each of them tracks in a bitmask which properties the payload
+contained and resets the nullable ones that were absent. Since RRF only reports a field if the query
+asked for its category, the reset is guarded by a <code>ModelUpdateScope</code> that mirrors the flags of the
+query the data came from - a live poll resets <code>[Live]</code> properties only, a full key query resets the
+rest as well, and verbose or obsolete properties are only reset when the query asked for them.
+Requests to DCS itself are unaffected: <code>GetObjectModel</code> and the subscriptions are patches, which
+never reset anything.</p>
 <p><code>Model/PeriodicUpdateService.cs</code> fills in the host-side facts the firmware cannot know - network
 interfaces, storage volumes, SBC CPU/memory/distribution info. It gathers these asynchronously
 outside the lock, then applies them under a brief write lock.</p>
@@ -248,6 +263,13 @@ a <code>PropertyChangeType</code> (<code>Property</code>, <code>Collection</code
 value. The <a href="ipc.html#connection-modes"><code>ModelSubscription</code> IPC processor</a> turns these into JSON patches
 (or sends the whole model, depending on the subscriber's mode) and pushes them to clients - this is
 what drives the live DWC interface through the <a href="components.html#duetwebserver">DuetWebServer WebSocket</a>.</p>
+<p><code>MessageCollection</code> changes are the exception to that round trip: only additions are forwarded to
+subscribers, a clear is not. DCS empties its own
+<code>Messages</code> list as soon as a subscriber or <a href="ipc.html#codestream"><code>CodeStream</code></a> client could output the
+message (<code>Model/LockWrapper.cs</code>), and <code>PeriodicUpdateService</code> drops entries older than
+<code>MaxMessageAge</code> for the case where nobody is listening. On the receiving side nothing does that for a
+client, so a <a href="ipc.html#subscribe">patch subscriber</a> has to clear <code>messages[]</code> in its own model after
+processing it or it leaks memory.</p>
 <p><code>Model/SbcTriggerService.cs</code> is a second observer: it re-evaluates <code>M581.1</code> external-trigger
 expressions that reference SBC fields (which RRF cannot evaluate) whenever a relevant path changes,
 and queues codes when a trigger fires.</p>

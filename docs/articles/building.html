@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -16,17 +16,23 @@
       
       
       
-      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7-dev/src/Documentation/articles/building.md/#L1">
+      <meta name="docfx:docurl" content="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/Documentation/articles/building.md/#L1">
       <meta name="loc:inThisArticle" content="In this article">
       <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
       <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -106,6 +112,90 @@ location:</p>
 (<code>-p:DefineConstants=VERIFY_OBJECT_MODEL</code>). It enables extra consistency checks in the generated
 <a href="object-model.html#json-serialization">object-model</a> update code and is deliberately left out of release
 packages, where it would only add overhead.</p>
+<h2 id="nativeaot-builds">NativeAOT builds</h2>
+<p>Ordinary builds and packages are JIT-compiled; NativeAOT is opt-in. Every build path in this repository
+defaults to JIT, and the released packages are built that way.</p>
+<h3 id="aot-versus-jit">AOT versus JIT</h3>
+<p>AOT compiles to a native executable ahead of time, which removes the JIT and most of the runtime's
+start-up work. Measured on a 32-bit ARM SBC against 3.7.0-beta.1, single samples rather than a
+controlled benchmark:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>JIT</th>
+<th>AOT</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DuetControlServer <code>--version</code></td>
+<td>393 ms</td>
+<td>46 ms</td>
+</tr>
+<tr>
+<td>DuetControlServer resident memory</td>
+<td>89.4 MiB</td>
+<td>27.9 MiB</td>
+</tr>
+<tr>
+<td>DuetWebServer resident memory</td>
+<td>82.5 MiB</td>
+<td>34.4 MiB</td>
+</tr>
+<tr>
+<td>DuetPluginService resident memory (both instances)</td>
+<td>97.5 MiB</td>
+<td>40.7 MiB</td>
+</tr>
+</tbody>
+</table>
+<p>That is roughly 166 MiB freed across the three core services on an otherwise idle machine. Garbage
+collection behaves the same either way; the wins are start-up time, the memory floor, and deployment
+size, since each binary carries only the runtime code it actually uses instead of the full shared
+<code>duetruntime</code>.</p>
+<p>What it costs:</p>
+<ul>
+<li>Building takes minutes per project instead of seconds, plus a one-off container image build.</li>
+<li>The build host needs a cross toolchain, see below. A plain <code>dotnet publish</code> on a developer machine
+cannot produce an armhf AOT binary.</li>
+<li>Only projects in this repository can be built through <code>aot/build.sh</code>; a third-party plugin in its own
+repository needs its own toolchain.</li>
+<li>There is no runtime code generation. Anything reaching reflection-based serialization or dynamically
+created types throws at runtime instead of falling back. The AOT and trim analyzers catch most of it
+at build time, but they cannot see through a path that only a specific machine configuration reaches,
+so a first run on real hardware is part of the test.</li>
+<li>Debug symbols are split into separate <code>.dbg</code> files that stay on the build host. Keep the ones matching
+a deployed binary if a crash may need symbolizing later.</li>
+</ul>
+<h3 id="building-1">Building</h3>
+<p>Every executable project declares</p>
+<pre><code class="lang-xml">&lt;PublishAot Condition=&quot;'$(AotPublish)' == 'true'&quot;&gt;true&lt;/PublishAot&gt;
+</code></pre>
+<p>so a publish becomes a NativeAOT publish by passing <code>-p:AotPublish=true</code>. <code>PublishAot</code> itself must not
+be set on the command line: it is a global property, so it also reaches the <code>netstandard2.0</code> targets of
+DuetAPI and the source generator, neither of which can be AOT-compiled, and the build fails with
+NETSDK1207. All executables also enable the AOT and trim analyzers, so code that would break under AOT
+shows up as a warning in an ordinary build rather than as a runtime <code>NotSupportedException</code>.</p>
+<p>AOT links a real ELF executable for the target, so unlike a JIT publish the build host needs a cross
+toolchain: binutils for the target architecture and a sysroot whose glibc is no newer than the
+target's. <code>aot/</code> holds a Debian bookworm container that provides both (bookworm matches DuetPi's glibc
+2.36; <code>aot/Containerfile</code> documents the traps) and a script that drives it:</p>
+<pre><code class="lang-sh">aot/build.sh --arch=linux-arm64 --build-type=Release
+aot/build.sh --arch=linux-arm DuetControlServer
+</code></pre>
+<p>Each project is published into its own subdirectory of <code>aot/out/&lt;arch&gt;/</code>. Without a project list every
+AOT-capable project is built; <code>linux-arm</code>, <code>linux-arm64</code> and <code>linux-x64</code> are supported.</p>
+<h3 id="aot-packages">AOT packages</h3>
+<p>AOT binaries carry their own runtime, so the shared <code>duetruntime</code> package is neither built nor
+depended upon. Pass <code>--aot</code> to the packager, either through the container or directly on a build host
+that already has the toolchain:</p>
+<pre><code class="lang-sh">aot/build.sh --arch=linux-arm --deb
+pkg/build.sh --aot --target-arch=armhf deb
+</code></pre>
+<p>The <code>duetruntime</code> dependency is stripped from the <code>duetcontrolserver</code>, <code>duettools</code> and <code>duetwebserver</code>
+control files. AOT and JIT packages of the same version carry the same package names and versions, so
+they can only be installed as a complete set. <code>--aot</code> is supported for <code>.deb</code> packages only.</p>
 <h2 id="deploying-to-an-sbc-for-testing">Deploying to an SBC for testing</h2>
 <p>The typical loop is: build for the target architecture, stop the DSF services, copy the binaries over,
 and restart the services.</p>
@@ -122,9 +212,8 @@ ssh root@&lt;sbc&gt; &quot;systemctl start duetcontrolserver duetwebserver&quot;
 permit root login in the SSH daemon configuration). On Windows, <code>rsync</code> and <code>libxxhash</code> from MSYS2 can
 be dropped into the Git-for-Windows <code>usr</code> tree to make the same workflow available there.</p>
 <blockquote>
-<p>The exact service names, paths, and any packaging steps are environment-specific. The repository
-<code>Makefile</code> and <code>pkg/</code> directory hold the canonical packaging recipes used to build the <code>.deb</code> /
-<code>.rpm</code> / Arch packages.</p>
+<p>The exact service names, paths, and any packaging steps are environment-specific. <code>pkg/build.sh</code>
+holds the canonical packaging recipes used to build the <code>.deb</code> / <code>.rpm</code> / Arch packages.</p>
 </blockquote>
 <h2 id="building-the-documentation">Building the documentation</h2>
 <p>The documentation lives under <code>src/Documentation/</code> and is built with

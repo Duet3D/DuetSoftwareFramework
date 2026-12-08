@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser" class="text-break">
-Class MetaExpressionParser  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class MetaExpressionParser</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -155,11 +162,11 @@ firmware. Only genuine syntax errors throw a <a class="xref" href="DuetAPI.CodeP
 </h2>
 
 
-  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser__ctor_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.#ctor*"></a>
+  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser__ctor_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser__ctor_System_String_DuetControlServer_Codes_Meta_Parsing_IExpressionEvaluationContext_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.#ctor(System.String,DuetControlServer.Codes.Meta.Parsing.IExpressionEvaluationContext)">
-  MetaExpressionParser(string, IExpressionEvaluationContext?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MetaExpressionParser(string, IExpressionEvaluationContext?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Creates a new parser for the given expression text</p>
@@ -191,15 +198,81 @@ firmware. Only genuine syntax errors throw a <a class="xref" href="DuetAPI.CodeP
 
 
 
+  <h2 class="section" id="fields">Fields
+</h2>
+
+
+
+  <h3 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_MaxArrayElements" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.MaxArrayElements">
+    <span dir="auto">MaxArrayElements</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Maximum number of elements in an array, same as in the firmware</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public const int MaxArrayElements = 255</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <h3 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_MaxStringLength" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.MaxStringLength">
+    <span dir="auto">MaxStringLength</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Maximum length of the string representation of a value. Nested arrays would otherwise expand without limit</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public const int MaxStringLength = 65535</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
   <h2 class="section" id="properties">Properties
 </h2>
 
 
-  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_MustForward_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.MustForward*"></a>
+  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_MustForward_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.MustForward*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_MustForward" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.MustForward">
-  MustForward
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MustForward</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether the last <a class="xref" href="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.html#DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_Parse_System_Boolean_">Parse(bool)</a> hit something that cannot be resolved on the SBC</p>
@@ -231,11 +304,11 @@ firmware. Only genuine syntax errors throw a <a class="xref" href="DuetAPI.CodeP
 </h2>
 
 
-  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_CheckForExtraCharacters_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.CheckForExtraCharacters*"></a>
+  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_CheckForExtraCharacters_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.CheckForExtraCharacters*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_CheckForExtraCharacters" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.CheckForExtraCharacters">
-  CheckForExtraCharacters()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CheckForExtraCharacters()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Throw if there are non-whitespace characters left after the expression</p>
@@ -258,11 +331,11 @@ firmware. Only genuine syntax errors throw a <a class="xref" href="DuetAPI.CodeP
 
 
 
-  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_Parse_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.Parse*"></a>
+  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_Parse_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.Parse*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_Parse_System_Boolean_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.Parse(System.Boolean)">
-  Parse(bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Parse(bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Parse and evaluate an expression. Check <a class="xref" href="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.html#DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_MustForward">MustForward</a> afterwards to find out whether the result is valid</p>
@@ -297,11 +370,11 @@ firmware. Only genuine syntax errors throw a <a class="xref" href="DuetAPI.CodeP
 
 
 
-  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_TryEvaluate_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.TryEvaluate*"></a>
+  <a id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_TryEvaluate_" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.TryEvaluate*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Meta_Parsing_MetaExpressionParser_TryEvaluate_System_String_DuetControlServer_Codes_Meta_Parsing_IExpressionEvaluationContext_System_Object__" data-uid="DuetControlServer.Codes.Meta.Parsing.MetaExpressionParser.TryEvaluate(System.String,DuetControlServer.Codes.Meta.Parsing.IExpressionEvaluationContext,System.Object@)">
-  TryEvaluate(string, IExpressionEvaluationContext?, out object?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TryEvaluate(string, IExpressionEvaluationContext?, out object?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Meta/Parsing/MetaExpressionParser.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Try to evaluate an expression entirely on the SBC</p>

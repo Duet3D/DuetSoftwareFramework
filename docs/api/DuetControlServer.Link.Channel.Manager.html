@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Link_Channel_Manager" data-uid="DuetControlServer.Link.Channel.Manager" class="text-break">
-Class Manager  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Manager</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -158,11 +165,11 @@ public class Manager : IAsyncDiagnostics, IEnumerable&lt;Processor&gt;, IEnumera
 </h2>
 
 
-  <a id="DuetControlServer_Link_Channel_Manager__ctor_" data-uid="DuetControlServer.Link.Channel.Manager.#ctor*"></a>
+  <a id="DuetControlServer_Link_Channel_Manager__ctor_" data-uid="DuetControlServer.Link.Channel.Manager.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Manager__ctor_System_IServiceProvider_" data-uid="DuetControlServer.Link.Channel.Manager.#ctor(System.IServiceProvider)">
-  Manager(IServiceProvider)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Manager(IServiceProvider)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Class used to manage access to channel processors</p>
@@ -195,11 +202,11 @@ public class Manager : IAsyncDiagnostics, IEnumerable&lt;Processor&gt;, IEnumera
 </h2>
 
 
-  <a id="DuetControlServer_Link_Channel_Manager_Item_" data-uid="DuetControlServer.Link.Channel.Manager.Item*"></a>
+  <a id="DuetControlServer_Link_Channel_Manager_Item_" data-uid="DuetControlServer.Link.Channel.Manager.Item*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Manager_Item_DuetAPI_CodeChannel_" data-uid="DuetControlServer.Link.Channel.Manager.Item(DuetAPI.CodeChannel)">
-  this[CodeChannel]
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">this[CodeChannel]</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Index operator for easy access via a <a class="xref" href="DuetAPI.CodeChannel.html">CodeChannel</a> value</p>
@@ -238,11 +245,11 @@ public class Manager : IAsyncDiagnostics, IEnumerable&lt;Processor&gt;, IEnumera
 </h2>
 
 
-  <a id="DuetControlServer_Link_Channel_Manager_HandleReply_" data-uid="DuetControlServer.Link.Channel.Manager.HandleReply*"></a>
+  <a id="DuetControlServer_Link_Channel_Manager_HandleReply_" data-uid="DuetControlServer.Link.Channel.Manager.HandleReply*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Manager_HandleReply_DuetControlServer_Link_Protocol_Shared_MessageTypeFlags_System_String_" data-uid="DuetControlServer.Link.Channel.Manager.HandleReply(DuetControlServer.Link.Protocol.Shared.MessageTypeFlags,System.String)">
-  HandleReply(MessageTypeFlags, string)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HandleReply(MessageTypeFlags, string)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Try to process a code reply</p>
@@ -280,11 +287,11 @@ public class Manager : IAsyncDiagnostics, IEnumerable&lt;Processor&gt;, IEnumera
 
 
 
-  <a id="DuetControlServer_Link_Channel_Manager_IsWaitingForAcknowledgment_" data-uid="DuetControlServer.Link.Channel.Manager.IsWaitingForAcknowledgment*"></a>
+  <a id="DuetControlServer_Link_Channel_Manager_IsWaitingForAcknowledgment_" data-uid="DuetControlServer.Link.Channel.Manager.IsWaitingForAcknowledgment*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Manager_IsWaitingForAcknowledgment_DuetAPI_CodeChannel_" data-uid="DuetControlServer.Link.Channel.Manager.IsWaitingForAcknowledgment(DuetAPI.CodeChannel)">
-  IsWaitingForAcknowledgment(CodeChannel)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsWaitingForAcknowledgment(CodeChannel)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if a code channel is waiting for acknowledgement</p>
@@ -319,11 +326,11 @@ public class Manager : IAsyncDiagnostics, IEnumerable&lt;Processor&gt;, IEnumera
 
 
 
-  <a id="DuetControlServer_Link_Channel_Manager_PrintDiagnosticsAsync_" data-uid="DuetControlServer.Link.Channel.Manager.PrintDiagnosticsAsync*"></a>
+  <a id="DuetControlServer_Link_Channel_Manager_PrintDiagnosticsAsync_" data-uid="DuetControlServer.Link.Channel.Manager.PrintDiagnosticsAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Manager_PrintDiagnosticsAsync_System_Text_StringBuilder_System_Threading_CancellationToken_" data-uid="DuetControlServer.Link.Channel.Manager.PrintDiagnosticsAsync(System.Text.StringBuilder,System.Threading.CancellationToken)">
-  PrintDiagnosticsAsync(StringBuilder, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintDiagnosticsAsync(StringBuilder, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Print diagnostics of this class</p>
@@ -363,11 +370,11 @@ public class Manager : IAsyncDiagnostics, IEnumerable&lt;Processor&gt;, IEnumera
 
 
 
-  <a id="DuetControlServer_Link_Channel_Manager_Spin_" data-uid="DuetControlServer.Link.Channel.Manager.Spin*"></a>
+  <a id="DuetControlServer_Link_Channel_Manager_Spin_" data-uid="DuetControlServer.Link.Channel.Manager.Spin*" data-overload></a>
 
   <h3 id="DuetControlServer_Link_Channel_Manager_Spin" data-uid="DuetControlServer.Link.Channel.Manager.Spin">
-  Spin()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Spin()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Link/Channel/Manager.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Process requests in the G-code channel processors</p>

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Board" data-uid="DuetAPI.ObjectModel.Board" class="text-break">
-Class Board  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Board</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,9 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Board : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">[JsonDerivedType(typeof(MainBoard))]
+[JsonDerivedType(typeof(ExpansionBoard))]
+public class Board : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,9 +130,17 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
+  <dl class="typelist derived">
+    <dt>Derived</dt>
+    <dd>
+      <div><a class="xref" href="DuetAPI.ObjectModel.ExpansionBoard.html">ExpansionBoard</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.MainBoard.html">MainBoard</a></div>
+    </dd>
+  </dl>
 
   <dl class="typelist inheritedMembers">
     <dt>Inherited Members</dt>
@@ -163,17 +180,21 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
+  <h2 id="DuetAPI_ObjectModel_Board_remarks">Remarks</h2>
+  <div class="markdown level0 remarks"><p>Every item of the boards array is either a <a class="xref" href="DuetAPI.ObjectModel.MainBoard.html">MainBoard</a> or an <a class="xref" href="DuetAPI.ObjectModel.ExpansionBoard.html">ExpansionBoard</a>,
+which is decided by its position, see <a class="xref" href="DuetAPI.ObjectModel.Boards.html">Boards</a></p>
+</div>
 
 
   <h2 class="section" id="constructors">Constructors
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Board__ctor_" data-uid="DuetAPI.ObjectModel.Board.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Board__ctor_" data-uid="DuetAPI.ObjectModel.Board.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board__ctor" data-uid="DuetAPI.ObjectModel.Board.#ctor">
-  Board()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Board()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,75 +220,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Board_Accelerometer_" data-uid="DuetAPI.ObjectModel.Board.Accelerometer*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_Accelerometer" data-uid="DuetAPI.ObjectModel.Board.Accelerometer">
-  Accelerometer
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Accelerometer of this board or null if unknown</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public Accelerometer? Accelerometer { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetAPI.ObjectModel.Accelerometer.html">Accelerometer</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_BootloaderFileName_" data-uid="DuetAPI.ObjectModel.Board.BootloaderFileName*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_BootloaderFileName" data-uid="DuetAPI.ObjectModel.Board.BootloaderFileName">
-  BootloaderFileName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Filename of the bootloader binary or null if unknown</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string? BootloaderFileName { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_CanAddress_" data-uid="DuetAPI.ObjectModel.Board.CanAddress*"></a>
+  <a id="DuetAPI_ObjectModel_Board_CanAddress_" data-uid="DuetAPI.ObjectModel.Board.CanAddress*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_CanAddress" data-uid="DuetAPI.ObjectModel.Board.CanAddress">
-  CanAddress
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CanAddress</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>CAN address of this board or null if not applicable</p>
@@ -295,19 +252,20 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_ClosedLoop_" data-uid="DuetAPI.ObjectModel.Board.ClosedLoop*"></a>
+  <a id="DuetAPI_ObjectModel_Board_Descriptor_" data-uid="DuetAPI.ObjectModel.Board.Descriptor*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Board_ClosedLoop" data-uid="DuetAPI.ObjectModel.Board.ClosedLoop">
-  ClosedLoop
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Board_Descriptor" data-uid="DuetAPI.ObjectModel.Board.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Closed loop data of this board or null if unknown</p>
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public BoardClosedLoop? ClosedLoop { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public virtual IModelObjectDescriptor Descriptor { get; }</code></pre>
   </div>
 
 
@@ -316,54 +274,25 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="DuetAPI.ObjectModel.BoardClosedLoop.html">BoardClosedLoop</a></dt>
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
     <dd></dd>
   </dl>
 
 
 
 
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_DirectDisplay_" data-uid="DuetAPI.ObjectModel.Board.DirectDisplay*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_DirectDisplay" data-uid="DuetAPI.ObjectModel.Board.DirectDisplay">
-  DirectDisplay
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Details about a connected display or null if none is connected</p>
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
 </div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public DirectDisplay? DirectDisplay { get; set; }</code></pre>
-  </div>
 
 
 
 
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetAPI.ObjectModel.DirectDisplay.html">DirectDisplay</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_Drivers_" data-uid="DuetAPI.ObjectModel.Board.Drivers*"></a>
+  <a id="DuetAPI_ObjectModel_Board_Drivers_" data-uid="DuetAPI.ObjectModel.Board.Drivers*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_Drivers" data-uid="DuetAPI.ObjectModel.Board.Drivers">
-  Drivers
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Drivers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Drivers of this board</p>
@@ -371,7 +300,8 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public StaticModelCollection&lt;Driver&gt;? Drivers { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public StaticModelCollection&lt;Driver&gt;? Drivers { get; set; }</code></pre>
   </div>
 
 
@@ -391,11 +321,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_FirmwareDate_" data-uid="DuetAPI.ObjectModel.Board.FirmwareDate*"></a>
+  <a id="DuetAPI_ObjectModel_Board_FirmwareDate_" data-uid="DuetAPI.ObjectModel.Board.FirmwareDate*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_FirmwareDate" data-uid="DuetAPI.ObjectModel.Board.FirmwareDate">
-  FirmwareDate
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FirmwareDate</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Date of the firmware build</p>
@@ -419,23 +349,27 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_FirmwareDate_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>RRF reports this as verbose on the main board only, because expansion boards can be hot-plugged
+and verbose values are only fetched on the initial connect</p>
+</div>
 
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_FirmwareFileName_" data-uid="DuetAPI.ObjectModel.Board.FirmwareFileName*"></a>
+  <a id="DuetAPI_ObjectModel_Board_FirmwareFileName_" data-uid="DuetAPI.ObjectModel.Board.FirmwareFileName*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_FirmwareFileName" data-uid="DuetAPI.ObjectModel.Board.FirmwareFileName">
-  FirmwareFileName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FirmwareFileName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Filename of the firmware binary or null if unknown</p>
+  <div class="markdown level1 summary"><p>Filename of the firmware binary</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string? FirmwareFileName { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">public string FirmwareFileName { get; set; }</code></pre>
   </div>
 
 
@@ -451,47 +385,19 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_FirmwareName_" data-uid="DuetAPI.ObjectModel.Board.FirmwareName*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_FirmwareName" data-uid="DuetAPI.ObjectModel.Board.FirmwareName">
-  FirmwareName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Name of the firmware build</p>
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_FirmwareFileName_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>RRF reports this as verbose on the main board only, because expansion boards can be hot-plugged
+and verbose values are only fetched on the initial connect</p>
 </div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string FirmwareName { get; set; }</code></pre>
-  </div>
 
 
 
 
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_FirmwareVersion_" data-uid="DuetAPI.ObjectModel.Board.FirmwareVersion*"></a>
+  <a id="DuetAPI_ObjectModel_Board_FirmwareVersion_" data-uid="DuetAPI.ObjectModel.Board.FirmwareVersion*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_FirmwareVersion" data-uid="DuetAPI.ObjectModel.Board.FirmwareVersion">
-  FirmwareVersion
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FirmwareVersion</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Version of the firmware build</p>
@@ -519,11 +425,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_FreeRam_" data-uid="DuetAPI.ObjectModel.Board.FreeRam*"></a>
+  <a id="DuetAPI_ObjectModel_Board_FreeRam_" data-uid="DuetAPI.ObjectModel.Board.FreeRam*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_FreeRam" data-uid="DuetAPI.ObjectModel.Board.FreeRam">
-  FreeRam
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FreeRam</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Amount of free RAM on this board (in bytes or null if unknown)</p>
@@ -531,7 +437,8 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? FreeRam { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public int? FreeRam { get; set; }</code></pre>
   </div>
 
 
@@ -551,145 +458,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_IapFileNameSBC_" data-uid="DuetAPI.ObjectModel.Board.IapFileNameSBC*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_IapFileNameSBC" data-uid="DuetAPI.ObjectModel.Board.IapFileNameSBC">
-  IapFileNameSBC
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Filename of the IAP binary that is used for updates from the SBC or null if unsupported</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string? IapFileNameSBC { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-  <h4 class="section" id="DuetAPI_ObjectModel_Board_IapFileNameSBC_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>This is only available for the mainboard (first board item)</p>
-</div>
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_IapFileNameSD_" data-uid="DuetAPI.ObjectModel.Board.IapFileNameSD*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_IapFileNameSD" data-uid="DuetAPI.ObjectModel.Board.IapFileNameSD">
-  IapFileNameSD
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Filename of the IAP binary that is used for updates from the SD card or null if unsupported</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string? IapFileNameSD { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-  <h4 class="section" id="DuetAPI_ObjectModel_Board_IapFileNameSD_remarks">Remarks</h4>
-  <div class="markdown level1 remarks"><p>This is only available for the mainboard (first board item)</p>
-</div>
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_InductiveSensor_" data-uid="DuetAPI.ObjectModel.Board.InductiveSensor*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_InductiveSensor" data-uid="DuetAPI.ObjectModel.Board.InductiveSensor">
-  InductiveSensor
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Information about an inductive sensor or null if not present</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public InductiveSensor? InductiveSensor { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetAPI.ObjectModel.InductiveSensor.html">InductiveSensor</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_MaxHeaters_" data-uid="DuetAPI.ObjectModel.Board.MaxHeaters*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_MaxHeaters" data-uid="DuetAPI.ObjectModel.Board.MaxHeaters">
-  MaxHeaters
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Maximum number of heaters this board can control</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int MaxHeaters { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_MaxMotors_" data-uid="DuetAPI.ObjectModel.Board.MaxMotors*"></a>
+  <a id="DuetAPI_ObjectModel_Board_MaxMotors_" data-uid="DuetAPI.ObjectModel.Board.MaxMotors*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_MaxMotors" data-uid="DuetAPI.ObjectModel.Board.MaxMotors">
-  MaxMotors
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxMotors</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of motors this board can drive</p>
@@ -713,15 +486,19 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_MaxMotors_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>RRF reports this as verbose on the main board only, because expansion boards can be hot-plugged
+and verbose values are only fetched on the initial connect</p>
+</div>
 
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_McuTemp_" data-uid="DuetAPI.ObjectModel.Board.McuTemp*"></a>
+  <a id="DuetAPI_ObjectModel_Board_McuTemp_" data-uid="DuetAPI.ObjectModel.Board.McuTemp*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_McuTemp" data-uid="DuetAPI.ObjectModel.Board.McuTemp">
-  McuTemp
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">McuTemp</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum, maximum, and current temperatures of the MCU or null if unknown</p>
@@ -729,7 +506,8 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public MinMaxCurrent? McuTemp { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public MinMaxCurrent? McuTemp { get; set; }</code></pre>
   </div>
 
 
@@ -749,11 +527,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_Name_" data-uid="DuetAPI.ObjectModel.Board.Name*"></a>
+  <a id="DuetAPI_ObjectModel_Board_Name_" data-uid="DuetAPI.ObjectModel.Board.Name*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_Name" data-uid="DuetAPI.ObjectModel.Board.Name">
-  Name
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Name</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Full name of the board</p>
@@ -781,11 +559,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_ShortName_" data-uid="DuetAPI.ObjectModel.Board.ShortName*"></a>
+  <a id="DuetAPI_ObjectModel_Board_ShortName_" data-uid="DuetAPI.ObjectModel.Board.ShortName*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_ShortName" data-uid="DuetAPI.ObjectModel.Board.ShortName">
-  ShortName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ShortName</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Short name of this board</p>
@@ -813,19 +591,19 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_State_" data-uid="DuetAPI.ObjectModel.Board.State*"></a>
+  <a id="DuetAPI_ObjectModel_Board_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Board.TypeDescriptor*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Board_State" data-uid="DuetAPI.ObjectModel.Board.State">
-  State
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Board_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Board.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>State of this board</p>
+  <div class="markdown level1 summary"><p>Static description of this type</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public BoardState State { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
   </div>
 
 
@@ -834,54 +612,25 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="DuetAPI.ObjectModel.BoardState.html">BoardState</a></dt>
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
     <dd></dd>
   </dl>
 
 
 
 
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_SupportsDirectDisplay_" data-uid="DuetAPI.ObjectModel.Board.SupportsDirectDisplay*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_SupportsDirectDisplay" data-uid="DuetAPI.ObjectModel.Board.SupportsDirectDisplay">
-  SupportsDirectDisplay
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Indicates if this board supports external displays</p>
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
 </div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public bool SupportsDirectDisplay { get; set; }</code></pre>
-  </div>
 
 
 
 
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_UniqueId_" data-uid="DuetAPI.ObjectModel.Board.UniqueId*"></a>
+  <a id="DuetAPI_ObjectModel_Board_UniqueId_" data-uid="DuetAPI.ObjectModel.Board.UniqueId*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_UniqueId" data-uid="DuetAPI.ObjectModel.Board.UniqueId">
-  UniqueId
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UniqueId</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Unique identifier of the board or null if unknown</p>
@@ -889,7 +638,8 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string? UniqueId { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public string? UniqueId { get; set; }</code></pre>
   </div>
 
 
@@ -905,15 +655,20 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_UniqueId_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>RRF reports this as verbose on the main board only, because expansion boards can be hot-plugged
+and verbose values are only fetched on the initial connect.
+It is flagged verbose here so that non-verbose board updates do not reset it on the main board.</p>
+</div>
 
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_V12_" data-uid="DuetAPI.ObjectModel.Board.V12*"></a>
+  <a id="DuetAPI_ObjectModel_Board_V12_" data-uid="DuetAPI.ObjectModel.Board.V12*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_V12" data-uid="DuetAPI.ObjectModel.Board.V12">
-  V12
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">V12</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum, maximum, and current voltages on the 12V rail or null if unknown</p>
@@ -921,7 +676,8 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public MinMaxCurrent? V12 { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public MinMaxCurrent? V12 { get; set; }</code></pre>
   </div>
 
 
@@ -941,11 +697,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_VIn_" data-uid="DuetAPI.ObjectModel.Board.VIn*"></a>
+  <a id="DuetAPI_ObjectModel_Board_VIn_" data-uid="DuetAPI.ObjectModel.Board.VIn*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_VIn" data-uid="DuetAPI.ObjectModel.Board.VIn">
-  VIn
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">VIn</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum, maximum, and current voltages on the input rail or null if unknown</p>
@@ -953,7 +709,8 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public MinMaxCurrent? VIn { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public MinMaxCurrent? VIn { get; set; }</code></pre>
   </div>
 
 
@@ -963,38 +720,6 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
     <dt><a class="xref" href="DuetAPI.ObjectModel.MinMaxCurrent.html">MinMaxCurrent</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Board_WifiFirmwareFileName_" data-uid="DuetAPI.ObjectModel.Board.WifiFirmwareFileName*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Board_WifiFirmwareFileName" data-uid="DuetAPI.ObjectModel.Board.WifiFirmwareFileName">
-  WifiFirmwareFileName
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Boards/Board.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Filename of the on-board WiFi chip or null if not present</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public string? WifiFirmwareFileName { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.string">string</a></dt>
     <dd></dd>
   </dl>
 
@@ -1009,11 +734,11 @@ Class Board  <a class="header-action link-secondary" title="View source" href="h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Board_Assign_" data-uid="DuetAPI.ObjectModel.Board.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Board_Assign_" data-uid="DuetAPI.ObjectModel.Board.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.Board.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -1022,7 +747,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void Assign(IStaticModelObject from)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual void Assign(IStaticModelObject from)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1043,11 +768,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_Clone_" data-uid="DuetAPI.ObjectModel.Board.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Board_Clone_" data-uid="DuetAPI.ObjectModel.Board.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_Clone" data-uid="DuetAPI.ObjectModel.Board.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -1055,7 +780,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public object Clone()</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual object Clone()</code></pre>
   </div>
 
 
@@ -1079,11 +804,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Board.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Board_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Board.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Board_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Board.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public virtual object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Board_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Board.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Board_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Board.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1091,7 +864,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJson(JsonElement jsonElement, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual void UpdateFromJson(JsonElement jsonElement, bool ignoreSbcProperties)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1124,11 +897,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Board_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Board.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Board_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Board.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Board_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Board.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Board_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Board.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Board.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1136,7 +909,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1147,6 +920,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -1156,7 +932,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Board_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Board_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

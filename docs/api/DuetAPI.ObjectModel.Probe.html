@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Probe" data-uid="DuetAPI.ObjectModel.Probe" class="text-break">
-Class Probe  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Probe</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class Probe  <a class="header-action link-secondary" title="View source" href="h
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Probe : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class Probe : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class Probe  <a class="header-action link-secondary" title="View source" href="h
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class Probe  <a class="header-action link-secondary" title="View source" href="h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Probe__ctor_" data-uid="DuetAPI.ObjectModel.Probe.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Probe__ctor_" data-uid="DuetAPI.ObjectModel.Probe.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe__ctor" data-uid="DuetAPI.ObjectModel.Probe.#ctor">
-  Probe()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Probe()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,75 +207,11 @@ Class Probe  <a class="header-action link-secondary" title="View source" href="h
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Probe_CalibA_" data-uid="DuetAPI.ObjectModel.Probe.CalibA*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Probe_CalibA" data-uid="DuetAPI.ObjectModel.Probe.CalibA">
-  CalibA
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Linear coefficient for scanning probes</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public float? CalibA { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>?</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Probe_CalibB_" data-uid="DuetAPI.ObjectModel.Probe.CalibB*"></a>
-
-  <h3 id="DuetAPI_ObjectModel_Probe_CalibB" data-uid="DuetAPI.ObjectModel.Probe.CalibB">
-  CalibB
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Quadratic coefficient for scanning probes</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public float? CalibB { get; set; }</code></pre>
-  </div>
-
-
-
-
-
-  <h4 class="section">Property Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.single">float</a>?</dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-  <a id="DuetAPI_ObjectModel_Probe_CalibrationTemperature_" data-uid="DuetAPI.ObjectModel.Probe.CalibrationTemperature*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_CalibrationTemperature_" data-uid="DuetAPI.ObjectModel.Probe.CalibrationTemperature*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_CalibrationTemperature" data-uid="DuetAPI.ObjectModel.Probe.CalibrationTemperature">
-  CalibrationTemperature
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CalibrationTemperature</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Calibration temperature (in C)</p>
@@ -295,11 +239,11 @@ Class Probe  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_DeployedByUser_" data-uid="DuetAPI.ObjectModel.Probe.DeployedByUser*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_DeployedByUser_" data-uid="DuetAPI.ObjectModel.Probe.DeployedByUser*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_DeployedByUser" data-uid="DuetAPI.ObjectModel.Probe.DeployedByUser">
-  DeployedByUser
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DeployedByUser</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the user has deployed the probe</p>
@@ -327,11 +271,47 @@ Class Probe  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_DisablesHeaters_" data-uid="DuetAPI.ObjectModel.Probe.DisablesHeaters*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Descriptor_" data-uid="DuetAPI.ObjectModel.Probe.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Probe_Descriptor" data-uid="DuetAPI.ObjectModel.Probe.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Probe_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Probe_DisablesHeaters_" data-uid="DuetAPI.ObjectModel.Probe.DisablesHeaters*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_DisablesHeaters" data-uid="DuetAPI.ObjectModel.Probe.DisablesHeaters">
-  DisablesHeaters
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DisablesHeaters</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether probing disables the heater(s)</p>
@@ -359,11 +339,11 @@ Class Probe  <a class="header-action link-secondary" title="View source" href="h
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_DiveHeight_" data-uid="DuetAPI.ObjectModel.Probe.DiveHeight*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_DiveHeight_" data-uid="DuetAPI.ObjectModel.Probe.DiveHeight*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_DiveHeight" data-uid="DuetAPI.ObjectModel.Probe.DiveHeight">
-  DiveHeight
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DiveHeight</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Dive height of the probe (in mm)</p>
@@ -392,15 +372,15 @@ public float DiveHeight { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_DiveHeights_" data-uid="DuetAPI.ObjectModel.Probe.DiveHeights*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_DiveHeights_" data-uid="DuetAPI.ObjectModel.Probe.DiveHeights*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_DiveHeights" data-uid="DuetAPI.ObjectModel.Probe.DiveHeights">
-  DiveHeights
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DiveHeights</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Dive heights of the probe.
-The first element is the regular dive height, the second element may be used by scanning Z-probes</p>
+  <div class="markdown level1 summary"><p>Dive heights of the probe (in mm).
+The first element is the dive height for the first tap; the second element is used for subsequent taps when multi-tapping</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -425,11 +405,11 @@ The first element is the regular dive height, the second element may be used by 
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_IsCalibrated_" data-uid="DuetAPI.ObjectModel.Probe.IsCalibrated*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_IsCalibrated_" data-uid="DuetAPI.ObjectModel.Probe.IsCalibrated*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_IsCalibrated" data-uid="DuetAPI.ObjectModel.Probe.IsCalibrated">
-  IsCalibrated
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsCalibrated</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Indicates if the scanning probe is calibrated</p>
@@ -457,11 +437,11 @@ The first element is the regular dive height, the second element may be used by 
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_LastStopHeight_" data-uid="DuetAPI.ObjectModel.Probe.LastStopHeight*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_LastStopHeight_" data-uid="DuetAPI.ObjectModel.Probe.LastStopHeight*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_LastStopHeight" data-uid="DuetAPI.ObjectModel.Probe.LastStopHeight">
-  LastStopHeight
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastStopHeight</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Height of the probe where it stopped last time (in mm)</p>
@@ -489,11 +469,44 @@ The first element is the regular dive height, the second element may be used by 
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_MaxProbeCount_" data-uid="DuetAPI.ObjectModel.Probe.MaxProbeCount*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_LoadCell_" data-uid="DuetAPI.ObjectModel.Probe.LoadCell*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Probe_LoadCell" data-uid="DuetAPI.ObjectModel.Probe.LoadCell">
+    <span dir="auto">LoadCell</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Load cell parameters (only applicable for load cell probes, otherwise null)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Live]
+public ProbeLoadCell? LoadCell { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.ProbeLoadCell.html">ProbeLoadCell</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Probe_MaxProbeCount_" data-uid="DuetAPI.ObjectModel.Probe.MaxProbeCount*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_MaxProbeCount" data-uid="DuetAPI.ObjectModel.Probe.MaxProbeCount">
-  MaxProbeCount
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MaxProbeCount</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of times to probe after a bad reading was determined</p>
@@ -521,11 +534,11 @@ The first element is the regular dive height, the second element may be used by 
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_MeasuredHeight_" data-uid="DuetAPI.ObjectModel.Probe.MeasuredHeight*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_MeasuredHeight_" data-uid="DuetAPI.ObjectModel.Probe.MeasuredHeight*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_MeasuredHeight" data-uid="DuetAPI.ObjectModel.Probe.MeasuredHeight">
-  MeasuredHeight
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MeasuredHeight</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Measured height (only applicable for scanning probes, in mm or null)</p>
@@ -554,11 +567,11 @@ public float? MeasuredHeight { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Offsets_" data-uid="DuetAPI.ObjectModel.Probe.Offsets*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Offsets_" data-uid="DuetAPI.ObjectModel.Probe.Offsets*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Offsets" data-uid="DuetAPI.ObjectModel.Probe.Offsets">
-  Offsets
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Offsets</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>X+Y offsets (in mm)</p>
@@ -586,11 +599,11 @@ public float? MeasuredHeight { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_RecoveryTime_" data-uid="DuetAPI.ObjectModel.Probe.RecoveryTime*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_RecoveryTime_" data-uid="DuetAPI.ObjectModel.Probe.RecoveryTime*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_RecoveryTime" data-uid="DuetAPI.ObjectModel.Probe.RecoveryTime">
-  RecoveryTime
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RecoveryTime</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Recovery time (in s)</p>
@@ -618,11 +631,11 @@ public float? MeasuredHeight { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_ScanCoefficients_" data-uid="DuetAPI.ObjectModel.Probe.ScanCoefficients*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_ScanCoefficients_" data-uid="DuetAPI.ObjectModel.Probe.ScanCoefficients*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_ScanCoefficients" data-uid="DuetAPI.ObjectModel.Probe.ScanCoefficients">
-  ScanCoefficients
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ScanCoefficients</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Coefficients for the scanning Z-probe (4 elements, if applicable)</p>
@@ -650,11 +663,11 @@ public float? MeasuredHeight { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Speeds_" data-uid="DuetAPI.ObjectModel.Probe.Speeds*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Speeds_" data-uid="DuetAPI.ObjectModel.Probe.Speeds*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Speeds" data-uid="DuetAPI.ObjectModel.Probe.Speeds">
-  Speeds
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Speeds</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Fast and slow probing speeds (in mm/s).
@@ -683,11 +696,11 @@ Scanning probes may have three speeds where the last one is the movement speed w
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_TemperatureCoefficients_" data-uid="DuetAPI.ObjectModel.Probe.TemperatureCoefficients*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_TemperatureCoefficients_" data-uid="DuetAPI.ObjectModel.Probe.TemperatureCoefficients*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_TemperatureCoefficients" data-uid="DuetAPI.ObjectModel.Probe.TemperatureCoefficients">
-  TemperatureCoefficients
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TemperatureCoefficients</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>List of temperature coefficients</p>
@@ -715,11 +728,11 @@ Scanning probes may have three speeds where the last one is the movement speed w
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Threshold_" data-uid="DuetAPI.ObjectModel.Probe.Threshold*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Threshold_" data-uid="DuetAPI.ObjectModel.Probe.Threshold*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Threshold" data-uid="DuetAPI.ObjectModel.Probe.Threshold">
-  Threshold
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Threshold</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configured trigger threshold (0..1023)</p>
@@ -747,11 +760,11 @@ Scanning probes may have three speeds where the last one is the movement speed w
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Tolerance_" data-uid="DuetAPI.ObjectModel.Probe.Tolerance*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Tolerance_" data-uid="DuetAPI.ObjectModel.Probe.Tolerance*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Tolerance" data-uid="DuetAPI.ObjectModel.Probe.Tolerance">
-  Tolerance
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Tolerance</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Allowed tolerance deviation between two measures (in mm)</p>
@@ -779,11 +792,11 @@ Scanning probes may have three speeds where the last one is the movement speed w
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_TouchMode_" data-uid="DuetAPI.ObjectModel.Probe.TouchMode*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_TouchMode_" data-uid="DuetAPI.ObjectModel.Probe.TouchMode*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_TouchMode" data-uid="DuetAPI.ObjectModel.Probe.TouchMode">
-  TouchMode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TouchMode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Touch mode options (if supported, otherwise null)</p>
@@ -811,11 +824,11 @@ Scanning probes may have three speeds where the last one is the movement speed w
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_TravelSpeed_" data-uid="DuetAPI.ObjectModel.Probe.TravelSpeed*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_TravelSpeed_" data-uid="DuetAPI.ObjectModel.Probe.TravelSpeed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_TravelSpeed" data-uid="DuetAPI.ObjectModel.Probe.TravelSpeed">
-  TravelSpeed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TravelSpeed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Travel speed when probing multiple points (in mm/min)</p>
@@ -843,11 +856,11 @@ Scanning probes may have three speeds where the last one is the movement speed w
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_TriggerHeight_" data-uid="DuetAPI.ObjectModel.Probe.TriggerHeight*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_TriggerHeight_" data-uid="DuetAPI.ObjectModel.Probe.TriggerHeight*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_TriggerHeight" data-uid="DuetAPI.ObjectModel.Probe.TriggerHeight">
-  TriggerHeight
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TriggerHeight</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Z height at which the probe is triggered (in mm)</p>
@@ -875,11 +888,11 @@ Scanning probes may have three speeds where the last one is the movement speed w
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Type_" data-uid="DuetAPI.ObjectModel.Probe.Type*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Type_" data-uid="DuetAPI.ObjectModel.Probe.Type*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Type" data-uid="DuetAPI.ObjectModel.Probe.Type">
-  Type
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Type</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Type of the configured probe</p>
@@ -913,11 +926,46 @@ Scanning probes may have three speeds where the last one is the movement speed w
   </dl>
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Value_" data-uid="DuetAPI.ObjectModel.Probe.Value*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Probe.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Probe_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Probe.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Probe_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Probe_Value_" data-uid="DuetAPI.ObjectModel.Probe.Value*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Value" data-uid="DuetAPI.ObjectModel.Probe.Value">
-  Value
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Value</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/Probe.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current analog values of the probe</p>
@@ -950,11 +998,11 @@ public ObservableCollection&lt;int&gt; Value { get; }</code></pre>
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Assign_" data-uid="DuetAPI.ObjectModel.Probe.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Assign_" data-uid="DuetAPI.ObjectModel.Probe.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.Probe.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -984,11 +1032,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_Clone_" data-uid="DuetAPI.ObjectModel.Probe.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_Clone_" data-uid="DuetAPI.ObjectModel.Probe.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_Clone" data-uid="DuetAPI.ObjectModel.Probe.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -1020,11 +1068,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Probe.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Probe.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Probe_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Probe.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Probe_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Probe_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Probe.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Probe_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Probe.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1065,11 +1161,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Probe_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Probe.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Probe_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Probe.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Probe_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Probe.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Probe_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Probe.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Probe.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1077,7 +1173,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1088,6 +1184,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -1097,7 +1196,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Probe_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Probe_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

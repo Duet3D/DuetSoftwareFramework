@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_AnalogSensor" data-uid="DuetAPI.ObjectModel.AnalogSensor" class="text-break">
-Class AnalogSensor  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class AnalogSensor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class AnalogSensor  <a class="header-action link-secondary" title="View source" 
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class AnalogSensor : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class AnalogSensor : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class AnalogSensor  <a class="header-action link-secondary" title="View source" 
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class AnalogSensor  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor__ctor_" data-uid="DuetAPI.ObjectModel.AnalogSensor.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor__ctor_" data-uid="DuetAPI.ObjectModel.AnalogSensor.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor__ctor" data-uid="DuetAPI.ObjectModel.AnalogSensor.#ctor">
-  AnalogSensor()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AnalogSensor()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class AnalogSensor  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_Beta_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Beta*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_Beta_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Beta*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_Beta" data-uid="DuetAPI.ObjectModel.AnalogSensor.Beta">
-  Beta
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Beta</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Beta value of this sensor (if applicable)</p>
@@ -231,11 +239,11 @@ Class AnalogSensor  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_C_" data-uid="DuetAPI.ObjectModel.AnalogSensor.C*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_C_" data-uid="DuetAPI.ObjectModel.AnalogSensor.C*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_C" data-uid="DuetAPI.ObjectModel.AnalogSensor.C">
-  C
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">C</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>C value of this sensor</p>
@@ -263,11 +271,47 @@ Class AnalogSensor  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_HighReading_" data-uid="DuetAPI.ObjectModel.AnalogSensor.HighReading*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_Descriptor_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_AnalogSensor_Descriptor" data-uid="DuetAPI.ObjectModel.AnalogSensor.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_AnalogSensor_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_AnalogSensor_HighReading_" data-uid="DuetAPI.ObjectModel.AnalogSensor.HighReading*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_HighReading" data-uid="DuetAPI.ObjectModel.AnalogSensor.HighReading">
-  HighReading
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HighReading</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>High sensor reading (only linear analog sensors, otherwise null)</p>
@@ -295,11 +339,11 @@ Class AnalogSensor  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_LastReading_" data-uid="DuetAPI.ObjectModel.AnalogSensor.LastReading*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_LastReading_" data-uid="DuetAPI.ObjectModel.AnalogSensor.LastReading*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_LastReading" data-uid="DuetAPI.ObjectModel.AnalogSensor.LastReading">
-  LastReading
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LastReading</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Last sensor reading (in C) or null if invalid</p>
@@ -328,11 +372,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_LowReading_" data-uid="DuetAPI.ObjectModel.AnalogSensor.LowReading*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_LowReading_" data-uid="DuetAPI.ObjectModel.AnalogSensor.LowReading*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_LowReading" data-uid="DuetAPI.ObjectModel.AnalogSensor.LowReading">
-  LowReading
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LowReading</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Low sensor reading (only linear analog sensors, otherwise null)</p>
@@ -360,11 +404,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_Name_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Name*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_Name_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Name*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_Name" data-uid="DuetAPI.ObjectModel.AnalogSensor.Name">
-  Name
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Name</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Name of this sensor or null if not configured</p>
@@ -392,11 +436,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_OffsetAdj_" data-uid="DuetAPI.ObjectModel.AnalogSensor.OffsetAdj*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_OffsetAdj_" data-uid="DuetAPI.ObjectModel.AnalogSensor.OffsetAdj*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_OffsetAdj" data-uid="DuetAPI.ObjectModel.AnalogSensor.OffsetAdj">
-  OffsetAdj
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">OffsetAdj</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Offset adjustment (in K)</p>
@@ -427,11 +471,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_Port_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Port*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_Port_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Port*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_Port" data-uid="DuetAPI.ObjectModel.AnalogSensor.Port">
-  Port
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Port</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Port of this sensor or null if not applicable</p>
@@ -459,11 +503,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_R25_" data-uid="DuetAPI.ObjectModel.AnalogSensor.R25*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_R25_" data-uid="DuetAPI.ObjectModel.AnalogSensor.R25*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_R25" data-uid="DuetAPI.ObjectModel.AnalogSensor.R25">
-  R25
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">R25</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Resistance of this sensor at 25C</p>
@@ -491,11 +535,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_RRef_" data-uid="DuetAPI.ObjectModel.AnalogSensor.RRef*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_RRef_" data-uid="DuetAPI.ObjectModel.AnalogSensor.RRef*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_RRef" data-uid="DuetAPI.ObjectModel.AnalogSensor.RRef">
-  RRef
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RRef</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Series resistance of this sensor channel (only applicable for thermistors)</p>
@@ -523,11 +567,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_SlopeAdj_" data-uid="DuetAPI.ObjectModel.AnalogSensor.SlopeAdj*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_SlopeAdj_" data-uid="DuetAPI.ObjectModel.AnalogSensor.SlopeAdj*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_SlopeAdj" data-uid="DuetAPI.ObjectModel.AnalogSensor.SlopeAdj">
-  SlopeAdj
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SlopeAdj</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Slope adjustment factor</p>
@@ -558,11 +602,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_State_" data-uid="DuetAPI.ObjectModel.AnalogSensor.State*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_State_" data-uid="DuetAPI.ObjectModel.AnalogSensor.State*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_State" data-uid="DuetAPI.ObjectModel.AnalogSensor.State">
-  State
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">State</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>State of this sensor</p>
@@ -590,11 +634,11 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_Type_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Type*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_Type_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Type*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_Type" data-uid="DuetAPI.ObjectModel.AnalogSensor.Type">
-  Type
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Type</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/AnalogSensor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Type of this sensor</p>
@@ -622,15 +666,50 @@ public float? LastReading { get; set; }</code></pre>
 
 
 
+  <a id="DuetAPI_ObjectModel_AnalogSensor_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.AnalogSensor.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_AnalogSensor_TypeDescriptor" data-uid="DuetAPI.ObjectModel.AnalogSensor.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_AnalogSensor_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_Assign_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_Assign_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -660,11 +739,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_Clone_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_Clone_" data-uid="DuetAPI.ObjectModel.AnalogSensor.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_Clone" data-uid="DuetAPI.ObjectModel.AnalogSensor.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -696,11 +775,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.AnalogSensor.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.AnalogSensor.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_AnalogSensor_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.AnalogSensor.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_AnalogSensor_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.AnalogSensor.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.AnalogSensor.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -741,11 +868,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.AnalogSensor.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.AnalogSensor.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.AnalogSensor.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.AnalogSensor.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/AnalogSensor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -753,7 +880,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -764,6 +891,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -773,7 +903,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_AnalogSensor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

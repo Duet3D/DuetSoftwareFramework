@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Extruder" data-uid="DuetAPI.ObjectModel.Extruder" class="text-break">
-Class Extruder  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Extruder</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Extruder : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class Extruder : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Extruder__ctor_" data-uid="DuetAPI.ObjectModel.Extruder.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder__ctor_" data-uid="DuetAPI.ObjectModel.Extruder.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder__ctor" data-uid="DuetAPI.ObjectModel.Extruder.#ctor">
-  Extruder()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Extruder()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Acceleration_" data-uid="DuetAPI.ObjectModel.Extruder.Acceleration*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Acceleration_" data-uid="DuetAPI.ObjectModel.Extruder.Acceleration*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Acceleration" data-uid="DuetAPI.ObjectModel.Extruder.Acceleration">
-  Acceleration
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Acceleration</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Acceleration of this extruder (in mm/s^2)</p>
@@ -231,14 +239,15 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Current_" data-uid="DuetAPI.ObjectModel.Extruder.Current*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Current_" data-uid="DuetAPI.ObjectModel.Extruder.Current*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Current" data-uid="DuetAPI.ObjectModel.Extruder.Current">
-  Current
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Current</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Motor current (in mA)</p>
+  <div class="markdown level1 summary"><p>Configured motor current (in mA) as set by M906.
+The actual current may be lower because the driver quantises it and caps it at its own maximum</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -263,11 +272,47 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Driver_" data-uid="DuetAPI.ObjectModel.Extruder.Driver*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Descriptor_" data-uid="DuetAPI.ObjectModel.Extruder.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Extruder_Descriptor" data-uid="DuetAPI.ObjectModel.Extruder.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Extruder_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Extruder_Driver_" data-uid="DuetAPI.ObjectModel.Extruder.Driver*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Driver" data-uid="DuetAPI.ObjectModel.Extruder.Driver">
-  Driver
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Driver</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assigned driver</p>
@@ -295,11 +340,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Factor_" data-uid="DuetAPI.ObjectModel.Extruder.Factor*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Factor_" data-uid="DuetAPI.ObjectModel.Extruder.Factor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Factor" data-uid="DuetAPI.ObjectModel.Extruder.Factor">
-  Factor
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Factor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Extrusion factor to use (0..1 or greater)</p>
@@ -327,11 +372,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Filament_" data-uid="DuetAPI.ObjectModel.Extruder.Filament*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Filament_" data-uid="DuetAPI.ObjectModel.Extruder.Filament*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Filament" data-uid="DuetAPI.ObjectModel.Extruder.Filament">
-  Filament
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Filament</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Name of the currently loaded filament</p>
@@ -359,11 +404,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_FilamentDiameter_" data-uid="DuetAPI.ObjectModel.Extruder.FilamentDiameter*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_FilamentDiameter_" data-uid="DuetAPI.ObjectModel.Extruder.FilamentDiameter*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_FilamentDiameter" data-uid="DuetAPI.ObjectModel.Extruder.FilamentDiameter">
-  FilamentDiameter
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FilamentDiameter</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Diameter of the corresponding filament (in mm)</p>
@@ -391,11 +436,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Jerk_" data-uid="DuetAPI.ObjectModel.Extruder.Jerk*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Jerk_" data-uid="DuetAPI.ObjectModel.Extruder.Jerk*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Jerk" data-uid="DuetAPI.ObjectModel.Extruder.Jerk">
-  Jerk
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Jerk</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Motor jerk (in mm/s)</p>
@@ -423,11 +468,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Microstepping_" data-uid="DuetAPI.ObjectModel.Extruder.Microstepping*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Microstepping_" data-uid="DuetAPI.ObjectModel.Extruder.Microstepping*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Microstepping" data-uid="DuetAPI.ObjectModel.Extruder.Microstepping">
-  Microstepping
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Microstepping</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Microstepping configuration</p>
@@ -455,11 +500,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Nonlinear_" data-uid="DuetAPI.ObjectModel.Extruder.Nonlinear*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Nonlinear_" data-uid="DuetAPI.ObjectModel.Extruder.Nonlinear*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Nonlinear" data-uid="DuetAPI.ObjectModel.Extruder.Nonlinear">
-  Nonlinear
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Nonlinear</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Nonlinear extrusion parameters (see M592)</p>
@@ -487,11 +532,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_PercentCurrent_" data-uid="DuetAPI.ObjectModel.Extruder.PercentCurrent*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_PercentCurrent_" data-uid="DuetAPI.ObjectModel.Extruder.PercentCurrent*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_PercentCurrent" data-uid="DuetAPI.ObjectModel.Extruder.PercentCurrent">
-  PercentCurrent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PercentCurrent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Percentage applied to the motor current (0..100)</p>
@@ -519,14 +564,15 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_PercentStstCurrent_" data-uid="DuetAPI.ObjectModel.Extruder.PercentStstCurrent*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_PercentStstCurrent_" data-uid="DuetAPI.ObjectModel.Extruder.PercentStstCurrent*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_PercentStstCurrent" data-uid="DuetAPI.ObjectModel.Extruder.PercentStstCurrent">
-  PercentStstCurrent
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PercentStstCurrent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Percentage applied to the motor current during standstill (0..100 or null if not supported)</p>
+  <div class="markdown level1 summary"><p>Configured percentage applied to the motor current during standstill as set by M917 (0..100 or null if not supported).
+The actual standstill current is subject to the same driver limits as the motor current</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
@@ -551,11 +597,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_PhaseStep_" data-uid="DuetAPI.ObjectModel.Extruder.PhaseStep*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_PhaseStep_" data-uid="DuetAPI.ObjectModel.Extruder.PhaseStep*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_PhaseStep" data-uid="DuetAPI.ObjectModel.Extruder.PhaseStep">
-  PhaseStep
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PhaseStep</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether or not the extruder is currently using phase stepping</p>
@@ -583,11 +629,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Position_" data-uid="DuetAPI.ObjectModel.Extruder.Position*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Position_" data-uid="DuetAPI.ObjectModel.Extruder.Position*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Position" data-uid="DuetAPI.ObjectModel.Extruder.Position">
-  Position
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Position</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Extruder position (in mm)</p>
@@ -595,7 +641,8 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public float Position { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public float Position { get; set; }</code></pre>
   </div>
 
 
@@ -615,11 +662,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_PressAdv_" data-uid="DuetAPI.ObjectModel.Extruder.PressAdv*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_PressAdv_" data-uid="DuetAPI.ObjectModel.Extruder.PressAdv*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_PressAdv" data-uid="DuetAPI.ObjectModel.Extruder.PressAdv">
-  PressAdv
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PressAdv</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pressure advance parameters (see M572)</p>
@@ -647,11 +694,11 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_PressureAdvance_" data-uid="DuetAPI.ObjectModel.Extruder.PressureAdvance*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_PressureAdvance_" data-uid="DuetAPI.ObjectModel.Extruder.PressureAdvance*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_PressureAdvance" data-uid="DuetAPI.ObjectModel.Extruder.PressureAdvance">
-  PressureAdvance
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PressureAdvance</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pressure advance</p>
@@ -659,7 +706,7 @@ Class Extruder  <a class="header-action link-secondary" title="View source" href
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">[Obsolete(&quot;use PressAdv instead&quot;)]
+    <pre><code class="lang-csharp hljs">[Obsolete(&quot;use PressAdv.K0 instead&quot;)]
 public float PressureAdvance { get; set; }</code></pre>
   </div>
 
@@ -680,11 +727,11 @@ public float PressureAdvance { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_PrintingJerk_" data-uid="DuetAPI.ObjectModel.Extruder.PrintingJerk*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_PrintingJerk_" data-uid="DuetAPI.ObjectModel.Extruder.PrintingJerk*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_PrintingJerk" data-uid="DuetAPI.ObjectModel.Extruder.PrintingJerk">
-  PrintingJerk
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PrintingJerk</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Motor jerk during the current print only (in mm/s)</p>
@@ -712,11 +759,11 @@ public float PressureAdvance { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_RawPosition_" data-uid="DuetAPI.ObjectModel.Extruder.RawPosition*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_RawPosition_" data-uid="DuetAPI.ObjectModel.Extruder.RawPosition*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_RawPosition" data-uid="DuetAPI.ObjectModel.Extruder.RawPosition">
-  RawPosition
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RawPosition</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Raw extruder position as commanded by the slicer without extrusion factor applied (in mm)</p>
@@ -724,7 +771,8 @@ public float PressureAdvance { get; set; }</code></pre>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public float RawPosition { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Live]
+public float RawPosition { get; set; }</code></pre>
   </div>
 
 
@@ -744,11 +792,11 @@ public float PressureAdvance { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Speed_" data-uid="DuetAPI.ObjectModel.Extruder.Speed*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Speed_" data-uid="DuetAPI.ObjectModel.Extruder.Speed*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Speed" data-uid="DuetAPI.ObjectModel.Extruder.Speed">
-  Speed
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Speed</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum speed (in mm/min)</p>
@@ -776,11 +824,44 @@ public float PressureAdvance { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_StepsPerMm_" data-uid="DuetAPI.ObjectModel.Extruder.StepsPerMm*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_State_" data-uid="DuetAPI.ObjectModel.Extruder.State*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Extruder_State" data-uid="DuetAPI.ObjectModel.Extruder.State">
+    <span dir="auto">State</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>State of the drivers of this extruder</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Live]
+public DriverState State { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.DriverState.html">DriverState</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Extruder_StepsPerMm_" data-uid="DuetAPI.ObjectModel.Extruder.StepsPerMm*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_StepsPerMm" data-uid="DuetAPI.ObjectModel.Extruder.StepsPerMm">
-  StepsPerMm
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">StepsPerMm</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Move/Extruder.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Number of microsteps per mm</p>
@@ -808,15 +889,50 @@ public float PressureAdvance { get; set; }</code></pre>
 
 
 
+  <a id="DuetAPI_ObjectModel_Extruder_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Extruder.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Extruder_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Extruder.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Extruder_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Assign_" data-uid="DuetAPI.ObjectModel.Extruder.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Assign_" data-uid="DuetAPI.ObjectModel.Extruder.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.Extruder.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -846,11 +962,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_Clone_" data-uid="DuetAPI.ObjectModel.Extruder.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_Clone_" data-uid="DuetAPI.ObjectModel.Extruder.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_Clone" data-uid="DuetAPI.ObjectModel.Extruder.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -882,11 +998,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Extruder.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Extruder.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Extruder_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Extruder.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Extruder_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Extruder_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Extruder.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Extruder_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Extruder.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -927,11 +1091,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Extruder_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Extruder.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Extruder_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Extruder.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Extruder_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Extruder.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Extruder_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Extruder.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Extruder.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -939,7 +1103,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -950,6 +1114,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -959,7 +1126,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Extruder_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Extruder_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Fan" data-uid="DuetAPI.ObjectModel.Fan" class="text-break">
-Class Fan  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Fan</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class Fan  <a class="header-action link-secondary" title="View source" href="htt
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Fan : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class Fan : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class Fan  <a class="header-action link-secondary" title="View source" href="htt
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class Fan  <a class="header-action link-secondary" title="View source" href="htt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Fan__ctor_" data-uid="DuetAPI.ObjectModel.Fan.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Fan__ctor_" data-uid="DuetAPI.ObjectModel.Fan.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan__ctor" data-uid="DuetAPI.ObjectModel.Fan.#ctor">
-  Fan()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Fan()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class Fan  <a class="header-action link-secondary" title="View source" href="htt
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Fan_ActualValue_" data-uid="DuetAPI.ObjectModel.Fan.ActualValue*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_ActualValue_" data-uid="DuetAPI.ObjectModel.Fan.ActualValue*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_ActualValue" data-uid="DuetAPI.ObjectModel.Fan.ActualValue">
-  ActualValue
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ActualValue</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Value of this fan (0..1 or -1 if unknown)</p>
@@ -232,11 +240,11 @@ public float ActualValue { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Blip_" data-uid="DuetAPI.ObjectModel.Fan.Blip*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Blip_" data-uid="DuetAPI.ObjectModel.Fan.Blip*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Blip" data-uid="DuetAPI.ObjectModel.Fan.Blip">
-  Blip
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Blip</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Blip value indicating how long the fan is supposed to run at 100% when turning it on to get it started (in s)</p>
@@ -264,11 +272,47 @@ public float ActualValue { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Frequency_" data-uid="DuetAPI.ObjectModel.Fan.Frequency*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Descriptor_" data-uid="DuetAPI.ObjectModel.Fan.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Fan_Descriptor" data-uid="DuetAPI.ObjectModel.Fan.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Fan_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Fan_Frequency_" data-uid="DuetAPI.ObjectModel.Fan.Frequency*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Frequency" data-uid="DuetAPI.ObjectModel.Fan.Frequency">
-  Frequency
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Frequency</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Configured frequency of this fan (in Hz)</p>
@@ -296,11 +340,11 @@ public float ActualValue { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Max_" data-uid="DuetAPI.ObjectModel.Fan.Max*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Max_" data-uid="DuetAPI.ObjectModel.Fan.Max*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Max" data-uid="DuetAPI.ObjectModel.Fan.Max">
-  Max
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Max</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum value of this fan (0..1)</p>
@@ -328,11 +372,11 @@ public float ActualValue { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Min_" data-uid="DuetAPI.ObjectModel.Fan.Min*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Min_" data-uid="DuetAPI.ObjectModel.Fan.Min*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Min" data-uid="DuetAPI.ObjectModel.Fan.Min">
-  Min
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Min</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Minimum value of this fan (0..1)</p>
@@ -360,11 +404,11 @@ public float ActualValue { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Name_" data-uid="DuetAPI.ObjectModel.Fan.Name*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Name_" data-uid="DuetAPI.ObjectModel.Fan.Name*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Name" data-uid="DuetAPI.ObjectModel.Fan.Name">
-  Name
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Name</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Name of the fan</p>
@@ -392,11 +436,11 @@ public float ActualValue { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_RequestedValue_" data-uid="DuetAPI.ObjectModel.Fan.RequestedValue*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_RequestedValue_" data-uid="DuetAPI.ObjectModel.Fan.RequestedValue*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_RequestedValue" data-uid="DuetAPI.ObjectModel.Fan.RequestedValue">
-  RequestedValue
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RequestedValue</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Requested value for this fan on a scale between 0 to 1</p>
@@ -425,11 +469,11 @@ public float RequestedValue { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Rpm_" data-uid="DuetAPI.ObjectModel.Fan.Rpm*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Rpm_" data-uid="DuetAPI.ObjectModel.Fan.Rpm*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Rpm" data-uid="DuetAPI.ObjectModel.Fan.Rpm">
-  Rpm
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Rpm</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current RPM of this fan or -1 if unknown/unset</p>
@@ -458,11 +502,11 @@ public int Rpm { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_TachoPpr_" data-uid="DuetAPI.ObjectModel.Fan.TachoPpr*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_TachoPpr_" data-uid="DuetAPI.ObjectModel.Fan.TachoPpr*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_TachoPpr" data-uid="DuetAPI.ObjectModel.Fan.TachoPpr">
-  TachoPpr
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TachoPpr</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pulses per tacho revolution</p>
@@ -490,11 +534,11 @@ public int Rpm { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Thermostatic_" data-uid="DuetAPI.ObjectModel.Fan.Thermostatic*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Thermostatic_" data-uid="DuetAPI.ObjectModel.Fan.Thermostatic*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Thermostatic" data-uid="DuetAPI.ObjectModel.Fan.Thermostatic">
-  Thermostatic
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Thermostatic</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Fans/Fan.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Thermostatic control parameters</p>
@@ -522,15 +566,50 @@ public int Rpm { get; set; }</code></pre>
 
 
 
+  <a id="DuetAPI_ObjectModel_Fan_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Fan.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Fan_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Fan.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Fan_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Assign_" data-uid="DuetAPI.ObjectModel.Fan.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Assign_" data-uid="DuetAPI.ObjectModel.Fan.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.Fan.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -560,11 +639,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_Clone_" data-uid="DuetAPI.ObjectModel.Fan.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_Clone_" data-uid="DuetAPI.ObjectModel.Fan.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_Clone" data-uid="DuetAPI.ObjectModel.Fan.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -596,11 +675,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Fan.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Fan.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Fan_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Fan.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Fan_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Fan_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Fan.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Fan_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Fan.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -641,11 +768,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Fan_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Fan.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Fan_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Fan.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Fan_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Fan.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Fan_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Fan.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Fan.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -653,7 +780,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -664,6 +791,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -673,7 +803,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Fan_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Fan_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

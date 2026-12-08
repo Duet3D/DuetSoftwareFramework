@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Codes_Pipelines_PipelineBase" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase" class="text-break">
-Class PipelineBase  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class PipelineBase</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -160,11 +167,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase__ctor_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.#ctor*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase__ctor_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.#ctor*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase__ctor_DuetControlServer_Codes_PipelineStage_DuetControlServer_Codes_ChannelProcessor_DuetControlServer_Codes_CodeProcessor_Microsoft_Extensions_Hosting_IHostApplicationLifetime_Microsoft_Extensions_Options_IOptions_DuetControlServer_Settings__" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.#ctor(DuetControlServer.Codes.PipelineStage,DuetControlServer.Codes.ChannelProcessor,DuetControlServer.Codes.CodeProcessor,Microsoft.Extensions.Hosting.IHostApplicationLifetime,Microsoft.Extensions.Options.IOptions{DuetControlServer.Settings})">
-  PipelineBase(PipelineStage, ChannelProcessor, CodeProcessor, IHostApplicationLifetime, IOptions&lt;Settings&gt;)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PipelineBase(PipelineStage, ChannelProcessor, CodeProcessor, IHostApplicationLifetime, IOptions&lt;Settings&gt;)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Constructor of this class</p>
@@ -210,102 +217,9 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_ChannelProcessor" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.ChannelProcessor">
-  ChannelProcessor
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Corresponding channel processor</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public readonly ChannelProcessor ChannelProcessor</code></pre>
-  </div>
-
-
-
-
-  <h4 class="section">Field Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetControlServer.Codes.ChannelProcessor.html">ChannelProcessor</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_CodeProcessor" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.CodeProcessor">
-  CodeProcessor
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Code processor</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public readonly CodeProcessor CodeProcessor</code></pre>
-  </div>
-
-
-
-
-  <h4 class="section">Field Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetControlServer.Codes.CodeProcessor.html">CodeProcessor</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
-  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_Stage" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Stage">
-  Stage
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
-  </h3>
-
-  <div class="markdown level1 summary"><p>Stage of this instance</p>
-</div>
-  <div class="markdown level1 conceptual"></div>
-
-  <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public readonly PipelineStage Stage</code></pre>
-  </div>
-
-
-
-
-  <h4 class="section">Field Value</h4>
-  <dl class="parameters">
-    <dt><a class="xref" href="DuetControlServer.Codes.PipelineStage.html">PipelineStage</a></dt>
-    <dd></dd>
-  </dl>
-
-
-
-
-
-
-
-
-
-
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase__baseItem" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase._baseItem">
-  _baseItem
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">_baseItem</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Base state of this pipeline</p>
@@ -335,8 +249,8 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase__stack" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase._stack">
-  _stack
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">_stack</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Stacks holding state information per input channel</p>
@@ -364,15 +278,108 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
+
+  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_ChannelProcessor" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.ChannelProcessor">
+    <span dir="auto">ChannelProcessor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Corresponding channel processor</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public readonly ChannelProcessor ChannelProcessor</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetControlServer.Codes.ChannelProcessor.html">ChannelProcessor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_CodeProcessor" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.CodeProcessor">
+    <span dir="auto">CodeProcessor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Code processor</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public readonly CodeProcessor CodeProcessor</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetControlServer.Codes.CodeProcessor.html">CodeProcessor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_Stage" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Stage">
+    <span dir="auto">Stage</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Stage of this instance</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public readonly PipelineStage Stage</code></pre>
+  </div>
+
+
+
+
+  <h4 class="section">Field Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetControlServer.Codes.PipelineStage.html">PipelineStage</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+
   <h2 class="section" id="properties">Properties
 </h2>
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_CurrentStackItem_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.CurrentStackItem*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_CurrentStackItem_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.CurrentStackItem*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_CurrentStackItem" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.CurrentStackItem">
-  CurrentStackItem
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">CurrentStackItem</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Current item on the stack</p>
@@ -400,11 +407,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_HasValidJobFile_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.HasValidJobFile*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_HasValidJobFile_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.HasValidJobFile*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_HasValidJobFile" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.HasValidJobFile">
-  HasValidJobFile
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HasValidJobFile</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if the pipeline has a valid job file</p>
@@ -436,11 +443,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 </h2>
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_Diagnostics_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Diagnostics*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_Diagnostics_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Diagnostics*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_Diagnostics_System_Text_StringBuilder_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Diagnostics(System.Text.StringBuilder)">
-  Diagnostics(StringBuilder)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Diagnostics(StringBuilder)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Get the diagnostics from this pipeline stage</p>
@@ -474,11 +481,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_DuetControlServer_Commands_Code_System_Threading_CancellationToken_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync(DuetControlServer.Commands.Code,System.Threading.CancellationToken)">
-  FlushAsync(Code, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(Code, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for the pipeline stage to become idle</p>
@@ -486,7 +493,7 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public virtual Task&lt;bool&gt; FlushAsync(Code code, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual ValueTask&lt;bool&gt; FlushAsync(Code code, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -501,7 +508,7 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -516,11 +523,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_DuetControlServer_Files_CodeFile_System_Threading_CancellationToken_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync(DuetControlServer.Files.CodeFile,System.Threading.CancellationToken)">
-  FlushAsync(CodeFile, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(CodeFile, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for the pipeline stage to become idle</p>
@@ -528,7 +535,7 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public virtual Task&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual ValueTask&lt;bool&gt; FlushAsync(CodeFile file, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -543,7 +550,7 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd><p>Whether the codes have been flushed successfully</p>
 </dd>
   </dl>
@@ -558,11 +565,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_FlushAsync_System_Boolean_System_Threading_CancellationToken_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.FlushAsync(System.Boolean,System.Threading.CancellationToken)">
-  FlushAsync(bool, CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FlushAsync(bool, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for the first or current pipeline stack item to become idle</p>
@@ -570,7 +577,7 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public virtual Task&lt;bool&gt; FlushAsync(bool flushAll, CancellationToken cancellationToken = default)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual ValueTask&lt;bool&gt; FlushAsync(bool flushAll, CancellationToken cancellationToken = default)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -585,7 +592,7 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask-1">ValueTask</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>&gt;</dt>
     <dd></dd>
   </dl>
 
@@ -599,11 +606,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_IsIdle_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.IsIdle*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_IsIdle_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.IsIdle*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_IsIdle_DuetControlServer_Commands_Code_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.IsIdle(DuetControlServer.Commands.Code)">
-  IsIdle(Code?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">IsIdle(Code?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Check if this stage is currently idle</p>
@@ -638,11 +645,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_Pop_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Pop*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_Pop_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Pop*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_Pop" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Pop">
-  Pop()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Pop()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Pop the last element from the stack</p>
@@ -671,11 +678,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_ProcessCodeAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.ProcessCodeAsync*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_ProcessCodeAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.ProcessCodeAsync*" data-overload></a>
 
-  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_ProcessCodeAsync_DuetControlServer_Commands_Code_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.ProcessCodeAsync(DuetControlServer.Commands.Code)">
-  ProcessCodeAsync(Code)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_ProcessCodeAsync_DuetControlServer_Codes_Pipelines_PipelineStackItem_DuetControlServer_Commands_Code_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.ProcessCodeAsync(DuetControlServer.Codes.Pipelines.PipelineStackItem,DuetControlServer.Commands.Code)">
+    <span dir="auto">ProcessCodeAsync(PipelineStackItem, Code)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Process a code from a given code channel</p>
@@ -683,11 +690,14 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public abstract Task ProcessCodeAsync(Code code)</code></pre>
+    <pre><code class="lang-csharp hljs">public abstract ValueTask ProcessCodeAsync(PipelineStackItem stackItem, Code code)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
+    <dt><code>stackItem</code> <a class="xref" href="DuetControlServer.Codes.Pipelines.PipelineStackItem.html">PipelineStackItem</a></dt>
+    <dd><p>Stack item holding the code</p>
+</dd>
     <dt><code>code</code> <a class="xref" href="DuetControlServer.Commands.Code.html">Code</a></dt>
     <dd><p>Code to process</p>
 </dd>
@@ -695,7 +705,7 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task">Task</a></dt>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
     <dd><p>Asynchronous task</p>
 </dd>
   </dl>
@@ -710,11 +720,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_Push_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Push*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_Push_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Push*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_Push_DuetControlServer_Files_CodeFile_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.Push(DuetControlServer.Files.CodeFile)">
-  Push(CodeFile?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Push(CodeFile?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Push a new element onto the stack</p>
@@ -748,11 +758,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_SetJobFile_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.SetJobFile*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_SetJobFile_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.SetJobFile*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_SetJobFile_DuetControlServer_Files_CodeFile_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.SetJobFile(DuetControlServer.Files.CodeFile)">
-  SetJobFile(CodeFile?)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">SetJobFile(CodeFile?)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Set the job file</p>
@@ -780,11 +790,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_WaitForCompletionAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WaitForCompletionAsync*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_WaitForCompletionAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WaitForCompletionAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_WaitForCompletionAsync" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WaitForCompletionAsync">
-  WaitForCompletionAsync()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WaitForCompletionAsync()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Wait for the processor tasks to complete</p>
@@ -813,11 +823,11 @@ Class PipelineBase  <a class="header-action link-secondary" title="View source" 
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_WriteCode_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WriteCode*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_WriteCode_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WriteCode*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_WriteCode_DuetControlServer_Commands_Code_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WriteCode(DuetControlServer.Commands.Code)">
-  WriteCode(Code)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WriteCode(Code)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enqueue a given code on this pipeline state for execution.
@@ -847,11 +857,11 @@ This should not be used unless the corresponding code channel is unbounded</p>
 
 
 
-  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_WriteCodeAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WriteCodeAsync*"></a>
+  <a id="DuetControlServer_Codes_Pipelines_PipelineBase_WriteCodeAsync_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WriteCodeAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Codes_Pipelines_PipelineBase_WriteCodeAsync_DuetControlServer_Commands_Code_" data-uid="DuetControlServer.Codes.Pipelines.PipelineBase.WriteCodeAsync(DuetControlServer.Commands.Code)">
-  WriteCodeAsync(Code)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">WriteCodeAsync(Code)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Codes/Pipelines/PipelineBase.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Enqueue a given code asynchronously on this pipeline state for execution</p>

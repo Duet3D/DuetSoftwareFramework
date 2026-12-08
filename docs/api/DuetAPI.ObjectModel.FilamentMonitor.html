@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_FilamentMonitor" data-uid="DuetAPI.ObjectModel.FilamentMonitor" class="text-break">
-Class FilamentMonitor  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class FilamentMonitor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -101,7 +108,7 @@ Class FilamentMonitor  <a class="header-action link-secondary" title="View sourc
     <pre><code class="lang-csharp hljs">[JsonDerivedType(typeof(LaserFilamentMonitor))]
 [JsonDerivedType(typeof(PulsedFilamentMonitor))]
 [JsonDerivedType(typeof(RotatingMagnetFilamentMonitor))]
-public class FilamentMonitor : ModelObject, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+public class FilamentMonitor : ModelObject, INotifyPropertyChanging, IDynamicModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -124,6 +131,7 @@ public class FilamentMonitor : ModelObject, INotifyPropertyChanging, IDynamicMod
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -179,11 +187,11 @@ public class FilamentMonitor : ModelObject, INotifyPropertyChanging, IDynamicMod
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor__ctor_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor__ctor_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor__ctor" data-uid="DuetAPI.ObjectModel.FilamentMonitor.#ctor">
-  FilamentMonitor()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">FilamentMonitor()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -209,19 +217,20 @@ public class FilamentMonitor : ModelObject, INotifyPropertyChanging, IDynamicMod
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_EnableMode_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.EnableMode*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_Descriptor_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Descriptor*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_EnableMode" data-uid="DuetAPI.ObjectModel.FilamentMonitor.EnableMode">
-  EnableMode
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_Descriptor" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
-  <div class="markdown level1 summary"><p>Enable mode of this filament monitor</p>
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
 </div>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public FilamentMonitorEnableMode EnableMode { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public virtual IModelObjectDescriptor Descriptor { get; }</code></pre>
   </div>
 
 
@@ -230,22 +239,25 @@ public class FilamentMonitor : ModelObject, INotifyPropertyChanging, IDynamicMod
 
   <h4 class="section">Property Value</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="DuetAPI.ObjectModel.FilamentMonitorEnableMode.html">FilamentMonitorEnableMode</a></dt>
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
     <dd></dd>
   </dl>
 
 
 
 
+  <h4 class="section" id="DuetAPI_ObjectModel_FilamentMonitor_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
 
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_Enabled_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Enabled*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_Enabled_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Enabled*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor_Enabled" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Enabled">
-  Enabled
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Enabled</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Whether this filament monitor is enabled</p>
@@ -274,11 +286,76 @@ public bool Enabled { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_Status_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Status*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_EnableMode_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.EnableMode*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_EnableMode" data-uid="DuetAPI.ObjectModel.FilamentMonitor.EnableMode">
+    <span dir="auto">EnableMode</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Enable mode of this filament monitor</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public FilamentMonitorEnableMode EnableMode { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.FilamentMonitorEnableMode.html">FilamentMonitorEnableMode</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_FilamentPresent_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.FilamentPresent*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_FilamentPresent" data-uid="DuetAPI.ObjectModel.FilamentMonitor.FilamentPresent">
+    <span dir="auto">FilamentPresent</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Indicates if filament is present in this filament monitor (null if unknown)</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[Live]
+public bool? FilamentPresent { get; set; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a>?</dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+
+
+
+
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_Status_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Status*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor_Status" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Status">
-  Status
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Status</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Last reported status of this filament monitor</p>
@@ -307,11 +384,11 @@ public FilamentMonitorStatus Status { get; set; }</code></pre>
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_Type_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Type*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_Type_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Type*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor_Type" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Type">
-  Type
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Type</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Type of this filament monitor</p>
@@ -339,15 +416,50 @@ public FilamentMonitorStatus Status { get; set; }</code></pre>
 
 
 
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_TypeDescriptor" data-uid="DuetAPI.ObjectModel.FilamentMonitor.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_FilamentMonitor_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
   <h2 class="section" id="methods">Methods
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_Assign_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_Assign_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor_Assign_DuetAPI_ObjectModel_IDynamicModelObject_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Assign(DuetAPI.ObjectModel.IDynamicModelObject)">
-  Assign(IDynamicModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IDynamicModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -383,11 +495,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_Clone_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_Clone_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor_Clone" data-uid="DuetAPI.ObjectModel.FilamentMonitor.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -419,11 +531,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GeneratedUpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJson_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GeneratedUpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GeneratedUpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  GeneratedUpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GeneratedUpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -470,11 +582,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GeneratedUpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GeneratedUpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GeneratedUpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">GeneratedUpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -482,7 +594,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public virtual IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public virtual IDynamicModelObject? GeneratedUpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -492,6 +604,9 @@ This is required to update model properties which do not have a setter</p>
 </dd>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
+</dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
 </dd>
   </dl>
 
@@ -508,7 +623,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_FilamentMonitor_GeneratedUpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 
@@ -521,11 +636,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/FilamentMonitor.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public virtual object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_FilamentMonitor_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -567,11 +730,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_FilamentMonitor_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.FilamentMonitor.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Sensors/FilamentMonitors/FilamentMonitor.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON reader</p>
@@ -579,7 +742,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public IDynamicModelObject? UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public IDynamicModelObject? UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -587,6 +750,8 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>reader</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.text.json.utf8jsonreader">Utf8JsonReader</a></dt>
     <dd></dd>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
+    <dd></dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
     <dd></dd>
   </dl>
 

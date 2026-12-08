@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -126,6 +132,11 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.Boards.html">Boards</a></dt>
+      <dd><p>List of connected boards</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.Build.html">Build</a></dt>
       <dd><p>Information about the current build</p>
 </dd>
@@ -133,11 +144,6 @@ Classes
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.BuildObject.html">BuildObject</a></dt>
       <dd><p>Information about a detected build object</p>
-</dd>
-    </dl>
-    <dl class="jumplist">
-      <dt><a class="xref" href="DuetAPI.ObjectModel.CPU.html">CPU</a></dt>
-      <dd><p>Information about the SBC's CPU</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -156,13 +162,13 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="DuetAPI.ObjectModel.CurrentMove.html">CurrentMove</a></dt>
-      <dd><p>Information about the current move</p>
+      <dt><a class="xref" href="DuetAPI.ObjectModel.CPU.html">CPU</a></dt>
+      <dd><p>Information about the SBC's CPU</p>
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="DuetAPI.ObjectModel.DSF.html">DSF</a></dt>
-      <dd><p>Information about Duet Software Framework</p>
+      <dt><a class="xref" href="DuetAPI.ObjectModel.CurrentMove.html">CurrentMove</a></dt>
+      <dd><p>Information about the current move</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -226,6 +232,11 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.DSF.html">DSF</a></dt>
+      <dd><p>Information about Duet Software Framework</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.Duet3DFilamentMonitor.html">Duet3DFilamentMonitor</a></dt>
       <dd><p>Base class for Duet3D filament monitors</p>
 </dd>
@@ -238,6 +249,11 @@ Classes
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.Endstop.html">Endstop</a></dt>
       <dd><p>Information about an endstop</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.ExpansionBoard.html">ExpansionBoard</a></dt>
+      <dd><p>Information about an expansion board connected over CAN</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -331,13 +347,13 @@ Classes
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="DuetAPI.ObjectModel.InputShaping.html">InputShaping</a></dt>
-      <dd><p>Parameters describing input shaping</p>
+      <dt><a class="xref" href="DuetAPI.ObjectModel.Inputs.html">Inputs</a></dt>
+      <dd><p>List holding information about the available G/M/T-code channels</p>
 </dd>
     </dl>
     <dl class="jumplist">
-      <dt><a class="xref" href="DuetAPI.ObjectModel.Inputs.html">Inputs</a></dt>
-      <dd><p>List holding information about the available G/M/T-code channels</p>
+      <dt><a class="xref" href="DuetAPI.ObjectModel.InputShaping.html">InputShaping</a></dt>
+      <dd><p>Parameters describing input shaping</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -368,6 +384,12 @@ Classes
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.Kinematics.html">Kinematics</a></dt>
       <dd><p>Information about the configured geometry</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.KinematicsNameConverter.html">KinematicsNameConverter</a></dt>
+      <dd><p>Class to (de-)serialize kinematics names using the spellings reported by RepRapFirmware
+(e.g. &quot;delta&quot; for linear delta and capitalized names like &quot;Hangprinter&quot; or &quot;Rotary delta&quot;)</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -412,6 +434,11 @@ Properties with this attribute are included when the 'f' flag is used in object 
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.MainBoard.html">MainBoard</a></dt>
+      <dd><p>Information about the mainboard, which is always the first item of the boards array</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.Memory.html">Memory</a></dt>
       <dd><p>Information about the SBC's memory (RAM)</p>
 </dd>
@@ -447,8 +474,23 @@ Properties with this attribute are included when the 'f' flag is used in object 
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.ModelObjectDescriptor.html">ModelObjectDescriptor</a></dt>
+      <dd><p>Default implementation of <a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a> holding a fixed set of property descriptors</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.ModelPropertyDescriptor.html">ModelPropertyDescriptor</a></dt>
+      <dd><p>Static description of a single object model property</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.MotionSystem.html">MotionSystem</a></dt>
       <dd><p>Information about a motion system</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.MotionSystemCurrentMove.html">MotionSystemCurrentMove</a></dt>
+      <dd><p>Information about the current move of a motion system</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -534,6 +576,11 @@ Properties with this attribute are included when the 'f' flag is used in object 
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.ProbeGrid.html">ProbeGrid</a></dt>
       <dd><p>Information about the configured probe grid (see M557)</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.ProbeLoadCell.html">ProbeLoadCell</a></dt>
+      <dd><p>Information about a load cell probe</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -652,6 +699,11 @@ Properties with this attribute are included when the 'f' flag is used in object 
 </dd>
     </dl>
     <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.Upgrade.html">Upgrade</a></dt>
+      <dd><p>Details about a software upgrade in progress</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.UserSession.html">UserSession</a></dt>
       <dd><p>Class representing a user session</p>
 </dd>
@@ -694,6 +746,17 @@ Classes that implement this interface may change its instance on update</p>
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></dt>
       <dd><p>Base interface for object model classes</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></dt>
+      <dd><p>Reflection-free access to the properties of an object model instance</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+      <dd><p>Static description of an object model type. Instances of this are generated per model type and shared,
+so they can be walked without instantiating the types they describe</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -743,6 +806,11 @@ Enums
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.DriverMode.html">DriverMode</a></dt>
       <dd><p>Operating mode of a stepper driver</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.DriverState.html">DriverState</a></dt>
+      <dd><p>Enumeration of possible states of the drivers of an axis or extruder</p>
 </dd>
     </dl>
     <dl class="jumplist">
@@ -833,6 +901,21 @@ Enums
     <dl class="jumplist">
       <dt><a class="xref" href="DuetAPI.ObjectModel.MessageType.html">MessageType</a></dt>
       <dd><p>Type of a generic message</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.ModelPropertyFlags.html">ModelPropertyFlags</a></dt>
+      <dd><p>Attributes of an object model property as seen by the generated property accessors</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.ModelPropertyKind.html">ModelPropertyKind</a></dt>
+      <dd><p>Kind of an object model property as seen by the generated property accessors</p>
+</dd>
+    </dl>
+    <dl class="jumplist">
+      <dt><a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+      <dd><p>Extent of a JSON update telling which missing properties may be reset to null</p>
 </dd>
     </dl>
     <dl class="jumplist">

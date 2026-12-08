@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_ThumbnailInfo" data-uid="DuetAPI.ObjectModel.ThumbnailInfo" class="text-break">
-Class ThumbnailInfo  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class ThumbnailInfo</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class ThumbnailInfo : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class ThumbnailInfo : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo__ctor_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo__ctor_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo__ctor" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.#ctor">
-  ThumbnailInfo()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ThumbnailInfo()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Data_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Data*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Data_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Data*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Data" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Data">
-  Data
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Data</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Base64-encoded thumbnail or null if invalid or not requested</p>
@@ -234,11 +242,47 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Format_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Format*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Descriptor_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Descriptor" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_ThumbnailInfo_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Format_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Format*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Format" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Format">
-  Format
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Format</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Format of this thumbnail</p>
@@ -266,11 +310,11 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Height_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Height*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Height_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Height*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Height" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Height">
-  Height
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Height</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Height of this thumbnail</p>
@@ -298,11 +342,11 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Offset_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Offset*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Offset_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Offset*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Offset" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Offset">
-  Offset
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Offset</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>File offset of this thumbnail</p>
@@ -330,11 +374,11 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Size_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Size*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Size_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Size*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Size" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Size">
-  Size
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Size</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Size of this thumbnail</p>
@@ -362,11 +406,46 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Width_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Width*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_TypeDescriptor" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_ThumbnailInfo_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Width_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Width*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Width" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Width">
-  Width
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Width</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Job/ThumbnailInfo.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Width of this thumbnail</p>
@@ -398,11 +477,11 @@ Class ThumbnailInfo  <a class="header-action link-secondary" title="View source"
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Assign_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Assign_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -432,11 +511,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Clone_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_Clone_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_Clone" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -468,11 +547,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_ThumbnailInfo_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -513,11 +640,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.ThumbnailInfo.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/ThumbnailInfo.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -525,7 +652,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -536,6 +663,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -545,7 +675,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_ThumbnailInfo_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetAPI_ObjectModel_Limits" data-uid="DuetAPI.ObjectModel.Limits" class="text-break">
-Class Limits  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class Limits</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public class Limits : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged</code></pre>
+    <pre><code class="lang-csharp hljs">public class Limits : ModelObject, INotifyPropertyChanging, IStaticModelObject, IModelObject, ICloneable, INotifyPropertyChanged, IModelObjectAccessor</code></pre>
   </div>
 
 
@@ -121,6 +128,7 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
       <div><a class="xref" href="DuetAPI.ObjectModel.IModelObject.html">IModelObject</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.icloneable">ICloneable</a></div>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.componentmodel.inotifypropertychanged">INotifyPropertyChanged</a></div>
+      <div><a class="xref" href="DuetAPI.ObjectModel.IModelObjectAccessor.html">IModelObjectAccessor</a></div>
     </dd>
   </dl>
 
@@ -169,11 +177,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Limits__ctor_" data-uid="DuetAPI.ObjectModel.Limits.#ctor*"></a>
+  <a id="DuetAPI_ObjectModel_Limits__ctor_" data-uid="DuetAPI.ObjectModel.Limits.#ctor*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits__ctor" data-uid="DuetAPI.ObjectModel.Limits.#ctor">
-  Limits()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Limits()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"></div>
@@ -199,11 +207,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Axes_" data-uid="DuetAPI.ObjectModel.Limits.Axes*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Axes_" data-uid="DuetAPI.ObjectModel.Limits.Axes*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Axes" data-uid="DuetAPI.ObjectModel.Limits.Axes">
-  Axes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Axes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of axes or null if unknown</p>
@@ -211,7 +219,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Axes { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Axes { get; set; }</code></pre>
   </div>
 
 
@@ -231,11 +240,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_AxesPlusExtruders_" data-uid="DuetAPI.ObjectModel.Limits.AxesPlusExtruders*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_AxesPlusExtruders_" data-uid="DuetAPI.ObjectModel.Limits.AxesPlusExtruders*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_AxesPlusExtruders" data-uid="DuetAPI.ObjectModel.Limits.AxesPlusExtruders">
-  AxesPlusExtruders
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">AxesPlusExtruders</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of axes + extruders or null if unknown</p>
@@ -243,7 +252,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? AxesPlusExtruders { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? AxesPlusExtruders { get; set; }</code></pre>
   </div>
 
 
@@ -263,11 +273,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_BedHeaters_" data-uid="DuetAPI.ObjectModel.Limits.BedHeaters*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_BedHeaters_" data-uid="DuetAPI.ObjectModel.Limits.BedHeaters*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_BedHeaters" data-uid="DuetAPI.ObjectModel.Limits.BedHeaters">
-  BedHeaters
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">BedHeaters</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of bed heaters or null if unknown</p>
@@ -275,7 +285,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? BedHeaters { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? BedHeaters { get; set; }</code></pre>
   </div>
 
 
@@ -295,11 +306,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Boards_" data-uid="DuetAPI.ObjectModel.Limits.Boards*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Boards_" data-uid="DuetAPI.ObjectModel.Limits.Boards*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Boards" data-uid="DuetAPI.ObjectModel.Limits.Boards">
-  Boards
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Boards</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of boards or null if unknown</p>
@@ -307,7 +318,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Boards { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Boards { get; set; }</code></pre>
   </div>
 
 
@@ -327,11 +339,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_ChamberHeaters_" data-uid="DuetAPI.ObjectModel.Limits.ChamberHeaters*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_ChamberHeaters_" data-uid="DuetAPI.ObjectModel.Limits.ChamberHeaters*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_ChamberHeaters" data-uid="DuetAPI.ObjectModel.Limits.ChamberHeaters">
-  ChamberHeaters
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ChamberHeaters</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of chamber heaters or null if unknown</p>
@@ -339,7 +351,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? ChamberHeaters { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? ChamberHeaters { get; set; }</code></pre>
   </div>
 
 
@@ -359,11 +372,47 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Drivers_" data-uid="DuetAPI.ObjectModel.Limits.Drivers*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Descriptor_" data-uid="DuetAPI.ObjectModel.Limits.Descriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Limits_Descriptor" data-uid="DuetAPI.ObjectModel.Limits.Descriptor">
+    <span dir="auto">Descriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this instance's type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">[JsonIgnore]
+public IModelObjectDescriptor Descriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Limits_Descriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Limits_Drivers_" data-uid="DuetAPI.ObjectModel.Limits.Drivers*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Drivers" data-uid="DuetAPI.ObjectModel.Limits.Drivers">
-  Drivers
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Drivers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of drivers or null if unknown</p>
@@ -371,7 +420,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Drivers { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Drivers { get; set; }</code></pre>
   </div>
 
 
@@ -391,11 +441,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_DriversPerAxis_" data-uid="DuetAPI.ObjectModel.Limits.DriversPerAxis*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_DriversPerAxis_" data-uid="DuetAPI.ObjectModel.Limits.DriversPerAxis*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_DriversPerAxis" data-uid="DuetAPI.ObjectModel.Limits.DriversPerAxis">
-  DriversPerAxis
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">DriversPerAxis</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of drivers per axis or null if unknown</p>
@@ -403,7 +453,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? DriversPerAxis { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? DriversPerAxis { get; set; }</code></pre>
   </div>
 
 
@@ -423,11 +474,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Extruders_" data-uid="DuetAPI.ObjectModel.Limits.Extruders*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Extruders_" data-uid="DuetAPI.ObjectModel.Limits.Extruders*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Extruders" data-uid="DuetAPI.ObjectModel.Limits.Extruders">
-  Extruders
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Extruders</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of extruders or null if unknown</p>
@@ -435,7 +486,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Extruders { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Extruders { get; set; }</code></pre>
   </div>
 
 
@@ -455,11 +507,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_ExtrudersPerTool_" data-uid="DuetAPI.ObjectModel.Limits.ExtrudersPerTool*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_ExtrudersPerTool_" data-uid="DuetAPI.ObjectModel.Limits.ExtrudersPerTool*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_ExtrudersPerTool" data-uid="DuetAPI.ObjectModel.Limits.ExtrudersPerTool">
-  ExtrudersPerTool
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExtrudersPerTool</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of extruders per tool or null if unknown</p>
@@ -467,7 +519,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? ExtrudersPerTool { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? ExtrudersPerTool { get; set; }</code></pre>
   </div>
 
 
@@ -487,11 +540,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Fans_" data-uid="DuetAPI.ObjectModel.Limits.Fans*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Fans_" data-uid="DuetAPI.ObjectModel.Limits.Fans*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Fans" data-uid="DuetAPI.ObjectModel.Limits.Fans">
-  Fans
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Fans</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of fans or null if unknown</p>
@@ -499,7 +552,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Fans { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Fans { get; set; }</code></pre>
   </div>
 
 
@@ -519,11 +573,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_GpInPorts_" data-uid="DuetAPI.ObjectModel.Limits.GpInPorts*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_GpInPorts_" data-uid="DuetAPI.ObjectModel.Limits.GpInPorts*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_GpInPorts" data-uid="DuetAPI.ObjectModel.Limits.GpInPorts">
-  GpInPorts
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GpInPorts</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of general-purpose input ports or null if unknown</p>
@@ -531,7 +585,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? GpInPorts { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? GpInPorts { get; set; }</code></pre>
   </div>
 
 
@@ -551,11 +606,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_GpOutPorts_" data-uid="DuetAPI.ObjectModel.Limits.GpOutPorts*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_GpOutPorts_" data-uid="DuetAPI.ObjectModel.Limits.GpOutPorts*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_GpOutPorts" data-uid="DuetAPI.ObjectModel.Limits.GpOutPorts">
-  GpOutPorts
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">GpOutPorts</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of general-purpose output ports or null if unknown</p>
@@ -563,7 +618,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? GpOutPorts { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? GpOutPorts { get; set; }</code></pre>
   </div>
 
 
@@ -583,11 +639,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Heaters_" data-uid="DuetAPI.ObjectModel.Limits.Heaters*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Heaters_" data-uid="DuetAPI.ObjectModel.Limits.Heaters*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Heaters" data-uid="DuetAPI.ObjectModel.Limits.Heaters">
-  Heaters
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Heaters</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of heaters or null if unknown</p>
@@ -595,7 +651,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Heaters { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Heaters { get; set; }</code></pre>
   </div>
 
 
@@ -615,11 +672,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_HeatersPerTool_" data-uid="DuetAPI.ObjectModel.Limits.HeatersPerTool*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_HeatersPerTool_" data-uid="DuetAPI.ObjectModel.Limits.HeatersPerTool*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_HeatersPerTool" data-uid="DuetAPI.ObjectModel.Limits.HeatersPerTool">
-  HeatersPerTool
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">HeatersPerTool</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of heaters per tool or null if unknown</p>
@@ -627,7 +684,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? HeatersPerTool { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? HeatersPerTool { get; set; }</code></pre>
   </div>
 
 
@@ -647,11 +705,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_LedStrips_" data-uid="DuetAPI.ObjectModel.Limits.LedStrips*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_LedStrips_" data-uid="DuetAPI.ObjectModel.Limits.LedStrips*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_LedStrips" data-uid="DuetAPI.ObjectModel.Limits.LedStrips">
-  LedStrips
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">LedStrips</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of configured LED strips or null if unknown</p>
@@ -659,7 +717,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? LedStrips { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? LedStrips { get; set; }</code></pre>
   </div>
 
 
@@ -679,11 +738,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_MonitorsPerHeater_" data-uid="DuetAPI.ObjectModel.Limits.MonitorsPerHeater*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_MonitorsPerHeater_" data-uid="DuetAPI.ObjectModel.Limits.MonitorsPerHeater*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_MonitorsPerHeater" data-uid="DuetAPI.ObjectModel.Limits.MonitorsPerHeater">
-  MonitorsPerHeater
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">MonitorsPerHeater</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of monitors per heater or null if unknown</p>
@@ -691,7 +750,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? MonitorsPerHeater { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? MonitorsPerHeater { get; set; }</code></pre>
   </div>
 
 
@@ -711,11 +771,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_PortsPerHeater_" data-uid="DuetAPI.ObjectModel.Limits.PortsPerHeater*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_PortsPerHeater_" data-uid="DuetAPI.ObjectModel.Limits.PortsPerHeater*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_PortsPerHeater" data-uid="DuetAPI.ObjectModel.Limits.PortsPerHeater">
-  PortsPerHeater
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">PortsPerHeater</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of output ports per heater or null if unknown</p>
@@ -723,7 +783,8 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? PortsPerHeater { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? PortsPerHeater { get; set; }</code></pre>
   </div>
 
 
@@ -743,11 +804,11 @@ Class Limits  <a class="header-action link-secondary" title="View source" href="
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_ReportedAxes_" data-uid="DuetAPI.ObjectModel.Limits.ReportedAxes*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_ReportedAxes_" data-uid="DuetAPI.ObjectModel.Limits.ReportedAxes*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_ReportedAxes" data-uid="DuetAPI.ObjectModel.Limits.ReportedAxes">
-  ReportedAxes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ReportedAxes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of axes reported when the move key is requested.
@@ -757,7 +818,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? ReportedAxes { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? ReportedAxes { get; set; }</code></pre>
   </div>
 
 
@@ -777,11 +839,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_RestorePoints_" data-uid="DuetAPI.ObjectModel.Limits.RestorePoints*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_RestorePoints_" data-uid="DuetAPI.ObjectModel.Limits.RestorePoints*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_RestorePoints" data-uid="DuetAPI.ObjectModel.Limits.RestorePoints">
-  RestorePoints
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">RestorePoints</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of restore points or null if unknown</p>
@@ -789,7 +851,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? RestorePoints { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? RestorePoints { get; set; }</code></pre>
   </div>
 
 
@@ -809,11 +872,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Sensors_" data-uid="DuetAPI.ObjectModel.Limits.Sensors*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Sensors_" data-uid="DuetAPI.ObjectModel.Limits.Sensors*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Sensors" data-uid="DuetAPI.ObjectModel.Limits.Sensors">
-  Sensors
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Sensors</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of sensors or null if unknown</p>
@@ -821,7 +884,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Sensors { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Sensors { get; set; }</code></pre>
   </div>
 
 
@@ -841,11 +905,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Spindles_" data-uid="DuetAPI.ObjectModel.Limits.Spindles*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Spindles_" data-uid="DuetAPI.ObjectModel.Limits.Spindles*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Spindles" data-uid="DuetAPI.ObjectModel.Limits.Spindles">
-  Spindles
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Spindles</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of spindles or null if unknown</p>
@@ -853,7 +917,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Spindles { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Spindles { get; set; }</code></pre>
   </div>
 
 
@@ -873,11 +938,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Tools_" data-uid="DuetAPI.ObjectModel.Limits.Tools*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Tools_" data-uid="DuetAPI.ObjectModel.Limits.Tools*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Tools" data-uid="DuetAPI.ObjectModel.Limits.Tools">
-  Tools
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Tools</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of tools or null if unknown</p>
@@ -885,7 +950,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Tools { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Tools { get; set; }</code></pre>
   </div>
 
 
@@ -905,11 +971,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_TrackedObjects_" data-uid="DuetAPI.ObjectModel.Limits.TrackedObjects*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_TrackedObjects_" data-uid="DuetAPI.ObjectModel.Limits.TrackedObjects*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_TrackedObjects" data-uid="DuetAPI.ObjectModel.Limits.TrackedObjects">
-  TrackedObjects
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">TrackedObjects</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of tracked objects or null if unknown</p>
@@ -917,7 +983,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? TrackedObjects { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? TrackedObjects { get; set; }</code></pre>
   </div>
 
 
@@ -937,11 +1004,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Triggers_" data-uid="DuetAPI.ObjectModel.Limits.Triggers*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Triggers_" data-uid="DuetAPI.ObjectModel.Limits.Triggers*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Triggers" data-uid="DuetAPI.ObjectModel.Limits.Triggers">
-  Triggers
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Triggers</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of triggers or null if unknown</p>
@@ -949,7 +1016,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Triggers { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Triggers { get; set; }</code></pre>
   </div>
 
 
@@ -969,11 +1037,46 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Volumes_" data-uid="DuetAPI.ObjectModel.Limits.Volumes*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_TypeDescriptor_" data-uid="DuetAPI.ObjectModel.Limits.TypeDescriptor*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Limits_TypeDescriptor" data-uid="DuetAPI.ObjectModel.Limits.TypeDescriptor">
+    <span dir="auto">TypeDescriptor</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Static description of this type</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public static IModelObjectDescriptor TypeDescriptor { get; }</code></pre>
+  </div>
+
+
+
+
+
+  <h4 class="section">Property Value</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="DuetAPI.ObjectModel.IModelObjectDescriptor.html">IModelObjectDescriptor</a></dt>
+    <dd></dd>
+  </dl>
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Limits_TypeDescriptor_remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This property is auto-generated</p>
+</div>
+
+
+
+
+  <a id="DuetAPI_ObjectModel_Limits_Volumes_" data-uid="DuetAPI.ObjectModel.Limits.Volumes*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Volumes" data-uid="DuetAPI.ObjectModel.Limits.Volumes">
-  Volumes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Volumes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of volumes or null if unknown</p>
@@ -981,7 +1084,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Volumes { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Volumes { get; set; }</code></pre>
   </div>
 
 
@@ -1001,11 +1105,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Workplaces_" data-uid="DuetAPI.ObjectModel.Limits.Workplaces*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Workplaces_" data-uid="DuetAPI.ObjectModel.Limits.Workplaces*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Workplaces" data-uid="DuetAPI.ObjectModel.Limits.Workplaces">
-  Workplaces
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Workplaces</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of workplaces or null if unknown</p>
@@ -1013,7 +1117,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? Workplaces { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? Workplaces { get; set; }</code></pre>
   </div>
 
 
@@ -1033,11 +1138,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_ZProbeProgramBytes_" data-uid="DuetAPI.ObjectModel.Limits.ZProbeProgramBytes*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_ZProbeProgramBytes_" data-uid="DuetAPI.ObjectModel.Limits.ZProbeProgramBytes*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_ZProbeProgramBytes" data-uid="DuetAPI.ObjectModel.Limits.ZProbeProgramBytes">
-  ZProbeProgramBytes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ZProbeProgramBytes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of Z-probe programming bytes or null if unknown</p>
@@ -1045,7 +1150,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? ZProbeProgramBytes { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? ZProbeProgramBytes { get; set; }</code></pre>
   </div>
 
 
@@ -1065,11 +1171,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_ZProbes_" data-uid="DuetAPI.ObjectModel.Limits.ZProbes*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_ZProbes_" data-uid="DuetAPI.ObjectModel.Limits.ZProbes*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_ZProbes" data-uid="DuetAPI.ObjectModel.Limits.ZProbes">
-  ZProbes
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ZProbes</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/Limits/Limits.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Maximum number of Z-probes or null if unknown</p>
@@ -1077,7 +1183,8 @@ may need to request move.axes explicitly in order to get the full move.axes arra
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public int? ZProbes { get; set; }</code></pre>
+    <pre><code class="lang-csharp hljs">[Verbose]
+public int? ZProbes { get; set; }</code></pre>
   </div>
 
 
@@ -1101,11 +1208,11 @@ may need to request move.axes explicitly in order to get the full move.axes arra
 </h2>
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Assign_" data-uid="DuetAPI.ObjectModel.Limits.Assign*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Assign_" data-uid="DuetAPI.ObjectModel.Limits.Assign*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Assign_DuetAPI_ObjectModel_IStaticModelObject_" data-uid="DuetAPI.ObjectModel.Limits.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
-  Assign(IStaticModelObject)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Assign(IStaticModelObject)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Assign the properties from another instance.
@@ -1135,11 +1242,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_Clone_" data-uid="DuetAPI.ObjectModel.Limits.Clone*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_Clone_" data-uid="DuetAPI.ObjectModel.Limits.Clone*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_Clone" data-uid="DuetAPI.ObjectModel.Limits.Clone">
-  Clone()
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Clone()</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Clone this instance</p>
@@ -1171,11 +1278,59 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Limits.UpdateFromJson*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_GetPropertyValue_" data-uid="DuetAPI.ObjectModel.Limits.GetPropertyValue*" data-overload></a>
+
+  <h3 id="DuetAPI_ObjectModel_Limits_GetPropertyValue_System_Int32_" data-uid="DuetAPI.ObjectModel.Limits.GetPropertyValue(System.Int32)">
+    <span dir="auto">GetPropertyValue(int)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Read the value of the property with the given index</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public object? GetPropertyValue(int index)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>index</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.int32">int</a></dt>
+    <dd><p>Index of the property</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></dt>
+    <dd><p>Property value</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+  <h4 class="section" id="DuetAPI_ObjectModel_Limits_GetPropertyValue_System_Int32__remarks">Remarks</h4>
+  <div class="markdown level1 remarks"><p>This method is auto-generated</p>
+</div>
+
+  <h4 class="section">Exceptions</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.argumentoutofrangeexception">ArgumentOutOfRangeException</a></dt>
+    <dd><p>Property index is invalid</p>
+</dd>
+  </dl>
+
+
+
+  <a id="DuetAPI_ObjectModel_Limits_UpdateFromJson_" data-uid="DuetAPI.ObjectModel.Limits.UpdateFromJson*" data-overload></a>
 
   <h3 id="DuetAPI_ObjectModel_Limits_UpdateFromJson_System_Text_Json_JsonElement_System_Boolean_" data-uid="DuetAPI.ObjectModel.Limits.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
-  UpdateFromJson(JsonElement, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">UpdateFromJson(JsonElement, bool)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1216,11 +1371,11 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <a id="DuetAPI_ObjectModel_Limits_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Limits.UpdateFromJsonReader*"></a>
+  <a id="DuetAPI_ObjectModel_Limits_UpdateFromJsonReader_" data-uid="DuetAPI.ObjectModel.Limits.UpdateFromJsonReader*" data-overload></a>
 
-  <h3 id="DuetAPI_ObjectModel_Limits_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_" data-uid="DuetAPI.ObjectModel.Limits.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean)">
-  UpdateFromJsonReader(ref Utf8JsonReader, bool)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetAPI_ObjectModel_Limits_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope_" data-uid="DuetAPI.ObjectModel.Limits.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+    <span dir="auto">UpdateFromJsonReader(ref Utf8JsonReader, bool, ModelUpdateScope)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/obj/Release/net10.0/DuetAPI.SourceGenerators/DuetAPI.SourceGenerators.Generators/Limits.g.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Update this instance from a given JSON element</p>
@@ -1228,7 +1383,7 @@ This is required to update model properties which do not have a setter</p>
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties)</code></pre>
+    <pre><code class="lang-csharp hljs">public void UpdateFromJsonReader(ref Utf8JsonReader reader, bool ignoreSbcProperties, ModelUpdateScope scope = ModelUpdateScope.Patch)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
@@ -1239,6 +1394,9 @@ This is required to update model properties which do not have a setter</p>
     <dt><code>ignoreSbcProperties</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.boolean">bool</a></dt>
     <dd><p>Whether SBC properties are ignored</p>
 </dd>
+    <dt><code>scope</code> <a class="xref" href="DuetAPI.ObjectModel.ModelUpdateScope.html">ModelUpdateScope</a></dt>
+    <dd><p>Extent of this update</p>
+</dd>
   </dl>
 
 
@@ -1248,7 +1406,7 @@ This is required to update model properties which do not have a setter</p>
 
 
 
-  <h4 class="section" id="DuetAPI_ObjectModel_Limits_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean__remarks">Remarks</h4>
+  <h4 class="section" id="DuetAPI_ObjectModel_Limits_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__System_Boolean_DuetAPI_ObjectModel_ModelUpdateScope__remarks">Remarks</h4>
   <div class="markdown level1 remarks"><p>This method is auto-generated</p>
 </div>
 

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
   <head>
     <meta charset="utf-8">
@@ -23,10 +23,16 @@
       <meta name="loc:tocFilter" content="Filter by title">
       <meta name="loc:nextArticle" content="Next">
       <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
       <meta name="loc:themeLight" content="Light">
       <meta name="loc:themeDark" content="Dark">
       <meta name="loc:themeAuto" content="Auto">
       <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
       <meta name="loc:copy" content="Copy">
       <meta name="loc:downloadPdf" content="Download PDF">
 
@@ -85,7 +91,8 @@
 
 
   <h1 id="DuetControlServer_Commands_GetObjectModel" data-uid="DuetControlServer.Commands.GetObjectModel" class="text-break">
-Class GetObjectModel  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">Class GetObjectModel</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h1>
 
   <div class="facts text-secondary">
@@ -98,7 +105,7 @@ Class GetObjectModel  <a class="header-action link-secondary" title="View source
   <div class="markdown conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public sealed class GetObjectModel : GetObjectModel</code></pre>
+    <pre><code class="lang-csharp hljs">public sealed class GetObjectModel : GetObjectModel, IRawJsonCommand</code></pre>
   </div>
 
 
@@ -109,12 +116,18 @@ Class GetObjectModel  <a class="header-action link-secondary" title="View source
     <dd>
       <div><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.object">object</a></div>
       <div><a class="xref" href="DuetAPI.Commands.BaseCommand.html">BaseCommand</a></div>
-      <div><a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/Commands/Command.cs">Command</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/ObjectModel.cs">ObjectModel</a>&gt;</div>
+      <div><a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/Commands/Command.cs">Command</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/ObjectModel.cs">ObjectModel</a>&gt;</div>
       <div><a class="xref" href="DuetAPI.Commands.GetObjectModel.html">GetObjectModel</a></div>
       <div><span class="xref">GetObjectModel</span></div>
     </dd>
   </dl>
 
+  <dl class="typelist implements">
+    <dt>Implements</dt>
+    <dd>
+      <div><a class="xref" href="DuetControlServer.Commands.IRawJsonCommand.html">IRawJsonCommand</a></div>
+    </dd>
+  </dl>
 
 
   <dl class="typelist inheritedMembers">
@@ -125,6 +138,9 @@ Class GetObjectModel  <a class="header-action link-secondary" title="View source
     </div>
     <div>
       <a class="xref" href="DuetAPI.Commands.GetObjectModel.html#DuetAPI_Commands_GetObjectModel_UpdateFromJsonReader_System_Text_Json_Utf8JsonReader__">GetObjectModel.UpdateFromJsonReader(ref Utf8JsonReader)</a>
+    </div>
+    <div>
+      <a class="xref" href="DuetAPI.Commands.GetObjectModel.html#DuetAPI_Commands_GetObjectModel_Filters">GetObjectModel.Filters</a>
     </div>
     <div>
       <a class="xref" href="DuetAPI.Commands.Command-1.html#DuetAPI_Commands_Command_1_InvokeAsync_System_Threading_CancellationToken_">Command&lt;ObjectModel&gt;.InvokeAsync(CancellationToken)</a>
@@ -161,11 +177,11 @@ Class GetObjectModel  <a class="header-action link-secondary" title="View source
 </h2>
 
 
-  <a id="DuetControlServer_Commands_GetObjectModel__ctor_" data-uid="DuetControlServer.Commands.GetObjectModel.#ctor*"></a>
+  <a id="DuetControlServer_Commands_GetObjectModel__ctor_" data-uid="DuetControlServer.Commands.GetObjectModel.#ctor*" data-overload></a>
 
-  <h3 id="DuetControlServer_Commands_GetObjectModel__ctor_DuetControlServer_Model_ObjectModel_" data-uid="DuetControlServer.Commands.GetObjectModel.#ctor(DuetControlServer.Model.ObjectModel)">
-  GetObjectModel(ObjectModel)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+  <h3 id="DuetControlServer_Commands_GetObjectModel__ctor_DuetControlServer_Model_ObjectModel_DuetControlServer_Model_Filter_" data-uid="DuetControlServer.Commands.GetObjectModel.#ctor(DuetControlServer.Model.ObjectModel,DuetControlServer.Model.Filter)">
+    <span dir="auto">GetObjectModel(ObjectModel, Filter)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Implementation of the <a class="xref" href="DuetAPI.Commands.Command.html">Command</a> command</p>
@@ -173,13 +189,16 @@ Class GetObjectModel  <a class="header-action link-secondary" title="View source
   <div class="markdown level1 conceptual"></div>
 
   <div class="codewrapper">
-    <pre><code class="lang-csharp hljs">public GetObjectModel(ObjectModel model)</code></pre>
+    <pre><code class="lang-csharp hljs">public GetObjectModel(ObjectModel model, Filter filter)</code></pre>
   </div>
 
   <h4 class="section">Parameters</h4>
   <dl class="parameters">
     <dt><code>model</code> <a class="xref" href="DuetControlServer.Model.ObjectModel.html">ObjectModel</a></dt>
     <dd><p>Object model</p>
+</dd>
+    <dt><code>filter</code> <a class="xref" href="DuetControlServer.Model.Filter.html">Filter</a></dt>
+    <dd><p>Filter for partial queries</p>
 </dd>
   </dl>
 
@@ -198,11 +217,11 @@ Class GetObjectModel  <a class="header-action link-secondary" title="View source
 </h2>
 
 
-  <a id="DuetControlServer_Commands_GetObjectModel_ExecuteAsync_" data-uid="DuetControlServer.Commands.GetObjectModel.ExecuteAsync*"></a>
+  <a id="DuetControlServer_Commands_GetObjectModel_ExecuteAsync_" data-uid="DuetControlServer.Commands.GetObjectModel.ExecuteAsync*" data-overload></a>
 
   <h3 id="DuetControlServer_Commands_GetObjectModel_ExecuteAsync_System_Threading_CancellationToken_" data-uid="DuetControlServer.Commands.GetObjectModel.ExecuteAsync(System.Threading.CancellationToken)">
-  ExecuteAsync(CancellationToken)
-  <a class="header-action link-secondary" title="View source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetControlServer/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+    <span dir="auto">ExecuteAsync(CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
   </h3>
 
   <div class="markdown level1 summary"><p>Retrieve a copy of the current machine model</p>
@@ -222,8 +241,50 @@ Class GetObjectModel  <a class="header-action link-secondary" title="View source
 
   <h4 class="section">Returns</h4>
   <dl class="parameters">
-    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/37beae70fb9d6f963b37083ca42edc038fd974fc/src/DuetAPI/ObjectModel/ObjectModel.cs">ObjectModel</a>&gt;</dt>
-    <dd><p>Clone of the current machine model</p>
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.task-1">Task</a>&lt;<a class="xref" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetAPI/ObjectModel/ObjectModel.cs">ObjectModel</a>&gt;</dt>
+    <dd><p>Clone of the current machine model or a partial one if filters are set</p>
+</dd>
+  </dl>
+
+
+
+
+
+
+
+
+
+
+
+  <a id="DuetControlServer_Commands_GetObjectModel_ExecuteRawJsonAsync_" data-uid="DuetControlServer.Commands.GetObjectModel.ExecuteRawJsonAsync*" data-overload></a>
+
+  <h3 id="DuetControlServer_Commands_GetObjectModel_ExecuteRawJsonAsync_System_Buffers_IBufferWriter_System_Byte__System_Threading_CancellationToken_" data-uid="DuetControlServer.Commands.GetObjectModel.ExecuteRawJsonAsync(System.Buffers.IBufferWriter{System.Byte},System.Threading.CancellationToken)">
+    <span dir="auto">ExecuteRawJsonAsync(IBufferWriter&lt;byte&gt;, CancellationToken)</span>
+  <a class="header-action link-secondary" title="View Source" href="https://github.com/Duet3D/DuetSoftwareFramework/blob/v3.7.1/src/DuetControlServer/Commands/ObjectModel/GetObjectModel.cs"><i class="bi bi-code-slash"></i></a>
+  </h3>
+
+  <div class="markdown level1 summary"><p>Retrieve the current machine model as UTF-8 JSON without cloning it first</p>
+</div>
+  <div class="markdown level1 conceptual"></div>
+
+  <div class="codewrapper">
+    <pre><code class="lang-csharp hljs">public ValueTask ExecuteRawJsonAsync(IBufferWriter&lt;byte&gt; destination, CancellationToken cancellationToken = default)</code></pre>
+  </div>
+
+  <h4 class="section">Parameters</h4>
+  <dl class="parameters">
+    <dt><code>destination</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.buffers.ibufferwriter-1">IBufferWriter</a>&lt;<a class="xref" href="https://learn.microsoft.com/dotnet/api/system.byte">byte</a>&gt;</dt>
+    <dd><p>Buffer writer to write the serialized machine model (or a partial one if filters are set) to</p>
+</dd>
+    <dt><code>cancellationToken</code> <a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.cancellationtoken">CancellationToken</a></dt>
+    <dd><p>Optional cancellation token</p>
+</dd>
+  </dl>
+
+  <h4 class="section">Returns</h4>
+  <dl class="parameters">
+    <dt><a class="xref" href="https://learn.microsoft.com/dotnet/api/system.threading.tasks.valuetask">ValueTask</a></dt>
+    <dd><p>Asynchronous task</p>
 </dd>
   </dl>
 
