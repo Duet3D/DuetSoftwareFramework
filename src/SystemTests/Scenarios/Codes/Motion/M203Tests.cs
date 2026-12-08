@@ -61,28 +61,28 @@ public class M203Tests : BenchFixture
         }
     }
 
-    /// <summary>A negative E value refuses M203, and the extruder's maximum speed is left as it was</summary>
+    /// <summary>A negative value for an axis or an extruder refuses M203, and the drive's maximum speed is left as it was</summary>
     /// <remarks>
     /// RepRapFirmware accepts a negative value for an axis or an extruder
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L2697-L2716">M203</see>)
     /// and quietly raises it to the minimum movement speed
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.h#L853-L856">Move::SetMaxFeedrate</see>).
-    /// DSF raises a negative axis value the same way, but refuses a negative extruder value:
-    /// DSF checks each value of a list such as E as it reads it and refuses the code when one is out of range, where
-    /// RepRapFirmware's reader for a list checks none (rrf-differences.md section 3.1)
+    /// DSF refuses it, as a negative maximum speed is never what was meant (decision 20, rrf-differences.md section 3.1)
     /// </remarks>
-    [Test]
+    [TestCase('X')]
+    [TestCase('E')]
     [RrfDifference]
-    public async Task M203RefusesANegativeExtruderValue()
+    public async Task M203RefusesANegativeValue(char letter)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
-        float before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Speed);
+        float before = await bench.Host.ReadModelAsync(model => letter == 'E' ? model.Move.Extruders[0].Speed : model.Move.Axes[0].Speed);
 
-        string reply = await bench.Host.ExecuteCodeAsync("M203 E-100");
+        string reply = await bench.Host.ExecuteCodeAsync($"M203 {letter}-100");
         Assert.Multiple(async () =>
         {
             Assert.That(reply, Reply.IsError());
-            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Speed), Is.EqualTo(before));
+            Assert.That(await bench.Host.ReadModelAsync(model => letter == 'E' ? model.Move.Extruders[0].Speed : model.Move.Axes[0].Speed),
+                        Is.EqualTo(before));
         });
     }
 }

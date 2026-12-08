@@ -210,12 +210,11 @@ public class M205M566Tests : BenchFixture
     }
 
     /// <summary>
-    /// A jerk below 0.1 mm/s, zero or negative included, is raised to 0.1 mm/s rather than refused
+    /// A jerk below 0.1 mm/s, zero included, is raised to 0.1 mm/s rather than refused
     /// </summary>
     /// <remarks>RRF Move2.cpp SetInstantDv: max(value, MinimumJerk), applied to axes and extruders alike</remarks>
     [TestCase('X', "0")]
     [TestCase('X', "3")]
-    [TestCase('X', "-100")]
     [TestCase('E', "0")]
     public async Task M566ClampsJerkToTheMinimum(char letter, string value)
     {
@@ -233,28 +232,28 @@ public class M205M566Tests : BenchFixture
         });
     }
 
-    /// <summary>A negative extruder jerk refuses the code and leaves the extruder's jerk as it was</summary>
+    /// <summary>A negative value for an axis or an extruder refuses M566, and the drive's jerk is left as it was</summary>
     /// <remarks>
-    /// RepRapFirmware accepts a negative jerk for an axis or an extruder
+    /// RepRapFirmware accepts a negative value for an axis or an extruder
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3866-L3884">M566</see>)
     /// and quietly raises it to its minimum jerk
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L182-L184">Move::SetInstantDv</see>).
-    /// DSF raises a negative axis jerk the same way, but refuses a negative extruder jerk:
-    /// DSF checks each value of a list such as E as it reads it and refuses the code when one is out of range, where
-    /// RepRapFirmware's reader for a list checks none (rrf-differences.md section 3.1)
+    /// DSF refuses it, as a negative jerk is never what was meant (decision 20, rrf-differences.md section 3.1)
     /// </remarks>
-    [Test]
+    [TestCase('X')]
+    [TestCase('E')]
     [RrfDifference]
-    public async Task M566RefusesANegativeExtruderJerk()
+    public async Task M566RefusesANegativeJerk(char letter)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
-        (float Jerk, float PrintingJerk) before = await bench.Host.ReadModelAsync(model => (model.Move.Extruders[0].Jerk, model.Move.Extruders[0].PrintingJerk));
+        float before = await bench.Host.ReadModelAsync(model => letter == 'E' ? model.Move.Extruders[0].Jerk : model.Move.Axes[0].Jerk);
 
-        string reply = await bench.Host.ExecuteCodeAsync("M566 E-100");
+        string reply = await bench.Host.ExecuteCodeAsync($"M566 {letter}-100");
         Assert.Multiple(async () =>
         {
             Assert.That(reply, Reply.IsError());
-            Assert.That(await bench.Host.ReadModelAsync(model => (model.Move.Extruders[0].Jerk, model.Move.Extruders[0].PrintingJerk)), Is.EqualTo(before));
+            Assert.That(await bench.Host.ReadModelAsync(model => letter == 'E' ? model.Move.Extruders[0].Jerk : model.Move.Axes[0].Jerk),
+                        Is.EqualTo(before));
         });
     }
 
@@ -493,28 +492,28 @@ public class M205M566Tests : BenchFixture
         });
     }
 
-    /// <summary>A negative E value refuses M205, and the extruder's jerk is left as it was</summary>
+    /// <summary>A negative value for an axis or an extruder refuses M205, and the drive's printing jerk is left as it was</summary>
     /// <remarks>
     /// RepRapFirmware accepts a negative value for an axis or an extruder
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes2.cpp#L3866-L3884">M205</see>)
     /// and quietly raises it to its minimum jerk
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move2.cpp#L182-L184">Move::SetInstantDv</see>).
-    /// DSF raises a negative axis value the same way, but refuses a negative extruder value:
-    /// DSF checks each value of a list such as E as it reads it and refuses the code when one is out of range, where
-    /// RepRapFirmware's reader for a list checks none (rrf-differences.md section 3.1)
+    /// DSF refuses it, as a negative printing jerk is never what was meant (decision 20, rrf-differences.md section 3.1)
     /// </remarks>
-    [Test]
+    [TestCase('X')]
+    [TestCase('E')]
     [RrfDifference]
-    public async Task M205RefusesANegativeExtruderValue()
+    public async Task M205RefusesANegativeValue(char letter)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
-        float before = await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Jerk);
+        float before = await bench.Host.ReadModelAsync(model => letter == 'E' ? model.Move.Extruders[0].PrintingJerk : model.Move.Axes[0].PrintingJerk);
 
-        string reply = await bench.Host.ExecuteCodeAsync("M205 E-5");
+        string reply = await bench.Host.ExecuteCodeAsync($"M205 {letter}-5");
         Assert.Multiple(async () =>
         {
             Assert.That(reply, Reply.IsError());
-            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Extruders[0].Jerk), Is.EqualTo(before));
+            Assert.That(await bench.Host.ReadModelAsync(model => letter == 'E' ? model.Move.Extruders[0].PrintingJerk : model.Move.Axes[0].PrintingJerk),
+                        Is.EqualTo(before));
         });
     }
 }

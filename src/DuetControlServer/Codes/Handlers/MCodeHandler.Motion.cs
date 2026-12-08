@@ -170,7 +170,7 @@ internal partial class MCodeHandler
             bool seen = false;
             foreach (Axis axis in move.Axes)
             {
-                if (code.TryGetFloat(axis.Letter, out float value))
+                if (code.TryGetFloat(axis.Letter, out float value, min: 0.0f))
                 {
                     float acceleration = MathF.Max(value, Move.MinimumAcceleration);
                     if (reduced)
@@ -238,7 +238,7 @@ internal partial class MCodeHandler
             float minimumMmPerMin = move.MinSpeed * SecondsPerMinute;
             foreach (Axis axis in move.Axes)
             {
-                if (code.TryGetFloat(axis.Letter, out float value))
+                if (code.TryGetFloat(axis.Letter, out float value, min: 0.0f))
                 {
                     axis.Speed = MathF.Max(value * toMmPerMin, minimumMmPerMin);
                     seen = true;
@@ -350,7 +350,7 @@ internal partial class MCodeHandler
             bool seenAxis = false, seenExtruder = false;
             foreach (Axis axis in move.Axes)
             {
-                if (code.TryGetFloat(axis.Letter, out float value))
+                if (code.TryGetFloat(axis.Letter, out float value, min: 0.0f))
                 {
                     SetJerk(MathF.Max(value * toMmPerMin, minJerkMmPerMin), setMax,
                             () => axis.Jerk, jerk => axis.Jerk = jerk, jerk => axis.PrintingJerk = jerk);
