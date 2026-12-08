@@ -17,6 +17,12 @@ using static SystemTests.Scenarios.Codes.Probes.ProbeSetup;
 namespace SystemTests.Scenarios.Codes.Probes;
 
 /// <summary>G28, homing</summary>
+/// <remarks>
+/// Partial: RRF's G28 locks only the current motion system and waits for that one alone to stop
+/// (LockCurrentMovementSystemAndWaitForStandstill, GCodes2.cpp case 28), and with asynchronous moves only the
+/// executing channel homes (BREAK_IF_NOT_EXECUTING). Those scenarios wait for motion system locking (M596) to be
+/// done in DSF
+/// </remarks>
 [TestFixture]
 [GCode("G28")]
 public class G28Tests : BenchFixture
@@ -814,6 +820,149 @@ public class G28Tests : BenchFixture
             Assert.That(reply, Reply.IsEmpty);
             Assert.That(zHop, Is.Zero, "the hop is dropped once Z is unhomed");
             Assert.That(z, Is.EqualTo(0.0).Within(1e-3), "G11 has no hop to take off");
+        });
+    }
+
+    /// <summary>
+    /// A tool that hops on U keeps its hop when Z is homed and drops it when U is homed, so G11 then leaves U lifted
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: M563 Z names the axes a tool hops on (GCodes.cpp ManageTool), and Tool::CheckZHopsValid (Tool.cpp),
+    /// called by SetAxisNotHomed, zeroes actualZHop only when one of those axes is not homed. Seen on the emulation
+    /// bench with "M563 P0 D0 Z3" and "M207 S1 F1200 Z1": G10 lifts U to 1 and leaves Z at 0; after G28 Z, G11 lowers
+    /// U to 0; after G10 and G28 U, G11 leaves U at 1
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AToolThatHopsOnUDropsItsHopOnlyWhenUIsHomed()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyze, $"M584 U{Expansion.Driver(Machines.DriverBoard, 4)}", "M563 P0 D0 Z3\nT0",
+                                                   "M207 S1 F1200 Z1", Machines.Xyze.Homed)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("homez.g", "G92 Z0\n");
+                                                 sd.WriteSys("homeu.g", "G92 U0\n");
+                                             })
+                                             .StartAsync();
+
+        async Task<(double Z, double U)> RunAsync(params string[] codes)
+        {
+            foreach (string code in codes)
+            {
+                await bench.Host.ExecuteCodeAsync(code);
+            }
+            await bench.Host.ExecuteCodeAsync("M400");
+            return await bench.Host.ReadModelAsync(model => (model.Move.Axes[2].MachinePosition!.Value, model.Move.Axes[3].MachinePosition!.Value));
+        }
+
+        (double Z, double U) lifted = await RunAsync("G10");
+        (double Z, double U) afterZ = await RunAsync("G28 Z", "G11");
+        (double Z, double U) afterU = await RunAsync("G10", "G28 U", "G11");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lifted.Z, Is.EqualTo(0.0).Within(1e-3), "G10 leaves Z alone");
+            Assert.That(lifted.U, Is.EqualTo(1.0).Within(1e-3), "G10 lifts U by the hop");
+            Assert.That(afterZ.U, Is.EqualTo(0.0).Within(1e-3), "homing Z keeps the hop, so G11 lowers U");
+            Assert.That(afterU.U, Is.EqualTo(1.0).Within(1e-3), "homing U drops the hop, so G11 leaves U lifted");
+        });
+    }
+
+    /// <summary>A homing macro moves without the workplace offset</summary>
+    /// <remarks>
+    /// RRF truth: DoHome runs the macro as SystemHelperMacroCode, which sets runningSystemMacro, and the move code
+    /// (GCodes.cpp) does not apply workplace offsets to commands in system macros. Seen on the emulation bench: with
+    /// "G10 L2 P1 X20" and G54, G28 X running "G92 X0" and "G1 X10" leaves X's machinePosition 10
+    /// </remarks>
+    [Test]
+    public async Task AHomingMacroIgnoresTheWorkplaceOffset()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homex.g", "G92 X0\nG1 X10 F6000\n"));
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X20");
+        await bench.Host.ExecuteCodeAsync("G54");
+
+        await bench.Host.ExecuteCodeAsync("G28 X");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].MachinePosition!.Value), Is.EqualTo(10.0).Within(1e-3));
+    }
+
+    /// <summary>A macro a homing macro calls also moves without the workplace offset, unlike the same macro called by M98</summary>
+    /// <remarks>
+    /// RRF truth: runningSystemMacro is inherited by nested macros (GCodeMachineState.cpp). Seen on the emulation bench:
+    /// with "G10 L2 P1 Y20" and G54, G28 Y whose homey.g calls sub.g ("G92 Y0", "G1 Y10") leaves Y's machinePosition
+    /// 10, and M98 P"sub.g" then leaves it 30
+    /// </remarks>
+    [Test]
+    public async Task AMacroCalledByAHomingMacroIgnoresTheWorkplaceOffset()
+    {
+        await using Bench bench = await StartAsync(true, sd =>
+        {
+            sd.WriteSys("homey.g", "M98 P\"sub.g\"\n");
+            sd.WriteSys("sub.g", "G92 Y0\nG1 Y10 F6000\n");
+        });
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 Y20");
+        await bench.Host.ExecuteCodeAsync("G54");
+
+        await bench.Host.ExecuteCodeAsync("G28 Y");
+        await bench.Host.ExecuteCodeAsync("M400");
+        double homing = await bench.Host.ReadModelAsync(model => model.Move.Axes[1].MachinePosition!.Value);
+        await bench.Host.ExecuteCodeAsync("M98 P\"sub.g\"");
+        await bench.Host.ExecuteCodeAsync("M400");
+        double called = await bench.Host.ReadModelAsync(model => model.Move.Axes[1].MachinePosition!.Value);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(homing, Is.EqualTo(10.0).Within(1e-3), "inside G28 the offset is not applied");
+            Assert.That(called, Is.EqualTo(30.0).Within(1e-3), "called by M98 it is");
+        });
+    }
+
+    /// <summary>A homing macro's extrusion is not scaled by M221</summary>
+    /// <remarks>
+    /// RRF truth: GCodes.cpp sets applyM220M221 only when not running a system macro. Seen on the emulation bench: with
+    /// M83 and "M221 S50", G28 X running "G1 X10 E10" moves the extruder 10, and the same G1 outside it moves it 5
+    /// </remarks>
+    [Test]
+    public async Task AHomingMacroIgnoresTheExtrusionFactor()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, "M83", Machines.Xyze.Homed)
+                                             .WithSd(sd => sd.WriteSys("homex.g", "G92 X0\nG1 X10 E10 F6000\n"))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M221 S50");
+
+        float homing = (await bench.RunMoveAsync("G28 X")).Extrusion(Machines.EDriver);
+        float outside = (await bench.RunMoveAsync("G1 X20 E10 F6000")).Extrusion(Machines.EDriver);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(homing, Is.EqualTo(10.0f * Machines.EStepsPerMm).Within(1e-2f), "the homing macro extrudes all 10");
+            Assert.That(outside, Is.EqualTo(5.0f * Machines.EStepsPerMm).Within(1e-2f), "outside it M221 halves the extrusion");
+        });
+    }
+
+    /// <summary>A homing macro moves without the G68 coordinate rotation</summary>
+    /// <remarks>
+    /// RRF truth: GCodeBuffer::DoingCoordinateRotation is false while running a system macro. Seen on the emulation
+    /// bench: after "G68 X0 Y0 R90", G28 X running "G92 X0 Y0" and "G1 X10" leaves X's machinePosition 10 and Y's 0
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AHomingMacroIgnoresCoordinateRotation()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homex.g", "G92 X0 Y0\nG1 X10 F6000\n"));
+        string rotate = await bench.Host.ExecuteCodeAsync("G68 X0 Y0 R90");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 X");
+        await bench.Host.ExecuteCodeAsync("M400");
+        (double x, double y) = await bench.Host.ReadModelAsync(model => (model.Move.Axes[0].MachinePosition!.Value, model.Move.Axes[1].MachinePosition!.Value));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rotate, Reply.IsEmpty, "G68 turns the rotation on");
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(x, Is.EqualTo(10.0).Within(1e-3));
+            Assert.That(y, Is.EqualTo(0.0).Within(1e-3));
         });
     }
 }
