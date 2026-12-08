@@ -44,6 +44,7 @@
         // The scripts' tests in tests/scripts (see scripts/test.py scripts)
         "python.testing.unittestEnabled": true,
         "python.testing.pytestEnabled": false,
+        "python.defaultInterpreterPath": "/usr/bin/python3",
         "python.testing.unittestArgs": [
           "-v",
           "-s",
