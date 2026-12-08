@@ -1025,4 +1025,99 @@ public class G28Tests : BenchFixture
             Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].MachinePosition!.Value), Is.EqualTo(50.0).Within(1e-3));
         });
     }
+
+    /// <summary>A homeall.g that homes only some axes leaves the rest to their own macros, lowest first</summary>
+    /// <remarks>
+    /// RRF truth: homing2 (GCodes4.cpp) removes the axes the macro homed from toBeHomed and goes back to homing1, where
+    /// the kinematics names homeall.g only while every axis is still to be homed. Seen on the emulation bench: a bare G28
+    /// whose homeall.g homes only X runs homeall.g, homey.g, homez.g, and every axis ends homed
+    /// </remarks>
+    [Test]
+    public async Task AHomeallThatHomesSomeAxesLeavesTheRestToTheirMacros()
+    {
+        await using Bench bench = await StartAsync(false, sd =>
+        {
+            sd.WriteSys("homeall.g", Macro("[all]", "G92 X0"));
+            sd.WriteSys("homey.g", Macro("[y]", "G92 Y0"));
+            sd.WriteSys("homez.g", Macro("[z]", "G92 Z0"));
+        });
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all][y][z]"));
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { true, true, true }));
+        });
+    }
+
+    /// <summary>A homing macro's moves still apply the current tool's offset</summary>
+    /// <remarks>
+    /// RRF truth: the move code (GCodes.cpp) drops only the workplace offset for a system macro; the tool offset goes
+    /// with G53 alone. Seen on the emulation bench: with T0 offset by "G10 P0 X5", G28 Z running "G1 X10" leaves X's
+    /// machinePosition 5 and userPosition 10
+    /// </remarks>
+    [Test]
+    public async Task AHomingMacroAppliesTheToolOffset()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, "G10 P0 X5", Machines.Xyze.Homed)
+                                             .WithSd(sd => sd.WriteSys("homez.g", "G92 Z0\nG1 X10 F6000\n"))
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("G28 Z");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].MachinePosition!.Value), Is.EqualTo(5.0).Within(1e-3));
+    }
+
+    /// <summary>A homing macro's arc moves without the workplace offset</summary>
+    /// <remarks>
+    /// RRF truth: DoArcMove (GCodes.cpp) adds the workplace offset to the end point only when not running a system macro.
+    /// Seen on the emulation bench: with "G10 L2 P1 X20 Y20" and G54, G28 Y running "G92 Y0" and "G2 X0 Y10 I0 J5" leaves
+    /// X's machinePosition 0 and Y's 10
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AHomingMacrosArcIgnoresTheWorkplaceOffset()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homey.g", "G92 Y0\nG2 X0 Y10 I0 J5 F6000\n"));
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X20 Y20");
+        await bench.Host.ExecuteCodeAsync("G54");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 Y");
+        await bench.Host.ExecuteCodeAsync("M400");
+        (double x, double y) = await bench.Host.ReadModelAsync(model => (model.Move.Axes[0].MachinePosition!.Value, model.Move.Axes[1].MachinePosition!.Value));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(x, Is.EqualTo(0.0).Within(1e-3));
+            Assert.That(y, Is.EqualTo(10.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>A homing macro's straight probe moves without the workplace offset</summary>
+    /// <remarks>
+    /// RRF truth: StraightProbe (GCodes6.cpp) adds the workplace offset to the target only when not running a system
+    /// macro. Seen on the emulation bench: with "G10 L2 P1 X20" and G54, G28 X running "G92 X0" and "G38.3 K0 X10",
+    /// with the probe never triggering, leaves X's machinePosition 10; the same G38.3 outside it reaches 30
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AHomingMacrosStraightProbeIgnoresTheWorkplaceOffset()
+    {
+        await using Bench bench = await StartAsync(true, sd => sd.WriteSys("homex.g", "G92 X0\nG38.3 K0 X10\n"), ProbeLine);
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X20");
+        await bench.Host.ExecuteCodeAsync("G54");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G28 X");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].MachinePosition!.Value), Is.EqualTo(10.0).Within(1e-3));
+        });
+    }
 }
