@@ -145,7 +145,9 @@ public sealed record CaptureAlignment(IReadOnlyList<AlignedStep> Steps, IReadOnl
 /// every path either capture changed in that step must have the same value in both. CAN frames and pin
 /// changes are compared as one sequence each over the whole capture, aligned so that one missing frame
 /// is one difference, and so that a frame one stack sends a moment later than the other, in the next
-/// step, is still the same frame; a difference is reported in the step of the frame it is about.
+/// step, is still the same frame. Of the alignments with the most pairs, the one whose pairs are fewest
+/// steps apart is taken, so a frame pairs with an equal frame in its own step before one in another. A
+/// difference is reported in the step of the frame it is about.
 /// </para>
 /// </remarks>
 public static class CaptureComparison
@@ -399,6 +401,18 @@ public static class CaptureComparison
         public string Describe() => Body is null ? Head : $"{Head} {Body.ToJsonString()}";
     }
 
+    // How good the alignment of what is left of two sequences is: the most pairs, then the fewest steps
+    // between the events of each pair, so that a frame both stacks sent in one step pairs there rather
+    // than with an equal frame further away
+    private readonly record struct Alignment(int Pairs, int Distance)
+    {
+        public Alignment Adding(int distance) => new(Pairs + 1, Distance + distance);
+
+        // The first wins a tie, so the order of the arguments says which way to break it
+        public static Alignment Better(Alignment x, Alignment y) =>
+            x.Pairs > y.Pairs || (x.Pairs == y.Pairs && x.Distance <= y.Distance) ? x : y;
+    }
+
     private static IEnumerable<(string Head, JsonNode? Body, CaptureEvent Event)> Can(CaptureStep step, ComparisonOptions options) =>
         step.Events.OfType<CanFrameSent>()
             .Where(f => !options.IgnoredCanTypes.Contains(f.Type))
@@ -461,25 +475,30 @@ public static class CaptureComparison
         List<Item> Items(IEnumerable<CaptureStep> steps) => [.. steps.SelectMany(s => select(s).Select(e => new Item(e.Head, e.Body, e.Event, s)))];
         List<Item> a = Items(stepsA.Take(count)), b = Items(stepsB.Take(count));
         bool Equal(int i, int j) => a[i].Head == b[j].Head && SameDeep(a[i].Body, b[j].Body, options.NumberTolerance);
+        int Distance(int i, int j) => Math.Abs(a[i].Step.Number - b[j].Step.Number);
 
-        // The common prefix and suffix are part of every longest common subsequence, so only what lies between needs the table
+        // A pair in the same step at either end is part of some best alignment, so only what lies between needs the table
         int prefix = 0;
-        while (prefix < a.Count && prefix < b.Count && Equal(prefix, prefix))
+        while (prefix < a.Count && prefix < b.Count && Equal(prefix, prefix) && Distance(prefix, prefix) == 0)
         {
             prefix++;
         }
         int suffix = 0;
-        while (suffix < a.Count - prefix && suffix < b.Count - prefix && Equal(a.Count - 1 - suffix, b.Count - 1 - suffix))
+        while (suffix < a.Count - prefix && suffix < b.Count - prefix && Equal(a.Count - 1 - suffix, b.Count - 1 - suffix) &&
+               Distance(a.Count - 1 - suffix, b.Count - 1 - suffix) == 0)
         {
             suffix++;
         }
         int endA = a.Count - suffix, endB = b.Count - suffix;
-        int[,] lcs = new int[endA - prefix + 1, endB - prefix + 1];
+        Alignment[,] best = new Alignment[endA - prefix + 1, endB - prefix + 1];
+        Alignment Best(int i, int j) => best[i - prefix, j - prefix];
+        Alignment? Paired(int i, int j) => Equal(i, j) ? Best(i + 1, j + 1).Adding(Distance(i, j)) : null;
         for (int i = endA - 1; i >= prefix; i--)
         {
             for (int j = endB - 1; j >= prefix; j--)
             {
-                lcs[i - prefix, j - prefix] = Equal(i, j) ? lcs[i - prefix + 1, j - prefix + 1] + 1 : Math.Max(lcs[i - prefix + 1, j - prefix], lcs[i - prefix, j - prefix + 1]);
+                Alignment skip = Alignment.Better(Best(i + 1, j), Best(i, j + 1));
+                best[i - prefix, j - prefix] = Paired(i, j) is Alignment paired ? Alignment.Better(paired, skip) : skip;
             }
         }
 
@@ -499,11 +518,11 @@ public static class CaptureComparison
         int p = prefix, q = prefix;
         while (p < endA || q < endB)
         {
-            if (p < endA && q < endB && Equal(p, q))
+            if (p < endA && q < endB && Paired(p, q) == Best(p, q))
             {
                 Match(p++, q++);
             }
-            else if (q >= endB || (p < endA && lcs[p - prefix + 1, q - prefix] >= lcs[p - prefix, q - prefix + 1]))
+            else if (q >= endB || (p < endA && Best(p + 1, q) == Best(p, q)))
             {
                 differences.Add(new(a[p].Step.Number, a[p].Step.Action, aspect, $"only in the first: {a[p].Describe()}"));
                 aligned.Add(new AlignedEvent(a[p].Event, a[p].Step.Number, null, null));
