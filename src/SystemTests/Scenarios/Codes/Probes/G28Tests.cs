@@ -721,43 +721,35 @@ public class G28Tests : BenchFixture
     /// <summary>The polar machine of M669Tests</summary>
     private const string Polar = "M669 K7 A400 F600 H50 R30:150 S100 T0.2";
 
-    /// <summary>A polar machine homes X, the radius arm, with homeradius.g</summary>
+    /// <summary>A polar machine homes X, the radius arm, with homex.g, not homeradius.g</summary>
     /// <remarks>
-    /// RepRapFirmware means to: PolarKinematics::GetHomingFileName renames homex.g to it, but only when the default has
-    /// refused to name one
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L263">PolarKinematics.cpp</see>),
-    /// where SCARA renames when it has named one. So a polar G28 X runs homex.g, as seen on the emulation bench, and
-    /// homeradius.g is never run. DSF runs the macro RepRapFirmware names for the radius arm (rrf-differences.md section 2.5)
+    /// RRF truth: RepRapFirmware 15406eb0f (issue #1355) removed PolarKinematics::GetHomingFileName, so the default
+    /// Kinematics::GetHomingFileName names homex.g. Seen on the emulation bench running that commit (DECISIONS.md entry 22)
     /// </remarks>
     [Test]
-    [RrfDifference]
-    public async Task APolarMachineHomesTheRadiusWithHomeradius()
+    [Category("KnownGap")]
+    public async Task APolarMachineHomesTheRadiusWithHomex()
     {
         await using Bench bench = await StartAsync(false, KinematicsMacros, Polar);
 
         await bench.Host.ExecuteCodeAsync("G28 X");
 
-        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[radius]"));
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[x]"));
     }
 
-    /// <summary>A polar machine homes Y, the turntable, with homebed.g</summary>
+    /// <summary>A polar machine homes Y, the turntable, with homey.g, not homebed.g</summary>
     /// <remarks>
-    /// RepRapFirmware means to: PolarKinematics::GetHomingFileName renames homey.g to it, but only when the default has
-    /// refused to name one
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L263">PolarKinematics.cpp</see>).
-    /// So a polar G28 Y runs homey.g, as seen on the emulation bench, and homebed.g is never run. DSF runs the macro
-    /// RepRapFirmware names for the turntable (rrf-differences.md section 2.5)
+    /// RRF truth: RepRapFirmware 15406eb0f (issue #1355) removed PolarKinematics::GetHomingFileName, so the default
+    /// Kinematics::GetHomingFileName names homey.g. Seen on the emulation bench running that commit (DECISIONS.md entry 22)
     /// </remarks>
     [Test]
-    [RrfDifference]
-    [Category("KnownGap")]
-    public async Task APolarMachineHomesTheTurntableWithHomebed()
+    public async Task APolarMachineHomesTheTurntableWithHomey()
     {
         await using Bench bench = await StartAsync(false, KinematicsMacros, Polar);
 
         await bench.Host.ExecuteCodeAsync("G28 Y");
 
-        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[bed]"));
+        Assert.That(await OrderAsync(bench), Reply.IsSuccess("[y]"));
     }
 
     /// <summary>A polar machine homes everything with homeall.g</summary>

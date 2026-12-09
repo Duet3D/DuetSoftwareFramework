@@ -163,7 +163,7 @@ Options:
 
 Decision: (a). [G28Tests.G28NamingAHiddenAxisRunsItsMacro](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) is marked `[RrfDifference]` and listed in [rrf-differences.md section 2.5](../../src/Documentation/articles/rrf-differences.md). DSF already behaves this way, so nothing to implement and nothing fragile.
 
-## 22. A polar machine homes with `homeradius.g` and `homebed.g`
+## 22. A polar machine homes with `homex.g` and `homey.g`
 
 RepRapFirmware's `PolarKinematics::GetHomingFileName` renames `homex.g` to `homeradius.g` and `homey.g` to `homebed.g` only when the default has refused to name a macro ([PolarKinematics.cpp:263](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Kinematics/PolarKinematics.cpp#L263)), where `ScaraKinematics` renames when the default has named one. So a polar `G28 X` runs `homex.g` and `G28 Y` runs `homey.g`, as seen on the emulation bench, and the polar macros are never run. Tony considers it likely a RepRapFirmware bug. DSF runs `homeradius.g` for X and `homey.g` for Y ([PolarKinematicsEngine.cs:431](../../src/DuetControlServer/Motion/Kinematics/PolarKinematicsEngine.cs#L431)).
 
@@ -173,4 +173,4 @@ Options:
 - **(b)** Run `homex.g` and `homey.g`, as RepRapFirmware does.
 - **(c)** Keep DSF as it is.
 
-Decision: (a). [G28Tests.APolarMachineHomesTheRadiusWithHomeradius](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) passes and [G28Tests.APolarMachineHomesTheTurntableWithHomebed](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) is a known gap; both are marked `[RrfDifference]` and listed in [rrf-differences.md section 2.5](../../src/Documentation/articles/rrf-differences.md). A one-line change in `PolarKinematicsEngine.GetHomingFileName`, not fragile.
+Decision: (b), revised from (a). `homeradius.g` and `homebed.g` go away, as they did in RepRapFirmware 15406eb0f (issue #1355), so this is parity rather than a difference. [G28Tests.APolarMachineHomesTheTurntableWithHomey](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) passes and [G28Tests.APolarMachineHomesTheRadiusWithHomex](../../src/SystemTests/Scenarios/Codes/Probes/G28Tests.cs) is a known gap until `PolarKinematicsEngine.GetHomingFileName` no longer names `homeradius.g`.
