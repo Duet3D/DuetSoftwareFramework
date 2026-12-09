@@ -619,12 +619,16 @@ public class G28Tests : BenchFixture
     /// <summary>A linear delta (M665) and a rotary delta (M669 K10) home X, Y or Z, and everything, with homedelta.g</summary>
     /// <remarks>
     /// RRF truth: LinearDeltaKinematics::GetHomingFileName and RotaryDeltaKinematics::GetHomingFileName name homedelta.g
-    /// whenever X, Y or Z is to be homed, before the default would choose homeall.g. Seen on the emulation bench: G28 X and
-    /// G28 both run homedelta.g on both
+    /// whenever X, Y or Z is to be homed, before the default would choose homeall.g. Seen on the emulation bench: G28 X,
+    /// G28 Y, G28 Z and G28 all run homedelta.g on both
     /// </remarks>
     [TestCase("M665 L300 R150 B120 H350", "G28 X")]
+    [TestCase("M665 L300 R150 B120 H350", "G28 Y")]
+    [TestCase("M665 L300 R150 B120 H350", "G28 Z")]
     [TestCase("M665 L300 R150 B120 H350", "G28")]
     [TestCase("M669 K10", "G28 X")]
+    [TestCase("M669 K10", "G28 Y")]
+    [TestCase("M669 K10", "G28 Z")]
     [TestCase("M669 K10", "G28")]
     public async Task ADeltaHomesWithHomedelta(string kinematics, string code)
     {
@@ -677,15 +681,17 @@ public class G28Tests : BenchFixture
     /// <summary>A Hangprinter homes a single axis with homeall.g</summary>
     /// <remarks>
     /// RRF truth: HangprinterKinematics::GetHomingFileName always names homeall.g. Seen on the emulation bench with four
-    /// axes: G28 X runs homeall.g
+    /// axes: G28 X, G28 Y and G28 Z each run homeall.g
     /// </remarks>
-    [Test]
+    [TestCase("G28 X")]
+    [TestCase("G28 Y")]
+    [TestCase("G28 Z")]
     [Category("KnownGap")]
-    public async Task AHangprinterHomesAnAxisWithHomeall()
+    public async Task AHangprinterHomesAnAxisWithHomeall(string code)
     {
         await using Bench bench = await StartAsync(false, KinematicsMacros, Hangprinter);
 
-        await bench.Host.ExecuteCodeAsync("G28 X");
+        await bench.Host.ExecuteCodeAsync(code);
 
         Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all]"));
     }
@@ -702,12 +708,14 @@ public class G28Tests : BenchFixture
         Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all]"));
     }
 
-    /// <summary>A five-bar SCARA homes any axis, and everything, with home5barscara.g</summary>
+    /// <summary>A five-bar SCARA homes X or Y, and everything, with home5barscara.g</summary>
     /// <remarks>
-    /// RRF truth: FiveBarScaraKinematics::GetHomingFileName always names home5barscara.g: its arms can only be homed one
-    /// way. Seen on the emulation bench: G28 X and G28 both run it
+    /// RRF truth: FiveBarScaraKinematics::GetHomingFileName names home5barscara.g for the arms: they can only be homed one
+    /// way. Seen on the emulation bench: G28 X, G28 Y and G28 all run it, while G28 Z, with the probe as its endstop,
+    /// answers that X and Y must be homed first, as on a Cartesian machine
     /// </remarks>
     [TestCase("G28 X")]
+    [TestCase("G28 Y")]
     [TestCase("G28")]
     public async Task AFiveBarScaraHomesWithItsOwnMacro(string code)
     {
@@ -762,6 +770,37 @@ public class G28Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("G28");
 
         Assert.That(await OrderAsync(bench), Reply.IsSuccess("[all]"));
+    }
+
+    /// <summary>G28 from the console is refused while a feed hold is active, and homes once the hold is released</summary>
+    /// <remarks>
+    /// RRF truth: GCodes2.cpp case 28 calls CheckMovementNotHeld (GCodes3.cpp), which refuses a code that is neither from
+    /// a file nor in a macro with "Movement is not allowed while a feed hold is active"; RepRapFirmware e7e30e13f (#745)
+    /// added it with M25.1. Seen on the emulation bench running 15406eb0f: after M25.1, G28 X answers that and homex.g
+    /// does not run; after M24, G28 X runs homex.g and homes X
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G28IsRefusedWhileAFeedHoldIsActive()
+    {
+        await using Bench bench = await StartAsync(false, sd => sd.WriteSys("homex.g", Macro("X", "G92 X0")));
+
+        string hold = await bench.Host.ExecuteCodeAsync("M25.1");
+        string held = await bench.Host.ExecuteCodeAsync("G28 X");
+        string orderWhileHeld = await OrderAsync(bench);
+        string release = await bench.Host.ExecuteCodeAsync("M24");
+        string released = await bench.Host.ExecuteCodeAsync("G28 X");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(hold, Reply.IsEmpty, "M25.1 holds the motion");
+            Assert.That(held, Reply.IsError("Movement is not allowed while a feed hold is active"));
+            Assert.That(orderWhileHeld, Reply.IsSuccess(""), "homex.g did not run");
+            Assert.That(release, Reply.IsEmpty, "M24 releases the hold");
+            Assert.That(released, Reply.IsEmpty);
+            Assert.That(await OrderAsync(bench), Reply.IsSuccess("X"));
+            Assert.That(await HomedAsync(bench), Is.EqualTo(new[] { true, false, false }));
+        });
     }
 
     /// <summary>G28 waits for the moves already queued to finish before it homes anything</summary>
