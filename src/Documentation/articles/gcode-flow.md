@@ -231,7 +231,7 @@ flowchart TD
   | M207/M563/M567/M568 | Tool firmware retraction, definition, mixing and settings |
   | M558/M574/M119 | Probes and endstops ([Endstops](endstops.md)) |
   | M500/M501/M503 | `config-override.g` - what the machine discovered about itself |
-  | M111 P-1 / M122 / M929 | DCS log level, diagnostics, event logging |
+  | M111 / M122 / M929 | Debug flags and DCS log level ([Debug Logging](debug-logging.md)), diagnostics, event logging |
   | M118 P6 / M586 | MQTT publication, network protocol and CORS configuration |
   | M606 S1 | Fork the input reader (start a second job on File2) |
   | M957 | Raise an [event](rrf-differences.md#4-events) |
