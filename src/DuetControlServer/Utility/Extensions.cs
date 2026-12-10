@@ -16,6 +16,7 @@ public static partial class ServiceCollectionExtensions
     {
         return services
             .AddSingleton<DiagnosticsProvider>()
+            .AddSingleton<DebugFlags>()
             .AddSingleton<FirmwareUpdater>()
             .AddSingleton<EventLogger>()
             .AddSingleton<MQTT>();

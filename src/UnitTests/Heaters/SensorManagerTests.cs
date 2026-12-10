@@ -4,6 +4,7 @@ using DuetControlServer;
 using DuetControlServer.Heat;
 using DuetControlServer.Link;
 using DuetControlServer.Link.Native;
+using DuetControlServer.Utility;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -28,7 +29,7 @@ public class SensorManagerTests
         _model = new(new StoppedLifetime(), NullLogger<DuetControlServer.Model.ObjectModel>.Instance, settings, TimeProvider.System);
         _clock = new ManualClock();
         // Never sends anything here: only releasing a sensor's port goes over the link
-        LinkInterface link = new(new NativeLink(NullLogger<NativeLink>.Instance, settings), NullLogger<LinkInterface>.Instance, settings, _clock);
+        LinkInterface link = new(new NativeLink(NullLogger<NativeLink>.Instance, settings, new DebugFlags()), NullLogger<LinkInterface>.Instance, settings, _clock);
         _sensors = new SensorManager(_model, link, _clock);
     }
 

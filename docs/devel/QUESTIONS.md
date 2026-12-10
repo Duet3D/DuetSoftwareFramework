@@ -13,3 +13,15 @@ Options:
 - **(c)** On a refusal, stop the spindle: record it as stopped and send the stop writes to whatever outputs accept them, then fail the code with the board's error.
 
 Recommended: (c), because after a part-way failure the outputs are in an unknown mix, and stopped is the only state DSF can both record and try to make true. Assumed meanwhile: (a), left open by the maintainer, with a `TODO` in `SpindleManager.DriveAsync`. (b) and (c) are each a small change to `DriveAsync`, which every spindle code shares. (b) is fragile, since the outputs written before the refusal stay changed and the restored model can be wrong. (c) is not fragile, apart from a board that refuses the stop writes too, where the model says stopped without DSF knowing it.
+
+## 23. M111 F, the size of a debug buffer DSF does not have
+
+RRF's `M111 F` sets the size of the ISR debug buffer and refuses a size that is not a power of 2 with "F must be a power of 2" ([RepRap.cpp:1114](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/RepRap.cpp#L1114), [Platform::SetDebugBufferSize](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Platform.cpp#L397)). F also counts as a parameter seen, so `M111 F256` with no P clears every module and reports. DSF writes its debug lines to its log and the native engine's through the link's event ring, so there is no buffer for F to size. [MCodeHandler.cs:1366](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.cs#L1366) checks F as RRF does and otherwise ignores it, which [M111Tests.FIsCheckedButSizesNothing](../../src/SystemTests/Scenarios/Codes/General/M111Tests.cs) asserts.
+
+Options:
+
+- **(a)** Check F as RRF does, refusing a size that is not a power of 2, and otherwise ignore it apart from counting it as seen.
+- **(b)** Refuse F as not supported.
+- **(c)** Accept any F silently, counting it as seen.
+
+Recommended: (a), so a config file written for RRF behaves the same and a bad value is still caught. Assumed meanwhile: (a). Each option is a one-line change in `HandleDebugLevelAsync` and none is fragile; (b) would break config files that set F.
