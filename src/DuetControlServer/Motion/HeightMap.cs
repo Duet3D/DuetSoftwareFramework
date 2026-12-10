@@ -73,20 +73,18 @@ public sealed class HeightMap
     /// <summary>Which points were actually probed</summary>
     private bool[] _measured = [];
 
-    /// <summary>
-    /// Most points a map may have, as in RepRapFirmware's largest <c>MaxGridProbePoints</c>
-    /// </summary>
-    /// <remarks>
-    /// A bound rather than a rule: it exists so that a corrupt parameter line cannot ask for an
-    /// arbitrarily large allocation before anything has looked at the numbers
-    /// </remarks>
-    private const int MaxPoints = 961;
+    /// <summary>Most points a grid may have along its first axis, as in RepRapFirmware's <c>MaxAxis0GridPoints</c></summary>
+    public const int MaxPointsPerRow = 41;
+
+    /// <summary>Most points a grid may have in total: a square grid of <see cref="MaxPointsPerRow"/> rows</summary>
+    public const int MaxPoints = MaxPointsPerRow * MaxPointsPerRow;
 
     /// <summary>Whether the map has any points to interpolate between</summary>
     public bool IsValid => Nums[0] >= 2 && Nums[1] >= 2 && _heights.Length == Nums[0] * Nums[1];
 
     /// <summary>Whether the grid the map claims to cover is one that could have been probed</summary>
-    private bool HasUsableGrid => Nums[0] >= 2 && Nums[1] >= 2 && Nums[0] * Nums[1] <= MaxPoints
+    private bool HasUsableGrid => Nums[0] >= 2 && Nums[1] >= 2
+                                  && Nums[0] <= MaxPointsPerRow && Nums[1] <= MaxPoints / Nums[0]
                                   && Spacings[0] > 0.0f && Spacings[1] > 0.0f;
 
     /// <summary>How many points were probed</summary>

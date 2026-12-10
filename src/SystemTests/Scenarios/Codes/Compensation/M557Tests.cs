@@ -201,25 +201,26 @@ public class M557Tests : BenchFixture
     }
 
     /// <summary>
-    /// A 31 x 31 grid, the 961 points RRF allows on the MB6HC, is accepted
+    /// A 41 x 41 grid is accepted, and so is a row or column of 41 points
     /// </summary>
     /// <remarks>
-    /// MaxGridProbePoints in Config/Configuration.h is 961 on SAME70 builds (the MB6HC the regression
-    /// references are recorded on) and 441 on the rest; the wiki's M557 notes give both. DSF caps the
-    /// grid at 441
+    /// RepRapFirmware allows at most 41 points along the first axis and 441 points in total, or 961 on SAME70 builds such as
+    /// the MB6HC, because the grid is held in fixed arrays in the board's RAM
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Config/Configuration.h#L106-L111">MaxGridProbePoints</see>).
+    /// DSF keeps the grid on the SBC, so it allows 41 x 41 = 1681 points in total, the largest square grid the 41-point row
+    /// limit permits
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
-    public async Task M557AcceptsTheMb6hcGridPointLimit()
+    [RrfDifference]
+    public async Task M557AcceptsA41By41Grid()
     {
         await using Bench bench = await StartXyzAsync();
         DcsTestHost host = bench.Host;
 
-        string reply = await host.ExecuteCodeAsync("M557 X0:300 Y0:300 S10");
-        Assert.That(reply, Reply.IsEmpty, "31 x 31 = 961 points is within RRF's MB6HC limit");
+        Assert.That(await host.ExecuteCodeAsync("M557 X0:400 Y0:400 S10"), Reply.IsEmpty, "41 x 41 = 1681 points is the limit");
         Assert.That(await host.ExecuteCodeAsync("M557"),
-                    Reply.IsSuccess("Grid: X0.0:300.0, Y0.0:300.0, radius -1.0, X spacing 10.0, Y spacing 10.0, 961 points"));
-        
+                    Reply.IsSuccess("Grid: X0.0:400.0, Y0.0:400.0, radius -1.0, X spacing 10.0, Y spacing 10.0, 1681 points"));
+
         Assert.That(await host.ExecuteCodeAsync("M557 X0:200 Y0:200 P41:2"), Reply.IsEmpty, "max points in axis0 is accepted");
         Assert.That(await host.ExecuteCodeAsync("M557 X0:200 Y0:200 P2:41"), Reply.IsEmpty, "max points in axis1 is accepted");
     }
@@ -451,7 +452,7 @@ public class M557Tests : BenchFixture
         new object[] { $"M557 X0:0.5 Y0:{BaselineMax} S0.2", "a range under 1mm" },
         new object[] { $"M557 X0:{BaselineMax} Y0:{BaselineMax} S0.05", "a spacing under 0.1mm" },
         new object[] { "M557 X0:200 Y0:10 S4", "51 points along the first axis" },
-        new object[] { "M557 X0:200 Y0:200 S5", "41 x 41 points" },
+        new object[] { "M557 X0:200 Y0:205 S5", "41 x 42 points" },
         new object[] { $"M557 X0:{BaselineMax} Y0:{BaselineMax} P0", "no points" },
         new object[] { $"M557 X0:{BaselineMax} Y0:{BaselineMax} P1", "one point" },
         new object[] { $"M557 X0:{BaselineMax} Y0:{BaselineMax} P1:3", "one point along the first axis" },
