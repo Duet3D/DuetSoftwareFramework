@@ -81,13 +81,7 @@ axis in it, and why arming a stall endstop is a separate step from arming a swit
 
 ## 3. Configuration: M574 asks a board to watch a pin
 
-**DuetControlServer.** [CreateEndstopMonitorAsync](src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs)
-sends one `CanMessageCreateInputMonitorV1` per port named by `M574`, each under the handle that
-driver's moves will name. `minInterval` is **zero**, where RepRapFirmware uses 30 ms. The interval
-costs no accuracy either way — the board timestamps the change in its interrupt and the drives are
-corrected from that timestamp rather than from when the message arrived — so what a nonzero interval
-buys is a bound on how much a chattering switch can say, and what it costs is travel that then has to
-be reverted. Zero stops at the first edge and accepts the chatter.
+**DuetControlServer.** [CreateEndstopMonitorAsync](src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs) sends one `CanMessageCreateInputMonitorV1` per port named by `M574`, each under the handle that driver's moves will name. `minInterval` is 30 ms, as in RepRapFirmware, which bounds how much a chattering switch can say. The board reports a change at most once per interval, stamped with when the input last changed, and the drives are corrected from that time rather than from when the message arrived. A change within 30 ms of the previous report, such as a switch closing again soon after it opened, is held back until the interval has passed. If it then reaches the controller more than 10 ms after it happened, the controller replaces its time with the present (§6), and the travel during the hold is not wound back.
 
 *Why it must happen at all:* an endstop that is configured but never monitored is never reported, so
 the move would run its full length with nothing to stop it. The failure is silent and looks like a
@@ -394,13 +388,13 @@ sequenceDiagram
     Note over CM,SBCI: the stop is on the bus before anything is reported upwards
     CM->>SBCI: MotionStopped, over SPI
     SBCI->>DCS: MotionStopped event, forwarded unchanged
-    DCS->>SBCI: where was drive D at whenTriggered?
-    SBCI-->>DCS: position, positionAtMoveStart, whether the timestamp was usable
+    DCS->>SBCI: where was drive D of move M at whenTriggered?
+    SBCI-->>DCS: steps taken and endpoint, from the checked-move record
     DCS->>CM: RevertPosition, as steps since the move began
     CM->>EXP: RevertPosition
     EXP->>EXP: difference against the steps actually taken, synthesise a corrective move
     DCS->>SBCI: SetMotorPositions, once the drive's last driver has stopped
-    SBCI->>SBCI: tracker frozen, so the move has no motion left and retires
+    SBCI->>SBCI: drive's tracker set to it and its segments released, so the move has no motion left and retires
     Note over EXP,DCS: separately, the same InputChangedV2 reaches DCS as an object model update
 ```
 
@@ -458,6 +452,8 @@ anything relative to *now*, and only the controller has a *now* the boards are s
 timestamp that comes out more than 10 ms old is discarded in favour of the present, because at that
 age it is wrong rather than late.
 
+Every report carries a trigger time. A board on `CanMessageInputChangedV1`, which has no timestamp, is given the controller's clock when the message is handled. A switch that was already closed when the move arrived is given the move's start, on the raw clock (`whenToExecute` plus the movement delay), so its drivers are located as having taken no steps. Handles in one message that fired at different times are reported separately, each with its own time, because a report carries one.
+
 *Why the controller and not the SBC:* an axis at 100 mm/s covers a millimetre every 10 ms. A round
 trip out to DCS and back would overrun the switch visibly. The controller is the only component close
 enough, which is why it carries `endstopWatches` at all.
@@ -489,9 +485,7 @@ the drives were but only DCS knows what the move was for.
 
 ## 7. The correction
 
-The controller stopped the drives but cannot say where they should *end up*: it never generated the
-steps. Undoing the overshoot needs the position at the instant the endstop fired, which only
-DuetRealtimeCore can answer - it planned the motion and holds the segment chain.
+The controller stopped the drives but cannot say where they should *end up*: it never generated the steps. Undoing the overshoot needs the position at the instant the endstop fired, which only DuetRealtimeCore can answer, because it planned the motion.
 
 [EndstopCorrection.Apply](src/DuetControlServer/Motion/EndstopCorrection.cs) is the whole of the
 decision, and it runs under the planner lock:
@@ -504,15 +498,8 @@ decision, and it runs under the planner lock:
 2. **Map each stopped driver to a logical drive** through `MotionParameters.DriveForDriver`. A driver
    belongs to exactly one drive; a report that maps to none, or to a drive this move did not arm, is
    refused and logged rather than acted on.
-3. **Ask where it was**, via `DuetRT_MotionGetPositionAt(drive, whenTriggered)`.
-   [MotionService::GetPositionAt](src/DuetRealtimeCore/src/SBC/MotionService.cpp) converts the
-   timestamp into the movement timebase and evaluates the drive's segment chain at that instant. It
-   reads the tracker as the motion thread last left it and does not advance it - advancing retires
-   and releases segments, and the segment freelist is not thread-safe.
-4. **Send the wind-back.** `CanMessageRevertPosition` says what the move should have amounted to, as
-   **steps since the move began** - `position - positionAtMoveStart` - one message per board, because
-   a message names drivers by their number on the board carrying them. It is sent with a reply type
-   of `NoReply` and no request id.
+3. **Ask where it was**, via `DuetRT_MotionGetPositionAt(moveId, drive, whenTriggered)`, with the reported move id, or the armed move's when the report carries none. When DuetRealtimeCore prepares a move that checks endstops it keeps a record of it ([CheckedMove](src/DuetRealtimeCore/src/Motion/CheckedMove.h)): its id, start time and velocity profile, and for each drive its endpoint at the start, the change the move makes to it and the steps the boards were sent. It keeps the last four. Such a move is isolated, so it is not input-shaped and does not overlap another move, and a drive's position at any instant is its share of the profile at that instant. That is what the boards compute from the `ScheduleMove` packet, and it is RepRapFirmware's `DriveMovement::GetNetStepsTakenThisMove`, which RRF documents as valid only for isolated moves. The timestamp is converted into the movement timebase and the profile evaluated there. The record never changes once it is written, so the answer depends neither on how far the motion thread has got through the move nor on which thread asks.
+4. **Send the wind-back.** `CanMessageRevertPosition` says what the move should have amounted to, as **steps since the move began**, as the boards were told to count them, one message per board, because a message names drivers by their number on the board carrying them. It is sent with a reply type of `NoReply` and no request id.
 5. **Adopt the position**, once the last driver of that drive has stopped (see below), by pushing it
    down through `SetMotorPositions` and writing it into the planner's own endpoints.
 6. **Latch the axis** into `MovementState.EndstopsTriggered`, once every motor of the drive is down
@@ -656,16 +643,9 @@ Most of the subtlety in this path is time, so it is worth stating plainly which 
 | The SBC's model of it | DuetRealtimeCore | The SBC has no such counter. `StepTimer` fits a linear model onto `CLOCK_MONOTONIC`, disciplined by a reading in **every SPI transfer header** - the header rather than a packet, because a packet is reached after however long the packets ahead of it took, and that variation is what a linear fit cannot remove |
 | The movement timebase | Shared | The raw step clock less `movementDelay`. Moves are scheduled and segments timed in this; it only ever grows, and it grows whenever any board reports it could not keep up |
 
-The last two are where mistakes hide. A trigger timestamp is a reading of the **raw** clock; a
-segment is timed in the **movement** timebase; evaluating one against the other reads the switch as
-having fired `movementDelay` later than it did. And until the fit is trusted, a controller timestamp
-means nothing at all on the SBC - `GetPositionAt` reports whether it used the timestamp or fell back
-to where the drives are now, so the caller knows which answer it got. Falling back leaves the
-overshoot the timestamp exists to remove, which is a small error; using an unsynchronised clock gives
-a position with no relation to where the move stopped.
+The last two are where mistakes hide. A trigger timestamp is a reading of the **raw** clock; a segment is timed in the **movement** timebase; evaluating one against the other reads the switch as having fired `movementDelay` later than it did. The SBC's model of the clock plays no part in locating a stop: the trigger time and the move's start are both readings of the controller's clock, so the stop is located correctly before the fit is trusted.
 
-`M122` reports whether the clock is synchronised and how far the movement timebase lags, because
-nothing else shows either and an unfitted clock breaks nothing until an endstop fires.
+`M122` reports whether the clock is synchronised and how far the movement timebase lags, because nothing else shows either.
 
 ---
 
@@ -723,8 +703,7 @@ that was never tripped and looks exactly like a stop that was thrown away.
 
 ## 13. Known limits
 
-- **`CanMessageInputChangedV1` carries no timestamp.** Only V2 has `GetWhen`. A board on the older
-  message is stopped where the message found it and keeps its overshoot. Inherent to the format.
+- **`CanMessageInputChangedV1` carries no timestamp.** Only V2 has `GetWhen`. A board on the older message is located when the controller handles the message, so it keeps the overshoot the message took to arrive. Inherent to the format.
 - **A board that resets after startup loses its monitors, and nothing re-creates them.** An
   announcement refreshes the board's description in the object model and no more, so the endstops on
   a board that rebooted stop being watched and stop being reported - silently, because an endstop

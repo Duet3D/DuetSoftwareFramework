@@ -22,7 +22,6 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 [Endstops](endstops.md) describes the path in full.
 
 - DuetCANMaster stops a move when an endstop switch fires, where RepRapFirmware's main board decides and tells the boards to stop. As in RepRapFirmware, the position is then set from the time the switch fired. [ScheduleMoveEndstopTests.HomingMoveIsFlaggedAndTellsEachDriveWhichSwitchStopsIt](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs), [ScheduleMoveEndstopTests.AMoveStoppedByASwitchEndsWhereTheSwitchFired](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs)
-- A switch reports every change, where RepRapFirmware limits it to one report in 30 ms.
 
 ### 2.1 Homing several axes in one move
 

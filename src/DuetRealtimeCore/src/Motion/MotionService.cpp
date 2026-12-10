@@ -272,39 +272,31 @@ namespace Duet::Sbc
 
 	void MotionService::PublishPositions()
 	{
-		// Seqlock: readers see an odd sequence while the write is in progress and try again. This
-		// replaces the firmware's "turn the step interrupt off", which is not available here and
-		// would have been the wrong shape anyway - the reader is a managed thread that may stop for
-		// a garbage collection in the middle of the read.
-		const uint32_t sequence = m_snapshotSequence.load(std::memory_order_relaxed);
-		m_snapshotSequence.store(sequence + 1, std::memory_order_release);
-		std::atomic_thread_fence(std::memory_order_release);
-
-		const uint32_t now = StepTimer::GetMovementTimerTicks();
-		m_snapshot.whenTicks = now;
-		// The spans are deduced from the arrays, so the lengths cannot drift from the things they
-		// describe
-		m_move.GetMotorPositions(m_snapshot.positions);
-		m_move.GetLivePositions(m_snapshot.livePositions, now);
-
-		std::atomic_thread_fence(std::memory_order_release);
-		m_snapshotSequence.store(sequence + 2, std::memory_order_release);
+		// Filled in place, so the arrays are not built elsewhere and then copied
+		m_snapshot.Update(
+			[this](PositionSnapshot& snapshot) noexcept
+			{
+				const uint32_t now = StepTimer::GetMovementTimerTicks();
+				snapshot.whenTicks = now;
+				// The spans are deduced from the arrays, so the lengths cannot drift from the things
+				// they describe
+				m_move.GetMotorPositions(snapshot.positions);
+				m_move.GetLivePositions(snapshot.livePositions, now);
+			});
 	}
 
 	size_t MotionService::GetMotorPositions(std::span<int32_t> positions, uint32_t *whenTicks) const
 	{
-		return ReadSnapshot(positions, whenTicks, m_snapshot.positions);
+		return ReadSnapshot(positions, whenTicks, &PositionSnapshot::positions);
 	}
 
 	size_t MotionService::GetLivePositions(std::span<int32_t> positions, uint32_t *whenTicks) const
 	{
-		return ReadSnapshot(positions, whenTicks, m_snapshot.livePositions);
+		return ReadSnapshot(positions, whenTicks, &PositionSnapshot::livePositions);
 	}
 
-	// Both readers share the retry loop: the seqlock protects the whole snapshot, so which array is
-	// being read makes no difference to how it has to be read.
 	size_t MotionService::ReadSnapshot(std::span<int32_t> positions, uint32_t *whenTicks,
-									   const int32_t (&source)[maxAxesPlusExtruders]) const
+									   int32_t (PositionSnapshot::*source)[maxAxesPlusExtruders]) const
 	{
 		if (positions.empty())
 		{
@@ -312,28 +304,17 @@ namespace Duet::Sbc
 		}
 		const size_t toCopy = std::min(positions.size(), maxAxesPlusExtruders);
 
-		for (;;)
+		const uint32_t when = m_snapshot.Read(
+			[&](const PositionSnapshot& snapshot) noexcept
+			{
+				std::memcpy(positions.data(), snapshot.*source, toCopy * sizeof(int32_t));
+				return snapshot.whenTicks;
+			});
+		if (whenTicks != nullptr)
 		{
-			const uint32_t before = m_snapshotSequence.load(std::memory_order_acquire);
-			if ((before & 1u) != 0)
-			{
-				continue;					// a write is in progress
-			}
-			std::atomic_thread_fence(std::memory_order_acquire);
-
-			const uint32_t when = m_snapshot.whenTicks;
-			std::memcpy(positions.data(), source, toCopy * sizeof(int32_t));
-
-			std::atomic_thread_fence(std::memory_order_acquire);
-			if (m_snapshotSequence.load(std::memory_order_relaxed) == before)
-			{
-				if (whenTicks != nullptr)
-				{
-					*whenTicks = when;
-				}
-				return toCopy;
-			}
+			*whenTicks = when;
 		}
+		return toCopy;
 	}
 
 	bool MotionService::SetMotorPositions(uint32_t driveMask, std::span<const int32_t> positions)
@@ -480,39 +461,12 @@ namespace Duet::Sbc
 		}
 	}
 
-	bool MotionService::GetPositionAt(size_t drive, uint32_t whenTicks, int32_t& position,
-									  int32_t& positionAtMoveStart, bool& usedTimestamp) const
+	std::optional<Motion::DriveLocation> MotionService::GetPositionAt(uint32_t moveId, size_t drive,
+																	   uint32_t whenTicks) const
 	{
-		if (drive >= maxAxesPlusExtruders)
-		{
-			return false;
-		}
-
-		// A trigger timestamp is in the controller's step clock, and this side only has one of those
-		// once the fit has enough MasterClock samples to trust. Before then, asking where a drive was
-		// at that timestamp would extrapolate far outside the move
-		const bool canUseTimestamp = whenTicks != 0 && StepTimer::GetClockStats().synced;
-
-		// The timestamp is a reading of the raw step clock - the board stamps it from its own and the
-		// controller converts it to master time - but a segment is timed in the movement timebase,
-		// which is the raw clock less the movement delay. Evaluating one against the other reads the
-		// trigger as having happened `movementDelay` later than it did, and since only the segment at
-		// the head of the chain is evaluated and the answer is clamped to its end, a delay of any size
-		// puts the drive at the end of whatever phase it was in rather than where the switch fired.
-		const uint32_t whenInMovementTime = StepTimer::ConvertLocalToMovementTime(whenTicks);
-
-		// Read as the motion thread last left it rather than advanced here. Advancing retires
-		// segments and releases them, and the segment freelist is not thread-safe; the motion thread
-		// advances every tracker once a millisecond, which is closer to the trigger than the report
-		// that asks this question. Advancing would also be the wrong answer as often as the right
-		// one: it moves the chain past the segment `whenTicks` falls in, and only the segment at the
-		// head is evaluated
-		const Motion::DriveTracker& tracker = m_move.GetDriveTracker(drive);
-		position = canUseTimestamp ? lrintf(tracker.GetCurrentPosition(whenInMovementTime))
-								   : tracker.GetMotorPosition();
-		positionAtMoveStart = tracker.GetPositionAtMoveStart();
-		usedTimestamp = canUseTimestamp;
-		return true;
+		// A trigger time is on the controller's raw step clock and the move is timed in the movement
+		// timebase. Both are the controller's clock, so this side's fit of it plays no part
+		return m_move.GetCheckedMoves().Locate(moveId, drive, StepTimer::ConvertLocalToMovementTime(whenTicks));
 	}
 
 	bool MotionService::CanAddMove(unsigned int ring) const

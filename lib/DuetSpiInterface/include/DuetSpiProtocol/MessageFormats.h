@@ -141,9 +141,9 @@ inline constexpr size_t NumBoardInfoStrings = 8;
 // masterClock and hiccupTime ride in the header rather than in a packet of their own. The SBC has no
 // step clock - it fits one to these samples and schedules every move by absolute start time in the
 // result - so the pairing between the tick count and the local time it is stamped with is what
-// decides how well moves land. A packet is read after an unknown number of others, so that pairing
-// varies by however long they took; the header arrives at a fixed point in every transfer, so it
-// does not. crcHeader must stay last: the header checksum covers everything before it.
+// decides how well moves land. masterClock is taken when the previous transfer completed, the one
+// instant both sides observe, and the SBC pairs it with its own timestamp of that transfer.
+// crcHeader must stay last: the header checksum covers everything before it.
 struct SpiTransferHeader {
     uint8_t formatCode;
     uint8_t numPackets;
@@ -151,7 +151,7 @@ struct SpiTransferHeader {
     uint16_t sequenceNumber;
     uint16_t dataLength;
     uint32_t crcData;
-    uint32_t masterClock; // the controller's step clock at the moment this transfer was armed
+    uint32_t masterClock; // the controller's step clock when the previous full transfer completed
     uint32_t hiccupTime;  // total movement delay the controller has accumulated, in step clocks
     uint32_t crcHeader;
 };

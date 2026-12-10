@@ -34,6 +34,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -80,7 +81,10 @@ namespace Duet::Sbc
 		[[nodiscard]] const proto::PacketHeader& LastPacket() const noexcept override { return m_lastPacket; }
 
 		[[nodiscard]] int PacketsToRead() const noexcept override { return m_rxHeader.numPackets; }
-		[[nodiscard]] uint32_t RxMasterClock() const noexcept override { return m_rxHeader.masterClock; }
+		[[nodiscard]] std::optional<MasterClockSample> RxMasterClockSample() const noexcept override
+		{
+			return m_masterClockSample;
+		}
 		[[nodiscard]] uint32_t RxHiccupTime() const noexcept override { return m_rxHeader.hiccupTime; }
 		bool ReadNextPacket(proto::PacketHeader& packet) override;
 		[[nodiscard]] std::span<const uint8_t> PacketData() const noexcept override
@@ -188,6 +192,11 @@ namespace Duet::Sbc
 		bool m_updating = false;
 		int m_protocolVersion = 0;
 		uint16_t m_lastTransferNumber = 0;
+
+		// When the last transfer completed, or 0 once the link has been abandoned since, and the
+		// sample the transfer just completed gives. See RxMasterClockSample
+		int64_t m_lastCompletedNs = 0;
+		std::optional<MasterClockSample> m_masterClockSample;
 
 		// Headers
 		proto::SpiTransferHeader m_rxHeader{};

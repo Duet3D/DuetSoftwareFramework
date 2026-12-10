@@ -150,3 +150,31 @@ Options:
 - **(c)** Keep it as it is.
 
 Decision: (a). A negative axis value is refused wherever a negative extruder value is, in `M201`, `M203`, `M205`, `M566`, `M913` and `M917`. A one-line reader change in each handler's axis branch, not fragile.
+
+## 21. Endstop switch input monitors use RRF's 30 ms minimum report interval, not 0
+
+RRF creates a switch endstop's input monitor with [`SwitchEndstop::MinimumSwitchReportInterval`](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.h#L52), 30 ms (`m574-endstop-switch-low` records `minInterval` 30). DSF sent 0, on the argument that it stops the move at the first edge and accepts the chatter. The interval does not delay the first edge, and the board timestamps the edge in its interrupt, so once the position at the trigger timestamp is used the revert lands on that edge whatever the interval.
+
+Options:
+
+- **(a)** Keep 0: every change is reported, with no bound on how often a bouncing switch reports.
+- **(b)** Match RRF: 30 ms.
+
+Decision: (b). [`EndstopMinReportInterval`](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Motion.cs#L81) is 30, pinned by `M574Tests.SwitchEndstopAsksTheBoardCarryingItsPinToWatchIt`. A one-line change, and not fragile. Answered as question 7. A change held back by the interval and reaching the controller more than 10 ms late has its time replaced by the controller's present, so the travel during the hold is not wound back ([endstops.md §3](../../src/Documentation/articles/endstops.md)).
+
+## 22. The SPI protocol version stays at 8 for the header's master clock
+
+The SPI transfer header's `masterClock` carries the controller's step clock when the previous full transfer completed, read in DuetCANMaster's SPI interrupt, rather than when the controller armed the transfer. DuetRealtimeCore pairs it with its own timestamp of that previous transfer, and takes no sample across an outage. The wire layout is unchanged. [`MessageFormats.h`](../../lib/DuetSpiInterface/include/DuetSpiProtocol/MessageFormats.h) says `ProtocolVersion` is incremented whenever the protocol details change, but recent changes to what a field means (a CAN request answered with one result code, an endstop watch the controller could not record) left it at 8.
+
+Options:
+
+- **(a)** Leave `ProtocolVersion` at 8, as for the recent changes to field meanings.
+- **(b)** Bump it to 9 on both sides (`MessageFormats.h`, the C# and scripted-controller copies), so that a mismatched pair refuses to connect and asks for the firmware to be updated.
+
+Decision: (a). Answered as question 8. A mismatched pair still connects:
+
+- An older DuetControlServer with this DuetCANMaster keeps rejecting the step-clock fit.
+- This DuetControlServer with an older DuetCANMaster still synchronises, because the older firmware reads the clock as it arms the next transfer, just after the previous one completed.
+- `MotionStopped.whenTriggered` is now always a time, so this DuetControlServer no longer locates a stop at its own present when it is 0. An older DuetCANMaster still sends 0 for a `CanMessageInputChangedV1` board and for an input already active when the move arrives, and those stops are then wound back to a meaningless position.
+
+Leaving it is trivial and changes nothing; the cost is the silent degradation above for anyone updating one side only.

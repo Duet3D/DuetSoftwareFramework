@@ -18,6 +18,8 @@
 
 #include <TestSupport.h>
 
+#include <algorithm>
+#include <optional>
 #include <vector>
 
 using Duet::Sbc::Motion::MachineConfig;
@@ -94,9 +96,10 @@ namespace
 
 	MotionSystem theMove;
 
-	void ConfigureMachine() noexcept
+	void ConfigureMachine(uint32_t continuousRotationAxes = 0) noexcept
 	{
 		MachineConfig config;
+		config.continuousRotationAxes = continuousRotationAxes;
 		config.numTotalAxes = numAxes;
 		config.numExtruders = numExtruders;
 		for (size_t drive = 0; drive < maxAxesPlusExtruders; ++drive)
@@ -749,6 +752,165 @@ namespace
 		CHECK(Drain(ring), "and it runs");
 	}
 
+	// --- Where a drive was when an endstop fired ----------------------------------------------
+
+	// A long X move, prepared and run, with the trackers advanced as the motion thread advances them,
+	// until `fractionOfSteady` of its constant-speed phase has passed. Returns the move's packet.
+	std::optional<ScheduleMoveHeader> RunIntoCruise(DDARing& ring, RecordingSink& sink, uint32_t moveId,
+													float fractionOfSteady, uint32_t extraFlags = 0) noexcept
+	{
+		sink.Clear();
+		CHECK(Drain(ring), "the ring starts empty");
+
+		const float startX = (float)ring.GetLastEndpoint(xAxis) / stepsPerMm;
+		MoveRecord move = MakeXMove(moveId, startX, startX + 100.0F);
+		move.Header().flags |= extraFlags;
+		CHECK(ring.AddMove(move.Header()) == MovementError::Ok, "the move is accepted");
+		for (int spins = 0; spins < 1000 && sink.headers.empty(); ++spins)
+		{
+			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			AdvanceTicks(stepClockRate / 1000);
+			theMove.AdvanceTrackers(StepTimer::GetMovementTimerTicks());
+		}
+		CHECK(sink.headers.size() == 1, "the move is prepared");
+		if (sink.headers.empty())
+		{
+			return std::nullopt;
+		}
+
+		const ScheduleMoveHeader h = sink.headers[0];
+		const uint32_t until = h.whenToExecute + h.accelClocks + (uint32_t)((float)h.steadyClocks * fractionOfSteady);
+		while ((int32_t)(StepTimer::GetMovementTimerTicks() - until) < 0)
+		{
+			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			AdvanceTicks(std::min<uint32_t>(stepClockRate / 1000, until - StepTimer::GetMovementTimerTicks()));
+			theMove.AdvanceTrackers(StepTimer::GetMovementTimerTicks());
+		}
+		return h;
+	}
+
+	// The flags DuetControlServer gives a move that checks endstops
+	constexpr uint32_t checkedMoveFlags = MoveFlags::checkEndstops | MoveFlags::isolatedMove;
+
+	// Run the ring until it has nothing left, advancing the trackers too: a move that checks
+	// endstops finishes when its drives have no motion left rather than when its time is up
+	bool DrainWithTrackers(DDARing& ring) noexcept
+	{
+		for (int spins = 0; spins < 20000; ++spins)
+		{
+			if (ring.IsIdle())
+			{
+				return true;
+			}
+			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			AdvanceTicks(stepClockRate / 1000);
+			theMove.AdvanceTrackers(StepTimer::GetMovementTimerTicks());
+		}
+		return false;
+	}
+
+	// A switch that fired during the acceleration is located there however far the move has got by
+	// the time the stop is reported, here half way through the cruise
+	void TestAStopIsLocatedInThePhaseItFiredIn(DDARing& ring, RecordingSink& sink) noexcept
+	{
+		const std::optional<ScheduleMoveHeader> h = RunIntoCruise(ring, sink, 800, 0.5F, checkedMoveFlags);
+		if (!h)
+		{
+			return;
+		}
+		CHECK(h->startSpeed == 0.0F, "the move starts from rest");
+
+		const uint32_t sinceStart = h->accelClocks / 2;
+		const std::optional<Duet::Sbc::Motion::DriveLocation> at =
+			theMove.GetCheckedMoves().Locate(800, xAxis, h->whenToExecute + sinceStart);
+		const double expected = 0.5 * (double)h->acceleration * (double)sinceStart * (double)sinceStart * stepsPerMm;
+		CHECK(at.has_value(), "the drive is located");
+		if (at.has_value())
+		{
+			CHECK_NEAR((double)at->stepsTaken, expected, 1.0, "the drive is where it was half way through the acceleration");
+		}
+		CHECK(DrainWithTrackers(ring), "the move finishes");
+	}
+
+	// The move is measured from where the planner ended the move before it, even when that move is
+	// still running as this one is prepared
+	void TestACheckedMoveIsMeasuredFromThePreviousEndpoint(DDARing& ring, RecordingSink& sink) noexcept
+	{
+		sink.Clear();
+		CHECK(DrainWithTrackers(ring), "the ring starts empty");
+
+		const float startX = (float)ring.GetLastEndpoint(xAxis) / stepsPerMm;
+		CHECK(ring.AddMove(MakeXMove(810, startX, startX + 10.0F).Header()) == MovementError::Ok,
+			  "the first move is accepted");
+		MoveRecord checked = MakeXMove(811, startX + 10.0F, startX + 110.0F);
+		checked.Header().flags |= checkedMoveFlags;
+		CHECK(ring.AddMove(checked.Header()) == MovementError::Ok, "the checked move is accepted");
+		for (int spins = 0; spins < 20000 && sink.headers.size() < 2; ++spins)
+		{
+			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			AdvanceTicks(stepClockRate / 1000);
+			theMove.AdvanceTrackers(StepTimer::GetMovementTimerTicks());
+		}
+		CHECK(sink.headers.size() == 2, "both moves are prepared");
+		if (sink.headers.size() < 2)
+		{
+			return;
+		}
+
+		const ScheduleMoveHeader& h = sink.headers[1];
+		const int32_t from = lrintf((startX + 10.0F) * stepsPerMm);
+		const int32_t to = lrintf((startX + 110.0F) * stepsPerMm);
+
+		std::optional<Duet::Sbc::Motion::DriveLocation> at = theMove.GetCheckedMoves().Locate(811, xAxis, h.whenToExecute);
+		CHECK(at.has_value() && at->stepsTaken == 0 && at->endpoint == from, "the move starts where the first ended");
+
+		at = theMove.GetCheckedMoves().Locate(811, xAxis, h.whenToExecute + h.accelClocks + h.steadyClocks + h.decelClocks);
+		CHECK(at.has_value() && at->stepsTaken == to - from && at->endpoint == to, "and ends where it was planned to");
+
+		CHECK(!theMove.GetCheckedMoves().Locate(810, xAxis, h.whenToExecute).has_value(),
+			  "a move that checks no endstops is not kept");
+		CHECK(DrainWithTrackers(ring), "the moves finish");
+	}
+
+	// A continuous rotation axis that takes the shortcut across its wrap is located along the way it
+	// turns, as RRF's Move::StopAxisOrExtruder adopts positionAtMoveStart + netStepsTaken
+	void TestAShortcutAcrossTheWrapIsLocatedTheWayItTurns(DDARing& ring, RecordingSink& sink) noexcept
+	{
+		sink.Clear();
+		CHECK(DrainWithTrackers(ring), "the ring starts empty");
+		ConfigureMachine(1U << xAxis);
+
+		// From 350 to 10 degrees, which DuetControlServer plans as 20 degrees forwards
+		const int32_t from = lrintf(350.0F * stepsPerMm);
+		const int32_t forwards = lrintf(20.0F * stepsPerMm);
+		ring.SetLastEndpoint(xAxis, from);
+		MoveRecord move = MakeXMove(820, 0.0F, 20.0F);
+		MoveParamsEndPoints(move.Header())[xAxis] = lrintf(10.0F * stepsPerMm);
+		move.Header().flags |= checkedMoveFlags | MoveFlags::continuousRotationShortcut;
+		CHECK(ring.AddMove(move.Header()) == MovementError::Ok, "the move is accepted");
+		for (int spins = 0; spins < 1000 && sink.headers.empty(); ++spins)
+		{
+			(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			AdvanceTicks(stepClockRate / 1000);
+			theMove.AdvanceTrackers(StepTimer::GetMovementTimerTicks());
+		}
+		CHECK(sink.headers.size() == 1, "the move is prepared");
+		if (!sink.headers.empty())
+		{
+			CHECK(sink.firstDriverSteps[0] == forwards, "the boards step forwards across the wrap");
+
+			const ScheduleMoveHeader& h = sink.headers[0];
+			const uint32_t end = h.whenToExecute + h.accelClocks + h.steadyClocks + h.decelClocks;
+			const std::optional<Duet::Sbc::Motion::DriveLocation> at =
+				theMove.GetCheckedMoves().Locate(820, xAxis, end);
+			CHECK(at.has_value() && at->stepsTaken == forwards && at->endpoint == from + forwards,
+				  "the drive ends one rotation past the planned endpoint, the way it turned");
+		}
+
+		CHECK(DrainWithTrackers(ring), "the move finishes");
+		ConfigureMachine();
+	}
+
 int main()
 {
 	Duet::Sbc::LocalClock::Pin(fakeNow);
@@ -784,6 +946,9 @@ int main()
 	TestNeitherStopChoosesAnUnrestartableBoundary(ring, sink);
 	TestStoppingAnEmptyRingDoesNothing(ring, sink);
 	TestRingIsUsableAfterAStop(ring, sink);
+	TestAStopIsLocatedInThePhaseItFiredIn(ring, sink);
+	TestACheckedMoveIsMeasuredFromThePreviousEndpoint(ring, sink);
+	TestAShortcutAcrossTheWrapIsLocatedTheWayItTurns(ring, sink);
 
 	Duet::Sbc::LocalClock::Unpin();
 	return TestSupport::Summarise("DDARing");

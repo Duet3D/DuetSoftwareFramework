@@ -43,6 +43,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -51,6 +52,14 @@
 namespace Duet::Sbc
 {
 	namespace proto = duet::spi::protocol;
+
+	// The controller's step clock and this side's local clock at one instant both sides observed,
+	// which is what StepTimer fits its model to
+	struct MasterClockSample
+	{
+		uint32_t masterTicks;
+		int64_t localNs;
+	};
 
 	// What a transport throws, and what the interface loop does about it. Part of the contract: the
 	// loop catches both by type, so a second transport reports failures as these rather than as
@@ -137,10 +146,14 @@ namespace Duet::Sbc
 
 		// --- Incoming --------------------------------------------------------------------------
 
-		// The controller's step clock as of the transfer just completed, and the movement delay it
-		// has accumulated. Both ride in the header rather than in a packet, so the gap between the
-		// reading and its local timestamp does not depend on what else the transfer carried.
-		[[nodiscard]] virtual uint32_t RxMasterClock() const = 0;
+		// The header's step clock reading, which the controller took when the previous transfer
+		// completed, paired with this side's timestamp of that transfer. Empty when the link has not
+		// been continuous since that transfer - the first transfer, the one after a reconnect, and
+		// one showing a controller reset - because the transfer this side timestamped is then not
+		// the one the controller read its clock at.
+		[[nodiscard]] virtual std::optional<MasterClockSample> RxMasterClockSample() const = 0;
+
+		// The movement delay the controller has accumulated, in step clocks
 		[[nodiscard]] virtual uint32_t RxHiccupTime() const = 0;
 
 		// Read the next packet header, or false if none remain. Advances to the payload.

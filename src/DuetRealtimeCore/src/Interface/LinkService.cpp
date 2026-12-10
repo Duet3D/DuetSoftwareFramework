@@ -431,22 +431,16 @@ namespace Duet::Sbc
 				// throws TransferTimeout to unwind on stop.
 				m_transport->PerformFullTransfer();
 
-				// Timestamp every transfer at the same point, from the same clock the step-time model
-				// is fitted against, and pair it with the reading the header carried. Doing it here
-				// rather than while walking the packets is what makes the pairing constant: a packet
-				// is reached after however long the ones before it took to process, and that
-				// variation is exactly what the fit cannot remove.
 				// Everything staged into the transfer that has just completed is now the controller's
 				PostOutboundSeq(InboundEventType::OutboundDelivered, m_stagedSeq);
 
-				m_lastTransferNs = LocalClock::NowNs();
-				if (m_transport->IsConnected())
+				if (const std::optional<MasterClockSample> sample = m_transport->RxMasterClockSample())
 				{
-					StepTimer::RecordMasterClockSample(m_transport->RxMasterClock(), m_lastTransferNs);
-
-					// The controller reports its movement delay as a total, not a change
-					StepTimer::RaiseMovementDelayTo(m_transport->RxHiccupTime());
+					StepTimer::RecordMasterClockSample(sample->masterTicks, sample->localNs);
 				}
+
+				// The controller reports its movement delay as a total, not a change
+				StepTimer::RaiseMovementDelayTo(m_transport->RxHiccupTime());
 
 				// Report jitter for a served request, if any
 				const int64_t requestNs = m_pendingRequestNs.exchange(0, std::memory_order_relaxed);

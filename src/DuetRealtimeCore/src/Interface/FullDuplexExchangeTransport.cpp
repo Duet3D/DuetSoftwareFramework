@@ -149,6 +149,10 @@ namespace Duet::Sbc
 					continue;
 				}
 
+				// Timestamped as soon as the last sub-exchange is over, which is the instant the
+				// controller reads its step clock at for the next transfer's header
+				const int64_t completedNs = LocalClock::NowNs();
+
 				// Record the protocol version
 				m_protocolVersion = m_rxHeader.protocolVersion;
 
@@ -162,6 +166,16 @@ namespace Duet::Sbc
 					m_lastTransferNumber = static_cast<uint16_t>(m_rxHeader.sequenceNumber - 1);
 				}
 				m_connected = true;
+
+				// The header's reading describes the previous transfer, so it pairs only with this
+				// side's timestamp of that one: PrepareReconnect clears it, and HadReset rejects a
+				// controller that restarted without the link timing out
+				m_masterClockSample.reset();
+				if (m_lastCompletedNs != 0 && !HadReset())
+				{
+					m_masterClockSample = MasterClockSample{m_rxHeader.masterClock, m_lastCompletedNs};
+				}
+				m_lastCompletedNs = completedNs;
 
 				// Transfer OK
 				m_maxRxSize = std::max(m_maxRxSize, m_rxHeader.dataLength);
@@ -230,6 +244,8 @@ namespace Duet::Sbc
 			m_hadTimeout = true;
 		}
 		m_connected = false;
+		m_lastCompletedNs = 0;
+		m_masterClockSample.reset();
 
 		// Whatever was staged for the transfer that did not happen is abandoned. A controller that
 		// rebooted has no state to receive it, and one that merely stalled is about to be configured

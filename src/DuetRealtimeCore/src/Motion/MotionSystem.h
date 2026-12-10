@@ -19,6 +19,7 @@
 #ifndef SRC_MOTION_MOTIONSYSTEM_H_
 #define SRC_MOTION_MOTIONSYSTEM_H_
 
+#include <Motion/CheckedMove.h>
 #include <Motion/DriveTracker.h>
 #include <Motion/MachineConfig.h>
 #include <Motion/MoveProfile.h>
@@ -189,6 +190,11 @@ namespace Duet::Sbc::Motion
 		// resynchronise against; this is what a live position display wants.
 		void GetLivePositions(std::span<int32_t> positions, uint32_t now) const noexcept;
 
+		// The moves that check endstops, for locating a drive at the moment an endstop fired. Recorded
+		// by DDA::Prepare on the motion thread; read from any thread.
+		[[nodiscard]] CheckedMoveLog& GetCheckedMoves() noexcept { return m_checkedMoves; }
+		[[nodiscard]] const CheckedMoveLog& GetCheckedMoves() const noexcept { return m_checkedMoves; }
+
 		// Force motor positions, for homing and for resynchronising after a move that was cut short.
 		// Only the drives named in `drives` are taken, and only as far as `positions` reaches.
 		void SetMotorPositions(LogicalDrivesBitmap drives, std::span<const int32_t> positions) noexcept;
@@ -213,6 +219,7 @@ namespace Duet::Sbc::Motion
 		MachineConfig m_config;
 		uint32_t m_debugFlags[(unsigned int)Module::Num]{};
 		DriveTracker m_trackers[maxAxesPlusExtruders];
+		CheckedMoveLog m_checkedMoves;
 		ScheduleMoveBuilder m_scheduleMoveBuilder;
 
 		// Backlash compensation state, as in the firmware's Move. `target` is the correction the

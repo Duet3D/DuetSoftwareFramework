@@ -62,6 +62,9 @@ internal sealed class ScriptedCanMaster : IDisposable
     private readonly List<byte[]> _flashedSegments = [];
     private readonly List<FlashVerify> _flashVerifications = [];
     private ushort _sequenceNumber;
+
+    /// <summary>The master clock when the last exchange completed, which the next transfer header carries</summary>
+    private uint _lastExchangeCompletedAt;
     private bool _canEnabled;
     private bool _corruptNextHeaderCrc;
     private bool _corruptNextDataCrc;
@@ -1137,7 +1140,9 @@ internal sealed class ScriptedCanMaster : IDisposable
             txData.CopyTo(transferPayload, 24);
             WriteFrame(connection, SocketFrameType.Transfer, transferPayload);
 
-            // Verdicts both ways
+            // Verdicts both ways. The SBC cannot complete the exchange before it has this side's
+            // verdict, so the clock read just before sending it is the controller's completion time
+            uint completedAt = Clock.MasterClock;
             WriteFrame(connection, SocketFrameType.Response, BitConverter.GetBytes(verdict));
             SocketFrameHeader responseFrame = ReadFrameHeader(connection);
             if ((SocketFrameType)responseFrame.Type != SocketFrameType.Response || responseFrame.Length != 4)
@@ -1152,6 +1157,7 @@ internal sealed class ScriptedCanMaster : IDisposable
             {
                 continue;
             }
+            _lastExchangeCompletedAt = completedAt;
 
             // The exchange stands: the packets it carried are spent, so drop them from the staging
             // queue. They are only dropped here, because an exchange that never completes - the SBC
@@ -1239,7 +1245,7 @@ internal sealed class ScriptedCanMaster : IDisposable
                 ProtocolVersion = SpiWire.ProtocolVersion,
                 SequenceNumber = ++_sequenceNumber,
                 DataLength = (ushort)dataBytes.Length,
-                MasterClock = Clock.MasterClock,
+                MasterClock = _lastExchangeCompletedAt,
                 HiccupTime = 0,
                 CrcData = DuetControlServer.Utility.CRC32.Calculate(dataBytes)
             };

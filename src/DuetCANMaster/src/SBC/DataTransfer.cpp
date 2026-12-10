@@ -110,6 +110,10 @@ std::atomic<unsigned int> spiTxUnderruns = 0, spiRxOverruns = 0;
 static volatile bool spiTransferStarted = false;
 #  endif
 
+// Step clock when the SPI interrupt last saw a sub-exchange with the SBC, which for the last
+// sub-exchange of a transfer is when the transfer completed
+static volatile uint32_t spiExchangeSeenTicks = 0;
+
 // Length in bytes we armed the last sub-exchange for, and how many of them the SBC did not clock. The
 // SBC drives the clock, so it alone decides how long each sub-exchange is; comparing what it clocked
 // against what we armed for is the only direct evidence we have that both sides agree on which
@@ -399,6 +403,7 @@ extern "C" void SBC_SPI_HANDLER() noexcept
 		digitalWrite(SbcTfrReadyPin, LOW);
 
 		// Wake up the SBC task
+		spiExchangeSeenTicks = StepTimer::GetTimerTicks();
 		dataReceived = true;
 		TaskBase::GiveFromISR(sbcTaskHandle, NotifyIndices::SbcInterface);
 	}
@@ -415,6 +420,7 @@ extern "C" void SBC_SPI_HANDLER() noexcept
 
 	if ((status & SPI_SR_NSSR) != 0)
 	{
+		spiExchangeSeenTicks = StepTimer::GetTimerTicks();
 		SBC_SPI->SPI_IDR = SPI_IDR_TDRE | SPI_IDR_NSSR; // disable transfer-start/end interrupts
 		spiTransferStarted = false;
 
@@ -1099,14 +1105,12 @@ void DataTransfer::StartNextTransfer(bool keepSequence) noexcept
 	if (!keepSequence)
 	{
 		txHeader.sequenceNumber++;
+
+		// When the transfer just finished completed, which the SBC timestamped too. The SBC clocks the
+		// next transfer whenever it likes, so a reading taken now would precede it by a varying delay
+		txHeader.masterClock = spiExchangeSeenTicks;
 	}
 	txHeader.dataLength = m_txPointer;
-
-	// Sampled here rather than when the transfer was assembled: this is the last thing done before
-	// the exchange is armed, so the delay between the reading and the SBC receiving it is as near
-	// constant as it can be. The SBC fits its step clock to these, and a varying delay is what that
-	// fit cannot remove
-	txHeader.masterClock = StepTimer::GetTimerTicks();
 	txHeader.hiccupTime = StepTimer::GetMovementDelay();
 
 	txHeader.crcData = CalcCRC32(m_txBuffer, m_txPointer);

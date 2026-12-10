@@ -13,6 +13,7 @@
 #  include <CanMessageFormats.h>
 
 #  include "CanInterface.h"
+#  include <Movement/StepTimer.h>
 #  include <Platform/Platform.h>
 #  include <Platform/RepRap.h>
 
@@ -571,11 +572,12 @@ void CanMotion::ScheduleFromSbc(const SbcProtocol::ScheduleMoveHeader& header,
 
 		if (numStopped != 0)
 		{
-			// Zero for the trigger time: the input was active before the move started, so there is
-			// no overshoot to wind back and the drives are where the SBC will find them. What the
-			// report is for is the SBC learning the endstop was reached, without which the move ends
-			// as one that watched something and saw nothing
-			reprap.GetSbcInterface().ReportMotionStopped(0, moveId, std::span{stopped, numStopped});
+			// The input was active before the move started, so the trigger is the move's start, on
+			// the raw step clock like every other trigger time: the drives took no steps, and the
+			// report is how the SBC learns the endstop was reached, without which the move ends as
+			// one that watched something and saw nothing
+			const uint32_t whenTriggered = header.whenToExecute + StepTimer::GetMovementDelay();
+			reprap.GetSbcInterface().ReportMotionStopped(whenTriggered, moveId, std::span{stopped, numStopped});
 		}
 	}
 }

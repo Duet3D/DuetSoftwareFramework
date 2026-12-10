@@ -167,7 +167,6 @@ public class G30Tests : BenchFixture
     /// </summary>
     private static async Task<string> ProbeBedAsync(Bench bench, string code, float bed, int probeNumber = 0, float startZ = StartHeight)
     {
-        await WaitForClockSyncAsync(bench);
         int before = bench.CanMaster.ScheduledMoves().Count;
         return await ProbeBedAsync(bench, bench.Host.ExecuteCodeAsync(code, timeoutMs: 60_000), before, startZ, _ => bed, probeNumber);
     }
@@ -478,7 +477,6 @@ public class G30Tests : BenchFixture
     public async Task G30RunsTheProbesMacrosAroundTheDive()
     {
         await using Bench bench = await StartHomedAsync(configExtra: MacroCounters, prepareSd: CountingMacros("0"));
-        await WaitForClockSyncAsync(bench);
         int before = bench.CanMaster.ScheduledMoves().Count;
 
         Task<string> code = bench.Host.ExecuteCodeAsync("G30");
@@ -1203,7 +1201,6 @@ public class G30Tests : BenchFixture
     {
         const float secondBed = Bed + 0.5f;
         await using Bench bench = await StartHomedAsync("A2 S0.01");
-        await WaitForClockSyncAsync(bench);
         int before = bench.CanMaster.ScheduledMoves().Count;
 
         string reply = await ProbeBedAsync(bench, bench.Host.ExecuteCodeAsync("G30", timeoutMs: 60_000), before, StartHeight,

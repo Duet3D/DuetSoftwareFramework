@@ -801,37 +801,29 @@ public sealed class NativeLink(ILogger<NativeLink> logger, IOptions<Settings> se
     }
 
     /// <summary>
-    /// Where one drive was at a given step-clock time
+    /// Where one drive was at a given step-clock time during a move that checks endstops
     /// </summary>
+    /// <param name="moveId">The move, or zero for the latest move that checks endstops</param>
     /// <param name="drive">Logical drive</param>
-    /// <param name="whenTicks">Master step-clock time to evaluate at, zero if none was reported</param>
-    /// <param name="position">Receives the position in microsteps</param>
-    /// <param name="positionAtMoveStart">Receives where the drive was when its current move began</param>
-    /// <param name="usedTimestamp">
-    /// Receives whether the answer came from <paramref name="whenTicks"/> rather than from where the
-    /// drive is now, which it does not when no timestamp was reported or the step clock is not yet
-    /// synchronised
-    /// </param>
-    /// <returns>True on success</returns>
+    /// <param name="whenTicks">Master step-clock time to evaluate at</param>
+    /// <param name="stepsTaken">Receives the steps its boards had taken since the move started</param>
+    /// <param name="endpoint">Receives its endpoint in microsteps</param>
+    /// <returns>True on success, false if the engine keeps no such move or it does not move the drive</returns>
     /// <remarks>
-    /// Only the engine can answer this: it planned the motion and holds the segment chain, so it can
-    /// evaluate the profile at an instant that has already passed. That is what undoing an endstop
-    /// overshoot needs - where the drive was when the switch fired, not where the report caught it
+    /// Only the engine can answer this: it planned the move, so it can evaluate its profile at an
+    /// instant that has already passed. That is what undoing an endstop overshoot needs - where the
+    /// drive was when the switch fired, not where the report caught it
     /// </remarks>
-    public bool GetPositionAt(int drive, uint whenTicks, out int position, out int positionAtMoveStart,
-                              out bool usedTimestamp)
+    public bool GetPositionAt(uint moveId, int drive, uint whenTicks, out int stepsTaken, out int endpoint)
     {
-        position = positionAtMoveStart = 0;
-        usedTimestamp = false;
+        stepsTaken = endpoint = 0;
         if (_handle == IntPtr.Zero)
         {
             return false;
         }
 
-        int ok = NativeMethods.DuetRT_MotionGetPositionAt(_handle, drive, whenTicks, out position,
-                                                           out positionAtMoveStart, out int usedTimestampFlag);
-        usedTimestamp = usedTimestampFlag != 0;
-        return ok != 0;
+        return NativeMethods.DuetRT_MotionGetPositionAt(_handle, moveId, drive, whenTicks, out stepsTaken,
+                                                        out endpoint) != 0;
     }
 
     /// <summary>

@@ -537,7 +537,7 @@ internal struct MotionStoppedEvent
     /// <summary>Record header</summary>
     public InboundEventHeader Header;
 
-    /// <summary>Master step-clock time the endstop reported, zero if it sent none</summary>
+    /// <summary>Master step-clock time the endstop fired</summary>
     public uint WhenTriggered;
 
     /// <summary>

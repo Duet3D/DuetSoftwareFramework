@@ -9,7 +9,6 @@ using DuetControlServer.Link;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
-using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 
 namespace SystemTests.Scenarios.Codes.Probes;
@@ -88,34 +87,16 @@ internal static class ProbeSetup
     /// The stop carries the step clock time at which the dive's profile reaches the distance, so the
     /// engine puts the head exactly there whatever the scenario's own timing, and the stopped height
     /// is deterministic. The report waits for that time to pass, as a real trigger cannot be reported
-    /// before it happens. The dive must start at rest and the distance must come before it decelerates,
-    /// and the dive must have been scheduled after <see cref="WaitForClockSyncAsync"/>
+    /// before it happens. The distance must come before the dive decelerates
     /// </remarks>
     internal static async Task TriggerProbeAtAsync(Bench bench, ScheduledMove dive, float distance, int probeNumber = 0)
     {
-        await WaitForClockSyncAsync(bench);
-        ScheduleMoveHeader header = dive.Header;
-        Assert.That(distance, Is.InRange(0.0f, header.DecelStartDistance), "the probe triggers before the dive decelerates");
-        double clocks = distance <= header.AccelDistance
-            ? Math.Sqrt(2.0 * distance / header.Acceleration)
-            : header.AccelClocks + ((distance - header.AccelDistance) / header.TopSpeed);
-        uint whenTriggered = header.WhenToExecute + (uint)Math.Round(clocks);
+        uint whenTriggered = dive.WhenReaching(distance);
 
         await bench.CanMaster.WaitUntilAsync(() => (int)(bench.CanMaster.Clock.MasterClock - whenTriggered) > 0, 20_000,
                                              $"the dive reaching {distance} mm");
         bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(probeNumber), active: true);
         bench.CanMaster.InjectMotionStopped(whenTriggered, dive.MoveId,
                                             dive.Drivers.Select(driver => (driver.BoardAddress, driver.DriverNumber)).ToArray());
-    }
-
-    /// <summary>
-    /// Wait until the engine's model of the controller's step clock is trusted. Until then a move's
-    /// start time and a stop's trigger time are not in the same clock, and the engine places a stop
-    /// where the motors are when the report arrives rather than at its timestamp
-    /// </summary>
-    internal static Task WaitForClockSyncAsync(Bench bench)
-    {
-        DuetControlServer.Link.Native.NativeLink link = bench.Host.Services.GetRequiredService<DuetControlServer.Link.Native.NativeLink>();
-        return bench.CanMaster.WaitUntilAsync(() => link.GetClockStats().Synced != 0, 20_000, "the step clock model to synchronise");
     }
 }

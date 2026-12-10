@@ -424,24 +424,25 @@ extern "C"
 	}
 
 	int32_t DuetRT_MotionGetPositionAt(DuetRTHandle* h,
+									   uint32_t moveId,
 									   int32_t drive,
 									   uint32_t whenTicks,
-									   int32_t* positionOut,
-									   int32_t* positionAtMoveStartOut,
-									   int32_t* usedTimestampOut)
+									   int32_t* stepsTakenOut,
+									   int32_t* endpointOut)
 	{
-		if (h == nullptr || drive < 0 || positionOut == nullptr || positionAtMoveStartOut == nullptr
-			|| usedTimestampOut == nullptr)
+		if (h == nullptr || drive < 0 || stepsTakenOut == nullptr || endpointOut == nullptr)
 		{
 			return 0;
 		}
 
-		bool usedTimestamp = false;
-		if (!h->motion.GetPositionAt((size_t)drive, whenTicks, *positionOut, *positionAtMoveStartOut, usedTimestamp))
+		const std::optional<Duet::Sbc::Motion::DriveLocation> location =
+			h->motion.GetPositionAt(moveId, (size_t)drive, whenTicks);
+		if (!location.has_value())
 		{
 			return 0;
 		}
-		*usedTimestampOut = usedTimestamp ? 1 : 0;
+		*stepsTakenOut = location->stepsTaken;
+		*endpointOut = location->endpoint;
 		return 1;
 	}
 

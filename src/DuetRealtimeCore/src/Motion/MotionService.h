@@ -33,9 +33,11 @@
 #include <Motion/MoveParams.h>
 #include <Motion/DDARing.h>
 #include <Platform/RingBuffer.h>
+#include <Platform/SeqLock.h>
 #include <Platform/Waker.h>
 
 #include <atomic>
+#include <optional>
 #include <span>
 #include <thread>
 
@@ -148,23 +150,13 @@ namespace Duet::Sbc
 		// False means the queue is full and the position was not taken - never a silent drop.
 		bool SetMotorPositions(uint32_t driveMask, std::span<const int32_t> positions);
 
-		// Where a drive was at a given step-clock time, and where it was when the current move began.
-		//
-		// This is the one question only this side can answer: it planned the motion and holds the
-		// segment chain, so it can evaluate the profile at an instant that has already passed. That is
-		// what undoing an endstop overshoot needs - the position at the moment the switch fired, not
-		// the position the stop message happened to catch.
-		//
-		// `usedTimestamp` says whether the answer came from evaluating at `whenTicks` or from where
-		// the drive is now. It is false when `whenTicks` is zero, which is what a board using the
-		// older message reports, and when the step-clock fit is not yet trusted - the two clocks then
-		// share nothing but their rate, so evaluating at a controller timestamp would extrapolate far
-		// outside the move. Falling back leaves the overshoot, which is a small error rather than a
-		// wild one. The caller has to know which it got, because it decides what to do about it.
-		//
-		// Returns false if `drive` is out of range.
-		bool GetPositionAt(size_t drive, uint32_t whenTicks, int32_t& position,
-						   int32_t& positionAtMoveStart, bool& usedTimestamp) const;
+		// Where a drive was at `whenTicks` on the raw step clock during move `moveId`, a move that
+		// checks endstops (see CheckedMove), or during the latest such move if `moveId` is 0: what
+		// undoing an endstop overshoot needs, the position at the moment the switch fired rather than
+		// the one the stop message caught. Any thread may call it. Nothing if no such move is kept or
+		// it does not move `drive`.
+		[[nodiscard]] std::optional<Motion::DriveLocation> GetPositionAt(uint32_t moveId, size_t drive,
+																		 uint32_t whenTicks) const;
 
 		// What DCS decides from its own state each cycle, stored rather than called: the motion
 		// thread must never wait on the managed side to answer a question.
@@ -326,8 +318,7 @@ namespace Duet::Sbc
 		};
 		RingState m_ringState[numRings];
 
-		// The position snapshot, published once per spin and read without a lock. `sequence` is odd
-		// while a write is in progress; a reader that sees it change across the read tries again.
+		// The position snapshot, published once per spin and read without a lock
 		struct PositionSnapshot
 		{
 			uint32_t whenTicks = 0;
@@ -341,11 +332,11 @@ namespace Duet::Sbc
 			// for reporting - two meanings, kept apart, rather than one that has to serve both.
 			int32_t livePositions[maxAxesPlusExtruders]{};
 		};
-		mutable std::atomic<uint32_t> m_snapshotSequence{0};
-		PositionSnapshot m_snapshot;
+		SeqLock<PositionSnapshot> m_snapshot;
 
+		// Copy one of the snapshot's position arrays, and the time it was taken at
 		size_t ReadSnapshot(std::span<int32_t> positions, uint32_t *whenTicks,
-							const int32_t (&source)[maxAxesPlusExtruders]) const;
+							int32_t (PositionSnapshot::*source)[maxAxesPlusExtruders]) const;
 
 		std::thread m_thread;
 		std::atomic<bool> m_stop{false};

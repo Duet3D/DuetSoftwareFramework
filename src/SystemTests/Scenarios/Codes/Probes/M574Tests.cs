@@ -19,6 +19,9 @@ namespace SystemTests.Scenarios.Codes.Probes;
 [GCode("M574")]
 public class M574Tests : BenchFixture
 {
+    /// <summary>Shortest interval between two reports of a switch (in ms), RepRapFirmware's <c>SwitchEndstop::MinimumSwitchReportInterval</c></summary>
+    private const ushort MinimumSwitchReportInterval = 30;
+
     /// <summary>
     /// M574 X1 S1 P creates a low-end switch endstop: sensors.endstops[0] reports type, highEnd,
     /// triggered and the port, and M574 with no axes reports the configuration
@@ -159,9 +162,8 @@ public class M574Tests : BenchFixture
     /// RemoteInputHandle(typeEndstop, axis, 0), threshold 0 and the pin name with the board address
     /// removed, and takes the reply's extra byte as the switch's state. Reference
     /// m574-endstop-switch-low records handle 0x1000, threshold 0, pinName "io1.in" and, with the
-    /// floating pin answering extra 1, sensors.endstops[0].triggered true. minInterval is 30 there
-    /// (SwitchEndstop::MinimumSwitchReportInterval) and zero here, a deliberate difference documented
-    /// in endstops.md section 3 and on EndstopMinReportInterval
+    /// floating pin answering extra 1, sensors.endstops[0].triggered true, and minInterval 30
+    /// (SwitchEndstop::MinimumSwitchReportInterval)
     /// </remarks>
     [TestCase(false)]
     [TestCase(true)]
@@ -185,8 +187,8 @@ public class M574Tests : BenchFixture
             Assert.That(creates[0].Message.Handle.Major, Is.Zero, "major is the axis");
             Assert.That(creates[0].Message.Handle.Minor, Is.Zero, "minor is the switch within the axis");
             Assert.That(creates[0].Message.Threshold, Is.Zero, "a switch is digital: threshold 0");
-            Assert.That(creates[0].Message.MinInterval, Is.Zero,
-                        "zero rather than RRF's 30 ms, as endstops.md section 3 documents");
+            Assert.That(creates[0].Message.MinInterval, Is.EqualTo(MinimumSwitchReportInterval),
+                        "RRF's SwitchEndstop::MinimumSwitchReportInterval, 30 ms in the reference");
             Assert.That(creates[0].Message.PinNameString, Is.EqualTo("io1.in"),
                         "the pin travels without its board address");
         });
