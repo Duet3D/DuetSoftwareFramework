@@ -4,7 +4,6 @@ using Code = DuetControlServer.Commands.Code;
 using DuetControlServer.Utility;
 using System;
 using System.IO;
-using System.IO.Ports;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
@@ -33,9 +32,10 @@ public class USB : IDiagnostics, ILinkAdapter
     private readonly Settings _settings;
 
     // General transfer variables
-    private readonly SerialPort _serialPort;
-    private SerialPort? _iapSerialPort;
-    private bool _connected, _hadTimeout, _resetting, _updating, _needsReconnect, _hadReset;
+    private const int IapSerialTimeout = 500;
+    private readonly SerialDevice _serialDevice;
+    private SerialDevice? _iapSerialDevice;
+    private bool _connected, _hadTimeout, _resetting, _resetRequested, _updating, _needsReconnect, _hadReset;
     private int _consecutiveFailures;
 
     private DateTime _lastTransferMeasureTime = DateTime.Now, _lastCodesMeasureTime = DateTime.Now;
@@ -92,13 +92,8 @@ public class USB : IDiagnostics, ILinkAdapter
         }
         _txBuffer = _txBuffers.First!;
 
-        // Initialize serial port
-        _serialPort = new SerialPort(settings.Value.UsbDevice, 115200, Parity.None, 8, StopBits.One)
-        {
-            ReadTimeout = settings.Value.UsbReadTimeout,
-            WriteTimeout = settings.Value.UsbWriteTimeout,
-            DtrEnable = true
-        };
+        // Initialize serial device
+        _serialDevice = new SerialDevice(settings.Value.UsbDevice);
     }
 
     /// <summary>
@@ -107,34 +102,34 @@ public class USB : IDiagnostics, ILinkAdapter
     /// <param name="cancellationToken">Optional cancellation token</param>
     public void Connect(CancellationToken cancellationToken = default)
     {
-        // Open the serial port or discard any pending data
-        if (!_serialPort.IsOpen)
+        // Open the serial device or discard any pending data
+        if (!_serialDevice.IsOpen)
         {
-            // Check explicitly so we get a clear FileNotFoundException instead of a misleading UnauthorizedAccessException from SerialPort.Open
-            if (!File.Exists(_serialPort.PortName))
+            // Check explicitly so a missing device is reported as FileNotFoundException and not as a plain IOException
+            if (!File.Exists(_serialDevice.DevNode))
             {
-                throw new FileNotFoundException("Serial device not found", _serialPort.PortName);
+                throw new FileNotFoundException("Serial device not found", _serialDevice.DevNode);
             }
-            _serialPort.Open();
+            _serialDevice.Open();
         }
         else
         {
-            _serialPort.DiscardInBuffer();
-            _serialPort.DiscardOutBuffer();
+            _serialDevice.DiscardInput();
+            _serialDevice.DiscardOutput();
         }
 
         // Flush any stale partial command in RRF's input buffer, then drain responses
-        _serialPort.Write("\n");
+        _serialDevice.Write("\n"u8, _settings.UsbWriteTimeout);
         Thread.Sleep(100);
 
         // Send M576.1 to switch RRF to USB SBC mode
         _logger.LogDebug("USB: Sending M576.1 P{Version}", Consts.ProtocolVersion);
-        _serialPort.Write($"M576.1 P{Consts.ProtocolVersion}\n");
+        _serialDevice.Write(Encoding.ASCII.GetBytes($"M576.1 P{Consts.ProtocolVersion}\n"), _settings.UsbWriteTimeout);
 
         // Read lines until we find the init response (skip boot messages and empty lines)
         while (true)
         {
-            string? statusLine = _serialPort.ReadLine();
+            string statusLine = ReadLine();
             if (string.IsNullOrWhiteSpace(statusLine))
             {
                 continue;
@@ -147,7 +142,7 @@ public class USB : IDiagnostics, ILinkAdapter
         }
 
         // Read init response line 2: JSON with protocol details and buffer sizes
-        string? jsonLine = _serialPort.ReadLine();
+        string jsonLine = ReadLine();
         if (string.IsNullOrWhiteSpace(jsonLine))
         {
             throw new IOException("Missing protocol details in M576.1 response");
@@ -175,12 +170,35 @@ public class USB : IDiagnostics, ILinkAdapter
         // Send handover packet to complete BeginDirectMode on the RRF side
         // These 8 bytes are consumed by the CDC OUT completion hook and never
         // reach DoTransferUsb - they just unblock BeginDirectMode
-        _serialPort.Write(new byte[8], 0, 8);
-        _serialPort.BaseStream.Flush();
+        _serialDevice.Write(stackalloc byte[8], _settings.UsbWriteTimeout);
 
         // RRF is now in binary mode, start transfers
         PerformFullTransfer(true, cancellationToken);
         _logger.LogInformation("Connected to controller over USB");
+    }
+
+    /// <summary>
+    /// Read a line of text from the serial device
+    /// </summary>
+    /// <returns>Line without the terminating newline</returns>
+    /// <exception cref="TimeoutException">Line was not complete within the read timeout</exception>
+    private string ReadLine()
+    {
+        StringBuilder line = new();
+        Span<byte> character = stackalloc byte[1];
+        long deadline = Environment.TickCount64 + _settings.UsbReadTimeout;
+        while (true)
+        {
+            if (_serialDevice.Read(character, (int)Math.Max(deadline - Environment.TickCount64, 0)) == 0)
+            {
+                throw new TimeoutException("Timeout while waiting for a line from the Duet");
+            }
+            if (character[0] == '\n')
+            {
+                return line.ToString();
+            }
+            line.Append((char)character[0]);
+        }
     }
 
     /// <summary>
@@ -269,10 +287,7 @@ public class USB : IDiagnostics, ILinkAdapter
             try
             {
                 _logger.LogDebug("USB: Attempting reconnection...");
-                if (_serialPort.IsOpen)
-                {
-                    _serialPort.Close();
-                }
+                _serialDevice.Close();
                 _txPointer = 0;
                 _packetId = 0;
                 _needsReconnect = false;
@@ -343,6 +358,12 @@ public class USB : IDiagnostics, ILinkAdapter
                 ExchangeData();
             }
 
+            if (_resetRequested)
+            {
+                _resetRequested = false;
+                CloseAfterDisconnect();
+            }
+
             // Deal with timeouts
             if (_hadTimeout)
             {
@@ -386,22 +407,15 @@ public class USB : IDiagnostics, ILinkAdapter
             _needsReconnect = true;
 
             // ExchangeHeader() may have already read a legitimate new header before ExchangeData() timed out,
-            // leaving NumPackets/DataLength non-zero while _rxBuffer still holds the previous cycle's stale
-            // data (ReadExactly only commits into _rxBuffer once a read completes in full). Reset both so the
-            // next Execute() iteration doesn't parse stale bytes as if they matched this cycle's header
+            // leaving NumPackets/DataLength non-zero while _rxBuffer holds at most a part of this cycle's
+            // data in front of what is left of the previous cycle. Reset both so the next Execute()
+            // iteration doesn't parse stale bytes as if they matched this cycle's header
             _rxHeader.NumPackets = 0;
             _rxHeader.DataLength = 0;
             _rxPointer = 0;
 
-            // Close the port to ensure clean state for reconnection
-            try
-            {
-                _serialPort.Close();
-            }
-            catch
-            {
-                // Best effort
-            }
+            // Close the device to ensure clean state for reconnection
+            _serialDevice.Close();
 
             _consecutiveFailures++;
             if (_consecutiveFailures > _settings.MaxSbcRetries)
@@ -410,6 +424,21 @@ public class USB : IDiagnostics, ILinkAdapter
             }
             return false;
         }
+    }
+
+    /// <summary>
+    /// Close the serial device as soon as the Duet has dropped off the bus, which it does after a reset or IAP start request.
+    /// The device must be closed before the Duet comes back, else the kernel still holds its ttyACM number and the Duet shows
+    /// up under the next one. It must not be closed any earlier either: closing drops DTR and RRF discards whatever it has
+    /// received but not read yet when that happens, which may be the very request that was just sent.
+    /// </summary>
+    private void CloseAfterDisconnect()
+    {
+        if (!_serialDevice.WaitForDisconnect(_settings.UsbReadTimeout * 2))
+        {
+            _logger.LogDebug("USB: Duet is still connected, closing the serial device anyway");
+        }
+        _serialDevice.Close();
     }
 
     /// <summary>
@@ -783,7 +812,7 @@ public class USB : IDiagnostics, ILinkAdapter
         }
 
         _txPointer = 0;
-        _resetting = true;
+        _resetting = _resetRequested = true;
         WritePacket(Protocol.SbcRequests.Request.Reset);
         return true;
     }
@@ -1005,24 +1034,24 @@ public class USB : IDiagnostics, ILinkAdapter
         // USB with a bare-metal CDC driver. This causes a USB disconnect + reconnect
         _updating = true;
 
-        _serialPort.Close();
+        CloseAfterDisconnect();
 
         try
         {
             _logger.LogDebug("IAP: Scanning for IAP USB device (firmware length {Length} bytes)...", firmwareLength);
-            _iapSerialPort = FindIapDevice(Consts.IapTimeout, firmwareLength, cancellationToken);
-            if (_iapSerialPort == null)
+            _iapSerialDevice = FindIapDevice(Consts.IapTimeout, firmwareLength, cancellationToken);
+            if (_iapSerialDevice is null)
             {
                 throw new OperationCanceledException("IAP: Timed out waiting for IAP USB device to appear");
             }
-            _logger.LogDebug("IAP: Connected to IAP device on {Port}", _iapSerialPort.PortName);
+            _logger.LogDebug("IAP: Connected to IAP device on {Port}", _iapSerialDevice.DevNode);
         }
         catch
         {
             // Recovery: try to reopen the main RRF port so reconnection can work
             try
             {
-                _serialPort.Open();
+                _serialDevice.Open();
                 _logger.LogWarning("IAP: Recovered main port after IAP device scan failure");
             }
             catch
@@ -1043,8 +1072,8 @@ public class USB : IDiagnostics, ILinkAdapter
     /// <param name="timeoutMs">Maximum time to wait in milliseconds</param>
     /// <param name="firmwareLength">Length of the firmware binary, sent as part of the handshake</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>The opened serial port, or null if not found</returns>
-    private SerialPort? FindIapDevice(int timeoutMs, uint firmwareLength, CancellationToken cancellationToken)
+    /// <returns>The opened serial device, or null if not found</returns>
+    private SerialDevice? FindIapDevice(int timeoutMs, uint firmwareLength, CancellationToken cancellationToken)
     {
         Stopwatch sw = Stopwatch.StartNew();
 
@@ -1053,20 +1082,9 @@ public class USB : IDiagnostics, ILinkAdapter
             cancellationToken.ThrowIfCancellationRequested();
             Thread.Sleep(500);
 
-            string[] ports = SerialPort.GetPortNames();
-            if (ports.Length == 0)
+            // Only try CDC ACM ports
+            foreach (string port in Directory.GetFiles("/dev", "ttyACM*"))
             {
-                continue;
-            }
-
-            foreach (string port in ports)
-            {
-                // Only try CDC ACM ports
-                if (!Path.GetFileName(port).StartsWith("ttyACM"))
-                {
-                    continue;
-                }
-
                 // Abort if we've used up our time budget
                 if (sw.ElapsedMilliseconds >= timeoutMs)
                 {
@@ -1085,9 +1103,9 @@ public class USB : IDiagnostics, ILinkAdapter
                 }
 
                 _logger.LogDebug("IAP: Trying handshake on {Port} (product={Product})", port, product);
-                if (TryIapHandshake(port, firmwareLength) is SerialPort sp)
+                if (TryIapHandshake(port, firmwareLength) is SerialDevice device)
                 {
-                    return sp;
+                    return device;
                 }
             }
         }
@@ -1102,20 +1120,14 @@ public class USB : IDiagnostics, ILinkAdapter
     /// </summary>
     /// <param name="portName">Serial port to try</param>
     /// <param name="firmwareLength">Firmware length to send as part of the handshake</param>
-    /// <returns>The opened serial port if handshake succeeded, null otherwise</returns>
-    private SerialPort? TryIapHandshake(string portName, uint firmwareLength)
+    /// <returns>The opened serial device if handshake succeeded, null otherwise</returns>
+    private SerialDevice? TryIapHandshake(string portName, uint firmwareLength)
     {
-        SerialPort? sp = null;
+        SerialDevice device = new(portName);
         try
         {
-            sp = new SerialPort(portName, 115200, Parity.None, 8, StopBits.One)
-            {
-                ReadTimeout = 500,
-                WriteTimeout = 500,
-                DtrEnable = true
-            };
-            sp.Open();
-            sp.DiscardInBuffer();
+            device.Open();
+            device.DiscardInput();
 
             // Send "IAPR" + 4-byte firmware length as one 8-byte header, then expect IAPR echo
             byte[] header = new byte[8];
@@ -1127,51 +1139,33 @@ public class USB : IDiagnostics, ILinkAdapter
             header[5] = (byte)((firmwareLength >> 8) & 0xFF);
             header[6] = (byte)((firmwareLength >> 16) & 0xFF);
             header[7] = (byte)((firmwareLength >> 24) & 0xFF);
-            sp.Write(header, 0, header.Length);
+            device.Write(header, IapSerialTimeout);
 
             byte[] echo = new byte[4];
             int totalRead = 0;
             while (totalRead < 4)
             {
-                try
-                {
-                    int n = sp.Read(echo, totalRead, 4 - totalRead);
-                    if (n == 0) break;
-                    totalRead += n;
-                }
-                catch (TimeoutException)
+                int n = device.Read(echo.AsSpan(totalRead), IapSerialTimeout);
+                if (n == 0)
                 {
                     break;
                 }
+                totalRead += n;
             }
 
             if (totalRead == 4 && echo[0] == 'I' && echo[1] == 'A' && echo[2] == 'P' && echo[3] == 'R')
             {
                 _logger.LogDebug("IAP: Handshake successful on {Port}", portName);
-                return sp;
+                return device;
             }
 
             _logger.LogDebug("IAP: Handshake failed on {Port} (got {Bytes} bytes)", portName, totalRead);
-            sp.Close();
-            sp.Dispose();
-            sp = null;
         }
         catch (Exception ex)
         {
             _logger.LogDebug("IAP: Could not open {Port}: {Error}", portName, ex.Message);
-            if (sp != null)
-            {
-                try
-                {
-                    sp.Close();
-                    sp.Dispose();
-                }
-                catch
-                {
-                    // Best effort
-                }
-            }
         }
+        device.Dispose();
         return null;
     }
 
@@ -1197,7 +1191,7 @@ public class USB : IDiagnostics, ILinkAdapter
     /// <returns>Whether another segment could be sent</returns>
     public bool FlashFirmwareSegment(Stream stream)
     {
-        if (_iapSerialPort == null)
+        if (_iapSerialDevice is null)
         {
             throw new InvalidOperationException("IAP serial port not connected");
         }
@@ -1221,8 +1215,7 @@ public class USB : IDiagnostics, ILinkAdapter
 
         // Send the firmware block followed by a short packet to flush the device's
         // USB DMA buffer (the ASF UDI CDC DMA only commits on buffer-full or short packet)
-        _iapSerialPort.Write(writeBuffer.ToArray(), 0, writeBuffer.Length);
-        _iapSerialPort.BaseStream.Flush();
+        _iapSerialDevice.Write(writeBuffer, IapSerialTimeout);
         return true;
     }
 
@@ -1235,17 +1228,9 @@ public class USB : IDiagnostics, ILinkAdapter
         Stopwatch sw = Stopwatch.StartNew();
         while (sw.ElapsedMilliseconds < Consts.IapTimeout)
         {
-            try
+            if (_iapSerialDevice!.Read(buf, IapSerialTimeout) == 1 && buf[0] == 0x1A)
             {
-                int n = _iapSerialPort!.Read(buf, 0, 1);
-                if (n == 1 && buf[0] == 0x1A)
-                {
-                    return;
-                }
-            }
-            catch (TimeoutException)
-            {
-                // Keep trying
+                return;
             }
         }
         throw new TimeoutException("Timed out waiting for IAP ready signal");
@@ -1260,7 +1245,7 @@ public class USB : IDiagnostics, ILinkAdapter
     /// <returns>Whether the firmware has been written successfully</returns>
     public bool VerifyFirmwareChecksum(long firmwareLength, ushort crc16)
     {
-        if (_iapSerialPort == null)
+        if (_iapSerialDevice is null)
         {
             throw new InvalidOperationException("IAP serial port not connected");
         }
@@ -1270,7 +1255,7 @@ public class USB : IDiagnostics, ILinkAdapter
         // By now IAP has sent two ready bytes (one for "next block", one for verify phase)
         // and is waiting for the FlashVerifyRequest. Just drain any stale data and send it
         Thread.Sleep(Consts.FirmwareFinishedDelay);
-        _iapSerialPort.DiscardInBuffer();
+        _iapSerialDevice.DiscardInput();
 
         // Send the final firmware size plus CRC16 checksum to IAP
         Protocol.SbcRequests.FlashVerify verifyRequest = new()
@@ -1280,25 +1265,11 @@ public class USB : IDiagnostics, ILinkAdapter
         };
         Span<byte> transferData = stackalloc byte[Marshal.SizeOf<Protocol.SbcRequests.FlashVerify>()];
         MemoryMarshal.Write(transferData, verifyRequest);
-        _iapSerialPort.Write(transferData.ToArray(), 0, transferData.Length);
+        _iapSerialDevice.Write(transferData, IapSerialTimeout);
 
         // Read the 1-byte verification result from IAP (0x0C = success, 0xFF = failure)
         byte[] result = new byte[1];
-        int totalRead = 0;
-        Stopwatch sw = Stopwatch.StartNew();
-        while (totalRead < 1 && sw.ElapsedMilliseconds < Consts.IapTimeout)
-        {
-            try
-            {
-                totalRead += _iapSerialPort.Read(result, totalRead, 1 - totalRead);
-            }
-            catch (TimeoutException)
-            {
-                // Keep trying
-            }
-        }
-
-        if (totalRead < 1)
+        if (_iapSerialDevice.Read(result, Consts.IapTimeout) == 0)
         {
             _logger.LogError("IAP: Timed out waiting for verification response");
             return false;
@@ -1314,18 +1285,10 @@ public class USB : IDiagnostics, ILinkAdapter
     public void WaitForIapReset()
     {
         // Close the IAP serial port
-        if (_iapSerialPort != null)
+        if (_iapSerialDevice is not null)
         {
-            try
-            {
-                _iapSerialPort.Close();
-            }
-            catch
-            {
-                // Ignore close errors
-            }
-            _iapSerialPort.Dispose();
-            _iapSerialPort = null;
+            _iapSerialDevice.Dispose();
+            _iapSerialDevice = null;
         }
 
         // Wait for the board to reboot
@@ -1805,8 +1768,7 @@ public class USB : IDiagnostics, ILinkAdapter
 
         // Send TX header
         MemoryMarshal.Write(_txHeaderBuffer.Span, _txHeader);
-        _serialPort.Write(_txHeaderBuffer.ToArray(), 0, headerSize);
-        _serialPort.BaseStream.Flush();
+        _serialDevice.Write(_txHeaderBuffer.Span[..headerSize], _settings.UsbWriteTimeout);
 
         // Receive RX header
         ReadExactly(_rxHeaderBuffer.Span, "header");
@@ -1814,43 +1776,27 @@ public class USB : IDiagnostics, ILinkAdapter
     }
 
     /// <summary>
-    /// Read exactly the specified number of bytes from the serial port
+    /// Read exactly the specified number of bytes from the serial device
     /// </summary>
     /// <param name="buffer">Buffer to read into</param>
     /// <param name="what">What is being read, used in the timeout message to distinguish a silent Duet from a truncated/desynced transfer</param>
     private void ReadExactly(Span<byte> buffer, string what)
     {
         int totalRead = 0;
-        byte[] tempBuffer = new byte[buffer.Length];
-        Stopwatch sw = Stopwatch.StartNew();
-        int totalTimeout = _serialPort.ReadTimeout * 2;     // overall limit: 2x the per-read timeout
+        int totalTimeout = _settings.UsbReadTimeout * 2;     // overall limit: 2x the read timeout
+        long startTime = Environment.TickCount64;
 
         while (totalRead < buffer.Length)
         {
-            if (sw.ElapsedMilliseconds > totalTimeout)
+            int bytesRead = _serialDevice.Read(buffer[totalRead..], (int)Math.Max(startTime + totalTimeout - Environment.TickCount64, 0));
+            if (bytesRead == 0)
             {
                 throw new TimeoutException(totalRead == 0
                     ? $"Duet sent no {what} within {totalTimeout}ms (no response)"
-                    : $"Duet sent only {totalRead} of {buffer.Length} {what} bytes in {sw.ElapsedMilliseconds}ms (transfer truncated, stream desynced)");
+                    : $"Duet sent only {totalRead} of {buffer.Length} {what} bytes in {Environment.TickCount64 - startTime}ms (transfer truncated, stream desynced)");
             }
-
-            try
-            {
-                int bytesRead = _serialPort.Read(tempBuffer, totalRead, buffer.Length - totalRead);
-                if (bytesRead == 0)
-                {
-                    throw new OperationCanceledException("Timeout reading from USB device");
-                }
-                totalRead += bytesRead;
-            }
-            catch (TimeoutException)
-            {
-                // SerialPort.Read() throws immediately once its own ReadTimeout elapses without any data,
-                // rather than returning 0. Let the cumulative check above decide whether to keep waiting
-            }
+            totalRead += bytesRead;
         }
-
-        tempBuffer.AsSpan().CopyTo(buffer);
     }
 
     /// <summary>
@@ -1861,8 +1807,7 @@ public class USB : IDiagnostics, ILinkAdapter
         // Send TX data
         if (_txPointer > 0)
         {
-            _serialPort.Write(_txBuffer.Value.ToArray(), 0, _txPointer);
-            _serialPort.BaseStream.Flush();
+            _serialDevice.Write(_txBuffer.Value.Span[.._txPointer], _settings.UsbWriteTimeout);
         }
 
         // Receive RX data

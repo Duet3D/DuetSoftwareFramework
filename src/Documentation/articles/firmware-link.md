@@ -104,7 +104,7 @@ Both transports keep three transmit buffers so a firmware resend request can be 
 
 ### USB transport
 
-`Link/Adapter/USB.cs` drives a `SerialPort` on `/dev/ttyACM*` (default `/dev/ttyACM1`). Because USB
+`Link/Adapter/USB.cs` drives a `SerialDevice` on `/dev/ttyACM*` (default `/dev/ttyACM1`). Because USB
 already provides reliable, ordered delivery, the `UsbTransferHeader` drops the CRC, format code, and
 sequence number, and there is no GPIO handshake - the adapter simply writes the header and data and
 reads the firmware's response from the serial stream. The packet protocol above it is unchanged, so
