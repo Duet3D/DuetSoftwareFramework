@@ -36,11 +36,13 @@ namespace Duet::Sbc::Motion
 		uint32_t drives = 0; // bitmap of the logical drives the move moves
 
 		// Each drive's endpoint in microsteps where the move starts, and what the move changes it by
+		// along the path the drive takes: across the wrap where a continuous rotation axis takes the
+		// shortcut, so the start plus the change may lie outside one rotation
 		int32_t startEndpoints[maxAxesPlusExtruders]{};
 		int32_t endpointChanges[maxAxesPlusExtruders]{};
 
-		// What the boards were told to step, which backlash compensation and the shortcut across a
-		// continuous rotation axis' wrap make differ from the endpoint change
+		// What the boards were told to step, which backlash compensation makes differ from the
+		// endpoint change
 		motioncalc_t boardSteps[maxAxesPlusExtruders]{};
 	};
 

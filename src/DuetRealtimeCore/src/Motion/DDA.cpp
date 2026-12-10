@@ -814,11 +814,12 @@ void DDA::Prepare(DDARing& ring,
 		checked.moveId = m_moveId;
 		checked.startTime = m_afterPrepare.moveStartTime;
 		checked.profile = params;
-		const auto noteCheckedDrive = [&checked, this](size_t drive, motioncalc_t boardSteps) noexcept
+		const auto noteCheckedDrive =
+			[&checked, this](size_t drive, int32_t endpointChange, motioncalc_t boardSteps) noexcept
 		{
 			checked.drives |= 1U << drive;
 			checked.startEndpoints[drive] = m_prev->m_endPoint[drive];
-			checked.endpointChanges[drive] = m_endPoint[drive] - m_prev->m_endPoint[drive];
+			checked.endpointChanges[drive] = endpointChange;
 			checked.boardSteps[drive] = boardSteps;
 		};
 
@@ -849,6 +850,8 @@ void DDA::Prepare(DDARing& ring,
 							}
 						}
 
+						// What the drive moves by, across the wrap where the shortcut was taken
+						const int32_t endpointChange = delta;
 						delta = move.ApplyBacklashCompensation(drive, delta, m_tuning[drive].backlashSteps,
 															   m_backlashCorrectionDistanceFactor);
 
@@ -857,7 +860,7 @@ void DDA::Prepare(DDARing& ring,
 						move.AddLinearSegments(
 							drive, m_afterPrepare.moveStartTime, params, (motioncalc_t)delta, segFlags, 0);
 						m_afterPrepare.drivesMoving.SetBit(drive);
-						noteCheckedDrive(drive, (motioncalc_t)delta);
+						noteCheckedDrive(drive, endpointChange, (motioncalc_t)delta);
 
 						const Duet::Sbc::Motion::AxisDriversConfig& config = move.GetAxisDriversConfig(drive);
 						for (size_t i = 0; i < config.numDrivers; ++i)
@@ -952,7 +955,7 @@ void DDA::Prepare(DDARing& ring,
 								scheduler.AddExtruderMovement(params, driver, (float)delta, m_flags.usePressureAdvance);
 							}
 							m_afterPrepare.drivesMoving.SetBit(drive);
-							noteCheckedDrive(drive, delta);
+							noteCheckedDrive(drive, m_endPoint[drive] - m_prev->m_endPoint[drive], delta);
 						}
 					}
 				}
