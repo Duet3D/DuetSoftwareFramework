@@ -5,11 +5,12 @@
  *
  * The motion thread runs SCHED_FIFO, so it must not write to a file descriptor: a pipe nobody is
  * draining blocks, and blocking that thread is the failure this component exists to prevent. So the
- * sink is a function pointer that the owner installs, and DuetLinkService points it at the same
- * lock-free ring the rest of its logging uses, where the message is drained by DuetControlServer's
- * dispatcher thread instead.
+ * output goes to a sink that the owner installs. LinkService installs itself, and posts each line to
+ * its inbound event ring, where DuetControlServer's dispatcher drains it into its own log.
  *
- * Left unset it writes to stderr, which is what the unit tests and the offline harness want.
+ * The motion sources write one line as several DebugPrintf calls, so the text is gathered per thread
+ * and the sink is handed whole lines. With no sink installed the lines go to stderr, which is what
+ * the unit tests and the offline harness want.
  */
 
 #ifndef SRC_PLATFORM_LOG_H_
@@ -17,13 +18,32 @@
 
 #include <Config/MachineLimits.h>
 
-// Debug topic selection, as M111 sets it in the firmware. Nothing sets it yet - see
-// MotionSystem::SetDebugFlags - so the branches that read it are compiled but not taken.
+#include <string_view>
+
+// Debug topics, as M111 P selects them. Numbered as RepRapFirmware's Module enum (RepRapFirmware.h),
+// which DuetControlServer's DebugModule follows too, so the number M111 names crosses the C ABI as is
 enum class Module : uint8_t
 {
-	Move = 0,
-	DDA,
-	Num
+	Platform = 0,
+	Network,
+	Webserver,
+	Gcodes,
+	Move,
+	Heat,
+	Kinematics,
+	InputShaping,
+	Debug,
+	PrintMonitor,
+	Storage,
+	PortControl,
+	DuetExpansion,
+	FilamentSensors,
+	WiFi,
+	Display,
+	SbcInterface,
+	CAN,
+	Expansion,
+	NumModules
 };
 
 // Debug output from the motion sources. Routed to the sink below rather than to stdout: the motion
@@ -32,14 +52,31 @@ void DebugPrintf(const char* fmt, ...) noexcept __attribute__((format(printf, 1,
 
 namespace Duet::Sbc
 {
-	// Receives one already-formatted, NUL-terminated line. Must not block.
-	using LogSink = void (*)(const char* message) noexcept;
+	// Receives the debug output one whole line at a time, without its newline
+	class LogSink
+	{
+	  public:
+		// Called on whichever thread wrote the line, including the motion thread, so it must not block
+		virtual void WriteLine(std::string_view line) noexcept = 0;
 
-	// Install the sink. Passing nullptr restores the stderr default.
-	void SetLogSink(LogSink sink) noexcept;
+	  protected:
+		LogSink() = default;
+		~LogSink() = default;
+		LogSink(const LogSink&) = default;
+		LogSink& operator=(const LogSink&) = default;
+		LogSink(LogSink&&) = default;
+		LogSink& operator=(LogSink&&) = default;
+	};
 
-	// Format one line and hand it to the sink. This is what the motion sources reach through
-	// DebugPrintf, and what stands in for the firmware's Platform::MessageF.
+	// Send every line to `sink` from now on, in place of whichever sink was installed before
+	void SetLogSink(LogSink* sink) noexcept;
+
+	// Stop sending lines to `sink`, if it is still the one installed; the lines go to stderr again
+	void RemoveLogSink(LogSink* sink) noexcept;
+
+	// Format text and add it to the calling thread's line, handing the line to the sink at each
+	// newline. This is what the motion sources reach through DebugPrintf, and what stands in for the
+	// firmware's Platform::MessageF.
 	void LogMessage(const char* fmt, ...) noexcept __attribute__((format(printf, 1, 2)));
 } // namespace Duet::Sbc
 

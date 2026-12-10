@@ -208,6 +208,9 @@ namespace Duet::Sbc
 		// Zero the error and underrun counters, as reporting them used to do by itself.
 		void ResetStats();
 
+		// Set one M111 topic's flags. False if there is no such topic.
+		bool SetDebugFlags(Module module, uint32_t flags) noexcept { return m_move.SetDebugFlags(module, flags); }
+
 	private:
 		void Run();
 		void SpinOnce();

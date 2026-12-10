@@ -76,3 +76,7 @@ target_link_libraries(motion_lifecycle_tests PRIVATE duet_realtime_core_shared)
 # depends on nothing else, which is what makes it testable here.
 duet_realtime_core_add_test(stop_rules_tests StopRulesTests.cpp)
 target_link_libraries(stop_rules_tests PRIVATE duet_spi_protocol)
+
+# DebugPrintf's line assembly and the LinkService that posts the lines to DuetControlServer
+duet_realtime_core_add_test(log_tests LogTests.cpp)
+target_link_libraries(log_tests PRIVATE duet_realtime_core)

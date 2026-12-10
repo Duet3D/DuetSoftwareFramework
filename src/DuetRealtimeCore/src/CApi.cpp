@@ -530,6 +530,15 @@ extern "C"
 		}
 	}
 
+	int32_t DuetRT_MotionSetDebugFlags(DuetRTHandle* h, int32_t module, uint32_t flags)
+	{
+		if (h == nullptr || module < 0 || module >= static_cast<int32_t>(Module::NumModules))
+		{
+			return 0;
+		}
+		return h->motion.SetDebugFlags(static_cast<Module>(module), flags) ? 1 : 0;
+	}
+
 	uint32_t DuetRT_GetStepClockTicks(DuetRTHandle* h)
 	{
 		(void)h;					// the model is process-wide, like the clock it tracks

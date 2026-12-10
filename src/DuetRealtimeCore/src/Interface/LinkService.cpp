@@ -52,10 +52,12 @@ namespace Duet::Sbc
 				header.type = static_cast<uint16_t>(InboundEventType::ConnectionLost);
 				PostEvent(InboundEventType::ConnectionLost, AsBytes(header), AsBytes(reason.data(), reason.size()));
 			});
+		SetLogSink(this);
 	}
 
 	LinkService::~LinkService()
 	{
+		RemoveLogSink(this);
 		Stop();
 		// The events nobody will consume any more are no longer pending
 		while (m_inbound.Peek().has_value() && m_inbound.Consume())
@@ -314,6 +316,14 @@ namespace Duet::Sbc
 		event.header.type = static_cast<uint16_t>(InboundEventType::Log);
 		event.level = static_cast<uint8_t>(level);
 		PostEvent(InboundEventType::Log, AsBytes(event), AsBytes(text.data(), text.size()));
+	}
+
+	void LinkService::WriteLine(std::string_view line) noexcept
+	{
+		LogEvent event{};
+		event.header.type = static_cast<uint16_t>(InboundEventType::Log);
+		event.level = static_cast<uint8_t>(LogLevel::Info);
+		PostEventFromOtherThread(InboundEventType::Log, AsBytes(event), AsBytes(line.data(), line.size()));
 	}
 
 	void LinkService::CompleteRequest(uint32_t requestId, RequestResult result, std::string_view error)
