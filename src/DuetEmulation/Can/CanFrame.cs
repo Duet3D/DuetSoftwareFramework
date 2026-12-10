@@ -64,35 +64,7 @@ public sealed record CanFrame(TimeSpan Time, string Machine, uint Id, byte[] Dat
         {
             throw new InvalidOperationException($"Frame is a {MessageType} message, not {T.MessageType} ({typeof(T).Name})");
         }
-        CanMessageGeneric message = CanMessageSerializer.Deserialize<CanMessageGeneric>(Data);
-        Dictionary<char, object> parameters = [];
-        foreach (CanParamDescriptor descriptor in T.ParamTable)
-        {
-            if (descriptor.Type == CanParamType.None || !CanGenericParser.Has(message, T.ParamTable, descriptor.Letter))
-            {
-                continue;
-            }
-            char letter = descriptor.Letter;
-            object? value = descriptor.Type switch
-            {
-                CanParamType.UInt64 => (long?)CanGenericParser.GetUInt64(message, T.ParamTable, letter),
-                CanParamType.UInt32 or CanParamType.UInt16 or CanParamType.UInt8 or CanParamType.PwmFreq or CanParamType.LocalDriver =>
-                    (long?)CanGenericParser.GetUInt(message, T.ParamTable, letter),
-                CanParamType.Int32 or CanParamType.Int16 or CanParamType.Int8 => (long?)CanGenericParser.GetInt(message, T.ParamTable, letter),
-                CanParamType.Float or CanParamType.Float16 => CanGenericParser.GetFloat(message, T.ParamTable, letter),
-                CanParamType.Char => CanGenericParser.GetChar(message, T.ParamTable, letter),
-                CanParamType.String or CanParamType.ReducedString => CanGenericParser.GetString(message, T.ParamTable, letter),
-                CanParamType.FloatArray => CanGenericParser.GetFloatArray(message, T.ParamTable, letter),
-                CanParamType.UInt32Array or CanParamType.UInt16Array or CanParamType.UInt8Array =>
-                    CanGenericParser.GetUIntArray(message, T.ParamTable, letter),
-                _ => null
-            };
-            if (value is not null)
-            {
-                parameters[letter] = value;
-            }
-        }
-        return parameters;
+        return CanGenericParser.GetParameters(CanMessageSerializer.Deserialize<CanMessageGeneric>(Data), T.ParamTable);
     }
 
     /// <inheritdoc/>
