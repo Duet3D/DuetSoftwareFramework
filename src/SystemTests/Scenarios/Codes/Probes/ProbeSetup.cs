@@ -9,7 +9,6 @@ using DuetControlServer.Link;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
-using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 
 namespace SystemTests.Scenarios.Codes.Probes;
@@ -88,7 +87,7 @@ internal static class ProbeSetup
     /// The stop carries the step clock time at which the dive's profile reaches the distance, so the
     /// engine puts the head exactly there whatever the scenario's own timing, and the stopped height
     /// is deterministic. The report waits for that time to pass, as a real trigger cannot be reported
-    /// before it happens. The dive must start at rest and the distance must come before it decelerates
+    /// before it happens. The distance must come before the dive decelerates
     /// </remarks>
     internal static async Task TriggerProbeAtAsync(Bench bench, ScheduledMove dive, float distance, int probeNumber = 0)
     {
