@@ -155,7 +155,7 @@ public sealed class CSharpTablesEmitter(CanSchema schema)
     }
 
     /// <summary>The name of the generated message type for a table.</summary>
-    private static string MessageName(GenericTableDef table) => $"CanMessage{table.BaseName}";
+    public static string MessageName(GenericTableDef table) => $"CanMessage{table.BaseName}";
 
     /// <summary>Emit one parameter as a nullable property over the table entry it stands for.</summary>
     private static void EmitParam(CodeWriter writer, GenericParamDef param)

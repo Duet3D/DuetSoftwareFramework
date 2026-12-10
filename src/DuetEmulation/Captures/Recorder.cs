@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
+using DuetControlServer.Link.Protocol.CanMessages;
 using DuetEmulation.Boards;
 using DuetEmulation.Can;
 using DuetEmulation.Traces;
@@ -211,7 +212,7 @@ public sealed class Recorder
         {
             CanFrame frame = frames[_canRecorded];
             events.Add(new CanFrameSent(frame.Time.TotalSeconds, frame.Source, frame.Destination, frame.MessageType.ToString(), frame.IsResponse,
-                                        Convert.ToHexStringLower(frame.Data), CanFrameDecoder.Decode(frame)));
+                                        Convert.ToHexStringLower(frame.Data), CanFrameDecoder.Decode(frame.MessageType, frame.Data)));
         }
 
         IReadOnlyList<PinEvent> pins = _bench.System.Io.All;

@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Text;
 
@@ -142,6 +143,41 @@ public static class CanGenericParser
             values[i] = BinaryPrimitives.ReadSingleLittleEndian(data.Slice(position + 1 + (i * sizeof(float)), sizeof(float)));
         }
         return values;
+    }
+
+    /// <summary>
+    /// Every parameter the message carries, by letter: integers as long, floats as float, strings as string,
+    /// characters as char and arrays as arrays of uint or float.
+    /// </summary>
+    public static IReadOnlyDictionary<char, object> GetParameters(in CanMessageGeneric message, ImmutableArray<CanParamDescriptor> table)
+    {
+        Dictionary<char, object> parameters = [];
+        foreach (CanParamDescriptor descriptor in table)
+        {
+            if (descriptor.Type == CanParamType.None || !Has(message, table, descriptor.Letter))
+            {
+                continue;
+            }
+            char letter = descriptor.Letter;
+            object? value = descriptor.Type switch
+            {
+                CanParamType.UInt64 => (long?)GetUInt64(message, table, letter),
+                CanParamType.UInt32 or CanParamType.UInt16 or CanParamType.UInt8 or CanParamType.PwmFreq or CanParamType.LocalDriver =>
+                    (long?)GetUInt(message, table, letter),
+                CanParamType.Int32 or CanParamType.Int16 or CanParamType.Int8 => (long?)GetInt(message, table, letter),
+                CanParamType.Float or CanParamType.Float16 => GetFloat(message, table, letter),
+                CanParamType.Char => GetChar(message, table, letter),
+                CanParamType.String or CanParamType.ReducedString => GetString(message, table, letter),
+                CanParamType.FloatArray => GetFloatArray(message, table, letter),
+                CanParamType.UInt32Array or CanParamType.UInt16Array or CanParamType.UInt8Array => GetUIntArray(message, table, letter),
+                _ => null
+            };
+            if (value is not null)
+            {
+                parameters[letter] = value;
+            }
+        }
+        return parameters;
     }
 
     /// <summary>

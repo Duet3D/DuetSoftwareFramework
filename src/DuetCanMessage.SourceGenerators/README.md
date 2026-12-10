@@ -243,6 +243,8 @@ schema declares an ordinary `Set` method with `"emit": ["csharp"]`.
   case alone — `CanMessageEnterTestMode`'s `Passwd` constant and `passwd` field — the constant takes a
   `Value` suffix (`PasswdValue`).
 
+`CanFrameDecoder.g.cs` is the generated half of `CanFrameDecoder`, which turns any payload into a JSON object for logs and captures without reflection, so it works under Native AOT. It switches on the message type to a method per struct that writes the struct's public fields and properties under their C# names. A field or nested struct that does not lie wholly within the payload is left out and an array holds only the elements that do, while properties (bitfields, enums, strings) are always written. A generic message is decoded by parameter letter through `CanGenericParser.GetParameters`. Where several messages share a type, a generic message wins over a plain one, the last generic one in the schema over earlier ones, and the first plain one over later ones.
+
 ## Message types
 
 `CanMessageType` is the id a message travels under, so a value that disagrees with CANlib does not produce a
