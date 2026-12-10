@@ -33,8 +33,7 @@ evaluate a motion profile:
 - the **motion engine** - `MoveBuilder`'s output becomes a `DDA` in a ring, look-ahead and speed
   matching run over it, and each move becomes a per-drive segment chain,
 - the **drive trackers**, which say where each drive is now, for the live positions,
-- the **checked moves**, a record of each move that checks endstops, which says where its drives were
-  at any instant of it - what the endstop wind-back is computed from ([Endstops](endstops.md)),
+- the **checked moves**, a record of each move that checks endstops, which says where its drives were at any instant of it - what the endstop wind-back is computed from ([Endstops](endstops.md)),
 - the **step-clock model**, a linear fit of the controller's clock onto `CLOCK_MONOTONIC`, because
   moves are scheduled by absolute start time in the controller's timebase,
 - the **SPI transfer loop** to DuetCANMaster ([Firmware link](firmware-link.md),

@@ -277,7 +277,7 @@ internal sealed class EndstopCorrection(
     /// <summary>
     /// Correct the drives an endstop cut short
     /// </summary>
-    /// <param name="whenTriggered">Master step-clock time the endstop reported, zero if it sent none</param>
+    /// <param name="whenTriggered">Master step-clock time the endstop fired</param>
     /// <param name="moveId">The move the controller stopped, as this side numbered it</param>
     /// <param name="drivers">The drivers the controller stopped</param>
     /// <remarks>
