@@ -77,6 +77,10 @@ Unsolicited messages are deserialized through `CanMessageSerializer` and routed 
 owns them — board announcements, status reports, input changes and events all arrive this way; see
 [`ExpansionBoardManager`](src/DuetControlServer/Link/Expansion/ExpansionBoardManager.cs).
 
+### Seeing the traffic
+
+`M111 P17 S1` logs every message DSF sends and receives, decoded, with what the controller reported for each send; [Debug Logging](debug-logging.md) describes the output.
+
 ### Deserializing a payload
 
 [`CanMessageSerializer`](src/DuetControlServer/Link/Protocol/CanMessages/CanMessageSerializer.cs) is

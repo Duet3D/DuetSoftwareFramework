@@ -136,7 +136,7 @@ Do not record (`"mode":"record"`) or adopt (`POST /api/runs/<run_id>/adopt`) wit
 
 - A deviation found through the suite gets a system scenario in `src/SystemTests` that reproduces it, before it is fixed.
 - If a reference disagrees with the RRF source or the G-code documentation, report it to the user. A disagreement with the documentation is confirmed on the emulation bench first, then recorded in `docs/devel/WIKI_INACCURACIES.md` (see Porting from RepRapFirmware).
-- On the Pi, `/opt/dsf/bin/CodeConsole` sends codes from stdin, and `journalctl -u duetcontrolserver --since <time>` shows DuetControlServer's debug log, including per-code processing and CAN traffic.
+- On the Pi, `/opt/dsf/bin/CodeConsole` sends codes from stdin, and `journalctl -u duetcontrolserver --since <time>` shows DuetControlServer's log, including per-code processing at the debug level, and the CAN traffic decoded once `M111 P17 S1` turns it on.
 
 ## Architecture
 
