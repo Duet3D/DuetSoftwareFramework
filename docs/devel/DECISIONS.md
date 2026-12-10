@@ -178,3 +178,65 @@ Decision: (a). Answered as question 8. A mismatched pair still connects:
 - `MotionStopped.whenTriggered` is now always a time, so this DuetControlServer no longer locates a stop at its own present when it is 0. An older DuetCANMaster still sends 0 for a `CanMessageInputChangedV1` board and for an input already active when the move arrives, and those stops are then wound back to a meaningless position.
 
 Leaving it is trivial and changes nothing; the cost is the silent degradation above for anyone updating one side only.
+
+## 23. The heaters are resumed after a probe's board refuses to watch the probe
+
+With `M558 B1`, RRF suspends every heater before a tap: `probingAtPoint2b` ([GCodes4.cpp#L1342](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1342)) for G30, `gridProbing2b` ([GCodes4.cpp#L938](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L938)) for G29. It resumes them when the probe is already triggered ([GCodes4.cpp#L1372](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1372), [#L966](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L966)) and after the probing move ([GCodes4.cpp#L1413](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1413), [#L1001](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1001)). When the board refuses `SetProbing(true)`, RRF only sets "failed to enable probe" and retracts the probe ([GCodes4.cpp#L1385-L1390](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1390), [#L976-L981](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L976-L981)), so the heaters stay suspended until something else resumes them. DSF resumes the heaters however the tap ended: `ProbeAtPointAsync`, which G30 and G29 share, does it in a `finally` until the probing move starts ([GCodeHandler.Probing.cs#L473](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L473)), and `DiveAsync` in its own from then on ([GCodeHandler.Probing.cs#L604](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L604)).
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-refused-probe-heaters.yaml`). Resetting the probe's board with `M999 B1` makes it forget the probe's input monitor, so the board refuses the `ChangeInputMonitor` that `SetProbing(true)` sends. The heater is on another board, which is not reset:
+
+```yaml
+name: g30-refused-probe-heaters
+boards:
+  1: EXP3HC
+  2: EXP3HC
+beforeConfig:
+  - thermistor: { board: 2, port: temp0, celsius: 25 }
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X0:200 Y0:200 Z-50:20
+  M308 S0 P"2.temp0" Y"thermistor"
+  M950 H0 C"2.out0" T0
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 B1
+  G31 K0 P500 X0 Y0 Z0.7
+steps:
+  - code: G92 X0 Y0 Z10
+  - note: reset the probe's board, which forgets the probe's input monitor
+  - code: M999 B1
+  - wait: 10s
+  - note: G30 asks board 1 to watch a probe it no longer has
+  - code: G30
+    timeout: 30s
+  - wait: 2s
+  - code: echo heat.heaters[0].state
+```
+
+RRF sends `SetHeaterTemperature` command 4 (suspend) to board 2, is refused by board 1, and never sends command 5 (resume):
+
+```
+   13.460000 > G30
+   13.460000 CAN 0->2 SetHeaterTemperatureV1 {"SetPoint":0,"HeaterNumber":0,"Function":0,"Command":4,...}
+   13.462000 CAN 0->1 ChangeInputMonitorV1 {"Handle":{"All":12288,...},"Param":2,"Action":4,...}
+   13.463000 CAN 1->0 StandardReply (response) {"TextString":"Board 1 does not have input handle 3000","ResultCode":"Error",...}
+   13.500000 < error: G30: failed to enable probe
+   15.660000 > echo heat.heaters[0].state
+```
+
+DSF sends the same suspend and gets the same refusal, then resumes the heater:
+
+```
+   12.131000 CAN 0->2 SetHeaterTemperatureV1 {"SetPoint":0,"HeaterNumber":0,"Function":0,"Command":4,...}
+   12.146000 CAN 1->0 StandardReply (response) {"TextString":"Board 1 does not have input handle 3000","ResultCode":"Error",...}
+   12.159000 CAN 0->2 SetHeaterTemperatureV1 {"SetPoint":0,"HeaterNumber":0,"Function":0,"Command":5,...}
+   12.168000 < error: G30: Board 1 does not have input handle 3000
+```
+
+The suspension does not show in the object model: `heat.heaters[0].state` reads `off` on both stacks, as the heater was off.
+
+Options:
+
+- **(a)** Always resume the heaters, in G30 and G29 alike.
+- **(b)** Follow RRF: leave the heaters suspended when the board refuses.
+
+Decision: (a). It is listed in `rrf-differences.md` and pinned for G30 and G29 by [M558Tests.M558B1ResumesTheHeatersWhenTheBoardRefusesToWatchTheProbe](../../src/SystemTests/Scenarios/Codes/Probes/M558Tests.cs#L924). Already implemented, in the `finally` blocks of the tap both codes share, and not fragile: any way out of a tap passes through one of them, a cancelled one included ([M558Tests.M558B1ResumesTheHeatersWhenTheTapIsCancelled](../../src/SystemTests/Scenarios/Codes/Probes/M558Tests.cs#L965)).

@@ -5,10 +5,12 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
+using DuetControlServer.Codes;
 using DuetControlServer.Link;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using static SystemTests.Scenarios.Codes.Probes.ProbeSetup;
 
@@ -855,25 +857,27 @@ public class M558Tests : BenchFixture
 
     /// <summary>
     /// With M558 B1 a probing move runs with every heater suspended, and the heaters are resumed once
-    /// it has stopped
+    /// it has stopped; without B1 nothing is suspended, but the heaters are still told to resume
     /// </summary>
     /// <remarks>
-    /// RRF truth: GCodes4.cpp's probing states call Heat::SuspendHeaters(true) before the probing move
-    /// when GetTurnHeatersOff() and SuspendHeaters(false) once it has finished; for a heater on an
-    /// expansion board RemoteHeater::Suspend sends CanMessageSetHeaterTemperatureV1 commandSuspend and
-    /// then commandUnsuspend, whether or not the heater is on. Regression case
-    /// m558-heaters-off-while-probing. The probing move itself is G30's
+    /// RRF truth: GCodes4.cpp probingAtPoint2b calls Heat::SuspendHeaters(true) before the probing move
+    /// when GetTurnHeatersOff(), and probingAtPoint4 calls SuspendHeaters(false) once it has finished
+    /// whatever B says; for a heater on an expansion board RemoteHeater::Suspend sends
+    /// CanMessageSetHeaterTemperatureV1 commandSuspend and then commandUnsuspend, whether or not the
+    /// heater is on. Regression cases m558-heaters-off-while-probing and g30-single-probe. The probing
+    /// move itself is G30's, which needs X and Y homed
     /// </remarks>
-    [Category("KnownGap")]   // DSF probes with the heaters as they were
-    [Test]
-    public async Task M558B1SuspendsHeatersAroundTheProbingMove()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task M558BSuspendsHeatersAroundTheProbingMove(bool suspend)
     {
         const int heater = 0;
         await using Bench bench = await StartBenchAsync(ProbeLine + $"""
-             B1 F300
+             B{(suspend ? 1 : 0)} F300
             G31 K0 Z1.5 P500
             M308 S{heater} P"{Expansion.Temp(Machines.DriverBoard, 0)}" Y"thermistor"
             M950 H{heater} C"{Expansion.Out(Machines.DriverBoard, 0)}" T{heater}
+            G92 X0 Y0
             """);
 
         Task<string> probeTask = bench.Host.ExecuteCodeAsync("G30");
@@ -885,7 +889,7 @@ public class M558Tests : BenchFixture
 
         bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
         StopMove(bench.CanMaster, dive);
-        await probeTask;
+        Assert.That(await probeTask, Reply.IsEmpty, "the probe triggered");
 
         var resumed = bench.CanMaster.CanMessages<CanMessageSetHeaterTemperatureV1>()
                                      .Where(m => m.Message.Command == CanMessageSetHeaterTemperatureV1.CommandUnsuspend)
@@ -893,11 +897,102 @@ public class M558Tests : BenchFixture
         Assert.Multiple(() =>
         {
             Assert.That(suspendedBeforeMove.Select(m => (m.Board, (int)m.Message.HeaterNumber)),
-                        Is.EqualTo(new[] { (Machines.DriverBoard, heater) }),
-                        "the heater is suspended before the probing move (RRF RemoteHeater::Suspend(true))");
+                        suspend ? Is.EqualTo(new[] { (Machines.DriverBoard, heater) }) : Is.Empty,
+                        "the heater is suspended before the probing move only with B1 (RRF RemoteHeater::Suspend(true))");
             Assert.That(resumed.Select(m => (m.Board, (int)m.Message.HeaterNumber)),
                         Is.EqualTo(new[] { (Machines.DriverBoard, heater) }),
-                        "and resumed once it has stopped (RRF RemoteHeater::Suspend(false))");
+                        "and resumed once it has stopped, with or without B1 (RRF RemoteHeater::Suspend(false))");
+        });
+    }
+
+    /// <summary>
+    /// With M558 B1, a board that refuses to watch the probe fails the code, and the heaters suspended
+    /// for the tap are resumed, for G30 and for G29 alike
+    /// </summary>
+    /// <remarks>
+    /// With M558 B1, RepRapFirmware suspends every heater before a tap
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1342">G30</see>, <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L938">G29</see>).
+    /// When the probe's board refuses to watch the probe, it fails the code and retracts the probe without
+    /// resuming them (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1391">G30</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L976-L982">G29</see>), so the heaters stay suspended. DSF resumes them
+    /// however the tap ended, as RepRapFirmware does after every tap that runs, so a refused probe cannot
+    /// leave the machine with its heaters off (DECISIONS.md 23, rrf-differences.md section 6.1)
+    /// </remarks>
+    [TestCase("G30")]
+    [TestCase("G29 S0")]
+    [RrfDifference]
+    public async Task M558B1ResumesTheHeatersWhenTheBoardRefusesToWatchTheProbe(string code)
+    {
+        const int heater = 0;
+        const string boardSays = "Board 1 does not have input handle 3000";
+        await using Bench bench = await StartBenchAsync(ProbeLine + $"""
+             B1 F300
+            G31 K0 Z1.5 P500
+            M308 S{heater} P"{Expansion.Temp(Machines.DriverBoard, 0)}" Y"thermistor"
+            M950 H{heater} C"{Expansion.Out(Machines.DriverBoard, 0)}" T{heater}
+            M557 X0:10 Y0:10 P2
+            G92 X0 Y0 Z10
+            """);
+        bench.CanMaster.ReportWith<CanMessageChangeInputMonitorV1>(boardSays, CodeResult.Error);
+
+        string reply = await bench.Host.ExecuteCodeAsync(code);
+
+        var commands = bench.CanMaster.CanMessages<CanMessageSetHeaterTemperatureV1>()
+                                      .Where(m => m.Message.Command is CanMessageSetHeaterTemperatureV1.CommandSuspend
+                                                                    or CanMessageSetHeaterTemperatureV1.CommandUnsuspend)
+                                      .Select(m => (m.Board, (int)m.Message.HeaterNumber, m.Message.Command))
+                                      .ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(boardSays), "the board's refusal fails the code");
+            Assert.That(commands, Is.EqualTo(new[]
+                        {
+                            (Machines.DriverBoard, heater, CanMessageSetHeaterTemperatureV1.CommandSuspend),
+                            (Machines.DriverBoard, heater, CanMessageSetHeaterTemperatureV1.CommandUnsuspend),
+                        }), "the heater is suspended for the tap and resumed after the refusal");
+        });
+    }
+
+    /// <summary>
+    /// With M558 B1, a G30 cancelled while it waits out the probe's recovery time resumes the heaters it suspended
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: probingAtPoint2b suspends the heaters and starts the recovery timer, and every way out of the
+    /// tap resumes them. The channel's codes are cancelled as M112 cancels them, without the emergency stop that
+    /// resets the boards and the link
+    /// </remarks>
+    [Test]
+    public async Task M558B1ResumesTheHeatersWhenTheTapIsCancelled()
+    {
+        const int heater = 0;
+        await using Bench bench = await StartBenchAsync(ProbeLine + $"""
+             B1 F300 R30
+            G31 K0 Z1.5 P500
+            M308 S{heater} P"{Expansion.Temp(Machines.DriverBoard, 0)}" Y"thermistor"
+            M950 H{heater} C"{Expansion.Out(Machines.DriverBoard, 0)}" T{heater}
+            G92 X0 Y0 Z10
+            """);
+        (byte Board, int Heater, byte Command)[] Commands()
+            => bench.CanMaster.CanMessages<CanMessageSetHeaterTemperatureV1>()
+                              .Where(m => m.Message.Command is CanMessageSetHeaterTemperatureV1.CommandSuspend
+                                                            or CanMessageSetHeaterTemperatureV1.CommandUnsuspend)
+                              .Select(m => (m.Board, (int)m.Message.HeaterNumber, m.Message.Command))
+                              .ToArray();
+
+        Task<string> probing = bench.Host.ExecuteCodeAsync("G30");
+        await bench.CanMaster.WaitUntilAsync(() => Commands().Length > 0, 10_000, "the heaters suspended for the tap");
+        bench.Host.Services.GetRequiredService<CodeProcessor>().CancelPending(DuetAPI.CodeChannel.HTTP);
+        await bench.CanMaster.WaitUntilAsync(() => Commands().Length > 1, 10_000, "the heaters resumed");
+        await probing;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Commands(), Is.EqualTo(new[]
+                        {
+                            (Machines.DriverBoard, heater, CanMessageSetHeaterTemperatureV1.CommandSuspend),
+                            (Machines.DriverBoard, heater, CanMessageSetHeaterTemperatureV1.CommandUnsuspend),
+                        }), "the heater is suspended for the tap and resumed when the tap is cancelled");
+            Assert.That(bench.CanMaster.ScheduledMoves(), Is.Empty, "the dive never started");
         });
     }
 

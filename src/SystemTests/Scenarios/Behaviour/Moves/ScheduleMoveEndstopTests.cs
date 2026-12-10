@@ -217,6 +217,9 @@ public class ScheduleMoveEndstopTests : BenchFixture
     {
         await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M558 K0 P8 C\"{Expansion.GpioIn(Machines.DriverBoard, 2)}\" F300 H5")
                                              .StartRelativeAsync();
+
+        // G30 needs X and Y homed first (RRF GCodes2.cpp case 30)
+        await bench.Host.ExecuteCodeAsync("G92 X0 Y0");
         Task<string> probing = bench.Host.ExecuteCodeAsync("G30");
 
         ScheduledMove dive = await WaitForArmedMoveAsync(bench, "the probing move arriving armed");
