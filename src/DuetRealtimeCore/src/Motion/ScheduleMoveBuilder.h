@@ -79,12 +79,14 @@ namespace Duet::Sbc::Motion
 
 		// Emit the move and return how many step clocks it will take the boards to run it, or 0 if
 		// nothing was sent. The caller compares that against its own figure and extends its move if
-		// the boards' is longer, so that they never have to catch up.
+		// the boards' is longer, so that they never have to catch up. `printPackets` writes each
+		// packet to the debug log as it is sent (M111 P17).
 		uint32_t FinishMovement(uint32_t moveId,
 								uint32_t moveStartTime,
 								bool simulating,
 								bool checkEndstops,
-								bool useInputShaping) noexcept;
+								bool useInputShaping,
+								bool printPackets = false) noexcept;
 
 		// False when the sink is backed up, so that PrepareMoves throttles instead of dropping.
 		[[nodiscard]] bool CanPrepareMove() const noexcept;
@@ -97,7 +99,12 @@ namespace Duet::Sbc::Motion
 		duet::spi::protocol::ScheduleMoveDriver& NewDriver(const MoveProfile& profileToUse, DriverId driver) noexcept;
 
 		// Send drivers [first, first + count) as one packet.
-		bool SendPacket(uint32_t moveId, uint32_t moveStartTime, uint8_t flags, size_t first, size_t count) noexcept;
+		bool SendPacket(uint32_t moveId,
+						uint32_t moveStartTime,
+						uint8_t flags,
+						size_t first,
+						size_t count,
+						bool printPacket) noexcept;
 
 		ScheduleMoveSink* m_sink = nullptr;
 
@@ -117,6 +124,11 @@ namespace Duet::Sbc::Motion
 
 		uint32_t m_droppedPackets = 0;
 	};
+
+	// Write a ScheduleMove packet to the debug log, decoded from its bytes: a line for the move (its
+	// id, start time, profile and flags) and a line per driver (its steps or extrusion and the input
+	// that stops it). Formats into fixed buffers only, so it is safe on the motion thread.
+	void DebugPrintScheduleMove(std::span<const uint8_t> packet) noexcept;
 } // namespace Duet::Sbc::Motion
 
 #endif /* SRC_MOTION_SCHEDULEMOVEBUILDER_H_ */

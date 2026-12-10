@@ -8,6 +8,7 @@
 
 #include <Platform/Log.h>
 
+#include <cinttypes>
 #include <cstring>
 
 using Duet::Sbc::Motion::ScheduleMoveBuilder;
@@ -84,7 +85,7 @@ void ScheduleMoveBuilder::AddExtruderMovement(const MoveProfile& profileToUse,
 }
 
 bool ScheduleMoveBuilder::SendPacket(
-	uint32_t moveId, uint32_t moveStartTime, uint8_t flags, size_t first, size_t count) noexcept
+	uint32_t moveId, uint32_t moveStartTime, uint8_t flags, size_t first, size_t count, bool printPacket) noexcept
 {
 	// One contiguous block: the header, then the drivers this packet carries. Built on the stack
 	// because the sink copies it out - nothing downstream keeps a pointer into here.
@@ -111,12 +112,20 @@ bool ScheduleMoveBuilder::SendPacket(
 	const size_t driversBytes = count * sizeof(ScheduleMoveDriver);
 	memcpy(packet + sizeof(ScheduleMoveHeader), &m_drivers[first], driversBytes);
 
-	return m_sink != nullptr &&
-		   m_sink->Send({reinterpret_cast<const uint8_t*>(packet), sizeof(ScheduleMoveHeader) + driversBytes});
+	const std::span<const uint8_t> bytes{reinterpret_cast<const uint8_t*>(packet), sizeof(ScheduleMoveHeader) + driversBytes};
+	if (printPacket)
+	{
+		Duet::Sbc::Motion::DebugPrintScheduleMove(bytes);
+	}
+	return m_sink != nullptr && m_sink->Send(bytes);
 }
 
-uint32_t ScheduleMoveBuilder::FinishMovement(
-	uint32_t moveId, uint32_t moveStartTime, bool simulating, bool checkEndstops, bool useInputShaping) noexcept
+uint32_t ScheduleMoveBuilder::FinishMovement(uint32_t moveId,
+											 uint32_t moveStartTime,
+											 bool simulating,
+											 bool checkEndstops,
+											 bool useInputShaping,
+											 bool printPackets) noexcept
 {
 	const size_t total = m_numDrivers;
 	m_numDrivers = 0;
@@ -146,7 +155,7 @@ uint32_t ScheduleMoveBuilder::FinishMovement(
 		const auto count = min<size_t>(total - first, MaxScheduleMoveDrivers);
 		const bool isLast = (first + count == total);
 		const uint8_t flags = (isLast) ? (uint8_t)(commonFlags | ScheduleMoveFlags::LastPacket) : commonFlags;
-		if (!SendPacket(moveId, moveStartTime, flags, first, count))
+		if (!SendPacket(moveId, moveStartTime, flags, first, count, printPackets))
 		{
 			// The move is now lost: the controller may hold the packets that did get through, and it
 			// discards those when it next sees a different moveId. Do not send the rest - a partial
@@ -163,4 +172,93 @@ uint32_t ScheduleMoveBuilder::FinishMovement(
 bool ScheduleMoveBuilder::CanPrepareMove() const noexcept
 {
 	return m_sink != nullptr && m_sink->CanAccept();
+}
+
+namespace
+{
+	const char* StopActionName(duet::spi::protocol::StopAction action) noexcept
+	{
+		switch (action)
+		{
+		case duet::spi::protocol::StopAction::none:
+			return "none";
+		case duet::spi::protocol::StopAction::driver:
+			return "driver";
+		case duet::spi::protocol::StopAction::group:
+			return "group";
+		case duet::spi::protocol::StopAction::all:
+			return "all";
+		}
+		return "?";
+	}
+} // namespace
+
+void Duet::Sbc::Motion::DebugPrintScheduleMove(std::span<const uint8_t> packet) noexcept
+{
+	ScheduleMoveHeader header{};
+	if (packet.size() < sizeof(header))
+	{
+		DebugPrintf("ScheduleMove of %zu bytes, too short for its header\n", packet.size());
+		return;
+	}
+	memcpy(&header, packet.data(), sizeof(header));
+
+	const size_t driversCarried = (packet.size() - sizeof(header)) / sizeof(ScheduleMoveDriver);
+	DebugPrintf("ScheduleMove %" PRIu32 " at %" PRIu32 ": %" PRIu32 "+%" PRIu32 "+%" PRIu32 " clocks over %.3fmm"
+				" (accel to %.3f, decel from %.3f), v %.4e/%.4e/%.4e mm/clk, a %.4e/%.4e mm/clk^2,"
+				" flags 0x%02x%s%s%s%s, %u drivers\n",
+				header.moveId,
+				header.whenToExecute,
+				header.accelClocks,
+				header.steadyClocks,
+				header.decelClocks,
+				(double)header.totalDistance,
+				(double)header.accelDistance,
+				(double)header.decelStartDistance,
+				(double)header.startSpeed,
+				(double)header.topSpeed,
+				(double)header.endSpeed,
+				(double)header.acceleration,
+				(double)header.deceleration,
+				(unsigned int)header.flags,
+				((header.flags & ScheduleMoveFlags::UseInputShaping) != 0) ? " shaping" : "",
+				((header.flags & ScheduleMoveFlags::UsePressureAdvance) != 0) ? " pressure-advance" : "",
+				((header.flags & ScheduleMoveFlags::CheckEndstops) != 0) ? " endstops" : "",
+				((header.flags & ScheduleMoveFlags::LastPacket) != 0) ? " last" : "",
+				(unsigned int)header.numDrivers);
+	if (driversCarried < header.numDrivers)
+	{
+		DebugPrintf("ScheduleMove %" PRIu32 " carries only %zu of its drivers\n", header.moveId, driversCarried);
+	}
+
+	for (size_t i = 0; i < min<size_t>(header.numDrivers, driversCarried); ++i)
+	{
+		ScheduleMoveDriver driver{};
+		memcpy(&driver, packet.data() + sizeof(header) + (i * sizeof(driver)), sizeof(driver));
+		if (driver.isExtruder != 0)
+		{
+			DebugPrintf("ScheduleMove %" PRIu32 " driver %u.%u: extrusion %.3f",
+						header.moveId,
+						(unsigned int)driver.boardAddress,
+						(unsigned int)driver.driverNumber,
+						(double)driver.extrusion);
+		}
+		else
+		{
+			DebugPrintf("ScheduleMove %" PRIu32 " driver %u.%u: steps %" PRIi32,
+						header.moveId,
+						(unsigned int)driver.boardAddress,
+						(unsigned int)driver.driverNumber,
+						driver.steps);
+		}
+		if (driver.stopOnBoard != duet::spi::protocol::NoEndstopBoard)
+		{
+			DebugPrintf(", stops on board %u input 0x%04x, group %u, action %s",
+						(unsigned int)driver.stopOnBoard,
+						(unsigned int)driver.stopOnHandle,
+						(unsigned int)driver.stopGroup,
+						StopActionName(driver.stopAction));
+		}
+		DebugPrintf("\n");
+	}
 }

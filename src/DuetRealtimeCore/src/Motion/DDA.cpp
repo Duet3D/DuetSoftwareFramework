@@ -973,7 +973,8 @@ void DDA::Prepare(DDARing& ring,
 																  m_afterPrepare.moveStartTime,
 																  simMode != SimulationMode::Off,
 																  IsCheckingEndstops(),
-																  UsesInputShaping());
+																  UsesInputShaping(),
+																  move.IsDebugEnabled(Module::CAN));
 		m_clocksNeeded = std::max(canClocksNeeded, m_clocksNeeded);
 
 		if (move.GetDebugFlags(Module::Move)
