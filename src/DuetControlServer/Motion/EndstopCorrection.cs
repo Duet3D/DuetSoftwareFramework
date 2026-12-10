@@ -41,6 +41,7 @@ internal sealed class EndstopCorrection(
     NativeLink nativeLink,
     MovePlanner planner,
     TimeProvider timeProvider,
+    DebugFlags debugFlags,
     ILogger<EndstopCorrection> logger) : IDiagnostics
 {
     /// <summary>
@@ -539,6 +540,8 @@ internal sealed class EndstopCorrection(
             {
                 // This drive has motors still running on switches of their own, so its position is
                 // not adopted and the axis has not finished homing until they arrive
+                debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                    $"Endstop stopped driver {driverId} of drive {drive} {stepsTaken} steps into move {moveId}, at {position} on the way to {plannedEndpoint}; reverted, waiting for the drive's other motors");
                 continue;
             }
 
@@ -554,6 +557,9 @@ internal sealed class EndstopCorrection(
             {
                 stoppedAxes |= 1u << axis;
             }
+
+            debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                $"Endstop stopped driver {driverId} of drive {drive} {stepsTaken} steps into move {moveId}, at {position} on the way to {plannedEndpoint}; reverted, drive set to {position}");
 
             // The engine's own idea of where the drive is has to match what the board is being told,
             // because the next move is planned as a delta from it

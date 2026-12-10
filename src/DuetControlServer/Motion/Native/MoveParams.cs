@@ -1,6 +1,9 @@
 using System;
 using System.Buffers.Binary;
+using System.Globalization;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using DuetControlServer.Link.Protocol.CanMessages;
 
 namespace DuetControlServer.Motion.Native;
@@ -355,6 +358,44 @@ internal sealed class MoveStopInput
         {
             HeldDrivers |= (byte)(1 << driverIndex);
         }
+    }
+
+    /// <summary>
+    /// What the drive watches and what a trigger stops, for the move debug output
+    /// </summary>
+    /// <returns>Such as "endstop 0.0 on board 1 stops Group 0"</returns>
+    public override string ToString()
+    {
+        if (NumSwitches == 0)
+        {
+            return "nothing";
+        }
+
+        string source = (ushort)Handle.Type switch
+        {
+            RemoteInputHandle.TypeEndstop => "endstop",
+            RemoteInputHandle.TypeZprobe => "probe",
+            RemoteInputHandle.TypeStallEndstop => "stall",
+            RemoteInputHandle.TypeGpIn => "input",
+            _ => $"handle type {Handle.Type}"
+        };
+        StringBuilder text = new StringBuilder().Append(CultureInfo.InvariantCulture, $"{source} {Handle.Major}.{Handle.Minor}");
+
+        // A stall is reported by whichever board carries the driver, so it names no board
+        if (Handle.Type != RemoteInputHandle.TypeStallEndstop)
+        {
+            text.Append(" on board ").AppendJoin('+', Boards.Take(NumSwitches));
+        }
+        text.Append(CultureInfo.InvariantCulture, $" stops {Action}");
+        if (Group != NoGroup)
+        {
+            text.Append(CultureInfo.InvariantCulture, $" {Group}");
+        }
+        if (HeldDrivers != 0)
+        {
+            text.Append(CultureInfo.InvariantCulture, $", drivers already down 0x{HeldDrivers:x}");
+        }
+        return text.ToString();
     }
 }
 

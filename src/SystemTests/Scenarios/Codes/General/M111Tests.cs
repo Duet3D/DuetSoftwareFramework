@@ -236,4 +236,89 @@ public class M111Tests : BenchFixture
         Assert.That(await bench.Host.ExecuteCodeAsync("M111"), Reply.IsSuccess($"Debugging on for modules:\n{AllOff}"),
                     "the main board's own flags are not the board's");
     }
+
+    /// <summary>The X endstop of the homing scenarios: a switch on the driver board's first input</summary>
+    private static readonly string XEndstop = $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"";
+
+    /// <summary>Run one G1 H1 X homing move and stop it on its switch, returning the move's id</summary>
+    private static async Task<uint> HomeXAsync(Bench bench)
+    {
+        Task<string> homing = bench.Host.ExecuteCodeAsync("G1 H1 X-250 F3000");
+        await bench.CanMaster.WaitUntilAsync(
+            () => bench.CanMaster.ScheduledMoves().Any(move => move.Has(ScheduleMoveFlags.CheckEndstops)), 20_000,
+            "the homing move arriving armed");
+        ScheduledMove move = bench.CanMaster.ScheduledMoves().First(move => move.Has(ScheduleMoveFlags.CheckEndstops));
+        bench.StopMove(move);
+        Assert.That(await homing, Reply.IsEmpty, "the homing move ends on its switch");
+        return move.MoveId;
+    }
+
+    /// <summary>
+    /// M111 P4 S1 makes a homing move log, at Information, the move as it is submitted, the endstop it arms
+    /// and its state, the move as the motion engine prepares it, the stop, where the stopped drive was
+    /// set to, and what the axis ended up as
+    /// </summary>
+    /// <remarks>
+    /// The prepared-move lines are RRF's DDA::Prepare output under MoveDebugFlags::PrintAllMoves, which
+    /// the native motion engine prints. The rest are DSF's own, because the parts that write them run
+    /// in DuetControlServer rather than in a firmware RRF could have printed them from
+    /// </remarks>
+    [Test]
+    public async Task MoveDebugLogsAHomingMove()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, XEndstop).StartRelativeAsync();
+        Assert.That(await bench.Host.ExecuteCodeAsync("M111 P4 S1"), Reply.IsSuccess("Move(4 - 0xff)"));
+
+        uint moveId = await HomeXAsync(bench);
+
+        // The native lines travel through the event ring, which the dispatcher drains on its own thread
+        string completed = $"Move {moveId} completed on ring 0";
+        await bench.CanMaster.WaitUntilAsync(() => CapturedLog.Messages(LogLevel.Information).Any(line => line.StartsWith(completed)),
+                                             10_000, "the completion of the homing move logged");
+        List<string> logged = CapturedLog.Messages(LogLevel.Information);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(logged, Has.Some.EqualTo($"Move {moveId} submitted to ring 0: G1 H1 (Homing) from X0.000 Y0.000 Z0.000 to X-250.000 Y0.000 Z0.000 "
+                                                 + $"at 50.0 mm/s, watching X: endstop 0.0 on board {Machines.DriverBoard} stops Group 0"),
+                        "the move as it is handed to the engine");
+            Assert.That(logged, Has.Some.EqualTo($"Arming X: InputPin endstop at the low end, not triggered; switch 0 on {Expansion.GpioIn(Machines.DriverBoard, 0)} active high, open"),
+                        "the endstop the move arms and its state");
+            Assert.That(logged, Has.Some.StartsWith("pr "), "the move as the motion engine prepared it, as RRF prints it");
+            Assert.That(logged, Has.Some.Contains($" id={moveId} "), "whose second line names the move");
+            Assert.That(logged, Has.Some.Matches<string>(line => line.StartsWith($"Motion stopped for move {moveId}, triggered at step clock ")
+                                                                 && line.Contains($"{Machines.DriverBoard}.{Machines.XDriver}")),
+                        "the stop as the controller reported it");
+            Assert.That(logged, Has.Some.Matches<string>(line => line.StartsWith($"Endstop stopped driver {Machines.DriverBoard}.{Machines.XDriver} of drive 0 ")
+                                                                 && line.Contains("reverted, drive set to ")),
+                        "where the stopped drive was put");
+            Assert.That(logged, Has.Some.Matches<string>(line => line.StartsWith("Concluded move #")
+                                                                 && line.EndsWith("H1: X homed to 0.000; X at 0.000 homed")),
+                        "what the axis ended up as");
+            Assert.That(logged, Has.Some.StartsWith(completed));
+        });
+    }
+
+    /// <summary>Once M111 P4 S0 has turned the Move flags off again, a homing move logs none of it</summary>
+    [Test]
+    public async Task NoMoveDebugOnceTheFlagsAreCleared()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, XEndstop).StartRelativeAsync();
+        await bench.Host.ExecuteCodeAsync("M111 P4 S1");
+        await bench.Host.ExecuteCodeAsync("M111 P4 S0");
+
+        uint moveId = await HomeXAsync(bench);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        List<string> logged = CapturedLog.Messages(LogLevel.Information);
+        Assert.Multiple(() =>
+        {
+            Assert.That(logged, Has.None.StartsWith($"Move {moveId} "));
+            Assert.That(logged, Has.None.StartsWith("Arming "));
+            Assert.That(logged, Has.None.StartsWith("pr "));
+            Assert.That(logged, Has.None.StartsWith("Motion stopped "));
+            Assert.That(logged, Has.None.StartsWith("Endstop stopped "));
+            Assert.That(logged, Has.None.StartsWith("Concluded "));
+        });
+    }
 }

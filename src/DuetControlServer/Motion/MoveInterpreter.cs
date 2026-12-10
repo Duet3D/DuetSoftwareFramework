@@ -7,6 +7,8 @@ using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Motion.Kinematics;
 using DuetControlServer.Motion.Native;
+using DuetControlServer.Utility;
+using Microsoft.Extensions.Logging;
 
 namespace DuetControlServer.Motion;
 
@@ -47,6 +49,8 @@ namespace DuetControlServer.Motion;
 /// Whether the cold extrusion interlock lets an extruder be driven, given the move's tool, whether it extrudes
 /// forwards and the extruder number: <see cref="Heat.ColdExtrusionInterlock.ExtruderMovementAllowed"/>
 /// </param>
+/// <param name="debugFlags">The M111 debug flags, which decide whether endstop arming is logged</param>
+/// <param name="logger">Logger</param>
 internal sealed class MoveInterpreter(
     Model.ObjectModel model,
     MoveBuilder builder,
@@ -55,7 +59,9 @@ internal sealed class MoveInterpreter(
     EndstopCorrection endstopCorrection,
     Func<Tool?> currentTool,
     Func<int, uint> closedEndstopSwitches,
-    Func<Tool?, bool, int, bool> extruderMovementAllowed)
+    Func<Tool?, bool, int, bool> extruderMovementAllowed,
+    DebugFlags debugFlags,
+    ILogger<MoveInterpreter> logger)
 {
     /// <summary>
     /// Millimetres per inch, for G20
@@ -1276,11 +1282,22 @@ internal sealed class MoveInterpreter(
         // ran its full length - leaves an empty latch rather than the previous move's
         state.ArmEndstops();
 
+        foreach (EndstopPlan plan in plans)
+        {
+            debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                $"Arming {MoveDebug.Arming(model.Move, numAxes, plan, closedEndstopSwitches(plan.Axis))}");
+        }
+
         // Every rule about what stops what is in EndstopArming; this applies what it decided. The
         // holding is here because it writes the move's coordinates from the machine position, which
         // is the interpreter's business rather than the endstops'
         ArmedMove armed = EndstopArming.Arm(model.Move, Parameters.Geometry, numAxes, plans,
                                             closedEndstopSwitches, raw.StopOnInput);
+        foreach (int axis in armed.AxesToHold)
+        {
+            debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                $"{MoveDebug.DriveName(model.Move, numAxes, axis)} is held where it is: its endstop is already triggered");
+        }
 
         raw.ArmedAxes.AddRange(armed.ArmedAxes);
         raw.ReduceAcceleration |= armed.ReduceAcceleration;

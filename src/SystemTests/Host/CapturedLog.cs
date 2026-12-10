@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Extensions.Logging;
 
 namespace SystemTests.Host;
@@ -18,15 +19,21 @@ internal sealed class CapturedLog : ILoggerProvider
     /// <summary>Most lines kept per test; older lines fall off the front</summary>
     private const int MaxLines = 5000;
 
+    /// <summary>One line of the log</summary>
+    /// <param name="Level">Its level</param>
+    /// <param name="Message">What it says, without the time, level and category</param>
+    /// <param name="Line">The whole line as printed</param>
+    private readonly record struct Entry(LogLevel Level, string Message, string Line);
+
     private static readonly object _lock = new();
-    private static readonly Queue<string> _lines = new();
+    private static readonly Queue<Entry> _entries = new();
 
     /// <summary>Forget the previous test's log</summary>
     public static void Clear()
     {
         lock (_lock)
         {
-            _lines.Clear();
+            _entries.Clear();
         }
     }
 
@@ -35,18 +42,29 @@ internal sealed class CapturedLog : ILoggerProvider
     {
         lock (_lock)
         {
-            return string.Join('\n', _lines);
+            return string.Join('\n', _entries.Select(entry => entry.Line));
         }
     }
 
-    private static void Append(string line)
+    /// <summary>What the lines logged at one level say, oldest first</summary>
+    /// <param name="level">The level</param>
+    /// <returns>The messages, without their time, level and category</returns>
+    public static List<string> Messages(LogLevel level)
     {
         lock (_lock)
         {
-            _lines.Enqueue(line);
-            while (_lines.Count > MaxLines)
+            return [.. _entries.Where(entry => entry.Level == level).Select(entry => entry.Message)];
+        }
+    }
+
+    private static void Append(Entry entry)
+    {
+        lock (_lock)
+        {
+            _entries.Enqueue(entry);
+            while (_entries.Count > MaxLines)
             {
-                _lines.Dequeue();
+                _entries.Dequeue();
             }
         }
     }
@@ -70,12 +88,13 @@ internal sealed class CapturedLog : ILoggerProvider
             {
                 return;
             }
-            string line = $"{DateTime.Now:HH:mm:ss.fff} {LevelTag(logLevel)} {category}: {formatter(state, exception)}";
+            string message = formatter(state, exception);
+            string line = $"{DateTime.Now:HH:mm:ss.fff} {LevelTag(logLevel)} {category}: {message}";
             if (exception is not null)
             {
                 line += $"\n{exception}";
             }
-            Append(line);
+            Append(new Entry(logLevel, message, line));
         }
 
         private static string LevelTag(LogLevel level) => level switch

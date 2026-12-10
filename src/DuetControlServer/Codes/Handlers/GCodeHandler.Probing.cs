@@ -1,6 +1,7 @@
 using DuetAPI.ObjectModel;
 using DuetControlServer.Motion;
 using DuetControlServer.Motion.Native;
+using DuetControlServer.Utility;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -412,6 +413,9 @@ internal sealed partial class GCodeHandler
 
                     // What stopped the last move that watched something says nothing about this one
                     moveInterpreter.ArmCorrection(raw);
+
+                    debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                        $"Arming {MoveDebug.ProbeState(probe, probeNumber)} for a dive to {model.Move.Axes[zAxis].Letter}{target:F3}");
                 }
 
                 result = QueueProbingMove(raw);
@@ -441,6 +445,8 @@ internal sealed partial class GCodeHandler
 
                                 planner.ResyncFromEngine();
                                 RedefineMachinePosition(zAxis, planner.Builder.StartCoordinates[zAxis]);
+                                debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                                    $"Probing move ended with {model.Move.Axes[zAxis].Letter} at {planner.Builder.StartCoordinates[zAxis]:F3}");
                             }
                         }
                     }
