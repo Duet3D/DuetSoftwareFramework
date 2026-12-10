@@ -2,6 +2,8 @@ using DuetControlServer.Motion;
 using NUnit.Framework;
 using System;
 using System.IO;
+using System.Linq;
+using System.Text;
 
 namespace UnitTests.Motion;
 
@@ -118,6 +120,35 @@ public class HeightMapTests
             Assert.That(HeightMap.TryRead(new StringReader(badLabels), out _, out string? labels), Is.False);
             Assert.That(labels, Does.Contain("label"));
         });
+    }
+
+    /// <summary>A flat map with the given number of points along each axis, 10mm apart</summary>
+    private static string FlatMap(int num0, int num1)
+    {
+        StringBuilder text = new();
+        text.AppendLine(HeightMap.FileComment);
+        text.AppendLine("axis0,axis1,min0,max0,min1,max1,radius,spacing0,spacing1,num0,num1");
+        text.AppendLine($"X,Y,0.00,{(num0 - 1) * 10}.00,0.00,{(num1 - 1) * 10}.00,-1.00,10.00,10.00,{num0},{num1}");
+        for (int row = 0; row < num1; row++)
+        {
+            text.AppendLine(string.Join(",", Enumerable.Repeat("  0.000", num0)));
+        }
+        return text.ToString();
+    }
+
+    [Test]
+    public void AMapOfTheLargestGridLoads()
+    {
+        HeightMap map = Read(FlatMap(41, 41));
+        Assert.That(map.Nums, Is.EqualTo(new[] { 41, 41 }));
+    }
+
+    [TestCase(42, 40, Description = "more than 41 points along the first axis")]
+    [TestCase(41, 42, Description = "more than 41 x 41 points")]
+    public void AMapOfAGridTooLargeToDefineIsRefused(int num0, int num1)
+    {
+        Assert.That(HeightMap.TryRead(new StringReader(FlatMap(num0, num1)), out _, out string? error), Is.False);
+        Assert.That(error, Is.EqualTo("invalid grid"));
     }
 
     [Test]

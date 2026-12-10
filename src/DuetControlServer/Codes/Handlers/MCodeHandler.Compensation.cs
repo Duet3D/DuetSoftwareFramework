@@ -1,6 +1,7 @@
 using DuetAPI.Commands;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Files;
+using DuetControlServer.Motion;
 using System;
 using System.Globalization;
 using System.IO;
@@ -29,12 +30,6 @@ internal partial class MCodeHandler
 
     /// <summary>Fewest points a grid may have along an axis: one has no spacing to probe at</summary>
     private const int MinGridPointsPerAxis = 2;
-
-    /// <summary>Most points one row of a grid may have, as in RepRapFirmware's <c>MaxAxis0GridPoints</c></summary>
-    private const int MaxGridPointsPerRow = 41;
-
-    /// <summary>Most points a grid may have in total, as in RepRapFirmware's <c>MaxGridProbePoints</c></summary>
-    private const int MaxGridPoints = 441;
 
     /// <summary>Grid spacing used when M557 names a range but no spacing, as in RepRapFirmware's <c>DefaultGridSpacing</c></summary>
     private const float DefaultGridSpacing = 20.0f;
@@ -218,9 +213,9 @@ internal partial class MCodeHandler
 
         int alongFirst = PointsAlong(ranges[0], spacings[0]);
         int alongSecond = PointsAlong(ranges[1], spacings[1]);
-        if (alongFirst > MaxGridPointsPerRow || alongFirst * alongSecond > MaxGridPoints)
+        if (alongFirst > HeightMap.MaxPointsPerRow || alongSecond > HeightMap.MaxPoints / alongFirst)
         {
-            return $"too many grid points, at most {MaxGridPointsPerRow} per row and {MaxGridPoints} in total";
+            return $"too many grid points, at most {HeightMap.MaxPointsPerRow} per row and {HeightMap.MaxPoints} in total";
         }
         return null;
     }
