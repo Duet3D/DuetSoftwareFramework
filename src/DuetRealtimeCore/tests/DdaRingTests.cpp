@@ -14,12 +14,16 @@
 #include <Motion/MoveTiming.h>
 #include <Motion/StepTimer.h>
 #include <Motion/MotionSystem.h>
+#include <Motion/MoveDebugFlags.h>
+#include <Platform/Log.h>
 #include <Platform/LocalClock.h>
 
 #include <TestSupport.h>
 
 #include <algorithm>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 using Duet::Sbc::Motion::MachineConfig;
@@ -752,6 +756,44 @@ namespace
 		CHECK(Drain(ring), "and it runs");
 	}
 
+	// --- M111 P4 debug output -----------------------------------------------------------------
+
+	class CapturingLog final : public Duet::Sbc::LogSink
+	{
+	public:
+		std::vector<std::string> lines;
+
+		void WriteLine(std::string_view line) noexcept override { lines.emplace_back(line); }
+	};
+
+	// RepRapFirmware's DDA::Prepare prints each move it prepares while printAllMoves is set, which is
+	// what M111 P4 S1 turns on; the flag is read from the MotionSystem the ring was built on
+	void TestPrintAllMovesShowsEachPreparedMove(DDARing& ring, RecordingSink& sink) noexcept
+	{
+		sink.Clear();
+		CHECK(Drain(ring), "the ring starts empty");
+		CapturingLog log;
+		Duet::Sbc::SetLogSink(&log);
+
+		CHECK(theMove.SetDebugFlags(Module::Move, 1U << MoveDebugFlags::printAllMoves), "the Move flags are set");
+		MoveRecord shown = MakeXMove(950, 0.0F, 20.0F);
+		CHECK(ring.AddMove(shown.Header()) == MovementError::Ok, "the move is accepted");
+		CHECK(Drain(ring), "and runs");
+		const size_t linesWhileOn = log.lines.size();
+
+		CHECK(theMove.SetDebugFlags(Module::Move, 0), "the Move flags are cleared");
+		MoveRecord hidden = MakeReverseXMove(951, 20.0F, 0.0F, 0);
+		CHECK(ring.AddMove(hidden.Header()) == MovementError::Ok, "the next move is accepted");
+		CHECK(Drain(ring), "and runs");
+		Duet::Sbc::RemoveLogSink(&log);
+
+		CHECK(linesWhileOn == 2, "the prepared move is shown as two lines");
+		CHECK(linesWhileOn == 2 && log.lines[0].starts_with("pr "), "tagged as prepared, as the firmware tags it");
+		CHECK(linesWhileOn == 2 && log.lines[1].find(" id=950 ") != std::string::npos, "naming the move's id");
+		CHECK(log.lines.size() == linesWhileOn, "nothing is shown once the flag is cleared");
+		CHECK(!theMove.SetDebugFlags(Module::NumModules, 1), "a module that does not exist is refused");
+	}
+
 	// --- Where a drive was when an endstop fired ----------------------------------------------
 
 	// A long X move, prepared and run, with the trackers advanced as the motion thread advances them,
@@ -949,6 +991,7 @@ int main()
 	TestAStopIsLocatedInThePhaseItFiredIn(ring, sink);
 	TestACheckedMoveIsMeasuredFromThePreviousEndpoint(ring, sink);
 	TestAShortcutAcrossTheWrapIsLocatedTheWayItTurns(ring, sink);
+	TestPrintAllMovesShowsEachPreparedMove(ring, sink);
 
 	Duet::Sbc::LocalClock::Unpin();
 	return TestSupport::Summarise("DDARing");
