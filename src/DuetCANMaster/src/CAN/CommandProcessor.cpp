@@ -168,8 +168,23 @@ static void HandleInputStateChanged(CanMessageBuffer& buf, CanMessageType id) no
 	const CanAddress src = buf.id.Src();
 	SbcProtocol::MotionStoppedDriver stopped[SbcProtocol::MaxMotionStoppedDrivers];
 	size_t numStopped = 0;
+	size_t numReported = 0;
 	uint32_t whenTriggered = 0;
 	uint32_t moveId = 0;
+
+	// Report the drivers stopped since the last report, all of which were triggered at `whenTriggered`.
+	// The SBC works out where the drives should have ended up and sends the revert itself
+	const auto report = [&]() noexcept
+	{
+		if (numStopped != numReported)
+		{
+			// The stop messages are built but not sent from this task; the async sender does that
+			CanInterface::WakeAsyncSender();
+			reprap.GetSbcInterface().ReportMotionStopped(
+				whenTriggered, moveId, std::span{stopped + numReported, numStopped - numReported});
+			numReported = numStopped;
+		}
+	};
 
 	if (id == CanMessageType::inputStateChangedV2)
 	{
@@ -188,17 +203,20 @@ static void HandleInputStateChanged(CanMessageBuffer& buf, CanMessageType id) no
 				continue;
 			}
 
-			const size_t added = CanMotion::StopDriversWatchingInput(
+			// The board reports its own low 16 bits. Widened here rather than on the SBC, because
+			// this is the side whose clock they are comparable with: the SBC's is a model fitted to
+			// this one, and the boards are synchronised to this one
+			const uint32_t when = CanInterface::Convert16bitReceivedTimeStampTo32bits(msg.GetWhen(i));
+			if (when != whenTriggered)
+			{
+				// A report carries one trigger time, so drivers this handle stops go in a report of
+				// their own when it fired at a different time from the handles before it
+				report();
+				whenTriggered = when;
+			}
+			numStopped += CanMotion::StopDriversWatchingInput(
 				src, msg.results[i].handle.asU16(), (uint32_t)msg.GetEntryReading(i),
 				std::span{stopped + numStopped, ARRAY_SIZE(stopped) - numStopped}, moveId);
-			if (added != 0)
-			{
-				// The board reports its own low 16 bits. Widened here rather than on the SBC,
-				// because this is the side whose clock they are comparable with: the SBC's is a
-				// model fitted to this one, and the boards are synchronised to this one
-				whenTriggered = CanInterface::Convert16bitReceivedTimeStampTo32bits(msg.GetWhen(i));
-				numStopped += added;
-			}
 		}
 	}
 	else
@@ -223,14 +241,7 @@ static void HandleInputStateChanged(CanMessageBuffer& buf, CanMessageType id) no
 		}
 	}
 
-	if (numStopped != 0)
-	{
-		// The stop messages are built but not sent from this task; the async sender does that
-		CanInterface::WakeAsyncSender();
-
-		// The SBC works out where the drives should have ended up and sends the revert itself
-		reprap.GetSbcInterface().ReportMotionStopped(whenTriggered, moveId, std::span{stopped, numStopped});
-	}
+	report();
 #else
 	(void)buf;
 	(void)id;
