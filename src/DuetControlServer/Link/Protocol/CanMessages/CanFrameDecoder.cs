@@ -2,37 +2,47 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
-using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 
-namespace DuetEmulation.Can;
+namespace DuetControlServer.Link.Protocol.CanMessages;
 
 /// <summary>
-/// Any CAN frame's payload as the fields of its message, decoded with the message types DSF generates
-/// from the CAN schema, so that a capture can show what a frame says without the reader knowing its type
+/// Any CAN payload as the fields of its message, decoded with the message types generated from the CAN
+/// schema, so that a log or capture can show what a frame says without the reader knowing its type
 /// </summary>
+/// <remarks>
+/// The layouts are found by reflection over the generated types, which trimming and Native AOT do not support
+/// </remarks>
+[RequiresUnreferencedCode("Reflects over every generated CAN message type")]
+[RequiresDynamicCode("Instantiates a generic decoder for each CAN message type at run time")]
 public static class CanFrameDecoder
 {
-    private static readonly IReadOnlyDictionary<CanMessageType, Func<CanFrame, JsonObject>> Decoders = BuildDecoders();
+    private delegate JsonObject PayloadDecoder(ReadOnlySpan<byte> payload);
+
+    // Built by reflection over every message type, so only once something decodes
+    private static readonly Lazy<Dictionary<CanMessageType, PayloadDecoder>> Decoders = new(BuildDecoders);
 
     /// <summary>
-    /// The frame's message: a generic message's parameters by G-code letter, any other message's
-    /// fields by name, or null for a type DSF has no layout for
+    /// The payload as a message of the given type: a generic message's parameters by G-code letter, any
+    /// other message's fields by name, or null for a type with no layout or a payload malformed for it
     /// </summary>
-    public static JsonObject? Decode(CanFrame frame)
+    /// <param name="type">Message type from the frame's CAN id</param>
+    /// <param name="payload">Payload of the frame</param>
+    public static JsonObject? Decode(CanMessageType type, ReadOnlySpan<byte> payload)
     {
-        if (!Decoders.TryGetValue(frame.MessageType, out Func<CanFrame, JsonObject>? decode))
+        if (!Decoders.Value.TryGetValue(type, out PayloadDecoder? decode))
         {
             return null;
         }
         try
         {
-            return decode(frame);
+            return decode(payload);
         }
         catch (Exception e) when (e is ArgumentException or InvalidOperationException or IndexOutOfRangeException or TargetInvocationException)
         {
@@ -41,9 +51,9 @@ public static class CanFrameDecoder
         }
     }
 
-    private static Dictionary<CanMessageType, Func<CanFrame, JsonObject>> BuildDecoders()
+    private static Dictionary<CanMessageType, PayloadDecoder> BuildDecoders()
     {
-        Dictionary<CanMessageType, Func<CanFrame, JsonObject>> decoders = [];
+        Dictionary<CanMessageType, PayloadDecoder> decoders = [];
         MethodInfo decodeFields = typeof(CanFrameDecoder).GetMethod(nameof(DecodeFields), BindingFlags.NonPublic | BindingFlags.Static)!;
         MethodInfo decodeParameters = typeof(CanFrameDecoder).GetMethod(nameof(DecodeParameters), BindingFlags.NonPublic | BindingFlags.Static)!;
         foreach (Type type in typeof(ICanMessage<>).Assembly.GetTypes().Where(t => t.IsValueType && !t.IsGenericTypeDefinition))
@@ -56,7 +66,7 @@ public static class CanFrameDecoder
             bool isGeneric = type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICanGenericMessage<>));
             CanMessageType messageType = (CanMessageType)type.GetProperty("MessageType", BindingFlags.Public | BindingFlags.Static)!.GetValue(null)!;
             MethodInfo method = (isGeneric ? decodeParameters : decodeFields).MakeGenericMethod(type);
-            Func<CanFrame, JsonObject> decode = method.CreateDelegate<Func<CanFrame, JsonObject>>();
+            PayloadDecoder decode = method.CreateDelegate<PayloadDecoder>();
             // A type that is also a generic message decodes best by its parameters
             if (isGeneric || !decoders.ContainsKey(messageType))
             {
@@ -66,20 +76,21 @@ public static class CanFrameDecoder
         return decoders;
     }
 
-    private static JsonObject DecodeParameters<T>(CanFrame frame) where T : struct, ICanGenericMessage<T>
+    private static JsonObject DecodeParameters<T>(ReadOnlySpan<byte> payload) where T : struct, ICanGenericMessage<T>
     {
         JsonObject parameters = [];
-        foreach ((char letter, object value) in frame.Parameters<T>())
+        CanMessageGeneric message = CanMessageSerializer.Deserialize<CanMessageGeneric>(payload);
+        foreach ((char letter, object value) in CanGenericParser.GetParameters(message, T.ParamTable))
         {
             parameters[letter.ToString()] = ToJson(value);
         }
         return parameters;
     }
 
-    private static JsonObject DecodeFields<T>(CanFrame frame) where T : struct, ICanMessage<T>
+    private static JsonObject DecodeFields<T>(ReadOnlySpan<byte> payload) where T : struct, ICanMessage<T>
     {
-        object message = CanMessageSerializer.Deserialize<T>(frame.Data);
-        return ToJsonObject(message, new Extent(0, frame.Data.Length), depth: 0);
+        object message = CanMessageSerializer.Deserialize<T>(payload);
+        return ToJsonObject(message, new Extent(0, payload.Length), depth: 0);
     }
 
     // Where a value lies in the payload, and how long the payload is, so that what the frame does not carry is left out
