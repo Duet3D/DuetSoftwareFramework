@@ -5,6 +5,7 @@ using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.FirmwareRequests;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
+using DuetControlServer.Motion.Native;
 using DuetControlServer.Utility;
 using Microsoft.Extensions.Logging;
 using NUnit.Framework;
@@ -407,6 +408,38 @@ public class M111Tests : BenchFixture
         Assert.That(Logged(prefix), Has.One.Contains($"\"Rpm\":{rpm}"));
     }
 
+    /// <summary>
+    /// With M111 P17 S1, a homing move logs the ScheduleMove packet the motion engine hands the
+    /// controller: the move, its flags, and each driver with its steps and the input that stops it
+    /// </summary>
+    /// <remarks>
+    /// In RRF the main board builds the movement messages itself and does not print them. In DSF the
+    /// controller builds them from this packet, which is the last point DSF sees the move
+    /// </remarks>
+    [Test]
+    public async Task CanDebugLogsTheScheduledMove()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, XEndstop).StartRelativeAsync();
+        await bench.Host.ExecuteCodeAsync("M111 P17 S1");
+
+        uint moveId = await HomeXAsync(bench);
+        ScheduledMove move = bench.CanMaster.ScheduledMoves().First(move => move.MoveId == moveId);
+        ScheduleMoveDriver x = move.DriverFor(Machines.DriverBoard, Machines.XDriver)!.Value;
+
+        List<string> logged = Logged($"ScheduleMove {moveId} ");
+        Assert.Multiple(() =>
+        {
+            Assert.That(logged, Has.One.StartsWith($"ScheduleMove {moveId} at {move.StartTime}: "
+                                                    + $"{move.Header.AccelClocks}+{move.Header.SteadyClocks}+{move.Header.DecelClocks} clocks over 250.000mm")
+                                       .And.Contains("flags 0x0c endstops last, 1 drivers"),
+                        "the move with its start, profile and flags");
+            Assert.That(logged, Has.One.EqualTo($"ScheduleMove {moveId} driver {Machines.DriverBoard}.{Machines.XDriver}: steps {x.Steps}, "
+                                                + $"stops on board {x.StopOnBoard} input 0x{x.StopOnHandle:x4}, group {x.StopGroup}, "
+                                                + $"action {((StopAction)x.StopAction).ToString().ToLowerInvariant()}"),
+                        "the X driver with its steps and its endstop");
+        });
+    }
+
     /// <summary>Once M111 P17 S0 has turned the CAN flags off again, none of it is logged</summary>
     [Test]
     public async Task NoCanDebugOnceTheFlagsAreCleared()
@@ -422,6 +455,10 @@ public class M111Tests : BenchFixture
         await HomeXAsync(bench);
         await bench.Host.ExecuteCodeAsync("M400");
 
-        Assert.That(Logged("CAN "), Is.Empty);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Logged("CAN "), Is.Empty);
+            Assert.That(Logged("ScheduleMove "), Is.Empty);
+        });
     }
 }
