@@ -46,6 +46,7 @@ namespace DuetControlServer.Codes.Handlers;
 /// <param name="eventLogger">Writes out what a board said while a code was still running</param>
 /// <param name="configOverride">Which probes M500 writes, which a G31 from config-override.g marks</param>
 /// <param name="timeProvider">Clock that dwells and waits are timed on</param>
+/// <param name="debugFlags">The M111 debug flags, which decide whether homing and probing are logged</param>
 /// <param name="logger">Logger</param>
 internal sealed partial class GCodeHandler(
     Model.ObjectModel model,
@@ -62,6 +63,7 @@ internal sealed partial class GCodeHandler(
     Utility.EventLogger eventLogger,
     Files.ConfigOverrideTracker configOverride,
     TimeProvider timeProvider,
+    Utility.DebugFlags debugFlags,
     ILogger<GCodeHandler> logger) : ICodeHandler
 {
     /// <summary>

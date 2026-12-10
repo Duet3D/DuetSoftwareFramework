@@ -3,6 +3,7 @@ using System;
 using DuetControlServer.Motion;
 using DuetControlServer.Motion.Kinematics;
 using DuetControlServer.Motion.Native;
+using DuetControlServer.Utility;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -220,8 +221,31 @@ internal sealed partial class GCodeHandler
                 // reports and what a client displays - still holds the coordinate the homing move was
                 // sent to, so an axis that homed perfectly reads as being at the far end of its travel
                 planner.PublishCommittedPosition();
+
+                debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                    $"Concluded {planner.State.LastSpecialMove} {ArmedAxesState(armedAxes)}");
             }
         }
+    }
+
+    /// <summary>
+    /// Where each armed axis ended up and whether it is homed, for the move debug output
+    /// </summary>
+    /// <param name="armedAxes">The axes the move armed</param>
+    /// <returns>Such as "X at 0.000 homed"</returns>
+    private string ArmedAxesState(IReadOnlyList<int> armedAxes)
+    {
+        List<string> states = [];
+        foreach (int axis in armedAxes)
+        {
+            if (axis < model.Move.Axes.Count && axis < planner.Builder.StartCoordinates.Length)
+            {
+                Axis axisConfig = model.Move.Axes[axis];
+                states.Add(string.Create(CultureInfo.InvariantCulture,
+                    $"{axisConfig.Letter} at {planner.Builder.StartCoordinates[axis]:F3} {(axisConfig.Homed ? "homed" : "not homed")}"));
+            }
+        }
+        return string.Join(", ", states);
     }
 
     /// <summary>
