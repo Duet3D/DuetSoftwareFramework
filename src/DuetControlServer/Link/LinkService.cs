@@ -53,6 +53,7 @@ namespace DuetControlServer.Link;
 /// <param name="motionTracker">Where what the native motion engine reports is recorded</param>
 /// <param name="planner">Holds the index of which job code each queued move came from</param>
 /// <param name="endstopCorrection">Applies the position an endstop actually fired at</param>
+/// <param name="debugFlags">The M111 debug flags, which decide whether the motion events are logged</param>
 /// <param name="lifetime">Host application lifetime</param>
 /// <param name="logger">Logger</param>
 /// <param name="settings">Settings</param>
@@ -70,6 +71,7 @@ internal sealed class LinkService(
     Motion.MotionTracker motionTracker,
     Motion.MovePlanner planner,
     Motion.EndstopCorrection endstopCorrection,
+    DebugFlags debugFlags,
     IHostApplicationLifetime lifetime,
     ILogger<LinkService> logger,
     IOptions<Settings> settings) : BackgroundService
@@ -528,7 +530,20 @@ internal sealed class LinkService(
         }
 
         MoveCompletedEvent moveEvent = MemoryMarshal.Read<MoveCompletedEvent>(record);
+        debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+            $"Move {moveEvent.MoveId} completed on ring {moveEvent.Ring} ({moveEvent.CompletedMoves} completed there in all); motors at {MotorPositions()}");
         motionTracker.MoveCompleted(moveEvent.Ring, moveEvent.MoveId, moveEvent.CompletedMoves);
+    }
+
+    /// <summary>
+    /// Where the motion engine last had each axis' motor, in microsteps, for the move debug output
+    /// </summary>
+    /// <returns>The positions</returns>
+    private string MotorPositions()
+    {
+        int[] steps = new int[Motion.Native.MotionLimits.MaxAxesPlusExtruders];
+        int count = Math.Min(nativeLink.GetMotorPositions(steps, out _), planner.Parameters.NumAxes);
+        return Motion.MoveDebug.Steps(steps.AsSpan(0, Math.Max(count, 0)));
     }
 
     /// <summary>
@@ -578,6 +593,12 @@ internal sealed class LinkService(
 
         ReadOnlySpan<MotionStoppedDriverEntry> drivers =
             MemoryMarshal.Cast<byte, MotionStoppedDriverEntry>(tail[..(stoppedEvent.NumDrivers * entrySize)]);
+        if (debugFlags.IsEnabled(MoveDebugFlag.PrintAllMoves))
+        {
+            string stopped = string.Join(", ", drivers.ToArray().Select(driver => $"{driver.BoardAddress}.{driver.DriverNumber}"));
+            debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+                $"Motion stopped for move {stoppedEvent.MoveId}, triggered at step clock {stoppedEvent.WhenTriggered}: drivers {stopped}");
+        }
         endstopCorrection.Apply(stoppedEvent.WhenTriggered, stoppedEvent.MoveId, drivers);
     }
 

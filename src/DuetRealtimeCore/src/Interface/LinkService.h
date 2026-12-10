@@ -22,6 +22,7 @@
 #include <Interface/Transport.h>
 #include <Config/Configuration.h>
 #include <DuetSpiProtocol/MessageFormats.h>
+#include <Platform/Log.h>
 #include <Platform/RingBuffer.h>
 
 #include <atomic>
@@ -38,7 +39,9 @@
 namespace Duet::Sbc
 {
 
-	class LinkService
+	// Also the sink for the debug output of the whole library (Platform/Log.h) while it exists, which it
+	// posts as Information Log events
+	class LinkService final : private LogSink
 	{
 	  public:
 		// Called after each full transfer that served a request, with the measured latency from
@@ -141,6 +144,9 @@ namespace Duet::Sbc
 		// Inbound helpers. All of these are called on the interface thread and never allocate.
 		void PostEvent(InboundEventType type, ByteSpan header, ByteSpan tail = {});
 		void PostLog(LogLevel level, std::string_view text);
+
+		// LogSink: one line of debug output, from any thread
+		void WriteLine(std::string_view line) noexcept override;
 		void CompleteRequest(uint32_t requestId, RequestResult result, std::string_view error = {});
 
 		Config m_config;

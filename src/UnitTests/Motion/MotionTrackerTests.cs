@@ -25,7 +25,7 @@ public class MotionTrackerTests
     [Test]
     public void CompletedMovesAreRecordedPerRing()
     {
-        WarningLog<MotionTracker> log = new();
+        RecordingLog<MotionTracker> log = new();
         MotionTracker tracker = new(log);
         tracker.MoveCompleted(0, moveId: 7, completedMoves: 1);
         tracker.MoveCompleted(1, moveId: 99, completedMoves: 4);
@@ -63,7 +63,7 @@ public class MotionTrackerTests
     {
         // The moves those totals refer to are gone with the link, so a move planned after the
         // reconnect must not be checked against them
-        WarningLog<MotionTracker> log = new();
+        RecordingLog<MotionTracker> log = new();
         MotionTracker tracker = new(log);
         tracker.MoveCompleted(0, moveId: 3, completedMoves: 3);
 
@@ -77,7 +77,7 @@ public class MotionTrackerTests
     [Test]
     public void MoveFailedDoesNotDisturbTheCompletionTotals()
     {
-        WarningLog<MotionTracker> log = new();
+        RecordingLog<MotionTracker> log = new();
         MotionTracker tracker = new(log);
         tracker.MoveCompleted(0, moveId: 1, completedMoves: 1);
         tracker.MoveFailed(0, moveId: 2, NativeMovementError.MoveDurationTooLong);

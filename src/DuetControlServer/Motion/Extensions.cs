@@ -51,7 +51,9 @@ public static partial class ServiceCollectionExtensions
                 services.GetRequiredService<EndstopCorrection>(),
                 () => services.GetRequiredService<Tools.ToolManager>().Current,
                 services.GetRequiredService<Link.Expansion.ExpansionBoardManager>().GetClosedEndstopSwitches,
-                services.GetRequiredService<Heat.ColdExtrusionInterlock>().ExtruderMovementAllowed))
+                services.GetRequiredService<Heat.ColdExtrusionInterlock>().ExtruderMovementAllowed,
+                services.GetRequiredService<DebugFlags>(),
+                services.GetRequiredService<Microsoft.Extensions.Logging.ILogger<MoveInterpreter>>()))
             .AddHostedService<MotionService>();
     }
 }

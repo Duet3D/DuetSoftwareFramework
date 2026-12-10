@@ -271,6 +271,10 @@ extern "C"
 	// not show zeros the second time.
 	void DuetRT_MotionResetStats(DuetRTHandle* h);
 
+	// Set the debug flags of one M111 module, numbered as M111 P numbers it. The motion engine reads
+	// the Move module's; what it prints arrives as Log events. 1 if the module exists, 0 if not.
+	int32_t DuetRT_MotionSetDebugFlags(DuetRTHandle* h, int32_t module, uint32_t flags);
+
 	// --- Step clock ---
 	//
 	// The SBC has no step clock of its own: it models the controller's, from the MasterClock packet

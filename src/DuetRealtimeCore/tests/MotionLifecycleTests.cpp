@@ -85,6 +85,27 @@ namespace
 		DuetRT_MotionStop(handle);
 		DuetRT_Destroy(handle);
 	}
+
+	// M111 P names the module by RepRapFirmware's number, which is what crosses the C ABI
+	void TestDebugFlagsAreTakenForRrfModulesOnly(const std::string& socketPath) noexcept
+	{
+		DuetRTHandle* const handle = CreateUnconnected(socketPath);
+		CHECK(handle != nullptr, "the interface is created");
+		if (handle == nullptr)
+		{
+			return;
+		}
+
+		constexpr int32_t move = 4;			// RepRapFirmware's Module::Move
+		constexpr int32_t numModules = 19;	// and its Module::numModules
+		CHECK(DuetRT_MotionSetDebugFlags(handle, move, 0xFF) == 1, "the Move module is taken before the engine starts");
+		CHECK(DuetRT_MotionSetDebugFlags(handle, numModules - 1, 1) == 1, "and the last module");
+		CHECK(DuetRT_MotionSetDebugFlags(handle, numModules, 1) == 0, "a module past the last is refused");
+		CHECK(DuetRT_MotionSetDebugFlags(handle, -1, 1) == 0, "and a negative one");
+		CHECK(DuetRT_MotionSetDebugFlags(nullptr, move, 1) == 0, "and a missing handle");
+
+		DuetRT_Destroy(handle);
+	}
 }
 
 int main()
@@ -94,6 +115,7 @@ int main()
 	std::printf("Motion lifecycle:\n");
 	TestNoRoomBeforeTheEngineStarts(socketPath);
 	TestMovesNotTakenUpYetCountAsQueued(socketPath);
+	TestDebugFlagsAreTakenForRrfModulesOnly(socketPath);
 
 	return TestSupport::Summarise("motion lifecycle");
 }
