@@ -188,7 +188,7 @@ namespace UnitTests.Machine
         [RrfDifference]
         public void AnEventDroppedWhenFullIsAWarning()
         {
-            WarningLog<EventQueue> log = new();
+            RecordingLog<EventQueue> log = new();
             EventQueue queue = new(log);
             for (int i = 0; i < 64; i++)
             {

@@ -59,6 +59,7 @@ namespace DuetControlServer.Codes.Handlers;
 /// <param name="toolManager">The tools the machine has, and which one is selected</param>
 /// <param name="configOverride">Where the settings config-override.g holds came from, for M500 and M501</param>
 /// <param name="timeProvider">Clock that waits and timeouts are measured on</param>
+/// <param name="debugFlags">The M111 debug flags</param>
 /// <param name="settings">Settings</param>
 internal partial class MCodeHandler(
     CodeProcessor codeProcessor,
@@ -95,6 +96,7 @@ internal partial class MCodeHandler(
     Tools.ToolManager toolManager,
     ConfigOverrideTracker configOverride,
     TimeProvider timeProvider,
+    DebugFlags debugFlags,
     IOptions<Settings> settings) : ICodeHandler
 {
     private MessageLoggerProvider? _messageLoggerProvider;
@@ -1319,16 +1321,22 @@ internal partial class MCodeHandler(
     }
 
     /// <summary>
-    /// M111: set the debug level
+    /// M111: set the debug flags of a module, or report them
     /// </summary>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>The result, or null to let the code carry on</returns>
+    /// <returns>The result</returns>
     /// <remarks>
-    /// Only P-1 is handled here, and only two of its options:
-    /// S"&lt;level&gt;" sets the log level - trace, debug, info, warn, error, fatal, off, and their long
-    /// forms - and Onnn turns logging via generic messages on or off, which is what makes it visible in
-    /// the web interface
+    /// <para>
+    /// RepRapFirmware's <c>RepRap::ProcessM111</c>: <c>P</c> names a module, <c>D</c> gives its flags
+    /// and <c>S1</c> its default ones, and the reply lists which modules are on. What the flags make
+    /// DuetControlServer log is in <see cref="DebugFlags"/>.
+    /// </para>
+    /// <para>
+    /// <c>P-1</c> is DuetControlServer's own: <c>S"&lt;level&gt;"</c> sets its log level (trace, debug,
+    /// info, warn, error, fatal, off, and their long forms) and <c>Onnn</c> turns logging via generic
+    /// messages on or off, which is what makes the log visible in the web interface
+    /// </para>
     /// </remarks>
     private async ValueTask<Message> HandleDebugLevelAsync(Commands.Code code, CancellationToken cancellationToken)
     {
@@ -1346,54 +1354,136 @@ internal partial class MCodeHandler(
 
         if (code.TryGetInt('P', out int pParam) && pParam == -1)
         {
-            bool seen = false;
-            if (code.TryGetString('S', out string? levelString))
+            return SetLogLevel(code);
+        }
+
+        bool seen = false;
+        if (code.TryGetUInt('F', out uint bufferSize))
+        {
+            // DuetControlServer writes its debug output to its log, so there is no debug buffer to size
+            if ((bufferSize & (bufferSize - 1)) != 0)
             {
-                // Parse the log level using shared helper that supports short aliases
-                if (LogLevelHelper.TryParseLogLevel(levelString, out LogLevel level))
+                return new Message(MessageType.Error, "F must be a power of 2");
+            }
+            seen = true;
+        }
+
+        // D gives the flags; without it S0 means none and S1 the default ones
+        ushort flags = 0;
+        if (code.TryGetUInt('D', out uint dParam, max: ushort.MaxValue))
+        {
+            flags = (ushort)dParam;
+            seen = true;
+        }
+        else if (code.TryGetUInt('S', out uint sParam))
+        {
+            flags = (sParam != 0) ? DebugFlags.DefaultFlags : (ushort)0;
+            seen = true;
+        }
+
+        DebugModule? module = null;
+        if (code.TryGetEnum('P', out DebugModule pModule))
+        {
+            module = pModule;
+            seen = true;
+        }
+
+        if (seen)
+        {
+            if (module is DebugModule selected)
+            {
+                debugFlags.Set(selected, flags);
+            }
+            else if (flags != 0)
+            {
+                // Repetier Host sends M111 S1 to turn on its echo, which must not turn on every module
+                return new Message(MessageType.Error, "Use P parameter to specify which module to debug");
+            }
+            else
+            {
+                debugFlags.Clear();
+            }
+        }
+        return new Message(MessageType.Success, ReportDebugSettings());
+    }
+
+    /// <summary>
+    /// The <c>M111</c> report: the modules debugging is on for, with their flags, then the rest
+    /// </summary>
+    /// <returns>The report</returns>
+    /// <remarks>RepRapFirmware's <c>RepRap::ReportDebugSettings</c></remarks>
+    private string ReportDebugSettings()
+    {
+        StringBuilder report = new("Debugging on for modules:");
+        foreach (DebugModule module in DebugFlags.Modules)
+        {
+            ushort flags = debugFlags.Get(module);
+            if (flags != 0)
+            {
+                report.Append(CultureInfo.InvariantCulture, $" {module}({(int)module} - 0x{flags:x})");
+            }
+        }
+
+        report.Append("\nDebugging off for modules:");
+        foreach (DebugModule module in DebugFlags.Modules)
+        {
+            if (debugFlags.Get(module) == 0)
+            {
+                report.Append(CultureInfo.InvariantCulture, $" {module}({(int)module})");
+            }
+        }
+        return report.ToString();
+    }
+
+    /// <summary>
+    /// M111 P-1: set DuetControlServer's log level, or report it
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <returns>The result</returns>
+    private Message SetLogLevel(Commands.Code code)
+    {
+        bool seen = false;
+        if (code.TryGetString('S', out string? levelString))
+        {
+            // Parse the log level using shared helper that supports short aliases
+            if (LogLevelHelper.TryParseLogLevel(levelString, out LogLevel level))
+            {
+                // Writing settings.Value.LogLevel is all that's needed: the dynamic
+                // logging filter in Program.cs reads it directly on every IsEnabled() call.
+                settings.Value.LogLevel = level;
+                logger.LogInformation("Log level changed to {Level}", level);
+                seen = true;
+            }
+            else
+            {
+                return new Message(MessageType.Error, $"Invalid log level '{levelString}'. Valid values: {LogLevelHelper.ValidLogLevels}");
+            }
+        }
+        if (code.TryGetBool('O', out bool oParam))
+        {
+            if (oParam)
+            {
+                if (_messageLoggerProvider == null)
                 {
-                    // Writing settings.Value.LogLevel is all that's needed: the dynamic
-                    // logging filter in Program.cs reads it directly on every IsEnabled() call.
-                    settings.Value.LogLevel = level;
-                    logger.LogInformation("Log level changed to {Level}", level);
-                    seen = true;
+                    // Only add this provider once and don't allow higher log level than debug, else we may get recursion
+                    LogLevel minimumLevel = settings.Value.LogLevel > LogLevel.Trace ? settings.Value.LogLevel : LogLevel.Debug;
+                    _messageLoggerProvider = new MessageLoggerProvider(model, minimumLevel);
+                    loggerFactory.AddProvider(_messageLoggerProvider);
                 }
                 else
                 {
-                    return new Message(MessageType.Error, $"Invalid log level '{levelString}'. Valid values: {LogLevelHelper.ValidLogLevels}");
+                    _messageLoggerProvider.Enabled = true;
                 }
             }
-            if (code.TryGetBool('O', out bool oParam))
+            else if (_messageLoggerProvider is not null)
             {
-                if (oParam)
-                {
-                    if (_messageLoggerProvider == null)
-                    {
-                        // Only add this provider once and don't allow higher log level than debug, else we may get recursion
-                        LogLevel minimumLevel = settings.Value.LogLevel > LogLevel.Trace ? settings.Value.LogLevel : LogLevel.Debug;
-                        _messageLoggerProvider = new MessageLoggerProvider(model, minimumLevel);
-                        loggerFactory.AddProvider(_messageLoggerProvider);
-                    }
-                    else
-                    {
-                        _messageLoggerProvider.Enabled = true;
-                    }
-                }
-                else if (_messageLoggerProvider is not null)
-                {
-                    // The logger factory offers no way to remove the provider again, so just disable its output
-                    _messageLoggerProvider.Enabled = false;
-                }
-                seen = true;
+                // The logger factory offers no way to remove the provider again, so just disable its output
+                _messageLoggerProvider.Enabled = false;
             }
-
-            if (seen)
-            {
-                return new Message();
-            }
-            return new Message(MessageType.Success, $"Current DCS log level: {settings.Value.LogLevel}");
+            seen = true;
         }
-        return new Message(MessageType.Success, $"Current DCS log level: {settings.Value.LogLevel}");
+
+        return seen ? new Message() : new Message(MessageType.Success, $"Current DCS log level: {settings.Value.LogLevel}");
     }
 
     /// <summary>

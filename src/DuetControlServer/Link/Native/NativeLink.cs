@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetControlServer.Link.Protocol.Shared;
+using DuetControlServer.Utility;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -36,7 +37,8 @@ namespace DuetControlServer.Link.Native;
 /// </remarks>
 /// <param name="logger">Logger instance</param>
 /// <param name="settings">Settings</param>
-public sealed class NativeLink(ILogger<NativeLink> logger, IOptions<Settings> settings) : IDisposable
+/// <param name="debugFlags">The M111 debug flags, which the native motion engine reads too</param>
+public sealed class NativeLink(ILogger<NativeLink> logger, IOptions<Settings> settings, DebugFlags debugFlags) : IDisposable
 {
     /// <summary>
     /// Size of the buffer used to receive error messages from the native side
@@ -182,6 +184,8 @@ public sealed class NativeLink(ILogger<NativeLink> logger, IOptions<Settings> se
                 _handle = IntPtr.Zero;
                 throw new InvalidOperationException($"Failed to connect to controller over {transport}: {error}");
             }
+
+            FollowDebugFlags();
 
             ProtocolVersion = NativeMethods.DuetRT_GetProtocolVersion(_handle);
             logger.LogInformation("Connected to controller over {Transport} (protocol version {ProtocolVersion})", transport, ProtocolVersion);
@@ -984,10 +988,37 @@ public sealed class NativeLink(ILogger<NativeLink> logger, IOptions<Settings> se
     internal void SetProtocolVersion(int protocolVersion) => ProtocolVersion = protocolVersion;
 
     /// <summary>
+    /// Give the native library every module's debug flags now, and each change from now on
+    /// </summary>
+    private void FollowDebugFlags()
+    {
+        debugFlags.Changed -= SetNativeDebugFlags;
+        debugFlags.Changed += SetNativeDebugFlags;
+        foreach (DebugModule module in DebugFlags.Modules)
+        {
+            SetNativeDebugFlags(module, debugFlags.Get(module));
+        }
+    }
+
+    /// <summary>
+    /// Give the native library one module's debug flags
+    /// </summary>
+    /// <param name="module">The module</param>
+    /// <param name="flags">Its flags</param>
+    private void SetNativeDebugFlags(DebugModule module, ushort flags)
+    {
+        if (_handle != IntPtr.Zero && NativeMethods.DuetRT_MotionSetDebugFlags(_handle, (int)module, flags) == 0)
+        {
+            logger.LogWarning("The native library has no debug module {Module} ({Number})", module, (int)module);
+        }
+    }
+
+    /// <summary>
     /// Dispose this instance
     /// </summary>
     public void Dispose()
     {
+        debugFlags.Changed -= SetNativeDebugFlags;
         Stop();
         if (_handle != IntPtr.Zero)
         {

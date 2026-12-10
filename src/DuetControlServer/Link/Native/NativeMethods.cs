@@ -394,6 +394,16 @@ internal static partial class NativeMethods
     internal static partial void DuetRT_MotionResetStats(IntPtr handle);
 
     /// <summary>
+    /// Set the debug flags of one M111 module
+    /// </summary>
+    /// <param name="handle">Interface handle</param>
+    /// <param name="module">Module, numbered as <c>M111 P</c> numbers it</param>
+    /// <param name="flags">Its flags</param>
+    /// <returns>1 if the native library has the module, 0 if not</returns>
+    [LibraryImport(LibraryName)]
+    internal static partial int DuetRT_MotionSetDebugFlags(IntPtr handle, int module, uint flags);
+
+    /// <summary>
     /// Push the machine description down to the motion engine
     /// </summary>
     /// <param name="handle">Interface handle</param>
