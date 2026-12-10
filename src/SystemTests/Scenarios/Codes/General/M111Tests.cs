@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DuetControlServer.Link.Protocol.CanMessages;
+using DuetControlServer.Link.Protocol.FirmwareRequests;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
 using DuetControlServer.Utility;
@@ -320,5 +321,107 @@ public class M111Tests : BenchFixture
             Assert.That(logged, Has.None.StartsWith("Endstop stopped "));
             Assert.That(logged, Has.None.StartsWith("Concluded "));
         });
+    }
+
+    /// <summary>The fan port of the CAN debug scenarios</summary>
+    private static readonly string FanPort = Expansion.Out(Machines.DriverBoard, 3);
+
+    /// <summary>What the driver board answers the fan's creation with</summary>
+    private const string FanReply = "fan created";
+
+    /// <summary>Lines logged at Information that start with a prefix</summary>
+    private static List<string> Logged(string prefix) =>
+        [.. CapturedLog.Messages(LogLevel.Information).Where(line => line.StartsWith(prefix))];
+
+    /// <summary>
+    /// M111 P17 S1 makes a CAN request log what it carries, the controller's acknowledgement of it, and
+    /// the reply's fragment and the reply it completes, each decoded
+    /// </summary>
+    /// <remarks>
+    /// RRF CanInterface::SendRequestAndGetCustomReply prints each received reply buffer under
+    /// reprap.Debug(Module::CAN), as raw bytes ("Rx1:"). DSF decodes what it prints, and prints what it
+    /// sends as well, because that is what tells a user what the board was asked to do. Any CAN flag
+    /// turns it on, as in RRF
+    /// </remarks>
+    [Test]
+    public async Task CanDebugLogsARequestAndItsReply()
+    {
+        await using Bench bench = await Bench.With().WithController(c => c.ReportWith<CanMessageM950Fan>(FanReply)).StartAsync();
+        Assert.That(await bench.Host.ExecuteCodeAsync("M111 P17 S1"), Reply.IsSuccess("CAN(17 - 0xff)"));
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{FanPort}\""), Reply.IsSuccess(FanReply));
+        (byte board, CanMessageM950Fan sent) = bench.CanMaster.LastCanMessage<CanMessageM950Fan>();
+
+        string request = $" to {board}: M950Fan, reply StandardReply, request id 0x7FF for the controller to replace: ";
+        string? tx = Logged("CAN tx ").FirstOrDefault(line => line.Contains(request));
+        Assert.That(tx, Is.Not.Null, "the request is logged with the reply it expects and the placeholder request id");
+        string token = tx![7..tx.IndexOf(' ', 7)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(board, Is.EqualTo(Machines.DriverBoard));
+            Assert.That(tx, Does.Contain($": {{\"F\":{sent.F},").And.Contain($",\"C\":\"{sent.C}\","), "and its parameters decoded");
+            Assert.That(Logged($"CAN tx {token}: "), Is.EqualTo(new[] { $"CAN tx {token}: controller reports Ok" }),
+                        "the controller's acknowledgement");
+            Assert.That(Logged($"CAN rx {token} from {board}: StandardReply fragment 0: "),
+                        Has.One.Contains($"\"TextString\":\"{FanReply}\"").And.Contains("\"ResultCode\":\"Ok\""),
+                        "the reply's one fragment decoded");
+            Assert.That(Logged($"CAN rx {token} from {board}: StandardReply complete"),
+                        Is.EqualTo(new[] { $"CAN rx {token} from {board}: StandardReply complete, result Ok, extra 0, text \"{FanReply}\"" }),
+                        "and the reply it completes");
+        });
+    }
+
+    /// <summary>With M111 P17 S1, a send the controller could not make is logged with what it reported</summary>
+    [Test]
+    public async Task CanDebugLogsASendTheControllerRefused()
+    {
+        await using Bench bench = await Bench.StartAsync();
+        await bench.Host.ExecuteCodeAsync("M111 P17 S1");
+        bench.CanMaster.ScriptCanSendStatus(CanStatus.ResponseTimeout);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{FanPort}\""), Reply.IsError(CodeErrors.CanResponseTimeout(Machines.DriverBoard)));
+
+        string tx = Logged("CAN tx ").First(line => line.Contains(": M950Fan, "));
+        string token = tx[7..tx.IndexOf(' ', 7)];
+        Assert.Multiple(() =>
+        {
+            Assert.That(Logged($"CAN tx {token}: "), Is.EqualTo(new[] { $"CAN tx {token}: controller reports ResponseTimeout" }));
+            Assert.That(Logged($"CAN rx {token} "), Is.Empty, "no reply arrives");
+        });
+    }
+
+    /// <summary>With M111 P17 S1, a message a board sends unasked is logged decoded</summary>
+    /// <remarks>RRF CanReceiverLoop prints each received request buffer under reprap.Debug(Module::CAN) ("Rx0:")</remarks>
+    [Test]
+    public async Task CanDebugLogsAnUnsolicitedMessage()
+    {
+        await using Bench bench = await Bench.StartAsync();
+        await bench.Host.ExecuteCodeAsync("M111 P17 S1");
+
+        const short rpm = 1234;
+        bench.CanMaster.InjectFansReport(Machines.DriverBoard, 0, 0.5f, rpm);
+
+        string prefix = $"CAN rx from {Machines.DriverBoard}: FansReport: ";
+        await bench.CanMaster.WaitUntilAsync(() => Logged(prefix).Count > 0, 10_000, "the fans report logged");
+        Assert.That(Logged(prefix), Has.One.Contains($"\"Rpm\":{rpm}"));
+    }
+
+    /// <summary>Once M111 P17 S0 has turned the CAN flags off again, none of it is logged</summary>
+    [Test]
+    public async Task NoCanDebugOnceTheFlagsAreCleared()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, XEndstop).StartRelativeAsync();
+        await bench.Host.ExecuteCodeAsync("M111 P17 S1");
+        await bench.Host.ExecuteCodeAsync("M111 P17 S0");
+
+        await bench.Host.ExecuteCodeAsync($"M950 F0 C\"{FanPort}\"");
+        const short rpm = 1234;
+        bench.CanMaster.InjectFansReport(Machines.DriverBoard, 0, 0.5f, rpm);
+        await bench.Host.WaitForModelAsync(model => model.Fans[0]!.Rpm, rpm, "fans[0].rpm");
+        await HomeXAsync(bench);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.That(Logged("CAN "), Is.Empty);
     }
 }

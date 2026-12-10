@@ -462,6 +462,7 @@ internal sealed class LinkService(
         for (int i = 0; i < sent.Count; i++)
         {
             CanMessageSentEntry entry = MemoryMarshal.Read<CanMessageSentEntry>(entries[(i * Marshal.SizeOf<CanMessageSentEntry>())..]);
+            debugFlags.Log(logger, DebugModule.CAN, $"CAN tx {entry.TxToken}: controller reports {(CanStatus)entry.Status}");
             linkInterface.CompleteCanMessageSent(entry.TxToken, (CanStatus)entry.Status);
         }
     }
@@ -755,12 +756,14 @@ internal sealed class LinkService(
             // controller could not send, or gave up waiting on, is answered on the acknowledgement ring
             // instead and never reaches this point
             CanFragment fragment = CanFragmentation.Parse(msgType, payload);
-            logger.LogDebug("Received CAN response fragment {FragmentNumber} of type {MsgType} from address {SrcAddress} ({Length} bytes, result {ResultCode}, more follows: {MoreFollows})", fragment.Number, msgType, srcAddress, fragment.Content.Length, fragment.ResultCode, fragment.MoreFollows);
+            debugFlags.Log(logger, DebugModule.CAN,
+                $"CAN rx {txToken} from {srcAddress}: {msgType} fragment {fragment.Number}{(fragment.MoreFollows ? ", more follows" : "")}: {CanDebug.Payload(msgType, payload)}");
             request.AddFragment(in fragment);
             if (!fragment.MoreFollows)
             {
                 request.SetResult(msgType, srcAddress);
                 linkInterface.CanRequests.Remove(request);
+                debugFlags.Log(logger, DebugModule.CAN, $"CAN rx {txToken} from {srcAddress}: {CanDebug.Reply(request)}");
             }
         }
     }
@@ -774,7 +777,7 @@ internal sealed class LinkService(
     /// <param name="payload">CAN payload</param>
     private void HandleUnsolicitedCanMessage(CanMessageType msgType, byte srcAddress, byte flags, byte[] payload)
     {
-        logger.LogTrace("Received unsolicited CAN message of type {MsgType} from address {SrcAddress} ({Length} bytes)", msgType, srcAddress, payload.Length);
+        debugFlags.Log(logger, DebugModule.CAN, $"CAN rx from {srcAddress}: {msgType}: {CanDebug.Payload(msgType, payload)}");
 
         // The status reports the expansion boards broadcast are decoded and applied to the object
         // model on the board manager's own task, so nothing is deserialized on this thread
