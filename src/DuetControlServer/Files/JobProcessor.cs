@@ -755,8 +755,10 @@ public class JobProcessor : BackgroundService, IAsyncDiagnostics
                 {
                     _logger.LogInformation("Starting file print");
 
-                    // The file input reader always starts un-forked, mirroring RRF's ExecuteAll at the start of a print
+                    // The file input reader always starts un-forked and on motion system 0, mirroring RRF at the start of a print.
+                    // A job that was cancelled may have left another motion system selected
                     _codeProcessor.SetFileStreamsForked(false);
+                    _codeProcessor.SetCommandedQueue(CodeChannel.File, 0);
 
                     // Start the main job
                     Task fileTask = DoFilePrint(_file);

@@ -553,9 +553,22 @@ public sealed partial class LinkInterface(
     /// <exception cref="InvalidOperationException">Not connected over SPI</exception>
     public async Task AbortAllAsync(CodeChannel channel, CancellationToken cancellationToken = default)
     {
+        // Only the wait for the channel is cancellable. The abort must run to its end under the lock, and the token of the caller
+        // is usually that of a code from the job, which the abort itself cancels
         using (await channels[channel].LockAsync(cancellationToken))
         {
-            await channels[channel].AbortAllFilesAsync().WaitAsync(cancellationToken);
+            await channels[channel].AbortAllFilesAsync();
+        }
+
+        // Aborting a job channel aborts the job, and a forked job has a second stream. Its buffered codes are never answered
+        // once the firmware has stopped reading the job, so the job would not end unless that channel is aborted as well
+        if (channel is CodeChannel.File or CodeChannel.File2)
+        {
+            CodeChannel otherChannel = (channel == CodeChannel.File) ? CodeChannel.File2 : CodeChannel.File;
+            using (await channels[otherChannel].LockAsync(CancellationToken.None))
+            {
+                await channels[otherChannel].AbortAllFilesAsync();
+            }
         }
     }
 
