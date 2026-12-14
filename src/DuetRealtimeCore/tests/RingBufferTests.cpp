@@ -313,6 +313,36 @@ static void TestKeepFreeLeavesRoomForOthers()
 	CHECK(read == accepted + others, "every accepted record reads back");
 }
 
+// A record with a reserve that has to wrap gives up the skipped end of the buffer too, which the
+// reserve has to count
+static void TestKeepFreeCountsTheSkippedEnd()
+{
+	constexpr size_t capacity = 1024;
+	constexpr size_t keepFree = 256;
+	RingBuffer r(capacity);
+	const std::string small(156, 's');
+	for (int i = 0; i < 4; ++i)
+	{
+		CHECK(r.Write(Bytes(small)), "the backlog is written");
+	}
+	std::string out;
+	for (int i = 0; i < 3; ++i)
+	{
+		CHECK(ReadOne(r, out), "part of the backlog is read");
+	}
+
+	// One record left, with 380 bytes free at the end and 476 at the start: this one only fits at the
+	// start, and would leave 76 bytes for the producers the reserve is for
+	const std::string large(396, 'd');
+	const ByteSpan fragments[1] = {Bytes(large)};
+	CHECK(!r.WriteScattered(fragments, keepFree), "a wrap that would eat into the reserve is refused");
+	CHECK(r.WriteScattered(fragments), "the same record without a reserve wraps");
+
+	CHECK(ReadOne(r, out) && out == small, "the backlog reads back first");
+	CHECK(ReadOne(r, out) && out == large, "then the wrapped record");
+	CHECK(r.IsEmpty(), "and nothing else");
+}
+
 int main()
 {
 	TestBasicFraming();
@@ -322,6 +352,7 @@ int main()
 	TestFullRingRejects();
 	TestBytesFreeSurvivesWrap();
 	TestKeepFreeLeavesRoomForOthers();
+	TestKeepFreeCountsTheSkippedEnd();
 	TestThreadedSoak();
 	return TestSupport::Summarise("ring buffer");
 }

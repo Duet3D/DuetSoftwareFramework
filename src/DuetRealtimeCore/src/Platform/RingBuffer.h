@@ -212,34 +212,37 @@ namespace Duet::Sbc
 			size_t head = m_head.load(std::memory_order_relaxed);
 			const size_t tail = m_tail.load(std::memory_order_acquire);
 
-			const size_t used = (head >= tail) ? head - tail : capacity - tail + head;
-			if (keepFree != 0 && used + needed + keepFree + kHeaderSize > capacity)
-			{
-				m_dropped.fetch_add(1, std::memory_order_relaxed);
-				return false;
-			}
-
+			// Not enough contiguous room at the end. If the reader has moved past offset 0 the record can go
+			// at the start, with the rest of the end marked skippable.
+			bool wrap = false;
 			if (FreeContiguous(head, tail) < needed)
 			{
-				// Not enough contiguous room at the end. If the reader has moved past offset 0 we can
-				// mark the remainder skippable and restart from the beginning.
-				if (head >= tail && tail > kHeaderSize && (head + kHeaderSize) <= capacity)
-				{
-					const uint32_t marker = kSkipMarker;
-					std::memcpy(m_buffer.data() + head, &marker, kHeaderSize);
-					m_head.store(0, std::memory_order_release);
-					head = 0;
-					if (FreeContiguous(head, tail) < needed)
-					{
-						m_dropped.fetch_add(1, std::memory_order_relaxed);
-						return false;
-					}
-				}
-				else
+				if (head < tail || tail <= kHeaderSize || head + kHeaderSize > capacity || FreeContiguous(0, tail) < needed)
 				{
 					m_dropped.fetch_add(1, std::memory_order_relaxed);
 					return false;
 				}
+				wrap = true;
+			}
+
+			if (keepFree != 0)
+			{
+				// A wrap gives up the skipped end of the buffer as well as the record's own bytes
+				const size_t used = (head >= tail) ? head - tail : capacity - tail + head;
+				const size_t skipped = wrap ? capacity - head : 0;
+				if (used + skipped + needed + keepFree + kHeaderSize > capacity)
+				{
+					m_dropped.fetch_add(1, std::memory_order_relaxed);
+					return false;
+				}
+			}
+
+			if (wrap)
+			{
+				const uint32_t marker = kSkipMarker;
+				std::memcpy(m_buffer.data() + head, &marker, kHeaderSize);
+				m_head.store(0, std::memory_order_release);
+				head = 0;
 			}
 
 			const auto recordLength = static_cast<uint32_t>(payload);
