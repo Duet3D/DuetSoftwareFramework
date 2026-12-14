@@ -119,6 +119,15 @@ internal sealed class JobController : BackgroundService, IAsyncDiagnostics
     public bool IsSimulating(DuetAPI.Commands.Code code) => code.IsFromFileChannel && State.IsSimulating;
 
     /// <summary>
+    /// Whether the machine is simulating, by M37 S or by a simulated job
+    /// </summary>
+    /// <param name="simulationMode">The planner's M37 S mode, read under its lock</param>
+    /// <returns>True while simulating</returns>
+    /// <remarks>RepRapFirmware's <c>GCodes::IsSimulating</c> as the machine's own state asks it, whichever channel a code came on</remarks>
+    public bool IsMachineSimulating(Motion.SimulationMode simulationMode)
+        => simulationMode != Motion.SimulationMode.Off || State.IsSimulating;
+
+    /// <summary>
     /// Token cancelled when the run that is going ends, after every stream has closed
     /// </summary>
     /// <remarks>

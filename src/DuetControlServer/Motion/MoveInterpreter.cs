@@ -581,6 +581,23 @@ internal sealed class MoveInterpreter(
         => input?.DistanceUnit == DistanceUnit.Inch ? MmPerInch : 1.0f;
 
     /// <summary>
+    /// Whether G68 rotation applies to a code's X and Y
+    /// </summary>
+    /// <param name="move">The move model</param>
+    /// <param name="code">The code</param>
+    /// <param name="input">The channel's interpreter state</param>
+    /// <returns>True if the coordinates are rotated</returns>
+    /// <remarks>
+    /// RepRapFirmware's <c>ms.g68Angle != 0.0 &amp;&amp; gb.DoingCoordinateRotation()</c>: not under G53, in a system
+    /// macro or outside the XY plane. TODO one motion system per channel, which needs M596
+    /// </remarks>
+    public static bool IsRotating(Move move, DuetAPI.Commands.Code code, InputChannel? input)
+        => move.MotionSystems.Count > 0 && move.MotionSystems[0].Rotation.Angle != 0.0f
+           && !code.Flags.HasFlag(CodeFlags.EnforceAbsolutePosition)
+           && !code.Flags.HasFlag(CodeFlags.IsFromSystemMacro)
+           && (input?.SelectedPlane ?? 0) == 0;
+
+    /// <summary>
     /// How much of the code about to be built has already been done, 0..1
     /// </summary>
     /// <param name="code">The code</param>
@@ -881,6 +898,55 @@ internal sealed class MoveInterpreter(
             }
             throw new GCodeException("Target position not reachable from current position");
         }
+    }
+
+    /// <summary>
+    /// Redefine where the named axes are without moving anything (G92)
+    /// </summary>
+    /// <param name="axesIncluded">Axes whose user position the caller has just set, as a bitmap</param>
+    /// <returns>The axes whose machine coordinates were set, as a bitmap</returns>
+    /// <remarks>
+    /// <para>
+    /// RepRapFirmware's <c>GCodes::SetPositions</c> once it has read the code: the tool transform, the limits, and
+    /// <c>MovementState::SetNewPositionOfOwnedAxes</c>, which puts the position through skew and mesh compensation on
+    /// its way to the motors. Only the axes the named coordinates decide take a new machine coordinate, where
+    /// RepRapFirmware transforms every axis again (rrf-differences.md, QUESTIONS.md 29).
+    /// </para>
+    /// <para>
+    /// The caller must hold the object model write lock and the planner lock, and pushes the result to the engine and
+    /// publishes it
+    /// </para>
+    /// </remarks>
+    public uint SetPosition(uint axesIncluded)
+    {
+        int numAxes = Parameters.SharedAxisCount(model.Move);
+        Tool? tool = currentTool();
+        uint positioned = ToolTransform.AxesPositionedBy(tool, model.Move, axesIncluded);
+
+        Span<float> coords = stackalloc float[MotionLimits.MaxAxes];
+        state.Coords.CopyTo(coords);
+        ToolTransform.Apply(tool, model.Move, state, coords, numAxes, axesIncluded);
+        for (int axis = 0; axis < numAxes; axis++)
+        {
+            if ((positioned & (1u << axis)) != 0)
+            {
+                state.Coords[axis] = coords[axis];
+            }
+        }
+
+        LimitPositionResult limited = Parameters.Geometry.LimitPosition(
+            state.Coords.AsSpan(0, numAxes), ReadOnlySpan<float>.Empty, numAxes, positioned,
+            isCoordinated: false, model.Move.LimitAxes);
+        if (limited != LimitPositionResult.Ok)
+        {
+            // The user position follows the limited machine position, as RepRapFirmware's ToolOffsetInverseTransform
+            SyncInterpreterToCoords();
+        }
+
+        state.Coords.AsSpan(0, numAxes).CopyTo(coords);
+        AxisAndBedTransform(coords, tool, numAxes);
+        builder.SetAxisPositions(coords[..numAxes]);
+        return positioned;
     }
 
     /// <summary>

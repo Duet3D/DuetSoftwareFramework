@@ -1044,9 +1044,8 @@ internal partial class MCodeHandler(
             bool simulating;
             using (planner.Lock())
             {
-                simulating = planner.SimulationMode != Motion.SimulationMode.Off;
+                simulating = jobController.IsMachineSimulating(planner.SimulationMode);
             }
-            simulating |= jobController.State.IsSimulating;
 
             // TODO the move time and the other time are what a simulation has accumulated, which DSF does not time yet
             return new Message(MessageType.Success,
