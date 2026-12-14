@@ -463,17 +463,26 @@ internal sealed class MoveInterpreter(
     {
         raw.Coords.AsSpan(0, numAxes).CopyTo(raw.UntransformedCoords);
         raw.UntransformedAxes = numAxes;
+        AxisAndBedTransform(raw.Coords, movementTool, numAxes);
+    }
 
-        AxisSkew.Apply(movementTool, model.Move, raw.Coords, numAxes);
-
-        if (bedCompensation.AppliesTo(raw, numAxes))
+    /// <summary>
+    /// Apply the skew and the height map to a position
+    /// </summary>
+    /// <param name="coords">Coordinates after the tool transform in, machine coordinates out</param>
+    /// <param name="movementTool">The tool whose axis map names X and Y for the skew</param>
+    /// <param name="numAxes">Number of axes to consider</param>
+    private void AxisAndBedTransform(Span<float> coords, Tool? movementTool, int numAxes)
+    {
+        AxisSkew.Apply(movementTool, model.Move, coords, numAxes);
+        if (bedCompensation.AppliesTo(coords, numAxes))
         {
-            bedCompensation.Apply(raw, numAxes);
+            bedCompensation.Apply(coords, numAxes);
         }
     }
 
     /// <summary>
-    /// Take the corrections <see cref="AxisAndBedTransform"/> applies back off a machine position
+    /// Take the corrections <see cref="AxisAndBedTransform(Span{float}, Tool?, int)"/> applies back off a machine position
     /// </summary>
     /// <param name="coords">Machine coordinates in, the coordinates the move was built in out</param>
     /// <param name="movementTool">The tool the transform was applied with</param>
@@ -682,7 +691,7 @@ internal sealed class MoveInterpreter(
             segments = Math.Max(1, (int)MathF.Round(MathF.Min(byLength, byTime)));
         }
 
-        if (bedCompensation.AppliesTo(raw, numAxes))
+        if (bedCompensation.AppliesTo(raw.Coords, numAxes))
         {
             (float axis0, float axis1) = bedCompensation.GridCoordinates(raw.Coords, numAxes);
             (float startAxis0, float startAxis1) = bedCompensation.GridCoordinates(start, numAxes);
