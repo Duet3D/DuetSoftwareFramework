@@ -56,6 +56,17 @@ public class CanDebugTests
     }
 
     [Test]
+    public void AStandardReplyShowsItsTextWithoutTheFramesPadding()
+    {
+        CanRequest request = new(CanMessageType.M950Fan, CanMessageType.StandardReply, 5, 1, false, FanPayload());
+        request.AddFragment(new CanFragment(0, false, 0, CodeResult.Ok, "fan created\0\0\0\0\0"u8));
+        request.AssembleReply(CanMessageType.StandardReply, 1);
+
+        Assert.That(CanDebug.Reply(request), Is.EqualTo("StandardReply complete, result Ok, extra 0, text \"fan created\""),
+                    "the text the code's reply carries");
+    }
+
+    [Test]
     public void AnyOtherReplyShowsItsResultOnly()
     {
         CanRequest request = new(CanMessageType.ReadInputsRequest, CanMessageType.ReadInputsReplyV1, 5, 1, false, [0, 0]);

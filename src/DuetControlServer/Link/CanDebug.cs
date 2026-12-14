@@ -62,7 +62,7 @@ internal static class CanDebug
     {
         string reply = $"{request.ResponseType} complete, result {request.ResultCode}";
         return request.ResponseType == CanMessageType.StandardReply
-            ? $"{reply}, extra {request.Extra}, text {JsonValue.Create(Encoding.UTF8.GetString(request.ResponsePayload)).ToJsonString(JsonOptions)}"
+            ? $"{reply}, extra {request.Extra}, text {JsonValue.Create(CanResponse.FromRequest(request).Text).ToJsonString(JsonOptions)}"
             : reply;
     }
 
