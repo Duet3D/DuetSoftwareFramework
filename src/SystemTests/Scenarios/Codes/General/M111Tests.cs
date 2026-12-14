@@ -241,10 +241,16 @@ public class M111Tests : BenchFixture
     /// <summary>The X endstop of the homing scenarios: a switch on the driver board's first input</summary>
     private static readonly string XEndstop = $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"";
 
+    /// <summary>Where the X homing move of the homing scenarios heads</summary>
+    private const float HomingTarget = -250;
+
+    /// <summary>The feed rate of the X homing move, in mm/min</summary>
+    private const float HomingFeedRate = 3000;
+
     /// <summary>Run one G1 H1 X homing move and stop it on its switch, returning the move's id</summary>
     private static async Task<uint> HomeXAsync(Bench bench)
     {
-        Task<string> homing = bench.Host.ExecuteCodeAsync("G1 H1 X-250 F3000");
+        Task<string> homing = bench.Host.ExecuteCodeAsync(string.Create(CultureInfo.InvariantCulture, $"G1 H1 X{HomingTarget} F{HomingFeedRate}"));
         await bench.CanMaster.WaitUntilAsync(
             () => bench.CanMaster.ScheduledMoves().Any(move => move.Has(ScheduleMoveFlags.CheckEndstops)), 20_000,
             "the homing move arriving armed");
@@ -280,8 +286,9 @@ public class M111Tests : BenchFixture
 
         Assert.Multiple(() =>
         {
-            Assert.That(logged, Has.Some.EqualTo($"Move {moveId} submitted to ring 0: G1 H1 (Homing) from X0.000 Y0.000 Z0.000 to X-250.000 Y0.000 Z0.000 "
-                                                 + $"at 50.0 mm/s, watching X: endstop 0.0 on board {Machines.DriverBoard} stops Group 0"),
+            Assert.That(logged, Has.Some.EqualTo(string.Create(CultureInfo.InvariantCulture,
+                                                     $"Move {moveId} submitted to ring 0: G1 H1 (Homing) from X0.000 Y0.000 Z0.000 to X{HomingTarget:F3} Y0.000 Z0.000 "
+                                                     + $"at {HomingFeedRate / 60:F1} mm/s, watching X: endstop 0.0 on board {Machines.DriverBoard} stops Group 0")),
                         "the move as it is handed to the engine");
             Assert.That(logged, Has.Some.EqualTo($"Arming X: InputPin endstop at the low end, not triggered; switch 0 on {Expansion.GpioIn(Machines.DriverBoard, 0)} active high, open"),
                         "the endstop the move arms and its state");
