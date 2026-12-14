@@ -64,6 +64,7 @@ public static class Program
                  csharpEnum.Emit(e))),
             .. schema.ConstantGroups.Select(g => (Path.Combine(repoRoot, g.OutputPath), csharpEnum.Emit(g))),
             (Path.Combine(csharpDir, "CanGenericMessages.g.cs"), csharpTables.EmitMessages()),
+            (Path.Combine(csharpDir, "CanFrameDecoder.g.cs"), new CSharpDecoderEmitter(schema).Emit()),
             (options.GetValueOrDefault("probe-out") ?? Path.Combine(repoRoot, "src/DuetCanMessage.SourceGenerators/generated/cpp/CanMessageLayoutProbe.cpp"),
              conformance.EmitCppProbe(facts)),
             (Path.Combine(repoRoot, "src/DuetCanMessage.SourceGenerators/generated/cpp/CanMessageBehaviourProbe.cpp"),
