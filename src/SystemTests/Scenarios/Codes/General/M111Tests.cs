@@ -371,12 +371,14 @@ public class M111Tests : BenchFixture
     /// the reply's fragment and the reply it completes, each decoded
     /// </summary>
     /// <remarks>
-    /// RRF CanInterface::SendRequestAndGetCustomReply prints each received reply buffer under
-    /// reprap.Debug(Module::CAN), as raw bytes ("Rx1:"). DSF decodes what it prints, and prints what it
-    /// sends as well, because that is what tells a user what the board was asked to do. Any CAN flag
-    /// turns it on, as in RRF
+    /// RRF's CanInterface::SendRequestAndGetCustomReply prints each received reply buffer under
+    /// reprap.Debug(Module::CAN) as raw bytes ("Rx1:", <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L929-L932">CanInterface.cpp</see>),
+    /// and prints nothing it sends. DSF decodes what it prints, and also prints each request and what the
+    /// controller reported for it, because that is what tells a user what the board was asked to do and
+    /// whether it got there. Any CAN flag turns it on, as in RRF
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task CanDebugLogsARequestAndItsReply()
     {
         await using Bench bench = await Bench.With().WithController(c => c.ReportWith<CanMessageM950Fan>(FanReply)).StartAsync();
@@ -425,8 +427,13 @@ public class M111Tests : BenchFixture
     }
 
     /// <summary>With M111 P17 S1, a message a board sends unasked is logged decoded</summary>
-    /// <remarks>RRF CanReceiverLoop prints each received request buffer under reprap.Debug(Module::CAN) ("Rx0:")</remarks>
+    /// <remarks>
+    /// RRF's CanReceiverLoop prints each received request buffer under reprap.Debug(Module::CAN) as raw
+    /// bytes ("Rx0:", <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1053-L1056">CanInterface.cpp</see>). DSF prints the message's fields,
+    /// decoded from the CAN schema, so the line can be read without the message layouts to hand
+    /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task CanDebugLogsAnUnsolicitedMessage()
     {
         await using Bench bench = await Bench.StartAsync();
@@ -445,10 +452,12 @@ public class M111Tests : BenchFixture
     /// controller: the move, its flags, and each driver with its steps and the input that stops it
     /// </summary>
     /// <remarks>
-    /// In RRF the main board builds the movement messages itself and does not print them. In DSF the
-    /// controller builds them from this packet, which is the last point DSF sees the move
+    /// In RRF the main board builds the movement messages itself and does not print them under
+    /// M111 P17. In DSF the controller builds them from this packet, which is the last point DSF sees
+    /// the move, so DSF prints the packet instead
     /// </remarks>
     [Test]
+    [RrfDifference]
     public async Task CanDebugLogsTheScheduledMove()
     {
         await using Bench bench = await Bench.With(Machines.Xyz, XEndstop).StartRelativeAsync();
@@ -458,6 +467,9 @@ public class M111Tests : BenchFixture
         ScheduledMove move = bench.CanMaster.ScheduledMoves().First(move => move.MoveId == moveId);
         ScheduleMoveDriver x = move.DriverFor(Machines.DriverBoard, Machines.XDriver)!.Value;
 
+        // The native lines travel through the event ring, which the dispatcher drains on its own thread
+        string driverLine = $"ScheduleMove {moveId} driver ";
+        await bench.CanMaster.WaitUntilAsync(() => Logged(driverLine).Count > 0, 10_000, "the scheduled move's driver logged");
         List<string> logged = Logged($"ScheduleMove {moveId} ");
         Assert.Multiple(() =>
         {
