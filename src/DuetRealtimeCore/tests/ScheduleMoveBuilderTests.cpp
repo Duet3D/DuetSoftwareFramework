@@ -12,6 +12,7 @@
 #include <CapturingLog.h>
 #include <TestSupport.h>
 
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -402,6 +403,44 @@ namespace
 			  "a packet too short to decode says so rather than reading past its end");
 	}
 
+	// The widest values each field can show still give one whole line: one DebugPrintf call is cut
+	// off at 256 characters, so the move line has to be written as several
+	void TestWidestMoveLineIsWhole() noexcept
+	{
+		ScheduleMoveHeader header{};
+		header.moveId = UINT32_MAX;
+		header.whenToExecute = UINT32_MAX;
+		header.accelClocks = UINT32_MAX;
+		header.steadyClocks = UINT32_MAX;
+		header.decelClocks = UINT32_MAX;
+		header.totalDistance = -123456.789F;
+		header.accelDistance = -123456.789F;
+		header.decelStartDistance = -123456.789F;
+		header.startSpeed = -1.0e-30F;
+		header.topSpeed = -1.0e-30F;
+		header.endSpeed = -1.0e-30F;
+		header.acceleration = -1.0e-30F;
+		header.deceleration = -1.0e-30F;
+		header.flags = static_cast<uint8_t>(ScheduleMoveFlags::UseInputShaping | ScheduleMoveFlags::UsePressureAdvance |
+											ScheduleMoveFlags::CheckEndstops | ScheduleMoveFlags::LastPacket);
+		header.numDrivers = 0;
+		uint8_t bytes[sizeof(header)];
+		memcpy(bytes, &header, sizeof(header));
+
+		CapturingLog log;
+		{
+			const Duet::Sbc::ThreadLogSink logTo(log);
+			Duet::Sbc::Motion::DebugPrintScheduleMove(bytes);
+		}
+
+		CHECK(log.lines.size() == 1, "the move is one line");
+		CHECK(log.lines.size() == 1 && log.lines[0].size() > 256, "longer than one DebugPrintf call can carry");
+		CHECK(log.lines.size() == 1 && log.lines[0].starts_with("ScheduleMove 4294967295 at 4294967295: "),
+			  "starting with the move");
+		CHECK(log.lines.size() == 1 &&
+				  log.lines[0].ends_with(" flags 0x0f shaping pressure-advance endstops last, 0 drivers"),
+			  "and ending with its flags and driver count");
+	}
 } // namespace
 
 int main()
@@ -417,5 +456,6 @@ int main()
 	TestPrintedPacket();
 	TestNothingPrintedWhenOff();
 	TestShortPacketIsReported();
+	TestWidestMoveLineIsWhole();
 	return TestSupport::Summarise("ScheduleMoveBuilder");
 }

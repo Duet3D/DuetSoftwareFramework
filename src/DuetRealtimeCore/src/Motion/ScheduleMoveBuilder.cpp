@@ -204,22 +204,24 @@ void Duet::Sbc::Motion::DebugPrintScheduleMove(std::span<const uint8_t> packet) 
 	memcpy(&header, packet.data(), sizeof(header));
 
 	const size_t driversCarried = (packet.size() - sizeof(header)) / sizeof(ScheduleMoveDriver);
-	DebugPrintf("ScheduleMove %" PRIu32 " at %" PRIu32 ": %" PRIu32 "+%" PRIu32 "+%" PRIu32 " clocks over %.3fmm"
-				" (accel to %.3f, decel from %.3f), v %.4e/%.4e/%.4e mm/clk, a %.4e/%.4e mm/clk^2,"
-				" flags 0x%02x%s%s%s%s, %u drivers\n",
+	// One line in several calls, because Emit cuts each call off at 256 characters
+	DebugPrintf("ScheduleMove %" PRIu32 " at %" PRIu32 ": %" PRIu32 "+%" PRIu32 "+%" PRIu32 " clocks",
 				header.moveId,
 				header.whenToExecute,
 				header.accelClocks,
 				header.steadyClocks,
-				header.decelClocks,
+				header.decelClocks);
+	DebugPrintf(" over %.3fmm (accel to %.3f, decel from %.3f),",
 				(double)header.totalDistance,
 				(double)header.accelDistance,
-				(double)header.decelStartDistance,
+				(double)header.decelStartDistance);
+	DebugPrintf(" v %.4e/%.4e/%.4e mm/clk, a %.4e/%.4e mm/clk^2,",
 				(double)header.startSpeed,
 				(double)header.topSpeed,
 				(double)header.endSpeed,
 				(double)header.acceleration,
-				(double)header.deceleration,
+				(double)header.deceleration);
+	DebugPrintf(" flags 0x%02x%s%s%s%s, %u drivers\n",
 				(unsigned int)header.flags,
 				((header.flags & ScheduleMoveFlags::UseInputShaping) != 0) ? " shaping" : "",
 				((header.flags & ScheduleMoveFlags::UsePressureAdvance) != 0) ? " pressure-advance" : "",
