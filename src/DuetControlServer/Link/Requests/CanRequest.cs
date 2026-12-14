@@ -125,11 +125,15 @@ public class CanRequest(CanMessageType messageType, CanMessageType replyType, us
     }
 
     /// <summary>
-    /// Store the reply metadata, assemble the buffered fragments and complete the task
+    /// Store the reply metadata and assemble the buffered fragments, without completing the task
     /// </summary>
     /// <param name="responseType">Actual type of the reply</param>
     /// <param name="srcAddress">Source address of the replying board</param>
-    public void SetResult(CanMessageType responseType, byte srcAddress)
+    /// <remarks>
+    /// <see cref="SetResult()"/> completes it, so that whatever the receiver does with the whole reply,
+    /// such as logging it, happens before the code waiting on it carries on
+    /// </remarks>
+    public void AssembleReply(CanMessageType responseType, byte srcAddress)
     {
         ResponseType = responseType;
         SrcAddress = srcAddress;
@@ -140,12 +144,11 @@ public class CanRequest(CanMessageType messageType, CanMessageType replyType, us
             assembled.Write(fragment);
         }
         ResponsePayload = assembled.ToArray();
-
-        _tcs.TrySetResult();
     }
 
     /// <summary>
-    /// Complete a request for which no reply is expected
+    /// Complete the request: one for which no reply is expected, or one whose reply
+    /// <see cref="AssembleReply"/> has put together
     /// </summary>
     public void SetResult() => _tcs.TrySetResult();
 

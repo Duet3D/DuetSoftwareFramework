@@ -168,7 +168,9 @@ public class CanMessages
             request.AddFragment(in fragment);
         }
 
-        request.SetResult(CanMessageType.StandardReply, srcAddress: 7);
+        request.AssembleReply(CanMessageType.StandardReply, srcAddress: 7);
+        Assert.That(request.Task.IsCompleted, Is.False, "assembling the reply leaves the request for the receiver to complete");
+        request.SetResult();
 
         Assert.That(request.Task.IsCompletedSuccessfully, Is.True);
         Assert.That(request.ResultCode, Is.EqualTo(CodeResult.Ok));
@@ -182,7 +184,7 @@ public class CanMessages
         CanRequest request = new(CanMessageType.Reset, CanMessageType.StandardReply, txToken: 1, dstAddress: 0, isResponse: false, requestPayload: []);
         request.AddFragment(new CanFragment(0, true, 1, CodeResult.Ok, "ab"u8));
         request.AddFragment(new CanFragment(0, false, 2, CodeResult.Error, "XY"u8));  // duplicate fragment number -- ignored
-        request.SetResult(CanMessageType.StandardReply, srcAddress: 0);
+        request.AssembleReply(CanMessageType.StandardReply, srcAddress: 0);
 
         Assert.That(Encoding.UTF8.GetString(request.ResponsePayload), Is.EqualTo("ab"));
         Assert.That(request.Extra, Is.EqualTo(1), "the duplicate must not overwrite the answer either");
@@ -204,7 +206,7 @@ public class CanMessages
 
         // A later fragment carries no answer, so it must not clear the one the first fragment gave
         request.AddFragment(new CanFragment(1, false, 0, CodeResult.Ok, "text"u8));
-        request.SetResult(CanMessageType.StandardReply, srcAddress: 0);
+        request.AssembleReply(CanMessageType.StandardReply, srcAddress: 0);
         Assert.That(request.Extra, Is.EqualTo(1));
     }
 

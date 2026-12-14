@@ -750,9 +750,10 @@ internal sealed class LinkService(
             request.AddFragment(in fragment);
             if (!fragment.MoreFollows)
             {
-                request.SetResult(msgType, srcAddress);
+                request.AssembleReply(msgType, srcAddress);
                 linkInterface.CanRequests.Remove(request);
                 debugFlags.Log(logger, DebugModule.CAN, $"CAN rx {txToken} from {srcAddress}: {CanDebug.Reply(request)}");
+                request.SetResult();
             }
         }
     }

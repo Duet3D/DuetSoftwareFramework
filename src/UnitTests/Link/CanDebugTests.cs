@@ -49,7 +49,7 @@ public class CanDebugTests
         CanRequest request = new(CanMessageType.M950Fan, CanMessageType.StandardReply, 5, 1, false, FanPayload());
         request.AddFragment(new CanFragment(0, true, 4, CodeResult.Warning, "first \""u8));
         request.AddFragment(new CanFragment(1, false, 0, CodeResult.Warning, "line\nsecond"u8));
-        request.SetResult(CanMessageType.StandardReply, 1);
+        request.AssembleReply(CanMessageType.StandardReply, 1);
 
         Assert.That(CanDebug.Reply(request),
                     Is.EqualTo("StandardReply complete, result Warning, extra 4, text \"first \\\"line\\nsecond\""));
@@ -60,7 +60,7 @@ public class CanDebugTests
     {
         CanRequest request = new(CanMessageType.ReadInputsRequest, CanMessageType.ReadInputsReplyV1, 5, 1, false, [0, 0]);
         request.AddFragment(new CanFragment(0, false, 0, CodeResult.Ok, [1, 2, 3]));
-        request.SetResult(CanMessageType.ReadInputsReplyV1, 1);
+        request.AssembleReply(CanMessageType.ReadInputsReplyV1, 1);
 
         Assert.That(CanDebug.Reply(request), Is.EqualTo("ReadInputsReplyV1 complete, result Ok"));
     }
