@@ -39,8 +39,8 @@
 namespace Duet::Sbc
 {
 
-	// Also a sink for the library's log output (Platform/Log.h): its own threads' and the motion thread's,
-	// and every other thread's if it is the first LinkService. It posts each line as a Log event
+	// Also a sink for the library's log output (Platform/Log.h): its own threads', the motion thread's and
+	// those of the managed threads calling the C API on its handle. It posts each line as a Log event
 	class LinkService final : private LogSink
 	{
 	  public:
@@ -133,7 +133,8 @@ namespace Duet::Sbc
 
 		Transport& Transfer() noexcept { return *m_transport; }
 
-		// Where the threads that serve this link send their log lines (Platform/Log.h ThreadLogSink)
+		// Where the threads that serve this link, or call the C API on its handle, send their log lines
+		// (Platform/Log.h ThreadLogSink)
 		LogSink& DebugLog() noexcept { return *this; }
 
 	  private:

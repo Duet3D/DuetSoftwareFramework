@@ -5,10 +5,10 @@
  *
  * The motion thread runs SCHED_FIFO, so it must not write to a file descriptor: a pipe nobody is
  * draining blocks, and blocking that thread is the failure this component exists to prevent. So the
- * output goes to a sink. A thread a handle owns sends its lines to that handle's LinkService through
- * ThreadLogSink; any other thread uses the process sink, which the first LinkService installs. The
- * LinkService posts each line to its inbound event ring, where DuetControlServer's dispatcher drains
- * it into its own log.
+ * output goes to a sink, chosen per thread with ThreadLogSink: the threads a handle owns for their
+ * lifetime, and a managed thread for the length of each C API call it makes on a handle, send their
+ * lines to that handle's LinkService. The LinkService posts each line to its inbound event ring, where
+ * DuetControlServer's dispatcher drains it into its own log.
  *
  * The motion sources write one line as several calls, so the text is gathered per thread and the
  * sink is handed whole lines, at the most severe level any part of the line was written at. With no
@@ -71,16 +71,9 @@ namespace Duet::Sbc
 		LogSink& operator=(LogSink&&) = default;
 	};
 
-	// Make `sink` the process sink, which receives the lines of every thread without a ThreadLogSink.
-	// False, and nothing changes, if another sink is installed already.
-	bool InstallLogSink(LogSink* sink) noexcept;
-
-	// Stop sending lines to `sink`, if it is the process sink; the lines go to stderr again
-	void RemoveLogSink(LogSink* sink) noexcept;
-
-	// Sends the calling thread's lines to `sink` for as long as it exists, in place of the process
-	// sink. For the threads a handle owns, so that their lines reach that handle's link whatever other
-	// handles the process has. The sink must outlive this.
+	// Sends the calling thread's lines to `sink` for as long as this exists, then back to where they
+	// went before. Per thread, so that each handle's lines reach its own link whatever other handles
+	// the process has. The sink must outlive this.
 	class ThreadLogSink
 	{
 	  public:

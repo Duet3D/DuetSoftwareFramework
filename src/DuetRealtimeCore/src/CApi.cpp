@@ -14,6 +14,7 @@
 #include <atomic>
 #include <cstring>
 #include <exception>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -84,6 +85,24 @@ namespace
 		return cfg;
 	}
 
+	// Sends what the calling thread logs during one call to the handle's link. The managed threads that
+	// call in have no ThreadLogSink of their own, and a process-wide sink would send one handle's lines
+	// to another's link
+	class LogToHandle
+	{
+	  public:
+		explicit LogToHandle(DuetRTHandle* h) noexcept
+		{
+			if (h != nullptr)
+			{
+				m_logTo.emplace(h->interface.DebugLog());
+			}
+		}
+
+	  private:
+		std::optional<Duet::Sbc::ThreadLogSink> m_logTo;
+	};
+
 } // namespace
 
 extern "C"
@@ -138,6 +157,7 @@ extern "C"
 
 	int32_t DuetRT_Connect(DuetRTHandle* h, char* errorBuf, int32_t errorBufLen)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr)
 			return -1;
 		try
@@ -159,12 +179,14 @@ extern "C"
 
 	void DuetRT_Start(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr)
 			h->interface.Start();
 	}
 
 	void DuetRT_Stop(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr)
 			h->interface.Stop();
 	}
@@ -173,6 +195,7 @@ extern "C"
 
 	int64_t DuetRT_QueueMessage(DuetRTHandle* h, uint32_t flags, const char* message, int32_t length)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr)
 			return -1;
 		const uint32_t seq = h->interface.QueueMessage(
@@ -191,6 +214,7 @@ extern "C"
 								   const uint8_t* payload,
 								   int32_t length)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr)
 			return -1;
 		const uint32_t seq =
@@ -207,6 +231,7 @@ extern "C"
 
 	int64_t DuetRT_QueueEnableCan(DuetRTHandle* h, int32_t enable, uint32_t requestId)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr)
 			return -1;
 		const uint32_t seq = h->interface.QueueEnableCan(enable != 0, requestId);
@@ -215,12 +240,14 @@ extern "C"
 
 	void DuetRT_RequestEmergencyStop(DuetRTHandle* h, uint32_t requestId)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr)
 			h->interface.RequestEmergencyStop(requestId);
 	}
 
 	void DuetRT_RequestReset(DuetRTHandle* h, uint32_t requestId)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr)
 			h->interface.RequestReset(requestId);
 	}
@@ -233,6 +260,7 @@ extern "C"
 										 uint16_t firmwareCrc16,
 										 uint32_t requestId)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || iapLength <= 0 || firmwareLength <= 0)
 			return -1;
 		return h->interface.RequestFirmwareUpdate({iap, static_cast<size_t>(iapLength)},
@@ -245,6 +273,7 @@ extern "C"
 
 	void DuetRT_RequestTransfer(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr)
 			h->interface.RequestTransfer();
 	}
@@ -253,6 +282,7 @@ extern "C"
 
 	int32_t DuetRT_PeekEvent(DuetRTHandle* h, const uint8_t** data, int32_t* length)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || data == nullptr || length == nullptr)
 			return 0;
 		const std::optional<Duet::Sbc::ByteSpan> record = h->interface.Inbound().Peek();
@@ -267,6 +297,7 @@ extern "C"
 
 	void DuetRT_ConsumeEvent(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr && h->interface.Inbound().Consume())
 		{
 			Duet::Sbc::Activity::EventConsumed();
@@ -275,6 +306,7 @@ extern "C"
 
 	int32_t DuetRT_WaitForEvent(DuetRTHandle* h, int32_t timeoutMs)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr)
 			return 0;
 		return h->interface.WaitForInbound(timeoutMs) ? 1 : 0;
@@ -284,43 +316,51 @@ extern "C"
 
 	int32_t DuetRT_GetProtocolVersion(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return h != nullptr ? h->interface.Transfer().ProtocolVersion() : 0;
 	}
 
 	double DuetRT_GetMaxPinWaitMs(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return h != nullptr ? h->interface.Transfer().MaxPinWaitDurationMs() : 0.0;
 	}
 
 	double DuetRT_GetMaxFullTransferDelayMs(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return h != nullptr ? h->interface.Transfer().MaxFullTransferDelayMs() : 0.0;
 	}
 
 	int32_t DuetRT_GetTfrPinGlitches(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		const auto* spi = (h != nullptr) ? dynamic_cast<const Duet::Sbc::SpiTransfer*>(&h->interface.Transfer()) : nullptr;
 		return (spi != nullptr) ? spi->TfrPinGlitches() : 0;
 	}
 
 	int32_t DuetRT_GetMissedEdges(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		const auto* spi = (h != nullptr) ? dynamic_cast<const Duet::Sbc::SpiTransfer*>(&h->interface.Transfer()) : nullptr;
 		return (spi != nullptr) ? spi->MissedEdges() : 0;
 	}
 
 	int32_t DuetRT_GetResyncCount(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return h != nullptr ? h->interface.Transfer().ResyncCount() : 0;
 	}
 
 	uint64_t DuetRT_GetDroppedEvents(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return h != nullptr ? h->interface.Inbound().DroppedRecords() : 0;
 	}
 
 	int32_t DuetRT_MotionConfigure(DuetRTHandle* h, const void* config, int32_t length)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || config == nullptr || length != (int32_t)sizeof(Duet::Sbc::Motion::MachineConfig))
 		{
 			return 0;
@@ -333,6 +373,7 @@ extern "C"
 
 	int32_t DuetRT_MotionStart(DuetRTHandle* h, int32_t rtPriority)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || !h->motion.Init())
 		{
 			return 0;
@@ -343,6 +384,7 @@ extern "C"
 
 	void DuetRT_MotionStop(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr)
 		{
 			h->motion.Stop();
@@ -351,6 +393,7 @@ extern "C"
 
 	int32_t DuetRT_MotionCanAddMove(DuetRTHandle* h, int32_t ring)
 	{
+		const LogToHandle logTo(h);
 		return (h != nullptr && ring >= 0 && h->motion.CanAddMove((unsigned int)ring)) ? 1 : 0;
 	}
 
@@ -360,6 +403,7 @@ extern "C"
 
 	int32_t DuetRT_MotionSubmitMove(DuetRTHandle* h, const void* moveParams, int32_t length)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || moveParams == nullptr || length <= 0)
 		{
 			return 0;
@@ -369,6 +413,7 @@ extern "C"
 
 	int32_t DuetRT_MotionRequestStop(DuetRTHandle* h, int32_t kind)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || kind < 0 || kind > 1)
 		{
 			return 0;
@@ -385,6 +430,7 @@ extern "C"
 										   int32_t* restEndpointsOut,
 										   int32_t restEndpointCount)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || sequenceOut == nullptr || firstPurgedMoveIdOut == nullptr
 			|| movesPurgedOut == nullptr || lastSurvivingMoveIdOut == nullptr || stoppedOut == nullptr)
 		{
@@ -407,6 +453,7 @@ extern "C"
 
 	int32_t DuetRT_MotionGetMotorPositions(DuetRTHandle* h, int32_t* stepsOut, int32_t count, uint32_t* whenTicks)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || stepsOut == nullptr || count <= 0)
 		{
 			return 0;
@@ -416,6 +463,7 @@ extern "C"
 
 	int32_t DuetRT_MotionGetLivePositions(DuetRTHandle* h, int32_t* stepsOut, int32_t count, uint32_t* whenTicks)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || stepsOut == nullptr || count <= 0)
 		{
 			return 0;
@@ -430,6 +478,7 @@ extern "C"
 									   int32_t* stepsTakenOut,
 									   int32_t* endpointOut)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || drive < 0 || stepsTakenOut == nullptr || endpointOut == nullptr)
 		{
 			return 0;
@@ -448,6 +497,7 @@ extern "C"
 
 	int32_t DuetRT_MotionSetMotorPositions(DuetRTHandle* h, uint32_t driveMask, const int32_t* positions, int32_t count)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || positions == nullptr || count <= 0)
 		{
 			return 0;
@@ -457,6 +507,7 @@ extern "C"
 
 	void DuetRT_MotionSetRingState(DuetRTHandle* h, int32_t ring, int32_t shouldStartMove, int32_t waitingForEmpty)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr && ring >= 0)
 		{
 			h->motion.SetRingState((unsigned int)ring, shouldStartMove != 0, waitingForEmpty != 0);
@@ -465,26 +516,31 @@ extern "C"
 
 	uint32_t DuetRT_MotionGetScheduledMoves(DuetRTHandle* h, int32_t ring)
 	{
+		const LogToHandle logTo(h);
 		return (h != nullptr && ring >= 0) ? h->motion.GetScheduledMoves((unsigned int)ring) : 0;
 	}
 
 	uint32_t DuetRT_MotionGetCompletedMoves(DuetRTHandle* h, int32_t ring)
 	{
+		const LogToHandle logTo(h);
 		return (h != nullptr && ring >= 0) ? h->motion.GetCompletedMoves((unsigned int)ring) : 0;
 	}
 
 	uint32_t DuetRT_MotionGetSubmissionsDropped(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return (h != nullptr) ? h->motion.GetSubmissionsDropped() : 0;
 	}
 
 	uint32_t DuetRT_MotionGetForcedPositionsApplied(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return (h != nullptr) ? h->motion.GetForcedPositionsApplied() : 0;
 	}
 
 	int32_t DuetRT_MotionHasPendingSubmissions(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		return (h != nullptr && h->motion.HasPendingSubmissions()) ? 1 : 0;
 	}
 
@@ -493,6 +549,7 @@ extern "C"
 
 	void DuetRT_MotionGetStats(DuetRTHandle* h, DuetRTMotionStats* stats)
 	{
+		const LogToHandle logTo(h);
 		if (stats == nullptr)
 		{
 			return;
@@ -524,6 +581,7 @@ extern "C"
 
 	void DuetRT_MotionResetStats(DuetRTHandle* h)
 	{
+		const LogToHandle logTo(h);
 		if (h != nullptr)
 		{
 			h->motion.ResetStats();
@@ -532,6 +590,7 @@ extern "C"
 
 	int32_t DuetRT_MotionSetDebugFlags(DuetRTHandle* h, int32_t module, uint32_t flags)
 	{
+		const LogToHandle logTo(h);
 		if (h == nullptr || module < 0 || module >= static_cast<int32_t>(Module::NumModules))
 		{
 			return 0;
@@ -645,6 +704,7 @@ extern "C"
 		stats->synced = source.synced ? 1 : 0;
 	}
 
+	// Without LogToHandle, because the link it would log to is destroyed part-way through
 	void DuetRT_Destroy(DuetRTHandle* h)
 	{
 		delete h;

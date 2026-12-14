@@ -8,14 +8,11 @@
 
 #include <algorithm>
 #include <array>
-#include <atomic>
 #include <cstdio>
 
 namespace
 {
-	std::atomic<Duet::Sbc::LogSink*> logSink{nullptr};
-
-	// The sink of a thread a handle owns, which takes precedence over logSink
+	// Where the calling thread's lines go; stderr without one
 	thread_local Duet::Sbc::LogSink* threadSink = nullptr;
 
 	// Long enough for one DebugPrintf fragment; anything longer is truncated, and ends its line, rather
@@ -43,10 +40,9 @@ namespace
 		line.length = 0;
 		line.level = Duet::Sbc::LogLevel::Debug;
 
-		Duet::Sbc::LogSink* const sink = (threadSink != nullptr) ? threadSink : logSink.load(std::memory_order_acquire);
-		if (sink != nullptr)
+		if (threadSink != nullptr)
 		{
-			sink->WriteLine(level, text);
+			threadSink->WriteLine(level, text);
 		}
 		else
 		{
@@ -91,18 +87,6 @@ namespace
 		}
 	}
 } // namespace
-
-bool Duet::Sbc::InstallLogSink(LogSink* sink) noexcept
-{
-	LogSink* expected = nullptr;
-	return logSink.compare_exchange_strong(expected, sink, std::memory_order_acq_rel);
-}
-
-void Duet::Sbc::RemoveLogSink(LogSink* sink) noexcept
-{
-	LogSink* expected = sink;
-	(void)logSink.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
-}
 
 Duet::Sbc::ThreadLogSink::ThreadLogSink(LogSink& sink) noexcept
 	: m_previous(threadSink)

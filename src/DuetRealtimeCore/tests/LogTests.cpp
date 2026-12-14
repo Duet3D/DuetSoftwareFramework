@@ -1,6 +1,6 @@
 // The log output of the library (Platform/Log.h): fragments gathered into whole lines per thread at
-// the most severe level of any fragment, and those lines reaching DuetControlServer as Log events once
-// a LinkService exists, without debug lines crowding out the events that matter.
+// the most severe level of any fragment, and each thread's lines reaching the LinkService it logs to as
+// Log events, without debug lines crowding out the events that matter.
 
 #include "TestSupport.h"
 
@@ -15,6 +15,7 @@
 
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -40,14 +41,14 @@ namespace
 	void FragmentsBecomeOneLine()
 	{
 		CapturingSink sink;
-		(void)InstallLogSink(&sink);
+		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("pr %u ts=%u", 3U, 1000U);
 		DebugPrintf(" vec=");
 		CHECK(sink.lines.empty(), "nothing is handed over before the line ends");
 		DebugPrintf("[1 0]\n");
 
-		RemoveLogSink(&sink);
+		logTo.reset();
 		CHECK(sink.lines.size() == 1, "the fragments are handed over as one line");
 		CHECK(!sink.lines.empty() && sink.lines[0] == "pr 3 ts=1000 vec=[1 0]", "without its newline");
 	}
@@ -55,13 +56,13 @@ namespace
 	void OneFragmentCanHoldSeveralLines()
 	{
 		CapturingSink sink;
-		(void)InstallLogSink(&sink);
+		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("first\nsecond\nthird");
 		CHECK(sink.lines.size() == 2, "each newline ends a line");
 		DebugPrintf("\n");
 
-		RemoveLogSink(&sink);
+		logTo.reset();
 		CHECK(sink.lines.size() == 3, "and the rest waits for its own newline");
 		CHECK(sink.lines.size() == 3 && sink.lines[2] == "third", "in order");
 	}
@@ -70,7 +71,7 @@ namespace
 	void AnOverlongLineArrivesInPieces()
 	{
 		CapturingSink sink;
-		(void)InstallLogSink(&sink);
+		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		const std::string chunk(100, 'x');
 		for (int i = 0; i < 10; ++i)
@@ -79,7 +80,7 @@ namespace
 		}
 		DebugPrintf("\n");
 
-		RemoveLogSink(&sink);
+		logTo.reset();
 		size_t total = 0;
 		for (const std::string& line : sink.lines)
 		{
@@ -93,39 +94,47 @@ namespace
 	void EachThreadHasItsOwnLine()
 	{
 		CapturingSink sink;
-		(void)InstallLogSink(&sink);
+		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("main ");
-		std::thread other([] { DebugPrintf("other line\n"); });
+		std::thread other(
+			[&sink]
+			{
+				const ThreadLogSink otherLogTo(sink);
+				DebugPrintf("other line\n");
+			});
 		other.join();
 		DebugPrintf("line\n");
 
-		RemoveLogSink(&sink);
+		logTo.reset();
 		CHECK(sink.lines.size() == 2, "two lines");
 		CHECK(sink.lines.size() == 2 && sink.lines[0] == "other line" && sink.lines[1] == "main line",
 			  "neither thread's text is mixed into the other's line");
 	}
 
-	void RemovingAnotherSinkLeavesTheInstalledOne()
+	// A C API call made from a thread a handle owns puts that thread's sink back when it returns
+	void AnInnerSinkGivesWayToTheOuterOne()
 	{
-		CapturingSink installed;
-		CapturingSink other;
-		CHECK(InstallLogSink(&installed), "a sink installs when there is none");
-		CHECK(!InstallLogSink(&other), "a second sink does not replace the first");
-		RemoveLogSink(&other);
+		CapturingSink outer;
+		CapturingSink inner;
+		{
+			const ThreadLogSink outerLogTo(outer);
+			{
+				const ThreadLogSink innerLogTo(inner);
+				DebugPrintf("inner\n");
+			}
+			DebugPrintf("outer\n");
+		}
 
-		DebugPrintf("still here\n");
-
-		RemoveLogSink(&installed);
-		CHECK(installed.lines.size() == 1, "a sink that is not installed cannot take the installed one away");
-		CHECK(other.lines.empty(), "and receives nothing");
+		CHECK(inner.lines.size() == 1 && inner.lines[0] == "inner", "the inner sink receives the lines written while it exists");
+		CHECK(outer.lines.size() == 1 && outer.lines[0] == "outer", "and the outer one those written afterwards");
 	}
 
 	// Debug output is Information; the problems the library reports whatever M111 says are not
 	void EachLineCarriesItsLevel()
 	{
 		CapturingSink sink;
-		(void)InstallLogSink(&sink);
+		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("debug\n");
 		LogMessage("message\n");
@@ -135,7 +144,7 @@ namespace
 		LogError("dropped\n");
 		DebugPrintf("after\n");
 
-		RemoveLogSink(&sink);
+		logTo.reset();
 		const std::vector<LogLevel> expected = {LogLevel::Info, LogLevel::Info, LogLevel::Warning, LogLevel::Error,
 												LogLevel::Error, LogLevel::Info};
 		CHECK(sink.levels == expected, "each line at its level");
@@ -143,25 +152,19 @@ namespace
 			  "a line is at the most severe level of any of its parts");
 	}
 
-	// A thread a handle owns sends its lines to that handle, not to the process sink
-	void AThreadSinkTakesPrecedence()
+	// A sink is for the thread that set it, so another handle's threads cannot reach it
+	void ASinkReceivesOnlyItsThreadsLines()
 	{
-		CapturingSink process;
 		CapturingSink owner;
-		(void)InstallLogSink(&process);
+		{
+			const ThreadLogSink logTo(owner);
+			std::thread other([] { DebugPrintf("from a thread without a sink\n"); });
+			other.join();
+			DebugPrintf("from the owning thread\n");
+		}
 
-		std::thread motion(
-			[&owner]
-			{
-				const ThreadLogSink logTo(owner);
-				DebugPrintf("from the motion thread\n");
-			});
-		motion.join();
-		DebugPrintf("from elsewhere\n");
-
-		RemoveLogSink(&process);
-		CHECK(owner.lines.size() == 1 && owner.lines[0] == "from the motion thread", "the owned thread's line goes to its sink");
-		CHECK(process.lines.size() == 1 && process.lines[0] == "from elsewhere", "other threads use the process sink");
+		CHECK(owner.lines.size() == 1 && owner.lines[0] == "from the owning thread",
+			  "a thread without a sink writes to stderr, not to another thread's sink");
 	}
 
 	std::unique_ptr<LinkService> CreateUnconnected()
@@ -212,9 +215,11 @@ namespace
 	void ALinkPostsEachLineAsAnInformationLogEvent()
 	{
 		const std::unique_ptr<LinkService> link = CreateUnconnected();
+		std::optional<ThreadLogSink> logTo(std::in_place, link->DebugLog());
 		DebugPrintf("pr 0 ts=0");
 		DebugPrintf(" DDA: s=1\n");
 		LogWarning("could not mlock\n");
+		logTo.reset();
 
 		const Drained drained = Drain(*link);
 		CHECK(drained.logged.size() == 2, "one Log event for each line");
@@ -228,6 +233,7 @@ namespace
 	void DebugLinesGiveWayToOtherEvents()
 	{
 		const std::unique_ptr<LinkService> link = CreateUnconnected();
+		const ThreadLogSink logTo(link->DebugLog());
 		const std::string line(200, 'p');
 		for (int i = 0; i < 2000; ++i)
 		{
@@ -256,43 +262,35 @@ namespace
 		CHECK(after.logged.size() == 2 && after.logged[1] == "after the backlog", "followed by the line");
 	}
 
-	// A second link leaves the process sink with the first, while its own threads still reach it
-	void ASecondLinkKeepsItsThreadsOutput()
+	// Each link receives the lines of its own threads and no other's
+	void EachLinkReceivesItsOwnThreadsLines()
 	{
 		const std::unique_ptr<LinkService> first = CreateUnconnected();
 		const std::unique_ptr<LinkService> second = CreateUnconnected();
 
-		std::thread motion(
+		std::thread firstMotion(
+			[&first]
+			{
+				const ThreadLogSink logTo(first->DebugLog());
+				DebugPrintf("first's motion thread\n");
+			});
+		std::thread secondMotion(
 			[&second]
 			{
 				const ThreadLogSink logTo(second->DebugLog());
 				DebugPrintf("second's motion thread\n");
 			});
-		motion.join();
-		DebugPrintf("a managed thread\n");
+		firstMotion.join();
+		secondMotion.join();
+		DebugPrintf("a thread without a sink\n");
 
 		const Drained toFirst = Drain(*first);
 		const Drained toSecond = Drain(*second);
-		CHECK(toFirst.logged.size() == 1 && toFirst.logged[0] == "a managed thread", "the first link is the process sink");
+		CHECK(toFirst.logged.size() == 1 && toFirst.logged[0] == "first's motion thread", "the first link receives its thread's line");
 		CHECK(toSecond.logged.size() == 1 && toSecond.logged[0] == "second's motion thread",
-			  "the second link receives its own thread's lines");
+			  "the second link receives its thread's line");
 	}
 
-	void AGoneLinkIsNoLongerTheSink()
-	{
-		{
-			const std::unique_ptr<LinkService> link = CreateUnconnected();
-		}
-
-		// Goes to stderr rather than through the destroyed link
-		DebugPrintf("after the link\n");
-
-		CapturingSink sink;
-		(void)InstallLogSink(&sink);
-		DebugPrintf("to the new sink\n");
-		RemoveLogSink(&sink);
-		CHECK(sink.lines.size() == 1, "a sink installed afterwards receives the output");
-	}
 	// A fragment cut short at the fragment buffer's length may have lost its newline, so it ends its
 	// line rather than running on into the next
 	void ATruncatedFragmentEndsItsLine()
@@ -319,13 +317,12 @@ int main()
 	OneFragmentCanHoldSeveralLines();
 	AnOverlongLineArrivesInPieces();
 	EachThreadHasItsOwnLine();
-	RemovingAnotherSinkLeavesTheInstalledOne();
+	AnInnerSinkGivesWayToTheOuterOne();
 	EachLineCarriesItsLevel();
-	AThreadSinkTakesPrecedence();
+	ASinkReceivesOnlyItsThreadsLines();
 	ALinkPostsEachLineAsAnInformationLogEvent();
 	DebugLinesGiveWayToOtherEvents();
-	ASecondLinkKeepsItsThreadsOutput();
-	AGoneLinkIsNoLongerTheSink();
+	EachLinkReceivesItsOwnThreadsLines();
 	ATruncatedFragmentEndsItsLine();
 	return TestSupport::Summarise("debug log");
 }

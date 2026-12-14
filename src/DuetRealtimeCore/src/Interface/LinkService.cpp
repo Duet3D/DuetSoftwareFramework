@@ -59,12 +59,10 @@ namespace Duet::Sbc
 				header.type = static_cast<uint16_t>(InboundEventType::ConnectionLost);
 				PostEvent(InboundEventType::ConnectionLost, AsBytes(header), AsBytes(reason.data(), reason.size()));
 			});
-		(void)InstallLogSink(this);
 	}
 
 	LinkService::~LinkService()
 	{
-		RemoveLogSink(this);
 		Stop();
 		// The events nobody will consume any more are no longer pending
 		while (m_inbound.Peek().has_value() && m_inbound.Consume())
