@@ -91,6 +91,8 @@ Any CAN flag turns on the same output, as in RepRapFirmware, so `M111 P17 S1` is
 
 Accelerometer and closed loop data are shown by their length only, such as `AccelerometerData: 64 bytes`: they arrive hundreds of times a second during a capture, and their samples are in the file the capture writes.
 
+CAN traffic is logged only while a CAN flag is set, at any log level, and the flags start cleared. To see the requests `config.g` makes, put `M111 P17 S1` at the start of `config.g`. Traffic before that line runs is not logged.
+
 `M111 P17 S1` followed by a homing move on X (`G1 H1 X-250 F3000`, endstop `1.io0.in`) and the creation of a fan on `1.out3` that the board answers with `fan created` logs:
 
 ```
