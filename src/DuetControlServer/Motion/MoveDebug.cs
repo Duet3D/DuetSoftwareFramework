@@ -52,6 +52,16 @@ internal static class MoveDebug
     }
 
     /// <summary>
+    /// How fast a move goes, such as "at 50.0 mm/s", or "in 1.500 s" for an inverse-time move
+    /// </summary>
+    /// <param name="move">The move</param>
+    /// <returns>The rate</returns>
+    public static string Rate(RawMove move)
+        => move.InverseTimeMode
+           ? string.Create(CultureInfo.InvariantCulture, $"in {move.DurationSec:F3} s")
+           : string.Create(CultureInfo.InvariantCulture, $"at {move.FeedRateMmPerSec:F1} mm/s");
+
+    /// <summary>
     /// Motor positions in microsteps, such as "[0 -20000 0]"
     /// </summary>
     /// <param name="steps">Position of each drive</param>

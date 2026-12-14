@@ -600,7 +600,7 @@ internal sealed class MovePlanner(
         debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
             $"Move {move.MoveId} submitted to ring {move.RingNumber}: {(move.IsCoordinated ? "G1" : "G0")} H{(int)move.MoveType} ({move.MoveType}) "
             + $"from {MoveDebug.Positions(model.Move, numAxes, _startCoordinatesBeforeBuild)} to {MoveDebug.Positions(model.Move, numAxes, Builder.StartCoordinates)} "
-            + $"{(move.InverseTimeMode ? $"in {move.DurationSec:F3} s" : $"at {move.FeedRateMmPerSec:F1} mm/s")}, "
+            + $"{MoveDebug.Rate(move)}, "
             + $"watching {MoveDebug.StopInputs(model.Move, numAxes, move.StopOnInput)}");
     }
 
