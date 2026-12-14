@@ -104,7 +104,7 @@ internal sealed class MovePlanner(
     /// <summary>
     /// Where the builder had the axes before the move being queued, for the move debug output
     /// </summary>
-    private float[] _startCoordinatesBeforeBuild = [];
+    private readonly float[] _startCoordinatesBeforeBuild = new float[MotionLimits.MaxAxesPlusExtruders];
     private uint _nextMoveId = 1;
     private readonly uint[] _lastSubmittedMoveId = new uint[MotionLimits.MaxRings];
 
@@ -543,10 +543,7 @@ internal sealed class MovePlanner(
             // Taken before the build, which advances the builder to the end of this move. If the
             // engine will not take the move, this is where the builder has to go back to
             Builder.EndPoints.CopyTo(_endPointsBeforeBuild);
-            if (debugFlags.IsEnabled(MoveDebugFlag.PrintAllMoves))
-            {
-                _startCoordinatesBeforeBuild = Builder.StartCoordinates.ToArray();
-            }
+            Builder.StartCoordinates.CopyTo(_startCoordinatesBeforeBuild);
 
             MoveBuildResult built = Builder.Build(move, _buffer);
             switch (built.Error)
