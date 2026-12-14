@@ -1010,7 +1010,7 @@ bool DDA::HasExpired(const Duet::Sbc::Motion::MotionSystem& move) const noexcept
 	// Note, for Z leadscrew adjustment moves (and any other individual motor moves that we may support in future), we
 	// must not use drivesMoving, because it doesn't describe the drivers that are moving.
 	return (m_flags.checkEndstops) ? move.AreDrivesStopped(m_afterPrepare.drivesMoving)
-								   : (int32_t)(StepTimer::GetMovementTimerTicks() - GetMoveFinishTime()) >= 0;
+								   : (int32_t)(StepTimer::GetMovementTimerTicks() - GetMotionEndTime()) >= 0;
 }
 
 // Free up this DDA, returning true if the lookahead underrun flag was set

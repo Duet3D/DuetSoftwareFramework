@@ -76,6 +76,48 @@ public class EndstopRevertTests : BenchFixture
         => await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition ?? float.NaN) * Machines.XyStepsPerMm;
 
     /// <summary>
+    /// An endstop move after an input-shaped move is not sent until the boards have run the shaped
+    /// move's shaping tail
+    /// </summary>
+    /// <remarks>
+    /// An expansion board counts the steps a revert is measured against from the moment the drive was
+    /// last idle (Duet3Expansion Move.cpp, positionAtMoveStart), so an endstop move that reaches it
+    /// while the previous move's shaped tail is still running would have that tail counted as part of
+    /// it, and the revert would wind the motor back by the whole previous move. RRF holds the endstop
+    /// move back until no drive has motion pending, which includes the shaping tail
+    /// (Move::WaitingForAllMovesFinished)
+    /// </remarks>
+    [Test]
+    public async Task EndstopMoveAfterAShapedMoveWaitsForTheShapingTail()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.X, XEndstopLine, "M593 P\"zvd\" F40").SteppedBy(timeline).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G91"));
+
+        float tailSeconds = await bench.Host.ReadModelAsync(model => model.Move.Shaping.Delays[^1]);
+        uint tail = (uint)(tailSeconds * MotionLimits.StepClockRate);
+        Assert.That(tail, Is.GreaterThan(0u), "the ZVD shaper spreads a move over a tail");
+
+        await bench.Host.ExecuteCodeAsync($"G1 X{SearchTravel / 2}");
+        Task<string> homing = bench.Host.ExecuteCodeAsync($"G1 H1 X{-SearchTravel / 20} F{SearchSpeed * 60}");
+        await timeline.RunUntilAsync(() => Task.FromResult(bench.CanMaster.ScheduledMoves().Count > 0), "the shaped move being sent");
+        ScheduledMove shaped = bench.CanMaster.ScheduledMoves()[0];
+        Assert.That(shaped.Has(ScheduleMoveFlags.UseInputShaping), "the move before the endstop move is shaped");
+
+        uint midTail = shaped.StartTime + shaped.TotalClocks + (tail / 2);
+        await timeline.RunUntilAsync(() => Task.FromResult((int)(bench.CanMaster.Clock.MasterClock - midTail) >= 0),
+                                     "the shaped move's tail being half run");
+        await Task.Delay(StandstillWaits.Settle);
+        Assert.That(bench.CanMaster.ScheduledMoves(), Has.Count.EqualTo(1),
+                    "the endstop move is held back while the boards are still running the shaped move's tail");
+
+        await timeline.RunUntilAsync(() => Task.FromResult(bench.CanMaster.ScheduledMoves().Count > 1), "the endstop move being sent");
+        Assert.That((int)(bench.CanMaster.Clock.MasterClock - (shaped.StartTime + shaped.TotalClocks + tail)), Is.GreaterThanOrEqualTo(0),
+                    "the endstop move is sent once the shaped move's tail has run");
+        await timeline.WhileRunningAsync(() => homing);
+    }
+
+    /// <summary>
     /// A stop that says when the switch closed winds the driver back to the steps it had taken then,
     /// and homes the axis from there
     /// </summary>
