@@ -250,7 +250,7 @@ public class M111Tests : BenchFixture
     /// <summary>Run one G1 H1 X homing move and stop it on its switch, returning the move's id</summary>
     private static async Task<uint> HomeXAsync(Bench bench)
     {
-        Task<string> homing = bench.Host.ExecuteCodeAsync(string.Create(CultureInfo.InvariantCulture, $"G1 H1 X{HomingTarget} F{HomingFeedRate}"));
+        Task<string> homing = bench.Host.ExecuteCodeAsync($"G1 H1 X{HomingTarget} F{HomingFeedRate}");
         await bench.CanMaster.WaitUntilAsync(
             () => bench.CanMaster.ScheduledMoves().Any(move => move.Has(ScheduleMoveFlags.CheckEndstops)), 20_000,
             "the homing move arriving armed");
@@ -321,7 +321,7 @@ public class M111Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("M111 P4 S1");
 
         const float distance = 10;
-        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync(string.Create(CultureInfo.InvariantCulture, $"G1 X{distance} F6000"));
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync($"G1 X{distance} F6000");
         Assert.That(moves, Is.Not.Empty, "the move reached the link");
 
         string retired = $"Move {moves[0].MoveId} retired on ring 0 at motor positions [{(int)(distance * Machines.XyStepsPerMm)} 0 0]";
