@@ -750,7 +750,7 @@
             <param name="c">Character to process (a single UTF-8 byte for non-ASCII content)</param>
             <param name="peek">Next character that follows, or '\0' if none</param>
             <returns>Whether the <paramref name="peek"/> character was consumed as well</returns>
-            <exception cref="T:DuetAPI.CodeParserException">Thrown if the code contains errors like unterminated strings or comments</exception>
+            <exception cref="T:DuetAPI.CodeParserException">Thrown if the code contains errors like unterminated strings or out-of-range numbers</exception>
         </member>
         <member name="M:DuetAPI.Commands.Code.StartsNextCode(DuetAPI.Commands.Code.ParserState,DuetAPI.Commands.Code,System.Char)">
             <summary>
@@ -770,7 +770,7 @@
             <param name="reader">Input to read from</param>
             <param name="result">Code to fill</param>
             <returns>Whether anything could be read</returns>
-            <exception cref="T:DuetAPI.CodeParserException">Thrown if the code contains errors like unterminated strings or unterminated comments</exception>
+            <exception cref="T:DuetAPI.CodeParserException">Thrown if the code contains errors like unterminated strings or out-of-range numbers</exception>
             <remarks>
             In general it is better to use the asynchronous ParseAsync method because this implementation
             - does not update the line number unless it is specified using the 'N' character
@@ -811,7 +811,7 @@
             <param name="cancellationToken">Cancellation token instance</param>
             <returns>Whether anything could be read</returns>
             <exception cref="T:System.ArgumentException">BOM from start of file showed that this file is neither ASCII nor UTF-8</exception>
-            <exception cref="T:DuetAPI.CodeParserException">Thrown if the code contains errors like unterminated strings or unterminated comments</exception>
+            <exception cref="T:DuetAPI.CodeParserException">Thrown if the code contains errors like unterminated strings or out-of-range numbers</exception>
         </member>
         <member name="M:DuetAPI.Commands.Code.UpdateFromJson(System.Text.Json.JsonElement)">
             <summary>
@@ -927,6 +927,14 @@
             <remarks>
             Without this a plugin may intercept a code that DSF generates while that same plugin is
             waiting for the operation which generated it, which deadlocks both sides
+            </remarks>
+        </member>
+        <member name="F:DuetAPI.Commands.CodeFlags.HasEncapsulatedComment">
+            <summary>
+            Indicates if this code contains a comment enclosed in round brackets (e.g. G1 X10 (comment))
+            </summary>
+            <remarks>
+            Such comments are only valid in CNC mode. A code with this flag is rejected when it is executed in another machine mode
             </remarks>
         </member>
         <member name="T:DuetAPI.Commands.KeywordType">
