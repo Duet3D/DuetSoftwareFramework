@@ -203,6 +203,12 @@ class DDA final
 	[[nodiscard]] uint32_t GetMoveStartTime() const noexcept { return m_afterPrepare.moveStartTime; }
 	[[nodiscard]] uint32_t GetMoveFinishTime() const noexcept { return m_afterPrepare.moveStartTime + m_clocksNeeded; }
 
+	// When the boards stop stepping this move: its shaped copies run on for the shaping time after its nominal end
+	[[nodiscard]] uint32_t GetMotionEndTime() const noexcept
+	{
+		return GetMoveFinishTime() + (UsesInputShaping() ? m_shapingTimeClocks : 0);
+	}
+
 	void DebugPrint(const char* tag) const noexcept; // print the DDA only
 
 	static void PrintMoves() noexcept; // print saved moves for debugging

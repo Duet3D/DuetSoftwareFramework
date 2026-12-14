@@ -442,6 +442,67 @@ namespace
 		}
 	}
 
+	// A shaped move retires only once the boards have run its shaping tail, because standstill is the last move retiring
+	// and a board measures an isolated move's steps from the moment its drive was last idle. An isolated move is not
+	// shaped, so it retires at its nominal end however long a tail it carries
+	void TestAShapedMoveRetiresOnceItsShapingTailHasRun(DDARing& ring, RecordingSink& sink) noexcept
+	{
+		constexpr uint32_t tail = stepClockRate / 40; // a 40Hz ZVD shaper's impulses span one period
+		constexpr uint32_t margin = stepClockRate / 1000;
+		for (const bool isolated : { false, true })
+		{
+			sink.Clear();
+			CHECK(Drain(ring), "the ring starts empty");
+
+			const float startX = (float)ring.GetLastEndpoint(xAxis) / stepsPerMm;
+			MoveRecord move = MakeXMove(isolated ? 1101 : 1100, startX, startX + 10.0F);
+			move.Header().shapingTimeClocks = tail;
+			if (isolated)
+			{
+				move.Header().flags |= MoveFlags::isolatedMove;
+			}
+			const uint32_t completedBefore = ring.GetCompletedMoves();
+			CHECK(ring.AddMove(move.Header()) == MovementError::Ok, "the move is queued");
+
+			auto spinFor = [&ring](uint32_t until) noexcept
+			{
+				while ((int32_t)(StepTimer::GetMovementTimerTicks() - until) < 0)
+				{
+					(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+					AdvanceTicks(margin / 2);
+				}
+				(void)ring.Spin(MoveTiming::usualMinimumPreparedTime, SimulationMode::Off, !ring.CanAddMove(), ring.ShouldStartMove());
+			};
+
+			for (int spins = 0; spins < 1000 && sink.headers.empty(); ++spins)
+			{
+				spinFor(StepTimer::GetMovementTimerTicks() + margin);
+			}
+			CHECK(!sink.headers.empty(), "the move was prepared");
+			if (sink.headers.empty())
+			{
+				continue;
+			}
+			const ScheduleMoveHeader header = sink.headers[0];
+			CHECK(((header.flags & ScheduleMoveFlags::UseInputShaping) != 0) == !isolated,
+				  "only the move that is not isolated is shaped");
+			const uint32_t finish = header.whenToExecute + header.accelClocks + header.steadyClocks + header.decelClocks;
+
+			spinFor(finish + margin);
+			if (isolated)
+			{
+				CHECK(ring.GetCompletedMoves() == completedBefore + 1, "an isolated move retires at its nominal end");
+			}
+			else
+			{
+				CHECK(ring.GetCompletedMoves() == completedBefore,
+					  "a shaped move has not retired while its shaping tail is still running on the boards");
+				spinFor(finish + tail + margin);
+				CHECK(ring.GetCompletedMoves() == completedBefore + 1, "a shaped move retires once its shaping tail has run");
+			}
+		}
+	}
+
 	// The ring is finite, and refusing a move is how back pressure reaches DCS.
 	void TestRingSaturates(DDARing& ring, RecordingSink& sink) noexcept
 	{
@@ -966,6 +1027,7 @@ int main()
 	TestGracePeriodCommitsTheMove(ring, sink);
 	TestColinearRunMelds(ring, sink);
 	TestRetirementInOrder(ring, sink);
+	TestAShapedMoveRetiresOnceItsShapingTailHasRun(ring, sink);
 	TestRingSaturates(ring, sink);
 	TestRingThrottlesOnTime(ring, sink);
 	TestRejectedMoveLeavesTheRingUsable(ring, sink);

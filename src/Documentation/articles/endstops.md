@@ -517,6 +517,13 @@ difference and queues it. `clocksAllowed` is the **duration of that corrective m
 for the message to arrive in: the board differences against the steps it actually took, so a late
 revert is still a correct one.
 
+`positionAtMoveStart` is taken only when a move reaches a drive that is idle, so an endstop move must
+not reach the board while the move before it is still running there. An input-shaped move runs on the
+boards for the shaping time after its nominal end, so `DDA::HasExpired` retires it only at
+`GetMotionEndTime()`, its end plus `shapingTimeClocks`. The endstop move waits for standstill, which is
+the last move retiring, so it goes out once the shaped tail has run, as RepRapFirmware's
+`Move::WaitingForAllMovesFinished` waits for every `DriveMovement`, shaped segments included.
+
 ### Why the adoption waits for the last driver
 
 Adopting a stopped driver's position freezes the drive's tracker, and the tracker is exactly what

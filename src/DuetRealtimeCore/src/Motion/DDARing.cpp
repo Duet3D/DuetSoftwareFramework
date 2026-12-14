@@ -220,7 +220,7 @@ uint32_t DDARing::Spin(uint32_t prepareAdvanceTime,
 		if (signalMoveCompletion || m_waitingForRingToEmpty || currentMove->IsIsolatedMove())
 		{
 			// Wake up the Move task shortly after we expect the current move to finish
-			const int32_t moveTicksLeft = currentMove->GetMoveFinishTime() - StepTimer::GetMovementTimerTicks();
+			const int32_t moveTicksLeft = currentMove->GetMotionEndTime() - StepTimer::GetMovementTimerTicks();
 			if (moveTicksLeft < 0)
 			{
 				return 0;
@@ -258,7 +258,7 @@ uint32_t DDARing::Spin(uint32_t prepareAdvanceTime,
 			if (signalMoveCompletion || m_waitingForRingToEmpty || cdda->IsIsolatedMove())
 			{
 				// Wake up the Move task shortly after we expect the current move to finish
-				const int32_t moveTicksLeft = cdda->GetMoveFinishTime() - StepTimer::GetMovementTimerTicks();
+				const int32_t moveTicksLeft = cdda->GetMotionEndTime() - StepTimer::GetMovementTimerTicks();
 				if (moveTicksLeft < 0)
 				{
 					return 0;
