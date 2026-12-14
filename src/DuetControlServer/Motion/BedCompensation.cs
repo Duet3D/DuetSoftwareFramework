@@ -337,7 +337,8 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
     /// remain exactly one, the interpreter's inverse of its axis and bed transform: the interpreter
     /// keeps its own position, so what a move asked for is already known everywhere except where the
     /// machine has ended up somewhere the interpreter did not put it. That is homing and probing, and
-    /// it is what <c>SyncInterpreterToMachine</c> and <c>SyncGeneratedMoveToMachine</c> are for.
+    /// it is what <c>SyncInterpreterToMachine</c> and <c>SyncGeneratedMoveToMachine</c> are for, and the
+    /// live machine position, which <c>MoveInterpreter.RemoveCompensation</c> reports through it.
     /// </para>
     /// <para>
     /// It is an approximate inverse rather than an exact one, because the taper makes the correction

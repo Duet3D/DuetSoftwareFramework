@@ -1058,6 +1058,18 @@ internal sealed class MoveInterpreter(
     }
 
     /// <summary>
+    /// Take the skew and mesh correction off a live machine position, as the selected tool's moves applied them
+    /// </summary>
+    /// <param name="coords">Motor positions through the kinematics in, machine coordinates out</param>
+    /// <param name="numAxes">Number of axes to consider</param>
+    /// <remarks>
+    /// RepRapFirmware's <c>Move::UpdateLiveMachineCoordinates</c> after <c>GetLiveMachineCoordinates</c>, which is what
+    /// <c>move.axes[].machinePosition</c> reports. The caller must hold the object model lock and the planner lock
+    /// </remarks>
+    public void RemoveCompensation(Span<float> coords, int numAxes)
+        => RemoveAxisAndBedTransform(coords, currentTool(), numAxes);
+
+    /// <summary>
     /// Start a move DSF generates itself rather than reading from a G0 or G1
     /// </summary>
     /// <param name="movementTool">

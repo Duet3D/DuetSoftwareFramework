@@ -49,4 +49,33 @@ public class M556Tests : BenchFixture
         Assert.That(report, Reply.IsSuccess("Axis compensations - YX: 0.02000, YZ: 0.01000, ZX: 0.00500"),
                     "bare M556 reports the tangents in RRF's format (GCodes2.cpp case 556)");
     }
+
+    /// <summary>
+    /// After a move with skew compensation, the machine position is the coordinate the move was given and the step
+    /// position carries the skew
+    /// </summary>
+    /// <remarks>
+    /// RRF reports move.axes[].machinePosition from the motor positions put back through the kinematics and then
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L1557-L1567">Move::InverseAxisAndBedTransform</see>; with
+    /// "M556 S100 X1", "G1 X10 Y50" puts X's motor at 10.5 mm and reports X at 10
+    /// </remarks>
+    [Test]
+    public async Task TheMachinePositionIsReportedWithoutTheSkew()
+    {
+        await using Bench bench = await StartXyzAsync();
+        await bench.Host.ExecuteCodeAsync("M556 S100 X1");
+
+        await bench.Host.ExecuteCodeAsync("G1 X10 Y50 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, 10.0), Is.EqualTo(10.0).Within(1e-3),
+                        "move.axes[0].machinePosition is the coordinate before the skew");
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[1].MachinePosition, 50.0), Is.EqualTo(50.0).Within(1e-3),
+                        "move.axes[1].machinePosition");
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].StepPos, 10.5 * Machines.XyStepsPerMm), Is.EqualTo(10.5 * Machines.XyStepsPerMm),
+                        "move.axes[0].stepPos is skewed by Y");
+        });
+    }
 }

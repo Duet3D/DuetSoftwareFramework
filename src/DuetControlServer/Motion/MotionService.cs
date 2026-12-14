@@ -25,6 +25,7 @@ namespace DuetControlServer.Motion;
 /// </summary>
 /// <param name="linkInterface">Link interface</param>
 /// <param name="planner">Where G-codes become queued moves</param>
+/// <param name="moveInterpreter">Takes the skew and mesh correction off the live position</param>
 /// <param name="model">Object model</param>
 /// <param name="logger">Logger</param>
 /// <param name="settings">Settings</param>
@@ -34,6 +35,7 @@ internal sealed class MotionService(
     LinkInterface linkInterface,
     MovePlanner planner,
     MotionTracker tracker,
+    MoveInterpreter moveInterpreter,
     Model.ObjectModel model,
     // IHostApplicationLifetime lifetime,
     ILogger<MotionService> logger,
@@ -221,7 +223,8 @@ internal sealed class MotionService(
     /// <para>
     /// The motor positions are the engine's own snapshot, so they are converted back through the
     /// kinematics rather than tracked separately: two ideas of where the machine is could disagree,
-    /// and one of them would be wrong
+    /// and one of them would be wrong. The skew and mesh correction then come off, as RepRapFirmware's
+    /// <c>Move::UpdateLiveMachineCoordinates</c> takes them off
     /// </para>
     /// </remarks>
     private async Task PublishMotionOnceAsync(CancellationToken cancellationToken)
@@ -232,7 +235,7 @@ internal sealed class MotionService(
             // under this lock
             model.IsMoving = planner.IsMoving;
 
-            int numAxes;
+            int count;
             using (planner.Lock())
             {
                 if (linkInterface.Native.GetLivePositions(_liveEndPoints, out _) <= 0)
@@ -240,14 +243,13 @@ internal sealed class MotionService(
                     return;
                 }
                 MotionParameters parameters = planner.Parameters;
-                numAxes = parameters.NumAxes;
+                int numAxes = parameters.NumAxes;
                 parameters.Geometry.MotorStepsToCartesian(
                     _liveEndPoints, parameters.StepsPerMm, numAxes, numAxes, _livePosition);
-                // TODO take the skew and mesh correction back off with the selected tool, as RRF's
-                // Move::UpdateLiveMachineCoordinates does with InverseAxisAndBedTransform
+                count = Math.Min(numAxes, model.Move.Axes.Count);
+                moveInterpreter.RemoveCompensation(_livePosition, count);
             }
 
-            int count = Math.Min(numAxes, model.Move.Axes.Count);
             for (int axis = 0; axis < count; axis++)
             {
                 model.Move.Axes[axis].MachinePosition = _livePosition[axis];

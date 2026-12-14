@@ -667,7 +667,6 @@ public class G92Tests : BenchFixture
     /// and its stepPos 840, which is 10 + 50 × 0.01 mm
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G92GoesThroughSkewCompensation()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);
@@ -694,7 +693,6 @@ public class G92Tests : BenchFixture
     /// "M375", "G92 Z5" makes Z's machinePosition 5 and its stepPos 2040
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G92GoesThroughMeshCompensation()
     {
         const float centre = Machines.XyMax / 2;

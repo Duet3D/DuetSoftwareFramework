@@ -20,7 +20,6 @@ Tracking known issues to keep Github issues from being spammed by issues for the
 ### Object Model
 - [ ] `om-default-boards` records `1`; DSF reports `true`.
 - [ ] Nothing sets `state.thisInput`, so `inputs[state.thisInput]` is an error.
-- [ ] `move.axes[].machinePosition` is the motor position converted through the kinematics with the skew and mesh correction still in it. RepRapFirmware takes them back off with the selected tool (`Move::UpdateLiveMachineCoordinates`), so with `M556` or a height map loaded its machine position is the coordinate before compensation. `G92Tests.G92GoesThroughSkewCompensation`, `G92GoesThroughMeshCompensation`.
 
 ### Kinematics
 - [ ] Delta kinematics can't set `NumTowers` using gcode
