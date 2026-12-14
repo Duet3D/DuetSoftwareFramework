@@ -603,7 +603,7 @@ internal sealed partial class GCodeHandler(
             }
 
             // Every value is read before any is set, so a code refused while reading changes nothing
-            // (rrf-differences.md, QUESTIONS.md 31)
+            // (rrf-differences.md, DECISIONS.md 31)
             float unitScale = MoveInterpreter.UnitScale(input);
             int numAxes = Math.Min(AxisIndices.VisibleCount(model.Move), planner.Parameters.SharedAxisCount(model.Move));
             List<(int Axis, float Position)> positions = [];

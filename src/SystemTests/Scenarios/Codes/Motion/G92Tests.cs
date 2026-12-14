@@ -245,7 +245,7 @@ public class G92Tests : BenchFixture
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95-L97">GCodes::SetPositions</see>) and then throws reading E
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L105">GCodes3.cpp#L105</see>), so the motors are never told. On the
     /// emulation bench, after "G92 X0", the refused "G92 X10 E" leaves X's userPosition 10 and machinePosition 0, and
-    /// "G1 X20" then moves X 20 mm (QUESTIONS.md 31). DSF reads every value before setting any
+    /// "G1 X20" then moves X 20 mm (DECISIONS.md 31). DSF reads every value before setting any
     /// </remarks>
     [Test]
     [RrfDifference]
