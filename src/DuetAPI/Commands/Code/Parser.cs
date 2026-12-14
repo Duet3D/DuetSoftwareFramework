@@ -108,7 +108,7 @@ public partial class Code
     /// <param name="c">Character to process (a single UTF-8 byte for non-ASCII content)</param>
     /// <param name="peek">Next character that follows, or '\0' if none</param>
     /// <returns>Whether the <paramref name="peek"/> character was consumed as well</returns>
-    /// <exception cref="CodeParserException">Thrown if the code contains errors like unterminated strings or comments</exception>
+    /// <exception cref="CodeParserException">Thrown if the code contains errors like unterminated strings or out-of-range numbers</exception>
     private static bool ProcessCharacter(ParserState state, Code result, char c, char peek)
     {
         bool consumedPeek = false;
@@ -132,14 +132,14 @@ public partial class Code
         if (state.InEncapsulatedComment)
         {
             // Reading an encapsulated comment in braces
-            if (c != ')')
+            if (c != ')' && c != '\n')
             {
                 // Add next character to the comment
                 state.AddToComment(c);
             }
             else
             {
-                // End of encapsulated comment, it cannot be null any more
+                // End of encapsulated comment, it cannot be null any more. An unterminated one ends with the line
                 state.HadComment = true;
                 state.InEncapsulatedComment = false;
             }
@@ -476,10 +476,15 @@ public partial class Code
                 if (state.IsLineNumber)
                 {
                     // Process line number
-                    if (long.TryParse(value, out long lineNumber))
+                    if (long.TryParse(value, out long lineNumber) && lineNumber <= int.MaxValue)
                     {
                         result.LineNumber = lineNumber;
                         result.Flags |= CodeFlags.HasExplicitLineNumber;
+                    }
+                    else if (value.Length != 0 && value.All(char.IsDigit))
+                    {
+                        // The firmware takes line numbers as 32-bit signed integers
+                        throw new CodeParserException($"Line number out of range ({value})", result);
                     }
                     state.IsLineNumber = false;
                     state.HadLineNumber = true;
@@ -520,7 +525,7 @@ public partial class Code
                             throw new CodeParserException($"Failed to parse major {char.ToUpperInvariant((char)result.Type)}-code number ({majorValue})", result);
                         }
                         // The minor version is a single fraction digit (0-9) as supported by the firmware
-                        if (dotIndex + 1 < value.Length && char.IsDigit(value[dotIndex + 1]))
+                        if (dotIndex + 1 < value.Length && char.IsDigit(value[dotIndex + 1]) && value.Substring(dotIndex + 2).Trim('0').Length == 0)
                         {
                             result.MinorNumber = value[dotIndex + 1] - '0';
                         }
@@ -671,6 +676,7 @@ public partial class Code
                 {
                     // Starting encapsulated comment
                     state.ContentRead = state.InEncapsulatedComment = state.HadComment = true;
+                    result.Flags |= CodeFlags.HasEncapsulatedComment;
                 }
             }
             else if (c == '\'')
@@ -753,10 +759,6 @@ public partial class Code
         }
 
         // Do not allow malformed codes
-        if (state.InEncapsulatedComment)
-        {
-            throw new CodeParserException("Unterminated encapsulated comment", result);
-        }
         if (state.InSingleQuotes)
         {
             throw new CodeParserException("Unterminated character literal", result);
@@ -796,7 +798,7 @@ public partial class Code
     /// <param name="reader">Input to read from</param>
     /// <param name="result">Code to fill</param>
     /// <returns>Whether anything could be read</returns>
-    /// <exception cref="CodeParserException">Thrown if the code contains errors like unterminated strings or unterminated comments</exception>
+    /// <exception cref="CodeParserException">Thrown if the code contains errors like unterminated strings or out-of-range numbers</exception>
     /// <remarks>
     /// In general it is better to use the asynchronous ParseAsync method because this implementation
     /// - does not update the line number unless it is specified using the 'N' character

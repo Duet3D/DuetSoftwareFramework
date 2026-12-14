@@ -1187,6 +1187,88 @@ public class Code
         Assert.That(ex.Message, Is.EqualTo("Too many parameters (> 255)"));
     }
 
+    [Test]
+    public void ParseEncapsulatedComments()
+    {
+        string[] withComment = ["G1 X50 (move)", "G1 (mid) X50", "(whole line)", "M98 P{(1)+max(2,(3))} (c)", "M291 P{\"(x)\"} (c) S2", "G1 X(1+2)"];
+        foreach (string line in withComment)
+        {
+            foreach (DuetAPI.Commands.Code code in Parse(line))
+            {
+                Assert.That(code.Flags.HasFlag(CodeFlags.HasEncapsulatedComment), Is.True, line);
+            }
+        }
+
+        string[] withoutComment =
+        [
+            "G1 X50 ; (move)", "M32 \"file (1).gcode\"", "M98 P{(1)+max(2,(3))}", "M118 S{\"a\" ^ (\"b\")}", "if (1 > 0)", "if(1 > 0)", "elif (x)",
+            "while (iterations < 3) && (true)", "set var.x = (1+2)*(3)", "var a = (1)", "echo max(1,(2+3)), \"x\"", "set global.t = \"a(b\" ^ (1)"
+        ];
+        foreach (string line in withoutComment)
+        {
+            foreach (DuetAPI.Commands.Code code in Parse(line))
+            {
+                Assert.That(code.Flags.HasFlag(CodeFlags.HasEncapsulatedComment), Is.False, line);
+            }
+        }
+
+        foreach (DuetAPI.Commands.Code code in Parse("G1 (mid) X50"))
+        {
+            Assert.That(code.Comment, Is.EqualTo("mid"));
+            Assert.That(code.GetInt('X'), Is.EqualTo(50));
+        }
+
+        // An unterminated comment ends with the line
+        foreach (DuetAPI.Commands.Code code in Parse("G1 X50 (move"))
+        {
+            Assert.That(code.Type, Is.EqualTo(CodeType.GCode));
+            Assert.That(code.MajorNumber, Is.EqualTo(1));
+            Assert.That(code.GetInt('X'), Is.EqualTo(50));
+            Assert.That(code.Comment, Is.EqualTo("move"));
+            Assert.That(code.Flags.HasFlag(CodeFlags.HasEncapsulatedComment), Is.True);
+        }
+    }
+
+    [Test]
+    public void ParseOutOfRangeNumbers()
+    {
+        string nines = new('9', 50);
+        string[] invalid =
+        [
+            $"G1 X{nines}", $"G1 X-{nines}", "G1 X1e40", $"G4 P{nines}", "M92 X1e40:80.0",
+            "G4294967296 X10", $"T{nines}", "G0.001 X10", "G1.001 X10 F100", "M569.12 P0",
+            $"N{nines} G1 X5", "N2147483648 G1 X5"
+        ];
+        foreach (string line in invalid)
+        {
+            Assert.Throws<CodeParserException>(() => _ = new DuetAPI.Commands.Code(line), line);
+            Assert.ThrowsAsync<CodeParserException>(async () =>
+            {
+                using MemoryStream memoryStream = new(Encoding.UTF8.GetBytes(line));
+                await DuetAPI.Commands.Code.ParseAsync(memoryStream, new DuetAPI.Commands.Code(), new CodeParserBuffer(128, true));
+            }, line);
+        }
+
+        foreach (DuetAPI.Commands.Code code in Parse("N2147483647 G1 X5"))
+        {
+            Assert.That(code.LineNumber, Is.EqualTo(int.MaxValue));
+            Assert.That(code.Flags.HasFlag(CodeFlags.HasExplicitLineNumber), Is.True);
+        }
+
+        foreach (DuetAPI.Commands.Code code in Parse("G1 X1e-60 Y3.4e38 Z-2147483648"))
+        {
+            Assert.That(code.GetFloat('X'), Is.EqualTo(0F));
+            Assert.That(code.GetFloat('Y'), Is.EqualTo(3.4e38F));
+            Assert.That(code.GetInt('Z'), Is.EqualTo(int.MinValue));
+        }
+
+        foreach (DuetAPI.Commands.Code code in Parse("M569.1 P0"))
+        {
+            Assert.That(code.MajorNumber, Is.EqualTo(569));
+            Assert.That(code.MinorNumber, Is.EqualTo(1));
+        }
+    }
+
     public static IEnumerable<DuetAPI.Commands.Code> Parse(string code)
     {
         yield return new DuetAPI.Commands.Code(code);

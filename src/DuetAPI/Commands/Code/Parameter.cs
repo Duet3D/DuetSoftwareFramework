@@ -129,6 +129,11 @@ public class CodeParameter
                     // It must be a string (fallback)
                     ParsedValue = value;
                 }
+
+                if (ParsedValue is float[] floatArray && floatArray.Any(item => float.IsInfinity(item) || float.IsNaN(item)))
+                {
+                    throw new CodeParserException($"Value of {letter} parameter out of range ({value})");
+                }
             }
             else if (value.StartsWith("0x") && int.TryParse(value.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int asHexInt))
             {
@@ -152,7 +157,11 @@ public class CodeParameter
             }
             else if (float.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out float asFloat))
             {
-                // It is a valid float
+                // It is a valid float unless it is too big for one, which the parser reports as infinity
+                if (float.IsInfinity(asFloat) || float.IsNaN(asFloat))
+                {
+                    throw new CodeParserException($"Value of {letter} parameter out of range ({value})");
+                }
                 ParsedValue = asFloat;
             }
             else

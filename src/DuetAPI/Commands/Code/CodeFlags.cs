@@ -103,5 +103,13 @@ public enum CodeFlags : int
     /// Without this a plugin may intercept a code that DSF generates while that same plugin is
     /// waiting for the operation which generated it, which deadlocks both sides
     /// </remarks>
-    IsInternal = 16384
+    IsInternal = 16384,
+
+    /// <summary>
+    /// Indicates if this code contains a comment enclosed in round brackets (e.g. G1 X10 (comment))
+    /// </summary>
+    /// <remarks>
+    /// Such comments are only valid in CNC mode. A code with this flag is rejected when it is executed in another machine mode
+    /// </remarks>
+    HasEncapsulatedComment = 32768
 }

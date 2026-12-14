@@ -33,6 +33,7 @@ public sealed class Code : DuetAPI.Commands.Code, IConnectionCommand
     private readonly IHostApplicationLifetime _lifetime;
     private readonly LinkInterface _linkInterface;
     private readonly ILogger<Code> _logger;
+    private readonly Model.ObjectModel _model;
     private readonly Settings _settings;
 
     /// <summary>
@@ -51,6 +52,7 @@ public sealed class Code : DuetAPI.Commands.Code, IConnectionCommand
     /// <param name="lifetime">Host application lifetime</param>
     /// <param name="linkInterface">Link interface</param>
     /// <param name="logger">Logger instance</param>
+    /// <param name="model">Object model</param>
     /// <param name="settings">Settings</param>
     public Code(Codes.CodeProcessor codeProcessor,
         Codes.Meta.Expressions expressions,
@@ -61,6 +63,7 @@ public sealed class Code : DuetAPI.Commands.Code, IConnectionCommand
         IHostApplicationLifetime lifetime,
         LinkInterface linkInterface,
         ILogger<Code> logger,
+        Model.ObjectModel model,
         IOptions<Settings> settings) : base()
     {
         _codeProcessor = codeProcessor;
@@ -72,6 +75,7 @@ public sealed class Code : DuetAPI.Commands.Code, IConnectionCommand
         _lifetime = lifetime;
         _linkInterface = linkInterface;
         _logger = logger;
+        _model = model;
         _settings = settings.Value;
     }
 
@@ -259,6 +263,23 @@ public sealed class Code : DuetAPI.Commands.Code, IConnectionCommand
                 _logger.LogDebug("Writing {Code}", this);
                 fileWriter.WriteLine(this);
                 Result = new();
+                return true;
+            }
+        }
+
+        // Comments in round brackets are only valid in CNC mode. The code that selects the mode may still be on its way to the firmware,
+        // so let the pending codes finish and the object model catch up before this one is refused
+        if (Flags.HasFlag(CodeFlags.HasEncapsulatedComment) && _model.CurrentMachineMode != MachineMode.CNC)
+        {
+            if (!await _codeProcessor.FlushAsync(this, false, ifExecuting: false, cancellationToken: CancellationToken))
+            {
+                throw new OperationCanceledException();
+            }
+            await _model.WaitForFullUpdateAsync(CancellationToken);
+
+            if (_model.CurrentMachineMode != MachineMode.CNC)
+            {
+                Result = new Message(MessageType.Error, "Comments in round brackets are only supported in CNC mode");
                 return true;
             }
         }

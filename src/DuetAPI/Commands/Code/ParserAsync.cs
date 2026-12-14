@@ -17,7 +17,7 @@ public partial class Code
     /// <param name="cancellationToken">Cancellation token instance</param>
     /// <returns>Whether anything could be read</returns>
     /// <exception cref="ArgumentException">BOM from start of file showed that this file is neither ASCII nor UTF-8</exception>
-    /// <exception cref="CodeParserException">Thrown if the code contains errors like unterminated strings or unterminated comments</exception>
+    /// <exception cref="CodeParserException">Thrown if the code contains errors like unterminated strings or out-of-range numbers</exception>
     public static async ValueTask<bool> ParseAsync(Stream stream, Code result, CodeParserBuffer buffer, CancellationToken cancellationToken = default)
     {
         async ValueTask FillBufferAsync()
