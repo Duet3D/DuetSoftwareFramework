@@ -9,6 +9,7 @@
 #include <Motion/ScheduleMoveBuilder.h>
 #include <Platform/Log.h>
 
+#include <CapturingLog.h>
 #include <TestSupport.h>
 
 #include <string>
@@ -344,13 +345,7 @@ void TestEndstopReachesTheWire() noexcept
 
 namespace
 {
-	class CapturingLog final : public Duet::Sbc::LogSink
-	{
-	  public:
-		std::vector<std::string> lines;
-
-		void WriteLine(std::string_view line) noexcept override { lines.emplace_back(line); }
-	};
+	using TestSupport::CapturingLog;
 
 	// One endstop move with an extruder, sent with or without its debug output
 	std::vector<std::string> LinesForAMove(bool printPackets) noexcept
@@ -359,7 +354,7 @@ namespace
 		ScheduleMoveBuilder builder;
 		builder.SetSink(&sink);
 		CapturingLog log;
-		Duet::Sbc::SetLogSink(&log);
+		const Duet::Sbc::ThreadLogSink logTo(log);
 
 		const MoveProfile profile = SampleProfile();
 		builder.StartMovement();
@@ -367,8 +362,6 @@ namespace
 								2, duet::spi::protocol::StopAction::group);
 		builder.AddExtruderMovement(profile, DriverId(board2, 3), 12.5F, true);
 		(void)builder.FinishMovement(7, 4000, false, true, true, printPackets);
-
-		Duet::Sbc::RemoveLogSink(&log);
 		return log.lines;
 	}
 
@@ -399,14 +392,16 @@ namespace
 	void TestShortPacketIsReported() noexcept
 	{
 		CapturingLog log;
-		Duet::Sbc::SetLogSink(&log);
-		const uint8_t bytes[4]{};
-		Duet::Sbc::Motion::DebugPrintScheduleMove(bytes);
-		Duet::Sbc::RemoveLogSink(&log);
+		{
+			const Duet::Sbc::ThreadLogSink logTo(log);
+			const uint8_t bytes[4]{};
+			Duet::Sbc::Motion::DebugPrintScheduleMove(bytes);
+		}
 
 		CHECK(log.lines.size() == 1 && log.lines[0] == "ScheduleMove of 4 bytes, too short for its header",
 			  "a packet too short to decode says so rather than reading past its end");
 	}
+
 } // namespace
 
 int main()
