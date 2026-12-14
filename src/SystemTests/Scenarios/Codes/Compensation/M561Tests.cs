@@ -101,11 +101,12 @@ public class M561Tests : BenchFixture
 
         await host.ExecuteCodeAsync("M375");
         await host.ExecuteCodeAsync($"G1 X{MoveXy} Y{MoveXy} Z{MoveZ} F{Machines.XySpeed}");
-        await bench.WaitForMachinePositionAsync(ZAxis, MoveZ + HeightMapError);
+        // The machine position reports Z without the map while it is loaded (Move::UpdateLiveMachineCoordinates)
+        await bench.WaitForMachinePositionAsync(ZAxis, MoveZ);
 
         Assert.That(await host.ExecuteCodeAsync("M561"), Reply.IsEmpty, "M561 succeeds silently");
         float? userZ = await ReadUserZAsync(host);
-        double machineZ = await host.MachinePositionAsync(ZAxis);
+        double machineZ = await host.SettledNumberAsync(model => model.Move.Axes[ZAxis].MachinePosition, MoveZ + HeightMapError);
         Assert.Multiple(() =>
         {
             Assert.That(machineZ, Is.EqualTo(MoveZ + HeightMapError).Within(1e-3), "M561 does not move Z");
@@ -117,11 +118,12 @@ public class M561Tests : BenchFixture
     }
 
     /// <summary>
-    /// The next move after M561 is planned without the map, so Z goes where it is told
+    /// The next move after M561 is planned without the map, so Z's motor goes where it is told
     /// </summary>
     /// <remarks>
     /// Move::SetIdentityTransform clears usingMesh, so Move::AxisAndBedTransform no longer adds the
-    /// map's height to Z
+    /// map's height to Z. The machine position reports Z without the map either way
+    /// (Move::UpdateLiveMachineCoordinates), so the step position is what shows it
     /// </remarks>
     [Test]
     public async Task M561StopsTheMapApplyingToMoves()
@@ -131,11 +133,15 @@ public class M561Tests : BenchFixture
 
         await host.ExecuteCodeAsync("M375");
         await host.ExecuteCodeAsync($"G1 X{MoveXy} Y{MoveXy} Z{MoveZ} F{Machines.XySpeed}");
-        await bench.WaitForMachinePositionAsync(ZAxis, MoveZ + HeightMapError);
+        double mapped = (MoveZ + HeightMapError) * Machines.ZStepsPerMm;
+        Assert.That(await host.SettledNumberAsync(model => model.Move.Axes[ZAxis].StepPos, mapped), Is.EqualTo(mapped).Within(0.5),
+                    "with the map loaded, Z's motor is at the height plus the map's");
 
         await host.ExecuteCodeAsync("M561");
         await host.ExecuteCodeAsync($"G1 Z{2 * MoveZ}");
-        await bench.WaitForMachinePositionAsync(ZAxis, 2 * MoveZ);
+        double unmapped = 2 * MoveZ * Machines.ZStepsPerMm;
+        Assert.That(await host.SettledNumberAsync(model => model.Move.Axes[ZAxis].StepPos, unmapped), Is.EqualTo(unmapped).Within(0.5),
+                    "after M561, Z's motor is at the height it was told");
     }
 
     /// <summary>
