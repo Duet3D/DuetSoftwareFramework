@@ -54,7 +54,7 @@ The Move flags are bits of the `D` bitmap, numbered as RepRapFirmware's `MoveDeb
 | Bit | Flag | Output |
 | --- | --- | --- |
 | 1 | PrintAllMoves | Every move as it is submitted and as the motion engine prepares it; for moves that watch an endstop or probe, what was armed, the stop, where each stopped drive was put, and the axes' resulting position and homed state |
-| 8 | Lookahead | The motion engine's lookahead passes. Not in the default flags, so it needs `D` (for example `M111 P4 D258` for bits 1 and 8) |
+| 8 | Lookahead | Each lookahead error in the motion engine: a move whose speed or acceleration lookahead had to change by more than rounding error accounts for, with the move. Not in the default flags, so it needs `D` (for example `M111 P4 D258` for bits 1 and 8) |
 
 The other flags (`PrintBadMoves` 0, `CollisionData` 2, `ZProbing` 9, `AxisAllocation` 10, `SimulateSteppingDrivers` 11, `Segments` 12, `PhaseStep` 13, `PrintTransforms` 14, `HaltOnBadMotion` 15) are accepted and write nothing yet.
 
