@@ -82,7 +82,7 @@ public static partial class CanFrameDecoder
         CanMessageType.M970 => Parameters(payload, CanMessageM970.ParamTable),
         CanMessageType.M970P3 => Parameters(payload, CanMessageM970Point3.ParamTable),
         CanMessageType.M569P4 => Parameters(payload, CanMessageM569Point4.ParamTable),
-        CanMessageType.M569P6 => Parameters(payload, CanMessageM569Point6StatusOnly.ParamTable),
+        CanMessageType.M569P6 => Parameters(payload, CanMessageM569Point6.ParamTable),
         CanMessageType.M569P7 => Parameters(payload, CanMessageM569Point7.ParamTable),
         CanMessageType.M915 => Parameters(payload, CanMessageM915.ParamTable),
         CanMessageType.M950Heater => Parameters(payload, CanMessageM950Heater.ParamTable),
@@ -117,11 +117,20 @@ public static partial class CanFrameDecoder
         {
             result["MovementDelay"] = JsonValue.Create((long)message.MovementDelay);
         }
-        result["LastTimeAcknowledgeDelay"] = JsonValue.Create((long)message.LastTimeAcknowledgeDelay);
-        result["IsPrinting"] = JsonValue.Create(message.IsPrinting);
-        result["FastDataRate"] = JsonValue.Create((long)message.FastDataRate);
-        result["Tseg1Minus1"] = JsonValue.Create((long)message.Tseg1Minus1);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(10))
+        {
+            result["LastTimeAcknowledgeDelay"] = JsonValue.Create((long)message.LastTimeAcknowledgeDelay);
+        }
+        if (extent.Holds(11))
+        {
+            result["IsPrinting"] = JsonValue.Create(message.IsPrinting);
+            result["FastDataRate"] = JsonValue.Create((long)message.FastDataRate);
+        }
+        if (extent.Holds(12))
+        {
+            result["Tseg1Minus1"] = JsonValue.Create((long)message.Tseg1Minus1);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -138,10 +147,19 @@ public static partial class CanFrameDecoder
         {
             result["Passwd"] = JsonValue.Create((long)message.Passwd);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero1"] = JsonValue.Create((long)message.Zero1);
-        result["Address"] = JsonValue.Create((long)message.Address);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero1"] = JsonValue.Create((long)message.Zero1);
+        }
+        if (extent.Holds(3))
+        {
+            result["Address"] = JsonValue.Create((long)message.Address);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -154,8 +172,11 @@ public static partial class CanFrameDecoder
     private static JsonObject Fields(in CanMessageReset message, Extent extent)
     {
         JsonObject result = [];
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -184,8 +205,14 @@ public static partial class CanFrameDecoder
             }
             result["FinalStepCounts"] = elements;
         }
-        result["WhichDrives"] = JsonValue.Create((long)message.WhichDrives);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["WhichDrives"] = JsonValue.Create((long)message.WhichDrives);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -224,13 +251,25 @@ public static partial class CanFrameDecoder
             }
             result["PerDrive"] = elements;
         }
-        result["ExtruderDrives"] = JsonValue.Create((long)message.ExtruderDrives);
-        result["NumDrivers"] = JsonValue.Create((long)message.NumDrivers);
-        result["Seq"] = JsonValue.Create((long)message.Seq);
-        result["Zero1"] = JsonValue.Create((long)message.Zero1);
-        result["UsePressureAdvance"] = JsonValue.Create(message.UsePressureAdvance);
-        result["UseLateInputShaping"] = JsonValue.Create(message.UseLateInputShaping);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(17))
+        {
+            result["ExtruderDrives"] = JsonValue.Create((long)message.ExtruderDrives);
+        }
+        if (extent.Holds(18))
+        {
+            result["NumDrivers"] = JsonValue.Create((long)message.NumDrivers);
+            result["Seq"] = JsonValue.Create((long)message.Seq);
+        }
+        if (extent.Holds(19))
+        {
+            result["Zero1"] = JsonValue.Create((long)message.Zero1);
+        }
+        if (extent.Holds(20))
+        {
+            result["UsePressureAdvance"] = JsonValue.Create(message.UsePressureAdvance);
+            result["UseLateInputShaping"] = JsonValue.Create(message.UseLateInputShaping);
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -257,8 +296,11 @@ public static partial class CanFrameDecoder
         {
             result["NormalTiming"] = Fields(message.NormalTiming, extent.At(6));
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -269,8 +311,11 @@ public static partial class CanFrameDecoder
         {
             result["Type"] = JsonValue.Create((long)message.Type);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Param"] = JsonValue.Create((long)message.Param);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Param"] = JsonValue.Create((long)message.Param);
+        }
         return result;
     }
 
@@ -297,8 +342,11 @@ public static partial class CanFrameDecoder
             }
             result["Param32"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -309,13 +357,25 @@ public static partial class CanFrameDecoder
         {
             result["SetPoint"] = Number(message.SetPoint);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
-        result["Function"] = JsonValue.Create((long)message.Function);
-        result["Command"] = JsonValue.Create((long)message.Command);
-        result["Zero3"] = JsonValue.Create((long)message.Zero3);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+            result["Function"] = JsonValue.Create((long)message.Function);
+        }
+        if (extent.Holds(9))
+        {
+            result["Command"] = JsonValue.Create((long)message.Command);
+            result["Zero3"] = JsonValue.Create((long)message.Zero3);
+        }
         return result;
     }
 
@@ -342,13 +402,22 @@ public static partial class CanFrameDecoder
         {
             result["ObsoleteWasTD"] = Number(message.ObsoleteWasTD);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["Heater"] = JsonValue.Create((long)message.Heater);
-        result["Enabled"] = JsonValue.Create(message.Enabled);
-        result["Inverted"] = JsonValue.Create(message.Inverted);
-        result["ObsoleteWasPidParametersOverridden"] = JsonValue.Create(message.ObsoleteWasPidParametersOverridden);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["Heater"] = JsonValue.Create((long)message.Heater);
+        }
+        if (extent.Holds(4))
+        {
+            result["Enabled"] = JsonValue.Create(message.Enabled);
+            result["Inverted"] = JsonValue.Create(message.Inverted);
+            result["ObsoleteWasPidParametersOverridden"] = JsonValue.Create(message.ObsoleteWasPidParametersOverridden);
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -371,9 +440,12 @@ public static partial class CanFrameDecoder
         {
             result["MaxBadTemperatureCount"] = JsonValue.Create((long)message.MaxBadTemperatureCount);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Version35"] = JsonValue.Create(message.Version35);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Version35"] = JsonValue.Create(message.Version35);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -392,8 +464,11 @@ public static partial class CanFrameDecoder
             }
             result["Monitors"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["NumMonitors"] = JsonValue.Create((long)message.NumMonitors);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["NumMonitors"] = JsonValue.Create((long)message.NumMonitors);
+        }
         return result;
     }
 
@@ -408,9 +483,12 @@ public static partial class CanFrameDecoder
         {
             result["InvertedBoardId"] = JsonValue.Create((long)message.InvertedBoardId);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Module"] = JsonValue.Create((long)message.Module);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Module"] = JsonValue.Create((long)message.Module);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -449,8 +527,11 @@ public static partial class CanFrameDecoder
         {
             result["SensorsMonitored"] = JsonValue.Create(message.SensorsMonitored);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -465,8 +546,11 @@ public static partial class CanFrameDecoder
         {
             result["Pwm"] = Number(message.Pwm);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -493,9 +577,15 @@ public static partial class CanFrameDecoder
             }
             result["PinName"] = elements;
         }
-        result["PinNameString"] = JsonValue.Create(message.PinNameString);
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(11))
+        {
+            result["PinNameString"] = JsonValue.Create(message.PinNameString);
+        }
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -514,8 +604,11 @@ public static partial class CanFrameDecoder
         {
             result["Action"] = JsonValue.Create((long)message.Action);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -530,8 +623,14 @@ public static partial class CanFrameDecoder
         {
             result["Pattern"] = Fields(message.Pattern, extent.At(6));
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -550,11 +649,17 @@ public static partial class CanFrameDecoder
         {
             result["StartTime"] = JsonValue.Create((long)message.StartTime);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero1"] = JsonValue.Create((long)message.Zero1);
-        result["Axes"] = JsonValue.Create((long)message.Axes);
-        result["DelayedStart"] = JsonValue.Create(message.DelayedStart);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero1"] = JsonValue.Create((long)message.Zero1);
+        }
+        if (extent.Holds(4))
+        {
+            result["Axes"] = JsonValue.Create((long)message.Axes);
+            result["DelayedStart"] = JsonValue.Create(message.DelayedStart);
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -585,8 +690,11 @@ public static partial class CanFrameDecoder
         {
             result["Movement"] = JsonValue.Create((long)message.Movement);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero1"] = JsonValue.Create((long)message.Zero1);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero1"] = JsonValue.Create((long)message.Zero1);
+        }
         return result;
     }
 
@@ -601,30 +709,54 @@ public static partial class CanFrameDecoder
         {
             result["PortNumber"] = JsonValue.Create((long)message.PortNumber);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["IsServo"] = JsonValue.Create(message.IsServo);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["IsServo"] = JsonValue.Create(message.IsServo);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
     private static JsonObject Fields(in CanMessageCreateFilamentMonitor message, Extent extent)
     {
         JsonObject result = [];
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["Driver"] = JsonValue.Create((long)message.Driver);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
-        result["Type"] = JsonValue.Create((long)message.Type);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["Driver"] = JsonValue.Create((long)message.Driver);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
+        if (extent.Holds(5))
+        {
+            result["Type"] = JsonValue.Create((long)message.Type);
+        }
         return result;
     }
 
     private static JsonObject Fields(in CanMessageDeleteFilamentMonitor message, Extent extent)
     {
         JsonObject result = [];
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["Driver"] = JsonValue.Create((long)message.Driver);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["Driver"] = JsonValue.Create((long)message.Driver);
+        }
+        if (extent.Holds(5))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -647,12 +779,24 @@ public static partial class CanFrameDecoder
         {
             result["PeakTempDrop"] = Number(message.PeakTempDrop);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
-        result["On"] = JsonValue.Create(message.On);
-        result["Calibrate"] = JsonValue.Create(message.Calibrate);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
+        }
+        if (extent.Holds(4))
+        {
+            result["On"] = JsonValue.Create(message.On);
+            result["Calibrate"] = JsonValue.Create(message.Calibrate);
+        }
+        if (extent.Holds(6))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -675,10 +819,16 @@ public static partial class CanFrameDecoder
         {
             result["ExtrusionTemperatureBoost"] = Number(message.ExtrusionTemperatureBoost);
         }
-        result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
-        result["FanOnly"] = JsonValue.Create(message.FanOnly);
-        result["NonPrintingExtruderMove"] = JsonValue.Create(message.NonPrintingExtruderMove);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(3))
+        {
+            result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
+        }
+        if (extent.Holds(4))
+        {
+            result["FanOnly"] = JsonValue.Create(message.FanOnly);
+            result["NonPrintingExtruderMove"] = JsonValue.Create(message.NonPrintingExtruderMove);
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -697,8 +847,11 @@ public static partial class CanFrameDecoder
             }
             result["Impulses"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -713,19 +866,34 @@ public static partial class CanFrameDecoder
         {
             result["Speed"] = Number(message.Speed);
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["EndstopType"] = JsonValue.Create((long)message.EndstopType);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["EndstopType"] = JsonValue.Create((long)message.EndstopType);
+        }
         return result;
     }
 
     private static JsonObject Fields(in CanMessageSetDefaultHeaterModel message, Extent extent)
     {
         JsonObject result = [];
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["Heater"] = JsonValue.Create((long)message.Heater);
-        result["HeaterFunction"] = JsonValue.Create(message.HeaterFunction.ToString());
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["Heater"] = JsonValue.Create((long)message.Heater);
+        }
+        if (extent.Holds(4))
+        {
+            result["HeaterFunction"] = JsonValue.Create(message.HeaterFunction.ToString());
+        }
+        if (extent.Holds(5))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -736,10 +904,19 @@ public static partial class CanFrameDecoder
         {
             result["Model"] = Fields(message.Model, extent.At(4));
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
-        result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
+        }
+        if (extent.Holds(3))
+        {
+            result["HeaterNumber"] = JsonValue.Create((long)message.HeaterNumber);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -754,13 +931,28 @@ public static partial class CanFrameDecoder
             }
             result["BoardType"] = elements;
         }
-        result["BoardTypeString"] = JsonValue.Create(message.BoardTypeString);
-        result["FileOffset"] = JsonValue.Create((long)message.FileOffset);
-        result["BootloaderVersion"] = JsonValue.Create((long)message.BootloaderVersion);
-        result["Uf2Format"] = JsonValue.Create(message.Uf2Format);
-        result["FileWanted"] = JsonValue.Create((long)message.FileWanted);
-        result["LengthRequested"] = JsonValue.Create((long)message.LengthRequested);
-        result["BoardVersion"] = JsonValue.Create((long)message.BoardVersion);
+        if (extent.Holds(9))
+        {
+            result["BoardTypeString"] = JsonValue.Create(message.BoardTypeString);
+        }
+        if (extent.Holds(3))
+        {
+            result["FileOffset"] = JsonValue.Create((long)message.FileOffset);
+        }
+        if (extent.Holds(4))
+        {
+            result["BootloaderVersion"] = JsonValue.Create((long)message.BootloaderVersion);
+            result["Uf2Format"] = JsonValue.Create(message.Uf2Format);
+            result["FileWanted"] = JsonValue.Create((long)message.FileWanted);
+        }
+        if (extent.Holds(7))
+        {
+            result["LengthRequested"] = JsonValue.Create((long)message.LengthRequested);
+        }
+        if (extent.Holds(8))
+        {
+            result["BoardVersion"] = JsonValue.Create((long)message.BoardVersion);
+        }
         return result;
     }
 
@@ -775,11 +967,23 @@ public static partial class CanFrameDecoder
             }
             result["Data"] = elements;
         }
-        result["FileOffset"] = JsonValue.Create((long)message.FileOffset);
-        result["DataLength"] = JsonValue.Create((long)message.DataLength);
-        result["Err"] = JsonValue.Create((long)message.Err);
-        result["FileLength"] = JsonValue.Create((long)message.FileLength);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(3))
+        {
+            result["FileOffset"] = JsonValue.Create((long)message.FileOffset);
+        }
+        if (extent.Holds(4))
+        {
+            result["DataLength"] = JsonValue.Create((long)message.DataLength);
+            result["Err"] = JsonValue.Create((long)message.Err);
+        }
+        if (extent.Holds(7))
+        {
+            result["FileLength"] = JsonValue.Create((long)message.FileLength);
+        }
+        if (extent.Holds(8))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -794,13 +998,25 @@ public static partial class CanFrameDecoder
             }
             result["Text"] = elements;
         }
-        result["TextString"] = JsonValue.Create(message.TextString);
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
-        result["FragmentNumber"] = JsonValue.Create((long)message.FragmentNumber);
-        result["NumWords"] = JsonValue.Create((long)message.NumWords);
-        result["MoreFollows"] = JsonValue.Create(message.MoreFollows);
-        result["Extra"] = JsonValue.Create((long)message.Extra);
+        if (extent.Holds(5))
+        {
+            result["TextString"] = JsonValue.Create(message.TextString);
+        }
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
+        }
+        if (extent.Holds(3))
+        {
+            result["FragmentNumber"] = JsonValue.Create((long)message.FragmentNumber);
+            result["NumWords"] = JsonValue.Create((long)message.NumWords);
+            result["MoreFollows"] = JsonValue.Create(message.MoreFollows);
+        }
+        if (extent.Holds(4))
+        {
+            result["Extra"] = JsonValue.Create((long)message.Extra);
+        }
         return result;
     }
 
@@ -815,10 +1031,19 @@ public static partial class CanFrameDecoder
             }
             result["Results"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
-        result["NumReported"] = JsonValue.Create((long)message.NumReported);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
+        }
+        if (extent.Holds(3))
+        {
+            result["NumReported"] = JsonValue.Create((long)message.NumReported);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -833,10 +1058,19 @@ public static partial class CanFrameDecoder
             }
             result["Results"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
-        result["NumReported"] = JsonValue.Create((long)message.NumReported);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["ResultCode"] = JsonValue.Create(message.ResultCode.ToString());
+        }
+        if (extent.Holds(3))
+        {
+            result["NumReported"] = JsonValue.Create((long)message.NumReported);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -891,9 +1125,18 @@ public static partial class CanFrameDecoder
             }
             result["BoardTypeAndFirmwareVersion"] = elements;
         }
-        result["BoardTypeAndFirmwareVersionString"] = JsonValue.Create(message.BoardTypeAndFirmwareVersionString);
-        result["NumDrivers"] = JsonValue.Create((long)message.NumDrivers);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(9))
+        {
+            result["BoardTypeAndFirmwareVersionString"] = JsonValue.Create(message.BoardTypeAndFirmwareVersionString);
+        }
+        if (extent.Holds(5))
+        {
+            result["NumDrivers"] = JsonValue.Create((long)message.NumDrivers);
+        }
+        if (extent.Holds(8))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -920,12 +1163,18 @@ public static partial class CanFrameDecoder
             }
             result["BoardTypeAndFirmwareVersion"] = elements;
         }
-        result["BoardTypeAndFirmwareVersionString"] = JsonValue.Create(message.BoardTypeAndFirmwareVersionString);
-        result["NumDrivers"] = JsonValue.Create((long)message.NumDrivers);
-        result["UsesUf2Binary"] = JsonValue.Create(message.UsesUf2Binary);
-        result["IsReconnect"] = JsonValue.Create(message.IsReconnect);
-        result["WasShutDown"] = JsonValue.Create(message.WasShutDown);
-        result["NoSmartDrivers"] = JsonValue.Create(message.NoSmartDrivers);
+        if (extent.Holds(22))
+        {
+            result["BoardTypeAndFirmwareVersionString"] = JsonValue.Create(message.BoardTypeAndFirmwareVersionString);
+        }
+        if (extent.Holds(21))
+        {
+            result["NumDrivers"] = JsonValue.Create((long)message.NumDrivers);
+            result["UsesUf2Binary"] = JsonValue.Create(message.UsesUf2Binary);
+            result["IsReconnect"] = JsonValue.Create(message.IsReconnect);
+            result["WasShutDown"] = JsonValue.Create(message.WasShutDown);
+            result["NoSmartDrivers"] = JsonValue.Create(message.NoSmartDrivers);
+        }
         return result;
     }
 
@@ -1018,16 +1267,28 @@ public static partial class CanFrameDecoder
             }
             result["Values"] = elements;
         }
-        result["HasVin"] = JsonValue.Create(message.HasVin);
-        result["HasV12"] = JsonValue.Create(message.HasV12);
-        result["HasMcuTemp"] = JsonValue.Create(message.HasMcuTemp);
-        result["HasAccelerometer"] = JsonValue.Create(message.HasAccelerometer);
-        result["HasClosedLoop"] = JsonValue.Create(message.HasClosedLoop);
-        result["HasInductiveSensor"] = JsonValue.Create(message.HasInductiveSensor);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["HasMovementDelay"] = JsonValue.Create(message.HasMovementDelay);
-        result["NumAnalogHandles"] = JsonValue.Create((long)message.NumAnalogHandles);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(1))
+        {
+            result["HasVin"] = JsonValue.Create(message.HasVin);
+            result["HasV12"] = JsonValue.Create(message.HasV12);
+            result["HasMcuTemp"] = JsonValue.Create(message.HasMcuTemp);
+            result["HasAccelerometer"] = JsonValue.Create(message.HasAccelerometer);
+            result["HasClosedLoop"] = JsonValue.Create(message.HasClosedLoop);
+            result["HasInductiveSensor"] = JsonValue.Create(message.HasInductiveSensor);
+        }
+        if (extent.Holds(2))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["HasMovementDelay"] = JsonValue.Create(message.HasMovementDelay);
+            result["NumAnalogHandles"] = JsonValue.Create((long)message.NumAnalogHandles);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -1050,16 +1311,28 @@ public static partial class CanFrameDecoder
             }
             result["ShortValues"] = elements;
         }
-        result["HasVin"] = JsonValue.Create(message.HasVin);
-        result["HasV12"] = JsonValue.Create(message.HasV12);
-        result["HasMcuTemp"] = JsonValue.Create(message.HasMcuTemp);
-        result["HasAccelerometer"] = JsonValue.Create(message.HasAccelerometer);
-        result["HasClosedLoop"] = JsonValue.Create(message.HasClosedLoop);
-        result["HasInductiveSensor"] = JsonValue.Create(message.HasInductiveSensor);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["HasMovementDelay"] = JsonValue.Create(message.HasMovementDelay);
-        result["NumAnalogHandles"] = JsonValue.Create((long)message.NumAnalogHandles);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(1))
+        {
+            result["HasVin"] = JsonValue.Create(message.HasVin);
+            result["HasV12"] = JsonValue.Create(message.HasV12);
+            result["HasMcuTemp"] = JsonValue.Create(message.HasMcuTemp);
+            result["HasAccelerometer"] = JsonValue.Create(message.HasAccelerometer);
+            result["HasClosedLoop"] = JsonValue.Create(message.HasClosedLoop);
+            result["HasInductiveSensor"] = JsonValue.Create(message.HasInductiveSensor);
+        }
+        if (extent.Holds(2))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(3))
+        {
+            result["HasMovementDelay"] = JsonValue.Create(message.HasMovementDelay);
+            result["NumAnalogHandles"] = JsonValue.Create((long)message.NumAnalogHandles);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -1086,9 +1359,15 @@ public static partial class CanFrameDecoder
             }
             result["ClosedLoopData"] = elements;
         }
-        result["NumDriversReported"] = JsonValue.Create((long)message.NumDriversReported);
-        result["HasClosedLoopData"] = JsonValue.Create(message.HasClosedLoopData);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(1))
+        {
+            result["NumDriversReported"] = JsonValue.Create((long)message.NumDriversReported);
+            result["HasClosedLoopData"] = JsonValue.Create(message.HasClosedLoopData);
+        }
+        if (extent.Holds(2))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1103,8 +1382,14 @@ public static partial class CanFrameDecoder
             }
             result["Data"] = elements;
         }
-        result["DriversReported"] = JsonValue.Create((long)message.DriversReported);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(1))
+        {
+            result["DriversReported"] = JsonValue.Create((long)message.DriversReported);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1139,9 +1424,18 @@ public static partial class CanFrameDecoder
         {
             result["Voltage"] = Number(message.Voltage);
         }
-        result["Heater"] = JsonValue.Create((long)message.Heater);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["CyclesDone"] = JsonValue.Create((long)message.CyclesDone);
+        if (extent.Holds(1))
+        {
+            result["Heater"] = JsonValue.Create((long)message.Heater);
+        }
+        if (extent.Holds(2))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(4))
+        {
+            result["CyclesDone"] = JsonValue.Create((long)message.CyclesDone);
+        }
         return result;
     }
 
@@ -1160,13 +1454,22 @@ public static partial class CanFrameDecoder
             }
             result["Data"] = elements;
         }
-        result["ActualSampleRate"] = JsonValue.Create((long)message.ActualSampleRate);
-        result["NumSamples"] = JsonValue.Create((long)message.NumSamples);
-        result["Overflowed"] = JsonValue.Create(message.Overflowed);
-        result["Axes"] = JsonValue.Create((long)message.Axes);
-        result["BitsPerSampleMinusOne"] = JsonValue.Create((long)message.BitsPerSampleMinusOne);
-        result["LastPacket"] = JsonValue.Create(message.LastPacket);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["ActualSampleRate"] = JsonValue.Create((long)message.ActualSampleRate);
+        }
+        if (extent.Holds(3))
+        {
+            result["NumSamples"] = JsonValue.Create((long)message.NumSamples);
+            result["Overflowed"] = JsonValue.Create(message.Overflowed);
+            result["Axes"] = JsonValue.Create((long)message.Axes);
+        }
+        if (extent.Holds(4))
+        {
+            result["BitsPerSampleMinusOne"] = JsonValue.Create((long)message.BitsPerSampleMinusOne);
+            result["LastPacket"] = JsonValue.Create(message.LastPacket);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1181,14 +1484,29 @@ public static partial class CanFrameDecoder
             }
             result["Data"] = elements;
         }
-        result["NumSamples"] = JsonValue.Create((long)message.NumSamples);
-        result["LastPacket"] = JsonValue.Create(message.LastPacket);
-        result["Filter"] = JsonValue.Create((long)message.Filter);
-        result["Overflowed"] = JsonValue.Create(message.Overflowed);
-        result["BadSample"] = JsonValue.Create(message.BadSample);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["FirstSampleNumber"] = JsonValue.Create((long)message.FirstSampleNumber);
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        if (extent.Holds(1))
+        {
+            result["NumSamples"] = JsonValue.Create((long)message.NumSamples);
+            result["LastPacket"] = JsonValue.Create(message.LastPacket);
+        }
+        if (extent.Holds(3))
+        {
+            result["Filter"] = JsonValue.Create((long)message.Filter);
+            result["Overflowed"] = JsonValue.Create(message.Overflowed);
+            result["BadSample"] = JsonValue.Create(message.BadSample);
+        }
+        if (extent.Holds(4))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(7))
+        {
+            result["FirstSampleNumber"] = JsonValue.Create((long)message.FirstSampleNumber);
+        }
+        if (extent.Holds(8))
+        {
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+        }
         return result;
     }
 
@@ -1207,10 +1525,22 @@ public static partial class CanFrameDecoder
             }
             result["Text"] = elements;
         }
-        result["TextString"] = JsonValue.Create(message.TextString);
-        result["EventType"] = JsonValue.Create(message.EventType.ToString());
-        result["DeviceNumber"] = JsonValue.Create((long)message.DeviceNumber);
-        result["EventParam"] = JsonValue.Create((long)message.EventParam);
+        if (extent.Holds(9))
+        {
+            result["TextString"] = JsonValue.Create(message.TextString);
+        }
+        if (extent.Holds(1))
+        {
+            result["EventType"] = JsonValue.Create(message.EventType.ToString());
+        }
+        if (extent.Holds(2))
+        {
+            result["DeviceNumber"] = JsonValue.Create((long)message.DeviceNumber);
+        }
+        if (extent.Holds(4))
+        {
+            result["EventParam"] = JsonValue.Create((long)message.EventParam);
+        }
         return result;
     }
 
@@ -1225,7 +1555,10 @@ public static partial class CanFrameDecoder
             }
             result["Text"] = elements;
         }
-        result["TextString"] = JsonValue.Create(message.TextString);
+        if (extent.Holds(1))
+        {
+            result["TextString"] = JsonValue.Create(message.TextString);
+        }
         return result;
     }
 
@@ -1244,8 +1577,11 @@ public static partial class CanFrameDecoder
             }
             result["Values"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1264,8 +1600,11 @@ public static partial class CanFrameDecoder
             }
             result["Values"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1284,8 +1623,11 @@ public static partial class CanFrameDecoder
             }
             result["Values"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1304,8 +1646,11 @@ public static partial class CanFrameDecoder
             }
             result["Values"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1324,8 +1669,11 @@ public static partial class CanFrameDecoder
             }
             result["Values"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1344,8 +1692,11 @@ public static partial class CanFrameDecoder
             }
             result["Values"] = elements;
         }
-        result["RequestId"] = JsonValue.Create((long)message.RequestId);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(2))
+        {
+            result["RequestId"] = JsonValue.Create((long)message.RequestId);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1378,11 +1729,23 @@ public static partial class CanFrameDecoder
         {
             result["NJumpWidth"] = JsonValue.Create((long)message.NJumpWidth);
         }
-        result["DataRateMultiplier"] = JsonValue.Create((long)message.DataRateMultiplier);
-        result["DTseg1"] = JsonValue.Create((long)message.DTseg1);
-        result["Spare1"] = JsonValue.Create((long)message.Spare1);
-        result["DJumpWidth"] = JsonValue.Create((long)message.DJumpWidth);
-        result["Spare2"] = JsonValue.Create((long)message.Spare2);
+        if (extent.Holds(7))
+        {
+            result["DataRateMultiplier"] = JsonValue.Create((long)message.DataRateMultiplier);
+        }
+        if (extent.Holds(8))
+        {
+            result["DTseg1"] = JsonValue.Create((long)message.DTseg1);
+            result["Spare1"] = JsonValue.Create((long)message.Spare1);
+        }
+        if (extent.Holds(9))
+        {
+            result["DJumpWidth"] = JsonValue.Create((long)message.DJumpWidth);
+        }
+        if (extent.Holds(10))
+        {
+            result["Spare2"] = JsonValue.Create((long)message.Spare2);
+        }
         return result;
     }
 
@@ -1425,8 +1788,14 @@ public static partial class CanFrameDecoder
         {
             result["Fzero"] = Number(message.Fzero);
         }
-        result["UsePid"] = JsonValue.Create(message.UsePid);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
+        if (extent.Holds(37))
+        {
+            result["UsePid"] = JsonValue.Create(message.UsePid);
+        }
+        if (extent.Holds(40))
+        {
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
         return result;
     }
 
@@ -1463,9 +1832,15 @@ public static partial class CanFrameDecoder
         {
             result["All"] = JsonValue.Create((long)message.All);
         }
-        result["Minor"] = JsonValue.Create((long)message.Minor);
-        result["Major"] = JsonValue.Create((long)message.Major);
-        result["Type"] = JsonValue.Create((long)message.Type);
+        if (extent.Holds(1))
+        {
+            result["Minor"] = JsonValue.Create((long)message.Minor);
+        }
+        if (extent.Holds(2))
+        {
+            result["Major"] = JsonValue.Create((long)message.Major);
+            result["Type"] = JsonValue.Create((long)message.Type);
+        }
         return result;
     }
 
@@ -1518,7 +1893,10 @@ public static partial class CanFrameDecoder
     private static JsonObject Fields(in CanSensorReport message, Extent extent)
     {
         JsonObject result = [];
-        result["ErrorCode"] = JsonValue.Create(message.ErrorCode.ToString());
+        if (extent.Holds(1))
+        {
+            result["ErrorCode"] = JsonValue.Create(message.ErrorCode.ToString());
+        }
         return result;
     }
 
@@ -1529,7 +1907,10 @@ public static partial class CanFrameDecoder
         {
             result["AveragePwm"] = JsonValue.Create((long)message.AveragePwm);
         }
-        result["Mode"] = JsonValue.Create(message.Mode.ToString());
+        if (extent.Holds(1))
+        {
+            result["Mode"] = JsonValue.Create(message.Mode.ToString());
+        }
         return result;
     }
 
@@ -1622,20 +2003,44 @@ public static partial class CanFrameDecoder
     private static JsonObject Fields(in FilamentMonitorDataV2 message, Extent extent)
     {
         JsonObject result = [];
-        result["Position"] = JsonValue.Create((long)message.Position);
-        result["FilamentPresentValid"] = JsonValue.Create(message.FilamentPresentValid);
-        result["FilamentPresent"] = JsonValue.Create(message.FilamentPresent);
-        result["MotionDetected"] = JsonValue.Create(message.MotionDetected);
-        result["ExtraDataValid"] = JsonValue.Create(message.ExtraDataValid);
-        result["ExtraData"] = JsonValue.Create((long)message.ExtraData);
-        result["Status"] = JsonValue.Create(message.Status.ToString());
-        result["Zero2"] = JsonValue.Create((long)message.Zero2);
-        result["HasLiveData"] = JsonValue.Create(message.HasLiveData);
-        result["MinPercentage"] = JsonValue.Create((long)message.MinPercentage);
-        result["MaxPercentage"] = JsonValue.Create((long)message.MaxPercentage);
-        result["AvgPercentage"] = JsonValue.Create((long)message.AvgPercentage);
-        result["LastPercentage"] = JsonValue.Create((long)message.LastPercentage);
-        result["CalibrationLength"] = JsonValue.Create((long)message.CalibrationLength);
+        if (extent.Holds(2))
+        {
+            result["Position"] = JsonValue.Create((long)message.Position);
+            result["FilamentPresentValid"] = JsonValue.Create(message.FilamentPresentValid);
+            result["FilamentPresent"] = JsonValue.Create(message.FilamentPresent);
+            result["MotionDetected"] = JsonValue.Create(message.MotionDetected);
+            result["ExtraDataValid"] = JsonValue.Create(message.ExtraDataValid);
+        }
+        if (extent.Holds(3))
+        {
+            result["ExtraData"] = JsonValue.Create((long)message.ExtraData);
+        }
+        if (extent.Holds(4))
+        {
+            result["Status"] = JsonValue.Create(message.Status.ToString());
+            result["Zero2"] = JsonValue.Create((long)message.Zero2);
+            result["HasLiveData"] = JsonValue.Create(message.HasLiveData);
+        }
+        if (extent.Holds(6))
+        {
+            result["MinPercentage"] = JsonValue.Create((long)message.MinPercentage);
+        }
+        if (extent.Holds(7))
+        {
+            result["MaxPercentage"] = JsonValue.Create((long)message.MaxPercentage);
+        }
+        if (extent.Holds(8))
+        {
+            result["AvgPercentage"] = JsonValue.Create((long)message.AvgPercentage);
+        }
+        if (extent.Holds(9))
+        {
+            result["LastPercentage"] = JsonValue.Create((long)message.LastPercentage);
+        }
+        if (extent.Holds(12))
+        {
+            result["CalibrationLength"] = JsonValue.Create((long)message.CalibrationLength);
+        }
         return result;
     }
 
@@ -1656,9 +2061,15 @@ public static partial class CanFrameDecoder
     private static JsonObject Fields(in DriverStateControl message, Extent extent)
     {
         JsonObject result = [];
-        result["Mode"] = JsonValue.Create((long)message.Mode);
-        result["Zero"] = JsonValue.Create((long)message.Zero);
-        result["IdlePercent"] = JsonValue.Create((long)message.IdlePercent);
+        if (extent.Holds(1))
+        {
+            result["Mode"] = JsonValue.Create((long)message.Mode);
+            result["Zero"] = JsonValue.Create((long)message.Zero);
+        }
+        if (extent.Holds(2))
+        {
+            result["IdlePercent"] = JsonValue.Create((long)message.IdlePercent);
+        }
         return result;
     }
 
