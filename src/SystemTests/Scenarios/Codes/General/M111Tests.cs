@@ -159,24 +159,24 @@ public class M111Tests : BenchFixture
         Assert.That(await bench.Host.ExecuteCodeAsync("M111"), Reply.IsSuccess($"Debugging on for modules:\n{AllOff}"));
     }
 
-    /// <summary>F is checked as RRF checks it, but sizes nothing</summary>
+    /// <summary>F is ignored</summary>
     /// <remarks>
-    /// RRF's F sets the size of the buffer its debug output is queued in, and must be a power of 2
+    /// RRF's F sets the size of the buffer its debug output is queued in, refuses a size that is not a
+    /// power of 2, and counts as a change, so M111 F512 clears every module
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/RepRap.cpp#L1116">RepRap::ProcessM111</see>).
-    /// DSF writes its debug output to its log, which has no such buffer, so F is refused for the same
-    /// values and otherwise only counts as a change, which is what makes M111 F report (question 23 in
-    /// docs/devel/QUESTIONS.md)
+    /// DSF writes its debug output to its log, which has no such buffer, so F is not read at all and
+    /// M111 F behaves as M111 without it (decision 23 in docs/devel/DECISIONS.md)
     /// </remarks>
     [Test]
     [RrfDifference]
-    public async Task FIsCheckedButSizesNothing()
+    public async Task FIsIgnored()
     {
         await using Bench bench = await Bench.StartAsync();
 
-        Assert.That(await bench.Host.ExecuteCodeAsync("M111 F3"), Reply.IsError("F must be a power of 2"));
-        Assert.That(await bench.Host.ExecuteCodeAsync("M111 F512"), Reply.IsSuccess($"Debugging on for modules:\n{AllOff}"));
         Assert.That(await bench.Host.ExecuteCodeAsync("M111 F512 P4 S1"), Reply.IsSuccess("Debugging on for modules: Move(4 - 0xff)\n"),
                     "F does not stop the rest of the code from applying");
+        Assert.That(await bench.Host.ExecuteCodeAsync("M111 F3"), Reply.IsSuccess("Debugging on for modules: Move(4 - 0xff)\n"),
+                    "F is neither checked nor counted as a change that clears the modules");
     }
 
     /// <summary>M111 P-1 is still DuetControlServer's own log level</summary>

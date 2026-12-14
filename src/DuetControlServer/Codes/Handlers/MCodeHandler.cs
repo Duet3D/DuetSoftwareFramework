@@ -1357,17 +1357,8 @@ internal partial class MCodeHandler(
             return SetLogLevel(code);
         }
 
+        // F, RRF's debug buffer size, is not read: DuetControlServer writes its debug output to its log
         bool seen = false;
-        if (code.TryGetUInt('F', out uint bufferSize))
-        {
-            // DuetControlServer writes its debug output to its log, so there is no debug buffer to size
-            if ((bufferSize & (bufferSize - 1)) != 0)
-            {
-                return new Message(MessageType.Error, "F must be a power of 2");
-            }
-            seen = true;
-        }
-
         // D gives the flags; without it S0 means none and S1 the default ones
         ushort flags = 0;
         if (code.TryGetUInt('D', out uint dParam, max: ushort.MaxValue))

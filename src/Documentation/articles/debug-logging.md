@@ -10,7 +10,6 @@
 | `S1` / `S0` | Turn on the module's default flags, the lower eight (`0x00FF`), or turn them all off |
 | `D<flags>` | Set the module's flags to this bitmap, up to `0xFFFF`. It takes precedence over `S` |
 | `B<board>` | Send the code to an expansion board, which sets its own debug flags |
-| `F<size>` | Checked to be a power of 2 and otherwise ignored: DSF has no debug buffer to size |
 | `P-1` | DuetControlServer's log level instead of a module: `M111 P-1` reports it and `M111 P-1 S"<level>"` sets it (`trace`, `debug`, `info`, `warn`, `error`, `fatal` or `off`) |
 
 With `P`, the module's flags are set to `D`, or from `S`, or cleared if neither is given. Flags without `P` are refused with `Use P parameter to specify which module to debug`, while `M111 S0` or `M111 D0` clears every module. Every form apart from `P-1` and `B` replies with the state of all modules:
