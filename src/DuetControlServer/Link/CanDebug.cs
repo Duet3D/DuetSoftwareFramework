@@ -71,9 +71,15 @@ internal static class CanDebug
     /// </summary>
     /// <param name="type">Message type</param>
     /// <param name="payload">Payload</param>
-    /// <returns>The fields, or <c>raw</c> followed by the bytes</returns>
+    /// <returns>The fields, <c>raw</c> followed by the bytes, or the length of a bulk data message</returns>
+    /// <remarks>
+    /// Accelerometer and closed loop data arrive at hundreds of frames a second and are logged on the
+    /// link's event thread, so only their length is shown; the samples go to the file the collection writes
+    /// </remarks>
     public static string Payload(CanMessageType type, ReadOnlySpan<byte> payload)
-        => CanFrameDecoder.Decode(type, payload)?.ToJsonString(JsonOptions) ?? $"raw {Convert.ToHexStringLower(payload)}";
+        => type is CanMessageType.AccelerometerData or CanMessageType.ClosedLoopData
+            ? $"{payload.Length} bytes"
+            : CanFrameDecoder.Decode(type, payload)?.ToJsonString(JsonOptions) ?? $"raw {Convert.ToHexStringLower(payload)}";
 
     /// <summary>
     /// The request id in the first 12 bits of a payload

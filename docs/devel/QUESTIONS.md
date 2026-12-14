@@ -13,3 +13,15 @@ Options:
 - **(c)** On a refusal, stop the spindle: record it as stopped and send the stop writes to whatever outputs accept them, then fail the code with the board's error.
 
 Recommended: (c), because after a part-way failure the outputs are in an unknown mix, and stopped is the only state DSF can both record and try to make true. Assumed meanwhile: (a), left open by the maintainer, with a `TODO` in `SpindleManager.DriveAsync`. (b) and (c) are each a small change to `DriveAsync`, which every spindle code shares. (b) is fragile, since the outputs written before the refusal stay changed and the restored model can be wrong. (c) is not fragile, apart from a board that refuses the stop writes too, where the model says stopped without DSF knowing it.
+
+## 24. M111 P17 and accelerometer and closed loop data
+
+RRF prints every buffer it receives under `M111 P17`, as raw bytes, accelerometer and closed loop data included ([CanInterface.cpp:1053](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1053)). DSF logs each unsolicited message on the link's event thread ([LinkService.cs:770](../../src/DuetControlServer/Link/LinkService.cs#L770)), before routing it, and decodes it to JSON. An `M956` capture or an `M569.5` collection sends hundreds of 64-byte frames a second. Decoding each one and writing it to the console logger, whose queue blocks the writer once it is full, can delay the replies queued behind them on the same thread until requests time out. The samples are already in the CSV file the capture or collection writes. [CanDebug.Payload](../../src/DuetControlServer/Link/CanDebug.cs#L79) shows `AccelerometerData` and `ClosedLoopData` by their length only, which [CanDebugTests.BulkDataIsShownByItsLength](../../src/UnitTests/Link/CanDebugTests.cs) asserts. The effect on a real capture has not been measured.
+
+Options:
+
+- **(a)** Show accelerometer and closed loop data by their length only.
+- **(b)** Decode them like every other message, as RRF prints them all.
+- **(c)** Decode them, but log only one in so many while a capture runs, saying how many were left out.
+
+Recommended: (a), because the decoded samples add nothing the CSV file does not hold and the cost falls on the thread that completes every CAN request. Assumed meanwhile: (a). Each option is a few lines in `CanDebug.Payload`; (c) needs a counter per message type and is the most fragile, since the right rate depends on the capture.

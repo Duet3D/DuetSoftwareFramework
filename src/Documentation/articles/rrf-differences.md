@@ -17,6 +17,7 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 - The machine name is the Linux hostname. DuetPiManagementPlugin changes the hostname for `M550 P`; without it, `M550 P` takes only a name with the same letters and digits as the hostname. [M550Tests.TheMachineNameIsTheHostname](../../SystemTests/Scenarios/Codes/General/M550Tests.cs), [M550Tests.M550TakesANameThatSpellsTheHostname](../../SystemTests/Scenarios/Codes/General/M550Tests.cs)
 - `M111 F` is ignored, because DSF writes debug output to its log rather than to a buffer: it is not checked to be a power of 2, and `M111 F<size>` alone reports without clearing every module. [M111Tests.FIsIgnored](../../SystemTests/Scenarios/Codes/General/M111Tests.cs)
 - `M111 P-1` reports or sets DuetControlServer's log level, with `S` naming the level. RepRapFirmware refuses a negative `P`. [M111Tests.PMinusOneSetsTheLogLevel](../../SystemTests/Scenarios/Codes/General/M111Tests.cs)
+- `M111 P17` shows accelerometer and closed loop data by their length only, where RepRapFirmware prints their bytes (open question 24). [CanDebugTests.BulkDataIsShownByItsLength](../../UnitTests/Link/CanDebugTests.cs)
 - `M557` allows a grid of up to 41 × 41 = 1681 points, with at most 41 along the first axis. RepRapFirmware allows 441 points, or 961 on the MB6HC, because the grid has to fit in the main board's RAM. [M557Tests.M557AcceptsA41By41Grid](../../SystemTests/Scenarios/Codes/Compensation/M557Tests.cs)
 
 ## 2. Endstops and probes

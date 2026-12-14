@@ -66,6 +66,20 @@ public class CanDebugTests
                     "the text the code's reply carries");
     }
 
+    /// <summary>Accelerometer and closed loop data are shown by their length, not decoded</summary>
+    /// <remarks>
+    /// RRF's CanReceiverLoop prints every buffer it receives under M111 P17, accelerometer and closed loop
+    /// data included (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1053-L1056">CanInterface.cpp</see>).
+    /// DSF logs each message on the link's event thread, where hundreds of these frames a second, each decoded
+    /// to JSON, would hold up the replies behind them; the samples are in the file the collection writes
+    /// (QUESTIONS.md question 24)
+    /// </remarks>
+    [TestCase(CanMessageType.AccelerometerData)]
+    [TestCase(CanMessageType.ClosedLoopData)]
+    [RrfDifference]
+    public void BulkDataIsShownByItsLength(CanMessageType type) =>
+        Assert.That(CanDebug.Payload(type, new byte[64]), Is.EqualTo("64 bytes"));
+
     [Test]
     public void AnyOtherReplyShowsItsResultOnly()
     {

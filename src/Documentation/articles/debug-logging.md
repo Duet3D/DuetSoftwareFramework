@@ -89,6 +89,8 @@ A `G30` probing move adds `Arming probe ... for a dive to Z<target>` with the pr
 
 Any CAN flag turns on the same output, as in RepRapFirmware, so `M111 P17 S1` is enough. Each message is shown with its fields decoded from the CAN schema, as compact JSON: a generic message by parameter letter, any other by field name. A payload that cannot be decoded is shown in hex after `raw`.
 
+Accelerometer and closed loop data are shown by their length only, such as `AccelerometerData: 64 bytes`: they arrive hundreds of times a second during a capture, and their samples are in the file the capture writes.
+
 `M111 P17 S1` followed by a homing move on X (`G1 H1 X-250 F3000`, endstop `1.io0.in`) and the creation of a fan on `1.out3` that the board answers with `fan created` logs:
 
 ```
