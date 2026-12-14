@@ -152,7 +152,7 @@ uint32_t ScheduleMoveBuilder::FinishMovement(
 			// discards those when it next sees a different moveId. Do not send the rest - a partial
 			// move reaching the boards would move some drives and not others.
 			++m_droppedPackets;
-			LogMessage("move %" PRIu32 " dropped: link busy\n", moveId);
+			LogError("move %" PRIu32 " dropped: link busy\n", moveId);
 			return 0;
 		}
 	}

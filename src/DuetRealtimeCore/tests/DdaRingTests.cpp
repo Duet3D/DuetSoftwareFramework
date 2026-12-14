@@ -763,7 +763,7 @@ namespace
 	public:
 		std::vector<std::string> lines;
 
-		void WriteLine(std::string_view line) noexcept override { lines.emplace_back(line); }
+		void WriteLine(Duet::Sbc::LogLevel /*level*/, std::string_view line) noexcept override { lines.emplace_back(line); }
 	};
 
 	// RepRapFirmware's DDA::Prepare prints each move it prepares while printAllMoves is set, which is
@@ -773,7 +773,7 @@ namespace
 		sink.Clear();
 		CHECK(Drain(ring), "the ring starts empty");
 		CapturingLog log;
-		Duet::Sbc::SetLogSink(&log);
+		const Duet::Sbc::ThreadLogSink logTo(log);
 
 		CHECK(theMove.SetDebugFlags(Module::Move, 1U << MoveDebugFlags::printAllMoves), "the Move flags are set");
 		MoveRecord shown = MakeXMove(950, 0.0F, 20.0F);
@@ -785,7 +785,6 @@ namespace
 		MoveRecord hidden = MakeReverseXMove(951, 20.0F, 0.0F, 0);
 		CHECK(ring.AddMove(hidden.Header()) == MovementError::Ok, "the next move is accepted");
 		CHECK(Drain(ring), "and runs");
-		Duet::Sbc::RemoveLogSink(&log);
 
 		CHECK(linesWhileOn == 2, "the prepared move is shown as two lines");
 		CHECK(linesWhileOn == 2 && log.lines[0].starts_with("pr "), "tagged as prepared, as the firmware tags it");

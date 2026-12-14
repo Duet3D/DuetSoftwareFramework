@@ -15,6 +15,9 @@ namespace
 {
 	std::atomic<Duet::Sbc::LogSink*> logSink{nullptr};
 
+	// The sink of a thread a handle owns, which takes precedence over logSink
+	thread_local Duet::Sbc::LogSink* threadSink = nullptr;
+
 	// Long enough for one DebugPrintf fragment; anything longer is truncated rather than allocated
 	// for, because this runs on the motion thread
 	constexpr size_t maxFragmentLength = 256;
@@ -29,18 +32,21 @@ namespace
 	{
 		std::array<char, maxLineLength> text{};
 		size_t length = 0;
+		Duet::Sbc::LogLevel level = Duet::Sbc::LogLevel::Debug;
 	};
 	thread_local PendingLine pendingLine;
 
 	void Flush(PendingLine& line) noexcept
 	{
 		const std::string_view text(line.text.data(), line.length);
+		const Duet::Sbc::LogLevel level = line.level;
 		line.length = 0;
+		line.level = Duet::Sbc::LogLevel::Debug;
 
-		Duet::Sbc::LogSink* const sink = logSink.load(std::memory_order_acquire);
+		Duet::Sbc::LogSink* const sink = (threadSink != nullptr) ? threadSink : logSink.load(std::memory_order_acquire);
 		if (sink != nullptr)
 		{
-			sink->WriteLine(text);
+			sink->WriteLine(level, text);
 		}
 		else
 		{
@@ -49,7 +55,7 @@ namespace
 		}
 	}
 
-	void Emit(const char* fmt, va_list args) noexcept
+	void Emit(Duet::Sbc::LogLevel level, const char* fmt, va_list args) noexcept
 	{
 		std::array<char, maxFragmentLength> fragment{};
 		const int written = vsnprintf(fragment.data(), fragment.size(), fmt, args);
@@ -73,13 +79,16 @@ namespace
 				Flush(line);
 			}
 			line.text[line.length++] = c;
+			// Per character, because each flush resets it
+			line.level = std::max(line.level, level);
 		}
 	}
 } // namespace
 
-void Duet::Sbc::SetLogSink(LogSink* sink) noexcept
+bool Duet::Sbc::InstallLogSink(LogSink* sink) noexcept
 {
-	logSink.store(sink, std::memory_order_release);
+	LogSink* expected = nullptr;
+	return logSink.compare_exchange_strong(expected, sink, std::memory_order_acq_rel);
 }
 
 void Duet::Sbc::RemoveLogSink(LogSink* sink) noexcept
@@ -88,11 +97,38 @@ void Duet::Sbc::RemoveLogSink(LogSink* sink) noexcept
 	(void)logSink.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel);
 }
 
+Duet::Sbc::ThreadLogSink::ThreadLogSink(LogSink& sink) noexcept
+	: m_previous(threadSink)
+{
+	threadSink = &sink;
+}
+
+Duet::Sbc::ThreadLogSink::~ThreadLogSink()
+{
+	threadSink = m_previous;
+}
+
 void Duet::Sbc::LogMessage(const char* fmt, ...) noexcept
 {
 	va_list args;
 	va_start(args, fmt);
-	Emit(fmt, args);
+	Emit(LogLevel::Info, fmt, args);
+	va_end(args);
+}
+
+void Duet::Sbc::LogWarning(const char* fmt, ...) noexcept
+{
+	va_list args;
+	va_start(args, fmt);
+	Emit(LogLevel::Warning, fmt, args);
+	va_end(args);
+}
+
+void Duet::Sbc::LogError(const char* fmt, ...) noexcept
+{
+	va_list args;
+	va_start(args, fmt);
+	Emit(LogLevel::Error, fmt, args);
 	va_end(args);
 }
 
@@ -100,6 +136,6 @@ void DebugPrintf(const char* fmt, ...) noexcept
 {
 	va_list args;
 	va_start(args, fmt);
-	Emit(fmt, args);
+	Emit(Duet::Sbc::LogLevel::Info, fmt, args);
 	va_end(args);
 }

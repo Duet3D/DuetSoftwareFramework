@@ -106,6 +106,8 @@ namespace Duet::Sbc
 				// a late move preparation only costs a hiccup that every board slips by together.
 				(void)SetCurrentThreadRealtimePriority(rtPriority);
 			}
+			// The link this engine reports to, whatever other handles the process has
+			const ThreadLogSink logTo(m_link->DebugLog());
 			Run();
 		});
 	}

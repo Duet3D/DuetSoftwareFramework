@@ -2,6 +2,8 @@
 
 `M111` turns debug output on and off for one module at a time, as it does in RepRapFirmware. DuetControlServer writes the output to its log at the `Information` level, so it shows at the default log level: on a Pi, `journalctl -u duetcontrolserver -f` follows it. The flags are diagnostic state and are not in the object model; they are cleared when DuetControlServer restarts.
 
+The native motion engine's debug output reaches the log through the same queue as its reports of moves finishing and stopping. When debug output arrives faster than DuetControlServer can write it, debug lines are dropped so that those reports still fit, and a warning says how many were dropped. Errors and warnings from the motion engine are logged at `Error` and `Warning` whatever `M111` has turned on.
+
 ## M111
 
 | Parameter | Meaning |

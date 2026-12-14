@@ -39,8 +39,8 @@
 namespace Duet::Sbc
 {
 
-	// Also the sink for the debug output of the whole library (Platform/Log.h) while it exists, which it
-	// posts as Information Log events
+	// Also a sink for the library's log output (Platform/Log.h): its own threads' and the motion thread's,
+	// and every other thread's if it is the first LinkService. It posts each line as a Log event
 	class LinkService final : private LogSink
 	{
 	  public:
@@ -133,6 +133,9 @@ namespace Duet::Sbc
 
 		Transport& Transfer() noexcept { return *m_transport; }
 
+		// Where the threads that serve this link send their log lines (Platform/Log.h ThreadLogSink)
+		LogSink& DebugLog() noexcept { return *this; }
+
 	  private:
 		void Execute();
 		void ProcessPacket(const proto::PacketHeader& packet);
@@ -142,11 +145,12 @@ namespace Duet::Sbc
 		void PerformFirmwareUpdate();
 
 		// Inbound helpers. All of these are called on the interface thread and never allocate.
-		void PostEvent(InboundEventType type, ByteSpan header, ByteSpan tail = {});
+		// PostEvent returns false if the record was dropped; `keepFree` is RingBuffer::WriteScattered's
+		bool PostEvent(InboundEventType type, ByteSpan header, ByteSpan tail = {}, size_t keepFree = 0);
 		void PostLog(LogLevel level, std::string_view text);
 
-		// LogSink: one line of debug output, from any thread
-		void WriteLine(std::string_view line) noexcept override;
+		// LogSink: one line of log output, from any thread
+		void WriteLine(LogLevel level, std::string_view line) noexcept override;
 		void CompleteRequest(uint32_t requestId, RequestResult result, std::string_view error = {});
 
 		Config m_config;
@@ -158,6 +162,9 @@ namespace Duet::Sbc
 		// dispatcher thread cannot make the interface thread drop incoming data.
 		RingBuffer m_inbound;
 		RingBuffer m_outbound;
+
+		// Debug lines refused because the inbound ring was short of room, since the last report of them
+		std::atomic<uint32_t> m_droppedDebugLines{0};
 
 		// Sequence numbers for the outbound queue. Queued is written by whoever queues a command and
 		// read by the interface thread; the other two belong to the interface thread alone
