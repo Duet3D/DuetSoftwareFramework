@@ -80,7 +80,7 @@ namespace Duet::Sbc
 		{
 			const ByteSpan fragments[1] = {data};
 			const std::lock_guard<std::mutex> lock(m_producerMutex);
-			return WriteLocked(fragments);
+			return WriteLocked(fragments, 0);
 		}
 
 		// Append one record assembled from several fragments, without an intermediate copy. This is the
@@ -89,10 +89,13 @@ namespace Duet::Sbc
 		// One span per fragment rather than an array of pointers beside an array of lengths: those two
 		// had to be the same length and nothing said so, and each fragment's length had to be written
 		// somewhere other than next to the thing it measured.
-		bool WriteScattered(std::span<const ByteSpan> fragments)
+		//
+		// `keepFree` refuses the record unless that many bytes stay unused after it, so that a producer
+		// whose records may be lost cannot take the room the other producers' records need
+		bool WriteScattered(std::span<const ByteSpan> fragments, size_t keepFree = 0)
 		{
 			const std::lock_guard<std::mutex> lock(m_producerMutex);
-			return WriteLocked(fragments);
+			return WriteLocked(fragments, keepFree);
 		}
 
 		// --- Consumer side (single consumer, lock-free) ---
@@ -191,7 +194,7 @@ namespace Duet::Sbc
 			return tail - head - kHeaderSize;
 		}
 
-		bool WriteLocked(std::span<const ByteSpan> fragments)
+		bool WriteLocked(std::span<const ByteSpan> fragments, size_t keepFree)
 		{
 			size_t payload = 0;
 			for (const ByteSpan& fragment : fragments)
@@ -208,6 +211,13 @@ namespace Duet::Sbc
 
 			size_t head = m_head.load(std::memory_order_relaxed);
 			const size_t tail = m_tail.load(std::memory_order_acquire);
+
+			const size_t used = (head >= tail) ? head - tail : capacity - tail + head;
+			if (keepFree != 0 && used + needed + keepFree + kHeaderSize > capacity)
+			{
+				m_dropped.fetch_add(1, std::memory_order_relaxed);
+				return false;
+			}
 
 			if (FreeContiguous(head, tail) < needed)
 			{

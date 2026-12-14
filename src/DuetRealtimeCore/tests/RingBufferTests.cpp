@@ -279,6 +279,40 @@ void TestBytesFreeSurvivesWrap()
 	CHECK(r.BytesFree() == whenEmpty, "a drained ring reports the same free space as a new one");
 }
 
+// A producer that writes with a reserve stops short of filling the ring, so the others still fit
+static void TestKeepFreeLeavesRoomForOthers()
+{
+	constexpr size_t capacity = 1024;
+	constexpr size_t keepFree = 256;
+	RingBuffer r(capacity);
+	const std::string payload(28, 'd');
+	const ByteSpan fragments[1] = {Bytes(payload)};
+
+	size_t accepted = 0;
+	while (r.WriteScattered(fragments, keepFree))
+	{
+		++accepted;
+	}
+	CHECK(accepted > 0, "records are accepted while the reserve is untouched");
+	CHECK(r.BytesFree() >= keepFree, "the refused record would have eaten into the reserve");
+
+	size_t others = 0;
+	while (r.WriteScattered(fragments))
+	{
+		++others;
+	}
+	CHECK(others * (RingBuffer::kHeaderSize + payload.size()) >= keepFree - RingBuffer::kHeaderSize,
+		  "a write without a reserve uses the room that was kept");
+
+	std::string out;
+	size_t read = 0;
+	while (ReadOne(r, out))
+	{
+		++read;
+	}
+	CHECK(read == accepted + others, "every accepted record reads back");
+}
+
 int main()
 {
 	TestBasicFraming();
@@ -287,6 +321,7 @@ int main()
 	TestWrapWithBacklog();
 	TestFullRingRejects();
 	TestBytesFreeSurvivesWrap();
+	TestKeepFreeLeavesRoomForOthers();
 	TestThreadedSoak();
 	return TestSupport::Summarise("ring buffer");
 }
