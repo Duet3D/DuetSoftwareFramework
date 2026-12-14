@@ -1501,7 +1501,7 @@ public class MCodeHandler(
                 // This changes the executing state of the channel; track it locally because the OM copy of inputs[].active lags behind
                 if (code.Result?.Type != MessageType.Error && code.TryGetInt('P', out int commandedQueue))
                 {
-                    codeProcessor.SetCommandedQueue(code.Channel, commandedQueue);
+                    codeProcessor.SetCommandedQueue(code.Channel, commandedQueue, code.IsFromFileChannel ? code.FilePosition : null);
                 }
                 break;
 

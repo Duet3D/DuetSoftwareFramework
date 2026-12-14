@@ -91,12 +91,40 @@ public sealed class ChannelProcessor
     /// Update the commanded motion system of the current stack level after M596 was executed on this channel
     /// </summary>
     /// <param name="queueNumber">New commanded motion system number</param>
-    public void SetCommandedQueue(int queueNumber)
+    /// <param name="jobFilePosition">Position of the M596 in the job file or null if it did not come from there</param>
+    public void SetCommandedQueue(int queueNumber, long? jobFilePosition = null)
     {
         lock (_commandedQueues)
         {
             _commandedQueues.Pop();
             _commandedQueues.Push(queueNumber);
+            if (_commandedQueues.Count == 1)
+            {
+                _queueChangePosition = jobFilePosition;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Position in the job file of the last M596 executed from it
+    /// </summary>
+    private long? _queueChangePosition;
+
+    /// <summary>
+    /// Called when a pause takes the job file back to the given position. A forked input stream that is taken back
+    /// before its last M596 goes back to moves it queued for its own motion system, so that is the one it commands again
+    /// </summary>
+    /// <param name="jobFilePosition">Position in the job file to carry on from</param>
+    public void JobFileRewound(long jobFilePosition)
+    {
+        lock (_commandedQueues)
+        {
+            if (!ExecuteAllCommands && _commandedQueues.Count == 1 && jobFilePosition < _queueChangePosition)
+            {
+                _commandedQueues.Pop();
+                _commandedQueues.Push(_ownQueueNumber);
+            }
+            _queueChangePosition = null;
         }
     }
 

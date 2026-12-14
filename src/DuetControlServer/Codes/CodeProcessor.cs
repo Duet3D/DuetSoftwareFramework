@@ -93,7 +93,15 @@ public sealed class CodeProcessor(Expressions expressions, Model.ObjectModel mod
     /// </summary>
     /// <param name="channel">Code channel the M596 was executed on</param>
     /// <param name="queueNumber">New commanded motion system number</param>
-    public void SetCommandedQueue(CodeChannel channel, int queueNumber) => Processors.Value[(int)channel].SetCommandedQueue(queueNumber);
+    /// <param name="jobFilePosition">Position of the M596 in the job file or null if it did not come from there</param>
+    public void SetCommandedQueue(CodeChannel channel, int queueNumber, long? jobFilePosition = null) => Processors.Value[(int)channel].SetCommandedQueue(queueNumber, jobFilePosition);
+
+    /// <summary>
+    /// Called when a pause takes the job file of a file channel back to the given position
+    /// </summary>
+    /// <param name="channel">File channel</param>
+    /// <param name="jobFilePosition">Position in the job file to carry on from</param>
+    public void JobFileRewound(CodeChannel channel, long jobFilePosition) => Processors.Value[(int)channel].JobFileRewound(jobFilePosition);
 
     /// <summary>
     /// Update the executing states of the file channels when the file input reader is forked (M606 S1) or un-forked (end of job)
