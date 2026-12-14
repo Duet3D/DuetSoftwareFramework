@@ -2,6 +2,7 @@
 // the most severe level of any fragment, and each thread's lines reaching the LinkService it logs to as
 // Log events, without debug lines crowding out the events that matter.
 
+#include "CapturingLog.h"
 #include "TestSupport.h"
 
 #include <Config/Configuration.h>
@@ -24,23 +25,12 @@ using namespace Duet::Sbc;
 
 namespace
 {
-	class CapturingSink final : public LogSink
-	{
-	  public:
-		std::vector<std::string> lines;
-		std::vector<LogLevel> levels;
-
-		void WriteLine(LogLevel level, std::string_view line) noexcept override
-		{
-			lines.emplace_back(line);
-			levels.push_back(level);
-		}
-	};
+	using TestSupport::CapturingLog;
 
 	// DDA::DebugPrint writes one line as a dozen calls, none of which ends it until the last
 	void FragmentsBecomeOneLine()
 	{
-		CapturingSink sink;
+		CapturingLog sink;
 		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("pr %u ts=%u", 3U, 1000U);
@@ -55,7 +45,7 @@ namespace
 
 	void OneFragmentCanHoldSeveralLines()
 	{
-		CapturingSink sink;
+		CapturingLog sink;
 		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("first\nsecond\nthird");
@@ -70,7 +60,7 @@ namespace
 	// A line longer than the buffer is handed over in pieces rather than truncated
 	void AnOverlongLineArrivesInPieces()
 	{
-		CapturingSink sink;
+		CapturingLog sink;
 		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		const std::string chunk(100, 'x');
@@ -93,7 +83,7 @@ namespace
 	// The motion thread and a managed thread calling the C API can be part-way through lines at once
 	void EachThreadHasItsOwnLine()
 	{
-		CapturingSink sink;
+		CapturingLog sink;
 		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("main ");
@@ -115,8 +105,8 @@ namespace
 	// A C API call made from a thread a handle owns puts that thread's sink back when it returns
 	void AnInnerSinkGivesWayToTheOuterOne()
 	{
-		CapturingSink outer;
-		CapturingSink inner;
+		CapturingLog outer;
+		CapturingLog inner;
 		{
 			const ThreadLogSink outerLogTo(outer);
 			{
@@ -133,7 +123,7 @@ namespace
 	// Debug output is Information; the problems the library reports whatever M111 says are not
 	void EachLineCarriesItsLevel()
 	{
-		CapturingSink sink;
+		CapturingLog sink;
 		std::optional<ThreadLogSink> logTo(std::in_place, sink);
 
 		DebugPrintf("debug\n");
@@ -155,7 +145,7 @@ namespace
 	// A sink is for the thread that set it, so another handle's threads cannot reach it
 	void ASinkReceivesOnlyItsThreadsLines()
 	{
-		CapturingSink owner;
+		CapturingLog owner;
 		{
 			const ThreadLogSink logTo(owner);
 			std::thread other([] { DebugPrintf("from a thread without a sink\n"); });
@@ -295,7 +285,7 @@ namespace
 	// line rather than running on into the next
 	void ATruncatedFragmentEndsItsLine()
 	{
-		CapturingSink sink;
+		CapturingLog sink;
 		{
 			const ThreadLogSink logTo(sink);
 			const std::string overlong(300, 'x');

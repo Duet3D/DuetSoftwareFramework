@@ -29,7 +29,8 @@ public class SensorManagerTests
         _model = new(new StoppedLifetime(), NullLogger<DuetControlServer.Model.ObjectModel>.Instance, settings, TimeProvider.System);
         _clock = new ManualClock();
         // Never sends anything here: only releasing a sensor's port goes over the link
-        LinkInterface link = new(new NativeLink(NullLogger<NativeLink>.Instance, settings, new DebugFlags()), NullLogger<LinkInterface>.Instance, settings, _clock);
+        DebugFlags debugFlags = new();
+        LinkInterface link = new(new NativeLink(NullLogger<NativeLink>.Instance, settings, debugFlags), NullLogger<LinkInterface>.Instance, settings, _clock, debugFlags);
         _sensors = new SensorManager(_model, link, _clock);
     }
 

@@ -7,9 +7,13 @@
 
 #include <Motion/MoveParams.h>
 #include <Motion/ScheduleMoveBuilder.h>
+#include <Platform/Log.h>
 
+#include <CapturingLog.h>
 #include <TestSupport.h>
 
+#include <cstring>
+#include <string>
 #include <vector>
 
 using Duet::Sbc::Motion::MoveProfile;
@@ -340,6 +344,105 @@ void TestEndstopReachesTheWire() noexcept
 		  "a driver watching nothing keeps the sentinel");
 }
 
+namespace
+{
+	using TestSupport::CapturingLog;
+
+	// One endstop move with an extruder, sent with or without its debug output
+	std::vector<std::string> LinesForAMove(bool printPackets) noexcept
+	{
+		RecordingSink sink;
+		ScheduleMoveBuilder builder;
+		builder.SetSink(&sink);
+		CapturingLog log;
+		const Duet::Sbc::ThreadLogSink logTo(log);
+
+		const MoveProfile profile = SampleProfile();
+		builder.StartMovement();
+		builder.AddAxisMovement(profile, DriverId(board1, 0), -1234, Duet::Sbc::Motion::MakeStopInput(3, 0x0142),
+								2, duet::spi::protocol::StopAction::group);
+		builder.AddExtruderMovement(profile, DriverId(board2, 3), 12.5F, true);
+		(void)builder.FinishMovement(7, 4000, false, true, true, printPackets);
+		return log.lines;
+	}
+
+	// M111 P17: each packet as the controller receives it, decoded
+	void TestPrintedPacket() noexcept
+	{
+		const std::vector<std::string> lines = LinesForAMove(true);
+
+		CHECK(lines.size() == 3, "a line for the move and one per driver");
+		if (lines.size() != 3)
+		{
+			return;
+		}
+		CHECK(lines[0] == "ScheduleMove 7 at 4000: 1000+2000+500 clocks over 42.000mm (accel to 7.500, decel from 33.250),"
+						  " v 1.0000e-04/5.0000e-04/2.0000e-04 mm/clk, a 1.5000e-07/-2.5000e-07 mm/clk^2,"
+						  " flags 0x0f shaping pressure-advance endstops last, 2 drivers",
+			  "the move line carries the id, start time, profile and flags");
+		CHECK(lines[1] == "ScheduleMove 7 driver 1.0: steps -1234, stops on board 3 input 0x0142, group 2, action group",
+			  "an axis driver shows its steps and the input that stops it");
+		CHECK(lines[2] == "ScheduleMove 7 driver 2.3: extrusion 12.500", "an extruder shows its extrusion");
+	}
+
+	void TestNothingPrintedWhenOff() noexcept
+	{
+		CHECK(LinesForAMove(false).empty(), "without M111 P17 nothing is written");
+	}
+
+	void TestShortPacketIsReported() noexcept
+	{
+		CapturingLog log;
+		{
+			const Duet::Sbc::ThreadLogSink logTo(log);
+			const uint8_t bytes[4]{};
+			Duet::Sbc::Motion::DebugPrintScheduleMove(bytes);
+		}
+
+		CHECK(log.lines.size() == 1 && log.lines[0] == "ScheduleMove of 4 bytes, too short for its header",
+			  "a packet too short to decode says so rather than reading past its end");
+	}
+
+	// The widest values each field can show still give one whole line: one DebugPrintf call is cut
+	// off at 256 characters, so the move line has to be written as several
+	void TestWidestMoveLineIsWhole() noexcept
+	{
+		ScheduleMoveHeader header{};
+		header.moveId = UINT32_MAX;
+		header.whenToExecute = UINT32_MAX;
+		header.accelClocks = UINT32_MAX;
+		header.steadyClocks = UINT32_MAX;
+		header.decelClocks = UINT32_MAX;
+		header.totalDistance = -123456.789F;
+		header.accelDistance = -123456.789F;
+		header.decelStartDistance = -123456.789F;
+		header.startSpeed = -1.0e-30F;
+		header.topSpeed = -1.0e-30F;
+		header.endSpeed = -1.0e-30F;
+		header.acceleration = -1.0e-30F;
+		header.deceleration = -1.0e-30F;
+		header.flags = static_cast<uint8_t>(ScheduleMoveFlags::UseInputShaping | ScheduleMoveFlags::UsePressureAdvance |
+											ScheduleMoveFlags::CheckEndstops | ScheduleMoveFlags::LastPacket);
+		header.numDrivers = 0;
+		uint8_t bytes[sizeof(header)];
+		memcpy(bytes, &header, sizeof(header));
+
+		CapturingLog log;
+		{
+			const Duet::Sbc::ThreadLogSink logTo(log);
+			Duet::Sbc::Motion::DebugPrintScheduleMove(bytes);
+		}
+
+		CHECK(log.lines.size() == 1, "the move is one line");
+		CHECK(log.lines.size() == 1 && log.lines[0].size() > 256, "longer than one DebugPrintf call can carry");
+		CHECK(log.lines.size() == 1 && log.lines[0].starts_with("ScheduleMove 4294967295 at 4294967295: "),
+			  "starting with the move");
+		CHECK(log.lines.size() == 1 &&
+				  log.lines[0].ends_with(" flags 0x0f shaping pressure-advance endstops last, 0 drivers"),
+			  "and ending with its flags and driver count");
+	}
+} // namespace
+
 int main()
 {
 	TestProfileReachesTheWire();
@@ -350,5 +453,9 @@ int main()
 	TestRefusedPacketStopsTheMove();
 	TestCanPrepareMove();
 	TestEndstopReachesTheWire();
+	TestPrintedPacket();
+	TestNothingPrintedWhenOff();
+	TestShortPacketIsReported();
+	TestWidestMoveLineIsWhole();
 	return TestSupport::Summarise("ScheduleMoveBuilder");
 }

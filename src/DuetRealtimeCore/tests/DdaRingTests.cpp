@@ -18,6 +18,7 @@
 #include <Platform/Log.h>
 #include <Platform/LocalClock.h>
 
+#include <CapturingLog.h>
 #include <TestSupport.h>
 
 #include <algorithm>
@@ -758,21 +759,13 @@ namespace
 
 	// --- M111 P4 debug output -----------------------------------------------------------------
 
-	class CapturingLog final : public Duet::Sbc::LogSink
-	{
-	public:
-		std::vector<std::string> lines;
-
-		void WriteLine(Duet::Sbc::LogLevel /*level*/, std::string_view line) noexcept override { lines.emplace_back(line); }
-	};
-
 	// RepRapFirmware's DDA::Prepare prints each move it prepares while printAllMoves is set, which is
 	// what M111 P4 S1 turns on; the flag is read from the MotionSystem the ring was built on
 	void TestPrintAllMovesShowsEachPreparedMove(DDARing& ring, RecordingSink& sink) noexcept
 	{
 		sink.Clear();
 		CHECK(Drain(ring), "the ring starts empty");
-		CapturingLog log;
+		TestSupport::CapturingLog log;
 		const Duet::Sbc::ThreadLogSink logTo(log);
 
 		CHECK(theMove.SetDebugFlags(Module::Move, 1U << MoveDebugFlags::printAllMoves), "the Move flags are set");

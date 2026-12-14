@@ -28,12 +28,14 @@ namespace DuetControlServer.Link;
 /// <param name="logger">Logger instance</param>
 /// <param name="settings">Settings</param>
 /// <param name="timeProvider">Clock that request timeouts are measured on</param>
+/// <param name="debugFlags">The M111 debug flags, which decide whether CAN requests are logged</param>
 [DiagnosticsPriority(-5)]
 public sealed partial class LinkInterface(
     NativeLink nativeLink,
     ILogger<LinkInterface> logger,
     IOptions<Settings> settings,
-    TimeProvider timeProvider) : IDiagnostics
+    TimeProvider timeProvider,
+    DebugFlags debugFlags) : IDiagnostics
 {
     /// <summary>
     /// The native SPI transfer loop and motion engine
@@ -340,8 +342,8 @@ public sealed partial class LinkInterface(
             }
             request = new(messageType, replyType, NextCanTxToken(), dstAddress, isResponse, payload);
             CanRequests.Add(request);
-            logger.LogDebug("Queueing CAN message of type {MessageType} to address {DstAddress} expecting reply of type {ReplyType}", messageType, dstAddress, replyType);
         }
+        debugFlags.Log(logger, DebugModule.CAN, $"CAN tx {request.TxToken} to {dstAddress}: {CanDebug.Request(request)}");
 
         try
         {
