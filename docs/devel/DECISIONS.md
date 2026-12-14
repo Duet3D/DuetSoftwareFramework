@@ -178,3 +178,16 @@ Decision: (a). Answered as question 8. A mismatched pair still connects:
 - `MotionStopped.whenTriggered` is now always a time, so this DuetControlServer no longer locates a stop at its own present when it is 0. An older DuetCANMaster still sends 0 for a `CanMessageInputChangedV1` board and for an input already active when the move arrives, and those stops are then wound back to a meaningless position.
 
 Leaving it is trivial and changes nothing; the cost is the silent degradation above for anyone updating one side only.
+
+## 23. M111 F, the size of a debug buffer DSF does not have
+
+RRF's `M111 F` sets the size of the ISR debug buffer and refuses a size that is not a power of 2 with "F must be a power of 2" ([RepRap.cpp:1114](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/RepRap.cpp#L1114), [Platform::SetDebugBufferSize](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Platform/Platform.cpp#L397)). F also counts as a parameter seen, so `M111 F256` with no P clears every module and reports. DSF writes its debug lines to its log and the native engine's through the link's event ring, so there is no buffer for F to size. [MCodeHandler.cs:1360](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.cs#L1360) does not read F, which [M111Tests.FIsIgnored](../../src/SystemTests/Scenarios/Codes/General/M111Tests.cs) asserts.
+
+Options:
+
+- **(a)** Check F as RRF does, refusing a size that is not a power of 2, and otherwise ignore it apart from counting it as seen.
+- **(b)** Refuse F as not supported.
+- **(c)** Accept any F silently, counting it as seen.
+- **(d)** Ignore F entirely: neither check it nor count it as seen.
+
+Decision: (d). `M111 F` behaves as `M111` without F. Removing the check is trivial and not fragile.

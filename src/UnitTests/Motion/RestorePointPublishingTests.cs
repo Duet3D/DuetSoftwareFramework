@@ -23,7 +23,7 @@ public class RestorePointPublishingTests
         {
             model.Move.Axes.Add(new Axis { Letter = letter, Visible = true });
         }
-        MovePlanner planner = new(null!, null!, model, TimeProvider.System, NullLogger<MovePlanner>.Instance);
+        MovePlanner planner = new(null!, null!, model, TimeProvider.System, new DuetControlServer.Utility.DebugFlags(), NullLogger<MovePlanner>.Instance);
         return (model, planner);
     }
 

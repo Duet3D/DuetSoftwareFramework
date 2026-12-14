@@ -22,6 +22,7 @@
 #include <Interface/Transport.h>
 #include <Config/Configuration.h>
 #include <DuetSpiProtocol/MessageFormats.h>
+#include <Platform/Log.h>
 #include <Platform/RingBuffer.h>
 
 #include <atomic>
@@ -38,7 +39,9 @@
 namespace Duet::Sbc
 {
 
-	class LinkService
+	// Also a sink for the library's log output (Platform/Log.h): its own threads', the motion thread's and
+	// those of the managed threads calling the C API on its handle. It posts each line as a Log event
+	class LinkService final : private LogSink
 	{
 	  public:
 		// Called after each full transfer that served a request, with the measured latency from
@@ -130,6 +133,10 @@ namespace Duet::Sbc
 
 		Transport& Transfer() noexcept { return *m_transport; }
 
+		// Where the threads that serve this link, or call the C API on its handle, send their log lines
+		// (Platform/Log.h ThreadLogSink)
+		LogSink& DebugLog() noexcept { return *this; }
+
 	  private:
 		void Execute();
 		void ProcessPacket(const proto::PacketHeader& packet);
@@ -139,8 +146,12 @@ namespace Duet::Sbc
 		void PerformFirmwareUpdate();
 
 		// Inbound helpers. All of these are called on the interface thread and never allocate.
-		void PostEvent(InboundEventType type, ByteSpan header, ByteSpan tail = {});
+		// PostEvent returns false if the record was dropped; `keepFree` is RingBuffer::WriteScattered's
+		bool PostEvent(InboundEventType type, ByteSpan header, ByteSpan tail = {}, size_t keepFree = 0);
 		void PostLog(LogLevel level, std::string_view text);
+
+		// LogSink: one line of log output, from any thread
+		void WriteLine(LogLevel level, std::string_view line) noexcept override;
 		void CompleteRequest(uint32_t requestId, RequestResult result, std::string_view error = {});
 
 		Config m_config;
@@ -152,6 +163,9 @@ namespace Duet::Sbc
 		// dispatcher thread cannot make the interface thread drop incoming data.
 		RingBuffer m_inbound;
 		RingBuffer m_outbound;
+
+		// Debug lines refused because the inbound ring was short of room, since the last report of them
+		std::atomic<uint32_t> m_droppedDebugLines{0};
 
 		// Sequence numbers for the outbound queue. Queued is written by whoever queues a command and
 		// read by the interface thread; the other two belong to the interface thread alone

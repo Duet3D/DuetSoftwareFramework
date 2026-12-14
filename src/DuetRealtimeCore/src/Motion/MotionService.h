@@ -208,6 +208,9 @@ namespace Duet::Sbc
 		// Zero the error and underrun counters, as reporting them used to do by itself.
 		void ResetStats();
 
+		// Set one M111 topic's flags. False if there is no such topic.
+		bool SetDebugFlags(Module module, uint32_t flags) noexcept { return m_move.SetDebugFlags(module, flags); }
+
 	private:
 		void Run();
 		void SpinOnce();
@@ -251,6 +254,9 @@ namespace Duet::Sbc
 		[[nodiscard]] static uint32_t MinimumClocksFor(const Motion::MoveParamsHeader& params) noexcept;
 
 		static void OnMoveRetired(const DDA& dda, void *context) noexcept;
+
+		// M111 P4's line for a move that has finished: where its motors ended up, taken as it retires
+		static void LogRetiredMove(const Motion::MotionSystem& move, unsigned int ring, const DDA& dda) noexcept;
 
 		// Hand the controller's stop report to DCS unchanged, so it can decide what the drives should
 		// have ended up at. Raw rather than a conclusion: this side knows where the drives were, but

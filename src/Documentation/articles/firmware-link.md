@@ -81,7 +81,7 @@ Inbound traffic is a ring of `InboundEventType` records, dispatched by `LinkServ
 | `OutboundDelivered` / `OutboundDropped` | Resolve or fail everything up to that sequence number |
 | `ConnectionLost` / `ConnectionEstablished` / `ControllerReset` | Invalidate what the link was carrying, then raise the matching event |
 | `RequestCompleted` | Complete an awaited request that carried a request id |
-| `Log` / `MalformedPacket` / `FatalError` | Diagnostics from the transfer loop; the last one ends the link service |
+| `Log` / `MalformedPacket` / `FatalError` | Diagnostics from the native library, including the motion engine's `M111` debug lines ([Debug Logging](debug-logging.md)); the last one ends the link service |
 | `CodeBufferUpdate` | Reported buffer space, kept for `M122` |
 
 Note what is *not* in that list: no `ExecuteMacro`, no `DoCode`, no `AbortFile`, no file I/O. The

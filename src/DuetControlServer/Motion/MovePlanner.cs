@@ -7,6 +7,7 @@ using DuetControlServer.Link;
 using DuetControlServer.Link.Native;
 using DuetControlServer.Motion.Kinematics;
 using DuetControlServer.Motion.Native;
+using DuetControlServer.Utility;
 using Microsoft.Extensions.Logging;
 
 namespace DuetControlServer.Motion;
@@ -67,12 +68,14 @@ internal static class MoveSubmitResults
 /// <param name="linkInterface">Link interface</param>
 /// <param name="model">Object model, which is where the machine configuration lives</param>
 /// <param name="timeProvider">Clock the waits for the engine are timed on</param>
+/// <param name="debugFlags">The M111 debug flags, which decide whether each move is logged</param>
 /// <param name="logger">Logger</param>
 internal sealed class MovePlanner(
     LinkInterface linkInterface,
     MotionTracker tracker,
     Model.ObjectModel model,
     TimeProvider timeProvider,
+    DebugFlags debugFlags,
     ILogger<MovePlanner> logger)
 {
     /// <summary>
@@ -97,6 +100,11 @@ internal sealed class MovePlanner(
     /// engine will not take can be undone
     /// </summary>
     private readonly int[] _endPointsBeforeBuild = new int[MotionLimits.MaxAxesPlusExtruders];
+
+    /// <summary>
+    /// Where the builder had the axes before the move being queued, for the move debug output
+    /// </summary>
+    private readonly float[] _startCoordinatesBeforeBuild = new float[MotionLimits.MaxAxesPlusExtruders];
     private uint _nextMoveId = 1;
     private readonly uint[] _lastSubmittedMoveId = new uint[MotionLimits.MaxRings];
 
@@ -535,6 +543,7 @@ internal sealed class MovePlanner(
             // Taken before the build, which advances the builder to the end of this move. If the
             // engine will not take the move, this is where the builder has to go back to
             Builder.EndPoints.CopyTo(_endPointsBeforeBuild);
+            Builder.StartCoordinates.CopyTo(_startCoordinatesBeforeBuild);
 
             MoveBuildResult built = Builder.Build(move, _buffer);
             switch (built.Error)
@@ -552,6 +561,9 @@ internal sealed class MovePlanner(
                     return MoveSubmitResult.Rejected;
             }
 
+            // Before the submission, so that it comes ahead of what the engine logs as it prepares the move.
+            // A refusal below says that the move was not submitted after all
+            LogSubmittedMove(move);
             if (!linkInterface.Native.SubmitMove(_buffer.AsSpan(0, built.Length)))
             {
                 // The builder has already advanced to the end of this move, so the submission cannot
@@ -562,7 +574,7 @@ internal sealed class MovePlanner(
                 // Not the engine's position: that is where the machine has *got to*, which is a whole
                 // queue of moves behind the end of what has been planned. Resynchronising to it would
                 // plan the retry of this very move from somewhere the queue has long passed
-                logger.LogWarning("The motion engine refused move {MoveId} after accepting it; it will be retried", move.MoveId);
+                logger.LogWarning("The motion engine refused move {MoveId} after accepting it, so it was not submitted; it will be submitted again", move.MoveId);
                 Builder.ResyncEndpoints(_endPointsBeforeBuild);
                 return MoveSubmitResult.Busy;
             }
@@ -573,6 +585,21 @@ internal sealed class MovePlanner(
             PublishCommittedPosition();
             return MoveSubmitResult.Queued;
         }
+    }
+
+    /// <summary>
+    /// Write the move debug line of a move built and about to be handed to the engine
+    /// </summary>
+    /// <param name="move">The move</param>
+    /// <remarks>Both locks are held, as for <see cref="PublishCommittedPosition"/></remarks>
+    private void LogSubmittedMove(RawMove move)
+    {
+        int numAxes = Parameters.SharedAxisCount(model.Move);
+        debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
+            $"Move {move.MoveId} submitted to ring {move.RingNumber}: {(move.IsCoordinated ? "G1" : "G0")} H{(int)move.MoveType} ({move.MoveType}) "
+            + $"from {MoveDebug.Positions(model.Move, numAxes, _startCoordinatesBeforeBuild)} to {MoveDebug.Positions(model.Move, numAxes, Builder.StartCoordinates)} "
+            + $"{MoveDebug.Rate(move)}, "
+            + $"watching {MoveDebug.StopInputs(model.Move, numAxes, move.StopOnInput)}");
     }
 
     /// <summary>

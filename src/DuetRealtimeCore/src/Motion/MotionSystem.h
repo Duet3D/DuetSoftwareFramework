@@ -25,6 +25,8 @@
 #include <Motion/MoveProfile.h>
 #include <Motion/ScheduleMoveBuilder.h>
 
+#include <array>
+#include <atomic>
 #include <span>
 
 namespace Duet::Sbc::Motion
@@ -66,25 +68,27 @@ namespace Duet::Sbc::Motion
 
 		// --- Debug topics ----------------------------------------------------------------------
 		//
-		// One bitmap per topic, as M111 sets them in the firmware. Nothing sets them yet, so the
-		// branches that read them are compiled but not taken; see the note on SetDebugFlags.
+		// One bitmap per topic, as M111 sets them. Written by DuetControlServer's thread and read by
+		// the motion thread, hence atomic; a branch may see a change one move late, which is harmless.
 
 		[[nodiscard]] AxesBitmap GetDebugFlags(Module module) const noexcept
 		{
-			return AxesBitmap((module < Module::Num) ? m_debugFlags[(unsigned int)module] : 0);
+			return AxesBitmap((module < Module::NumModules)
+								  ? m_debugFlags[(unsigned int)module].load(std::memory_order_relaxed)
+								  : 0);
 		}
 
 		[[nodiscard]] bool IsDebugEnabled(Module module) const noexcept { return GetDebugFlags(module).IsNonEmpty(); }
 
-		// Set one topic's flags. There is no caller yet: M111 is not ported, and until it is, the
-		// diagnostics behind these branches cannot be switched on. Kept so that a topic can be
-		// enabled from one place once it is, rather than the branches being deleted and rewritten.
-		void SetDebugFlags(Module module, uint32_t flags) noexcept
+		// Set one topic's flags. False if there is no such topic.
+		bool SetDebugFlags(Module module, uint32_t flags) noexcept
 		{
-			if (module < Module::Num)
+			if (module >= Module::NumModules)
 			{
-				m_debugFlags[(unsigned int)module] = flags;
+				return false;
 			}
+			m_debugFlags[(unsigned int)module].store(flags, std::memory_order_relaxed);
+			return true;
 		}
 
 		// --- Per-drive configuration -----------------------------------------------------------
@@ -217,7 +221,7 @@ namespace Duet::Sbc::Motion
 		bool m_reservedArena = false;
 
 		MachineConfig m_config;
-		uint32_t m_debugFlags[(unsigned int)Module::Num]{};
+		std::array<std::atomic<uint32_t>, (size_t)Module::NumModules> m_debugFlags{};
 		DriveTracker m_trackers[maxAxesPlusExtruders];
 		CheckedMoveLog m_checkedMoves;
 		ScheduleMoveBuilder m_scheduleMoveBuilder;

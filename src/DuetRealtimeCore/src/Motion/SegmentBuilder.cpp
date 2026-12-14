@@ -37,7 +37,7 @@ MoveSegment* Duet::Sbc::Motion::SegmentBuilder::AddSegment(MoveSegment* list,
 		// Every caller checks the phase is non-empty first, so this means the profile itself is
 		// malformed. Report it and drop the segment rather than inserting one that would divide by
 		// zero in CalcInitialSpeed.
-		DebugPrintf("Adding zero or negative duration segment: d=%.3e a=%.3e\n", (double)distance, (double)a);
+		Duet::Sbc::LogError("Adding zero or negative duration segment: d=%.3e a=%.3e\n", (double)distance, (double)a);
 		return list;
 	}
 

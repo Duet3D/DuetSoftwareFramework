@@ -8,6 +8,7 @@ using DuetControlServer.Link.Native;
 using DuetControlServer.Motion;
 using DuetControlServer.Motion.Kinematics;
 using DuetControlServer.Motion.Native;
+using DuetControlServer.Utility;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NUnit.Framework;
@@ -106,9 +107,10 @@ public class MoveInterpreterTests
         MovementState state = new();
         BedCompensation bed = new(model, TimeProvider.System);
         MoveInterpreter interpreter = new(model, builder, state, bed,
-                                          new EndstopCorrection(null!, null!, TimeProvider.System, NullLogger<EndstopCorrection>.Instance),
+                                          new EndstopCorrection(null!, null!, TimeProvider.System, new DebugFlags(), NullLogger<EndstopCorrection>.Instance),
                                           () => tool, closedSwitches ?? (_ => 0),
-                                          extruderMovementAllowed ?? ((_, _, _) => true));
+                                          extruderMovementAllowed ?? ((_, _, _) => true),
+                                          new DebugFlags(), NullLogger<MoveInterpreter>.Instance);
         return new Machine(model, builder, state, interpreter, bed);
     }
 

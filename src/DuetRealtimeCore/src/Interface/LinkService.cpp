@@ -10,6 +10,9 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
+#include <cinttypes>
+#include <cstdio>
 #include <cstring>
 
 namespace Duet::Sbc
@@ -21,6 +24,10 @@ namespace Duet::Sbc
 		// Ring capacities. The inbound ring must absorb a burst of incoming packets even if the managed
 		// dispatcher is briefly descheduled, so it is sized well beyond a single full transfer.
 		constexpr size_t kInboundCapacity = 256 * 1024;
+
+		// Room in the inbound ring that debug lines may not take, so that motion events, controller
+		// messages and CAN responses still fit when M111 output outruns the dispatcher
+		constexpr size_t kInboundDebugReserve = kInboundCapacity / 4;
 		constexpr size_t kOutboundCapacity = 128 * 1024;
 
 		// Flatten a wire reading into the three floats the event carries. Copied field by field
@@ -113,6 +120,7 @@ namespace Duet::Sbc
 		m_stop.store(false, std::memory_order_relaxed);
 		m_thread = std::thread([this] {
 			NameCurrentThread("DuetRT link");
+			const ThreadLogSink logTo(*this);
 			Execute();
 		});
 	}
@@ -208,7 +216,7 @@ namespace Duet::Sbc
 
 	void LinkService::PostEventFromOtherThread(InboundEventType type, ByteSpan header, ByteSpan tail)
 	{
-		PostEvent(type, header, tail);
+		(void)PostEvent(type, header, tail);
 	}
 
 	uint32_t LinkService::QueueScheduleMove(std::span<const uint8_t> packet)
@@ -286,7 +294,7 @@ namespace Duet::Sbc
 	// ---------------------------------------------------------------------------
 	// Inbound event helpers (interface thread only)
 	// ---------------------------------------------------------------------------
-	void LinkService::PostEvent(InboundEventType type, ByteSpan header, ByteSpan tail)
+	bool LinkService::PostEvent(InboundEventType type, ByteSpan header, ByteSpan tail, size_t keepFree)
 	{
 		// The caller has already filled in the type; this just performs the scattered write
 		(void)type;
@@ -294,7 +302,8 @@ namespace Duet::Sbc
 		// Counted until the managed dispatcher consumes it (DuetRT_ConsumeEvent), from before the write
 		// so that the dispatcher cannot consume it first
 		Activity::EventPosted();
-		if (!m_inbound.WriteScattered(fragments))
+		const bool written = m_inbound.WriteScattered(fragments, keepFree);
+		if (!written)
 		{
 			Activity::EventConsumed();
 		}
@@ -306,6 +315,7 @@ namespace Duet::Sbc
 			const uint64_t one = 1;
 			[[maybe_unused]] const ssize_t n = ::write(m_inboundEventFd, &one, sizeof(one));
 		}
+		return written;
 	}
 
 	void LinkService::PostLog(LogLevel level, std::string_view text)
@@ -314,6 +324,43 @@ namespace Duet::Sbc
 		event.header.type = static_cast<uint16_t>(InboundEventType::Log);
 		event.level = static_cast<uint8_t>(level);
 		PostEvent(InboundEventType::Log, AsBytes(event), AsBytes(text.data(), text.size()));
+	}
+
+	void LinkService::WriteLine(LogLevel level, std::string_view line) noexcept
+	{
+		LogEvent event{};
+		event.header.type = static_cast<uint16_t>(InboundEventType::Log);
+		event.level = static_cast<uint8_t>(level);
+		if (level >= LogLevel::Warning)
+		{
+			(void)PostEvent(InboundEventType::Log, AsBytes(event), AsBytes(line.data(), line.size()));
+			return;
+		}
+
+		// Debug output is what M111 turns on, and there can be a great deal of it: it gives way to
+		// everything else rather than crowding it out of the ring. The report of what was dropped is
+		// held to the same reserve, or each refused line would take some of the reserve with its report
+		const uint32_t dropped = m_droppedDebugLines.exchange(0, std::memory_order_relaxed);
+		if (dropped != 0)
+		{
+			std::array<char, 96> notice{};
+			const int length = std::snprintf(notice.data(), notice.size(),
+											 "%" PRIu32 " debug line(s) dropped because DuetControlServer was not keeping up",
+											 dropped);
+			LogEvent noticeEvent = event;
+			noticeEvent.level = static_cast<uint8_t>(LogLevel::Warning);
+			if (!PostEvent(InboundEventType::Log, AsBytes(noticeEvent),
+						   AsBytes(notice.data(), static_cast<size_t>(std::clamp(length, 0, static_cast<int>(notice.size()) - 1))),
+						   kInboundDebugReserve))
+			{
+				m_droppedDebugLines.fetch_add(dropped + 1, std::memory_order_relaxed);
+				return;
+			}
+		}
+		if (!PostEvent(InboundEventType::Log, AsBytes(event), AsBytes(line.data(), line.size()), kInboundDebugReserve))
+		{
+			m_droppedDebugLines.fetch_add(1, std::memory_order_relaxed);
+		}
 	}
 
 	void LinkService::CompleteRequest(uint32_t requestId, RequestResult result, std::string_view error)

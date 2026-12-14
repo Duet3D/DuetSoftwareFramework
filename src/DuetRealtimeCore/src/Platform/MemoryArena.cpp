@@ -74,7 +74,7 @@ bool Duet::Sbc::MemoryArena::Reserve(size_t bytes) noexcept
 	{
 		// Needs RLIMIT_MEMLOCK; a developer running the tests unprivileged will not have it. The
 		// arena is still usable, just not pinned, so carry on rather than failing to start.
-		DebugPrintf("could not mlock the motion arena (%zu bytes): timing may be affected\n", bytes);
+		Duet::Sbc::LogWarning("could not mlock the motion arena (%zu bytes): timing may be affected\n", bytes);
 	}
 
 	arenaBase = static_cast<char*>(mem);

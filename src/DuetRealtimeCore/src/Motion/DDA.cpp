@@ -461,8 +461,6 @@ bool DDA::IsAccelerationMove() const noexcept
 // moves. laDDA must be provisional: a committed move's speeds are already on their way to the boards.
 /*static*/ void DDA::DoLookahead(DDARing& ring, DDA* laDDA) noexcept
 {
-	//	if (ring.GetMove().IsDebugEnabled(Module::DDA)) DebugPrintf("Adjusting, %f\n",
-	//laDDA->m_beforePrepare.targetNextSpeed);
 	unsigned int laDepth = 0;
 
 	// Iterate through the list towards earlier moves
@@ -547,12 +545,6 @@ bool DDA::IsAccelerationMove() const noexcept
 
 		if (laDepth == 0)
 		{
-#if 0
-			if (ring.GetMove().IsDebugEnabled(Module::DDA))
-			{
-				DebugPrintf("Complete, %f\n", laDDA->m_beforePrepare.targetNextSpeed);
-			}
-#endif
 			return;
 		}
 
