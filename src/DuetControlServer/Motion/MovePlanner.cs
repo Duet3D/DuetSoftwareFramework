@@ -561,7 +561,8 @@ internal sealed class MovePlanner(
                     return MoveSubmitResult.Rejected;
             }
 
-            // Before the submission, so that it comes ahead of what the engine logs as it prepares the move
+            // Before the submission, so that it comes ahead of what the engine logs as it prepares the move.
+            // A refusal below says that the move was not submitted after all
             LogSubmittedMove(move);
             if (!linkInterface.Native.SubmitMove(_buffer.AsSpan(0, built.Length)))
             {
@@ -573,7 +574,7 @@ internal sealed class MovePlanner(
                 // Not the engine's position: that is where the machine has *got to*, which is a whole
                 // queue of moves behind the end of what has been planned. Resynchronising to it would
                 // plan the retry of this very move from somewhere the queue has long passed
-                logger.LogWarning("The motion engine refused move {MoveId} after accepting it; it will be retried", move.MoveId);
+                logger.LogWarning("The motion engine refused move {MoveId} after accepting it, so it was not submitted; it will be submitted again", move.MoveId);
                 Builder.ResyncEndpoints(_endPointsBeforeBuild);
                 return MoveSubmitResult.Busy;
             }
