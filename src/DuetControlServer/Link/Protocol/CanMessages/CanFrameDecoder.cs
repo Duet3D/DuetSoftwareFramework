@@ -38,12 +38,12 @@ public static partial class CanFrameDecoder
     private static JsonObject Parameters(ReadOnlySpan<byte> payload, ImmutableArray<CanParamDescriptor> table)
     {
         JsonObject parameters = [];
-        CanMessageGeneric message = CanMessageSerializer.Deserialize<CanMessageGeneric>(payload);
-        foreach ((char letter, object value) in CanGenericParser.GetParameters(message, table))
+        foreach ((char letter, object value) in CanGenericParser.GetParameters(payload, table))
         {
             parameters[letter.ToString()] = value switch
             {
                 long l => JsonValue.Create(l),
+                ulong u => JsonValue.Create(u),
                 float f => Number(f),
                 char c => JsonValue.Create(c.ToString()),
                 string s => JsonValue.Create(s),

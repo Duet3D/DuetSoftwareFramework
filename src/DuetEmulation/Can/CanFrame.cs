@@ -53,10 +53,8 @@ public sealed record CanFrame(TimeSpan Time, string Machine, uint Id, byte[] Dat
     /// <summary>The payload as a standard reply</summary>
     public CanMessageStandardReply AsStandardReply() => As<CanMessageStandardReply>();
 
-    /// <summary>
-    /// The parameters a generic message (M569, M308, M950...) carries, by G-code letter: integers as
-    /// long, floats as float, strings as string, characters as char and arrays as arrays of those
-    /// </summary>
+    /// <summary>The parameters a generic message (M569, M308, M950...) carries, by G-code letter</summary>
+    /// <remarks>Read by <see cref="CanGenericParser.GetParameters"/>, which says what type each value has</remarks>
     /// <exception cref="InvalidOperationException">The frame is a different type of message</exception>
     public IReadOnlyDictionary<char, object> Parameters<T>() where T : struct, ICanGenericMessage<T>
     {
@@ -64,7 +62,7 @@ public sealed record CanFrame(TimeSpan Time, string Machine, uint Id, byte[] Dat
         {
             throw new InvalidOperationException($"Frame is a {MessageType} message, not {T.MessageType} ({typeof(T).Name})");
         }
-        return CanGenericParser.GetParameters(CanMessageSerializer.Deserialize<CanMessageGeneric>(Data), T.ParamTable);
+        return CanGenericParser.GetParameters(Data, T.ParamTable);
     }
 
     /// <inheritdoc/>

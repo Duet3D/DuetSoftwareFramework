@@ -146,22 +146,31 @@ public static class CanGenericParser
     }
 
     /// <summary>
-    /// Every parameter the message carries, by letter: integers as long, floats as float, strings as string,
-    /// characters as char and arrays as arrays of uint or float.
+    /// Every parameter a generic message's payload carries, by letter: UInt64 as ulong, other integers as
+    /// long, floats as float, strings as string, characters as char and arrays as arrays of uint or float.
     /// </summary>
-    public static IReadOnlyDictionary<char, object> GetParameters(in CanMessageGeneric message, ImmutableArray<CanParamDescriptor> table)
+    /// <remarks>
+    /// A parameter that the parameter map names but the payload ends before the end of is left out.
+    /// </remarks>
+    /// <param name="payload">The message as it went on the bus, starting with the request ID and parameter map.</param>
+    /// <param name="table">Parameter table of the message's type.</param>
+    public static IReadOnlyDictionary<char, object> GetParameters(ReadOnlySpan<byte> payload, ImmutableArray<CanParamDescriptor> table)
     {
+        CanMessageGeneric message = CanMessageSerializer.Deserialize<CanMessageGeneric>(payload);
+        int dataLength = payload.Length - (int)CanMessageGeneric.GetActualDataLength(0);
         Dictionary<char, object> parameters = [];
         foreach (CanParamDescriptor descriptor in table)
         {
-            if (descriptor.Type == CanParamType.None || !Has(message, table, descriptor.Letter))
+            char letter = descriptor.Letter;
+            if (descriptor.Type == CanParamType.None
+                || !TryFind(message, table, letter, out int position, out _)
+                || position + CanGenericLayout.SizeAt(message.Data, position, descriptor) > dataLength)
             {
                 continue;
             }
-            char letter = descriptor.Letter;
             object? value = descriptor.Type switch
             {
-                CanParamType.UInt64 => (long?)GetUInt64(message, table, letter),
+                CanParamType.UInt64 => GetUInt64(message, table, letter),
                 CanParamType.UInt32 or CanParamType.UInt16 or CanParamType.UInt8 or CanParamType.PwmFreq or CanParamType.LocalDriver =>
                     (long?)GetUInt(message, table, letter),
                 CanParamType.Int32 or CanParamType.Int16 or CanParamType.Int8 => (long?)GetInt(message, table, letter),
