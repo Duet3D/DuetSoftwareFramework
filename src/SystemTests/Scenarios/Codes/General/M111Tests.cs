@@ -331,6 +331,8 @@ public class M111Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("M111 P4 S0");
 
         uint moveId = await HomeXAsync(bench);
+        // M400 waits until the dispatcher has handled the move's completion, and the event ring is in
+        // order, so the motion engine's lines for the move have been logged by then if they were written
         await bench.Host.ExecuteCodeAsync("M400");
 
         List<string> logged = CapturedLog.Messages(LogLevel.Information);

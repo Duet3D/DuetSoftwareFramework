@@ -17,8 +17,9 @@ namespace DuetControlServer.Utility;
 /// </para>
 /// <para>
 /// Debug lines are written at <see cref="LogLevel.Information"/>, so that they show at the log level
-/// DuetControlServer runs at by default. The native motion engine's own debug output arrives at the
-/// same level, through <see cref="Changed"/> and <c>NativeLink</c>
+/// DuetControlServer runs at by default. <c>NativeLink</c> passes the flags on to the native library
+/// when <see cref="Changed"/> is raised, and the library's debug output comes back at the same level
+/// as <c>Log</c> events, which <c>LinkService.HandleLog</c> writes
 /// </para>
 /// </remarks>
 public sealed class DebugFlags
