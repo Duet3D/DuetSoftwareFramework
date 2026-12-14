@@ -18,8 +18,8 @@ namespace
 	// The sink of a thread a handle owns, which takes precedence over logSink
 	thread_local Duet::Sbc::LogSink* threadSink = nullptr;
 
-	// Long enough for one DebugPrintf fragment; anything longer is truncated rather than allocated
-	// for, because this runs on the motion thread
+	// Long enough for one DebugPrintf fragment; anything longer is truncated, and ends its line, rather
+	// than allocated for, because this runs on the motion thread
 	constexpr size_t maxFragmentLength = 256;
 
 	// Long enough for the widest DDA::DebugPrint line. A longer line is handed over in pieces rather
@@ -81,6 +81,13 @@ namespace
 			line.text[line.length++] = c;
 			// Per character, because each flush resets it
 			line.level = std::max(line.level, level);
+		}
+
+		// The part cut off may have held the newline, so a truncated fragment ends its line rather than
+		// letting the next line run on into it
+		if (static_cast<size_t>(written) > length && line.length != 0)
+		{
+			Flush(line);
 		}
 	}
 } // namespace

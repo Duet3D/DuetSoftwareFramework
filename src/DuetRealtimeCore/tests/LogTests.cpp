@@ -293,6 +293,23 @@ namespace
 		RemoveLogSink(&sink);
 		CHECK(sink.lines.size() == 1, "a sink installed afterwards receives the output");
 	}
+	// A fragment cut short at the fragment buffer's length may have lost its newline, so it ends its
+	// line rather than running on into the next
+	void ATruncatedFragmentEndsItsLine()
+	{
+		CapturingSink sink;
+		{
+			const ThreadLogSink logTo(sink);
+			const std::string overlong(300, 'x');
+			DebugPrintf("%s\n", overlong.c_str());
+			DebugPrintf("next\n");
+		}
+
+		CHECK(sink.lines.size() == 2, "two lines");
+		CHECK(sink.lines.size() == 2 && sink.lines[1] == "next", "the next line stands alone");
+		CHECK(!sink.lines.empty() && sink.lines[0].size() < 300 && sink.lines[0].find_first_not_of('x') == std::string::npos,
+			  "the long line is cut short");
+	}
 } // namespace
 
 int main()
@@ -309,5 +326,6 @@ int main()
 	DebugLinesGiveWayToOtherEvents();
 	ASecondLinkKeepsItsThreadsOutput();
 	AGoneLinkIsNoLongerTheSink();
+	ATruncatedFragmentEndsItsLine();
 	return TestSupport::Summarise("debug log");
 }
