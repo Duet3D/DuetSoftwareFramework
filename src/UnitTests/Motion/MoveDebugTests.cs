@@ -49,12 +49,6 @@ public class MoveDebugTests
     }
 
     [Test]
-    public void StepsAreListedInBrackets()
-    {
-        Assert.That(MoveDebug.Steps([0, -20000, 7]), Is.EqualTo("[0 -20000 7]"));
-    }
-
-    [Test]
     public void AMoveThatWatchesNothingSaysSo()
     {
         Assert.That(MoveDebug.StopInputs(MoveWithAxes('X'), 1, [new MoveStopInput()]), Is.EqualTo("nothing"));

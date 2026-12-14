@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using DuetControlServer.Link.Protocol.CanMessages;
@@ -295,8 +296,30 @@ public class M111Tests : BenchFixture
             Assert.That(logged, Has.Some.Matches<string>(line => line.StartsWith("Concluded move #")
                                                                  && line.EndsWith("H1: X homed to 0.000; X at 0.000 homed")),
                         "what the axis ended up as");
-            Assert.That(logged, Has.Some.StartsWith(completed));
+            Assert.That(logged, Has.Some.EqualTo($"Move {moveId} retired on ring 0; it checked endstops"),
+                        "the motion engine finishing the move, which says no more because the move stopped short");
+            Assert.That(logged, Has.Some.EqualTo($"{completed} (1 completed there in all)"));
         });
+    }
+
+    /// <summary>
+    /// M111 P4 S1 makes an ordinary move log, as the motion engine finishes it, the motor positions it
+    /// ended at
+    /// </summary>
+    /// <remarks>DSF's own line: RRF has no motion engine apart from its firmware to report this from</remarks>
+    [Test]
+    public async Task MoveDebugLogsWhereAMoveEnded()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz).StartRelativeAsync();
+        await bench.Host.ExecuteCodeAsync("M111 P4 S1");
+
+        const float distance = 10;
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync(string.Create(CultureInfo.InvariantCulture, $"G1 X{distance} F6000"));
+        Assert.That(moves, Is.Not.Empty, "the move reached the link");
+
+        string retired = $"Move {moves[0].MoveId} retired on ring 0 at motor positions [{(int)(distance * Machines.XyStepsPerMm)} 0 0]";
+        await bench.CanMaster.WaitUntilAsync(() => CapturedLog.Messages(LogLevel.Information).Contains(retired), 10_000,
+                                             "the end of the move logged with X's motor where the move took it");
     }
 
     /// <summary>Once M111 P4 S0 has turned the Move flags off again, a homing move logs none of it</summary>

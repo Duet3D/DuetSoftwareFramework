@@ -62,25 +62,6 @@ internal static class MoveDebug
            : string.Create(CultureInfo.InvariantCulture, $"at {move.FeedRateMmPerSec:F1} mm/s");
 
     /// <summary>
-    /// Motor positions in microsteps, such as "[0 -20000 0]"
-    /// </summary>
-    /// <param name="steps">Position of each drive</param>
-    /// <returns>The positions</returns>
-    public static string Steps(ReadOnlySpan<int> steps)
-    {
-        StringBuilder text = new("[");
-        for (int drive = 0; drive < steps.Length; drive++)
-        {
-            if (drive > 0)
-            {
-                text.Append(' ');
-            }
-            text.Append(CultureInfo.InvariantCulture, $"{steps[drive]}");
-        }
-        return text.Append(']').ToString();
-    }
-
-    /// <summary>
     /// What each drive of a move watches, such as "X: endstop 0.0 on board 1 stops Group 0", or
     /// "nothing" for a move that watches nothing
     /// </summary>

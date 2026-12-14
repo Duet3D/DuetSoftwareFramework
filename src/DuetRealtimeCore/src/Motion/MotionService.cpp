@@ -6,6 +6,7 @@
 
 #include <Interface/LinkService.h>
 
+#include <Motion/MoveDebugFlags.h>
 #include <Motion/MoveTiming.h>
 #include <Motion/StepTimer.h>
 #include <Platform/Activity.h>
@@ -13,6 +14,8 @@
 #include <Platform/ProcessHelpers.h>
 
 #include <poll.h>
+
+#include <cinttypes>
 
 #include <cstring>
 
@@ -555,6 +558,10 @@ namespace Duet::Sbc
 	{
 		const auto& ctx = *static_cast<const RetirementContext *>(context);
 		MotionService& self = *ctx.service;
+		if (self.m_move.GetDebugFlags(Module::Move).IsBitSet(MoveDebugFlags::printAllMoves))
+		{
+			LogRetiredMove(self.m_move, ctx.ring, dda);
+		}
 		self.PostMoveCompleted(ctx.ring, dda.GetMoveId());
 
 		// Nothing is reported for an endstop move. Its planned endpoints are not where the machine
@@ -562,6 +569,23 @@ namespace Duet::Sbc
 		// stop and worked out the real position from the trigger timestamp. Sending the planned
 		// endpoints afterwards would overwrite the corrected ones with the ones that were never
 		// reached, which is the failure this arrangement exists to remove
+	}
+
+	void MotionService::LogRetiredMove(const Motion::MotionSystem& move, unsigned int ring, const DDA& dda) noexcept
+	{
+		if (dda.IsCheckingEndstops())
+		{
+			// Its end point is where it would have gone; where it stopped is in DCS's endstop lines
+			DebugPrintf("Move %" PRIu32 " retired on ring %u; it checked endstops\n", dda.GetMoveId(), ring);
+			return;
+		}
+		DebugPrintf("Move %" PRIu32 " retired on ring %u at motor positions [", dda.GetMoveId(), ring);
+		const int32_t* const endPoint = dda.DriveCoordinates();
+		for (size_t axis = 0; axis < move.GetTotalAxes(); ++axis)
+		{
+			DebugPrintf((axis == 0) ? "%" PRId32 : " %" PRId32, endPoint[axis]);
+		}
+		DebugPrintf("]\n");
 	}
 
 	void MotionService::PostMotionStopped(uint32_t whenTriggered, uint32_t moveId,

@@ -255,6 +255,9 @@ namespace Duet::Sbc
 
 		static void OnMoveRetired(const DDA& dda, void *context) noexcept;
 
+		// M111 P4's line for a move that has finished: where its motors ended up, taken as it retires
+		static void LogRetiredMove(const Motion::MotionSystem& move, unsigned int ring, const DDA& dda) noexcept;
+
 		// Hand the controller's stop report to DCS unchanged, so it can decide what the drives should
 		// have ended up at. Raw rather than a conclusion: this side knows where the drives were, but
 		// only DCS knows what the move was for and what should be done about it.

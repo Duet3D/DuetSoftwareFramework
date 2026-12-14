@@ -531,19 +531,8 @@ internal sealed class LinkService(
 
         MoveCompletedEvent moveEvent = MemoryMarshal.Read<MoveCompletedEvent>(record);
         debugFlags.Log(logger, MoveDebugFlag.PrintAllMoves,
-            $"Move {moveEvent.MoveId} completed on ring {moveEvent.Ring} ({moveEvent.CompletedMoves} completed there in all); motors at {MotorPositions()}");
+            $"Move {moveEvent.MoveId} completed on ring {moveEvent.Ring} ({moveEvent.CompletedMoves} completed there in all)");
         motionTracker.MoveCompleted(moveEvent.Ring, moveEvent.MoveId, moveEvent.CompletedMoves);
-    }
-
-    /// <summary>
-    /// Where the motion engine last had each axis' motor, in microsteps, for the move debug output
-    /// </summary>
-    /// <returns>The positions</returns>
-    private string MotorPositions()
-    {
-        int[] steps = new int[Motion.Native.MotionLimits.MaxAxesPlusExtruders];
-        int count = Math.Min(nativeLink.GetMotorPositions(steps, out _), planner.Parameters.NumAxes);
-        return Motion.MoveDebug.Steps(steps.AsSpan(0, Math.Max(count, 0)));
     }
 
     /// <summary>

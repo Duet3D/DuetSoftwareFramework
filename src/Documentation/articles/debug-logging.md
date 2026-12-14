@@ -67,7 +67,8 @@ pr 2 ts=341545 DDA: s=250 vec=[-1 0 0 ...]
 a=8.8889e-10 reqv=6.6667e-05 startv=0.0000e+00 topv=6.6667e-05 endv=0.0000e+00 cks=3825000 id=1 fl=0x002462
 Motion stopped for move 1, triggered at step clock 310023: drivers 1.0
 Endstop stopped driver 1.0 of drive 0 0 steps into move 1, at 0 on the way to -20000; reverted, drive set to 0
-Move 1 completed on ring 0 (1 completed there in all); motors at [0 0 0]
+Move 1 retired on ring 0; it checked endstops
+Move 1 completed on ring 0 (1 completed there in all)
 Concluded move #1, H1: X homed to 0.000; X at 0.000 homed
 ```
 
@@ -78,7 +79,8 @@ Concluded move #1, H1: X homed to 0.000; X at 0.000 homed
 | `pr ...` | The motion engine's prepared move, in RepRapFirmware's format |
 | `Motion stopped ...` | The controller's report of an endstop stopping the move: the trigger time in step clocks and the drivers that stopped |
 | `Endstop stopped driver ...` | Where the stopped drive was in microsteps and where the move was taking it, and the position it was set to |
-| `Move <id> completed ...` | The motion engine's report of the move finishing, and the motor positions in microsteps |
+| `Move <id> retired ...` | The motion engine as it finishes the move: the motor positions in microsteps the move ended at, as `Move <id> retired on ring <ring> at motor positions [...]`. A move that watches an endstop or probe only says that it did, because it may have stopped short of its end point; where it stopped is in the `Endstop stopped driver` line |
+| `Move <id> completed ...` | DuetControlServer's handling of the motion engine's report of the move finishing, with the number of moves the ring has completed |
 | `Concluded ...` | Each armed axis' position and homed state once the move is over |
 
 A `G30` probing move adds `Arming probe ... for a dive to Z<target>` with the probe's reading before it starts and `Probing move ended with Z at <z>` after it stops.
