@@ -72,7 +72,7 @@ public class CanDebugTests
     /// data included (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/CAN/CanInterface.cpp#L1053-L1056">CanInterface.cpp</see>).
     /// DSF logs each message on the link's event thread, where hundreds of these frames a second, each decoded
     /// to JSON, would hold up the replies behind them; the samples are in the file the collection writes
-    /// (QUESTIONS.md question 24)
+    /// (DECISIONS.md decision 24)
     /// </remarks>
     [TestCase(CanMessageType.AccelerometerData)]
     [TestCase(CanMessageType.ClosedLoopData)]
