@@ -279,16 +279,16 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
     }
 
     /// <summary>
-    /// Whether the height map applies to this move at all
+    /// Whether the height map applies at a position at all
     /// </summary>
-    /// <param name="move">The move</param>
+    /// <param name="coords">Axis coordinates, before the correction</param>
     /// <param name="numAxes">Number of axes to consider</param>
     /// <returns>True if the correction will be applied</returns>
     /// <remarks>
     /// RepRapFirmware's <c>IsUsingMeshCompensation</c>. Above the taper height the correction has
     /// faded to nothing, so there is nothing to follow and nothing to segment for
     /// </remarks>
-    internal bool AppliesTo(RawMove move, int numAxes)
+    internal bool AppliesTo(ReadOnlySpan<float> coords, int numAxes)
     {
         if (!IsActive)
         {
@@ -296,20 +296,20 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
         }
 
         int zAxis = AxisIndices.IndexOf(model.Move, 'Z');
-        return zAxis < 0 || zAxis >= numAxes || AppliesAt(move.Coords[zAxis]);
+        return zAxis < 0 || zAxis >= numAxes || AppliesAt(coords[zAxis]);
     }
 
     /// <summary>
-    /// Raise or lower a move's Z target by however much the bed deviates under it
+    /// Raise or lower a Z coordinate by however much the bed deviates under it
     /// </summary>
-    /// <param name="move">The move being built</param>
+    /// <param name="coords">Axis coordinates, corrected in place</param>
     /// <param name="numAxes">Number of axes to consider</param>
     /// <remarks>
     /// The map is measured over two named axes rather than always X and Y, so the coordinates fed to
     /// it are looked up by letter. RepRapFirmware does the same, which is what lets an IDEX machine
     /// map its U axis
     /// </remarks>
-    internal void Apply(RawMove move, int numAxes)
+    internal void Apply(Span<float> coords, int numAxes)
     {
         if (!IsActive)
         {
@@ -322,8 +322,8 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
             return;                             // nothing to correct on a machine with no Z
         }
 
-        (float axis0, float axis1) = GridCoordinates(move.Coords, numAxes);
-        move.Coords[zAxis] += GetCorrection(axis0, axis1, move.Coords[zAxis]);
+        (float axis0, float axis1) = GridCoordinates(coords, numAxes);
+        coords[zAxis] += GetCorrection(axis0, axis1, coords[zAxis]);
     }
 
     /// <summary>

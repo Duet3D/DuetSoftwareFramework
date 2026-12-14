@@ -79,6 +79,14 @@ internal sealed partial class GCodeHandler(
     public CodeClass? Classify(DuetAPI.Commands.Code code) => Rows.Classify(code);
 
     /// <summary>
+    /// Whether a code has a parameter carrying an axis letter, whether or not the machine has that axis
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <returns>True if it names an axis</returns>
+    /// <remarks>RepRapFirmware's <c>gb.AllParameters() &amp; allAxisLetters</c></remarks>
+    private static bool NamesAnAxis(DuetAPI.Commands.Code code) => code.Parameters.Any(p => Axis.Letters.Contains(p.Letter));
+
+    /// <summary>
     /// Every G-code this handler implements: its class, enforced by the pipeline before dispatch,
     /// and its handler. A G-code with no row takes the macro-then-unsupported path
     /// </summary>
@@ -93,7 +101,7 @@ internal sealed partial class GCodeHandler(
         // Set tool offsets, or retract. The offsets are part of the transform every queued move was
         // planned against, so an axis letter is a barrier; without one the code sets tool
         // temperatures, which belong at the point in the path
-        { 10, c => c.Parameters.Any(p => Axis.Letters.Contains(p.Letter)) ? CodeClass.FlushAndStandstill : CodeClass.Deferred, (h, c, ct) => h.HandleToolOffsetsAsync(c, ct) },
+        { 10, c => NamesAnAxis(c) ? CodeClass.FlushAndStandstill : CodeClass.Deferred, (h, c, ct) => h.HandleToolOffsetsAsync(c, ct) },
         // Set units to inches / millimetres
         { [20, 21], CodeClass.Immediate, async (h, c, ct) =>
             {
@@ -119,8 +127,9 @@ internal sealed partial class GCodeHandler(
                 await h.UpdateInputAsync(c, input => input.AxesRelative = c.MajorNumber == 91, ct); // interpreter state, serial by construction
                 return new Message();
             } },
-        // Set position without moving
-        { 92, CodeClass.Immediate, (h, c, ct) => h.HandleSetPositionAsync(c, ct) }, // rewrites where the next built move starts; builds are serial behind it
+        // Set position without moving. An axis letter redefines where queued moves end, so it is a barrier; E alone
+        // rewrites only where the next built move's extrusion is measured from, and builds are serial behind it
+        { 92, c => NamesAnAxis(c) ? CodeClass.FlushAndStandstill : CodeClass.Immediate, (h, c, ct) => h.HandleSetPositionAsync(c, ct) },
         // Inverse time / feed rate mode
         { [93, 94], CodeClass.Immediate, async (h, c, ct) =>
             {
@@ -579,68 +588,67 @@ internal sealed partial class GCodeHandler(
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
+    /// <remarks>
+    /// RepRapFirmware's <c>GCodes::SetPositions</c>. Naming an axis waits for standstill, by the code's class; E alone
+    /// does not, so that a <c>G92 E0</c> between moves leaves no seam
+    /// </remarks>
     private async ValueTask<Message> HandleSetPositionAsync(Commands.Code code, CancellationToken cancellationToken)
     {
-        // TODO RRF waits for standstill when an axis is named, and refuses X/Y while G68 rotation is in effect
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
-            float unitScale = MoveInterpreter.UnitScale(model.Inputs[code.Channel]);
+            InputChannel? input = model.Inputs[code.Channel];
+            if ((code.HasParameter('X') || code.HasParameter('Y')) && MoveInterpreter.IsRotating(model.Move, code, input))
+            {
+                return new Message(MessageType.Error, "not supported when coordinate rotation is in effect");
+            }
+
+            // Every value is read before any is set, so a code refused while reading changes nothing
+            // (rrf-differences.md, DECISIONS.md 31)
+            float unitScale = MoveInterpreter.UnitScale(input);
+            int numAxes = Math.Min(AxisIndices.VisibleCount(model.Move), planner.Parameters.SharedAxisCount(model.Move));
+            List<(int Axis, float Position)> positions = [];
+            for (int axis = 0; axis < numAxes; axis++)
+            {
+                Axis axisConfig = model.Move.Axes[axis];
+                if (code.TryGetFloat(axisConfig.Letter, out float value))
+                {
+                    // A rotary axis is in degrees whatever G20 says, as a move takes it (rrf-differences.md, QUESTIONS.md 30)
+                    positions.Add((axis, axisConfig.Rotational ? value : value * unitScale));
+                }
+            }
+            bool setsExtruder = code.TryGetFloat('E', out float extruderPosition);
 
             using (planner.Lock())
             {
                 MovementState state = planner.State;
-                int numAxes = planner.Parameters.SharedAxisCount(model.Move);
-                List<int> axesIncluded = [];
 
-                for (int axis = 0; axis < numAxes; axis++)
+                // RepRapFirmware assigns the raw value rather than adding the workplace offset, so G92 names a
+                // machine coordinate and the reported user position moves by the offset
+                uint axesIncluded = 0;
+                foreach ((int axis, float position) in positions)
                 {
-                    Axis axisConfig = model.Move.Axes[axis];
-                    if (!code.TryGetFloat(axisConfig.Letter, out float value))
-                    {
-                        continue;
-                    }
-
-                    // RepRapFirmware assigns the raw value rather than adding the workplace offset,
-                    // so G92 names a machine coordinate and the reported user position moves by the
-                    // offset. Keeping that convention is what makes G92 and G1 agree about where the
-                    // machine is
-                    state.CurrentUserPosition[axis] = value * unitScale;
-                    axesIncluded.Add(axis);
+                    state.CurrentUserPosition[axis] = position;
+                    axesIncluded |= 1u << axis;
                 }
 
-                if (axesIncluded.Count > 0)
+                if (setsExtruder)
                 {
-                    // The planner keeps its own machine position, and this changes what that
-                    // position is called without moving anything
-                    // TODO run the user position through ToolOffsetTransform (tool offsets, axis mapping, bed
-                    // compensation), then LimitPosition to the M208 limits and back, as RRF's SetPositions does
-                    foreach (int axis in axesIncluded)
-                    {
-                        planner.Builder.SetAxisPosition(axis, state.CurrentUserPosition[axis]);
-                        state.Coords[axis] = state.CurrentUserPosition[axis];
-                    }
+                    // TODO RRF also clears the current tool's pending extrusion, which DSF does not keep
+                    state.LatestVirtualExtruderPosition = extruderPosition * unitScale;
+                }
 
-                    // The engine holds its own idea of where the motors are and plans the next move
-                    // as the difference from it, so a position redefined only here would be undone by
-                    // the next move. RepRapFirmware pushes both together in
-                    // MovementState::SetNewPositionOfOwnedAxes
+                if (axesIncluded != 0)
+                {
+                    uint positioned = moveInterpreter.SetPosition(axesIncluded);
+
+                    // The engine plans the next move as the difference from the position it holds
                     planner.PushPositionsToEngine();
-                    planner.PublishCommittedPosition();
 
-                    // The axes whose position is now known count as homed, as RepRapFirmware's
-                    // SetPositions records through Kinematics::AxesAssumedHomed: naming a position
-                    // establishes what homing would have, wherever the geometry agrees the named
-                    // axes pin their motors down. Not while simulating, as in RepRapFirmware: a
-                    // simulated job must not leave the real machine believing it is homed
-                    if (!jobController.State.IsSimulating)
+                    // Naming a position establishes what homing would have, wherever the geometry agrees the axes set
+                    // pin their motors down. Not while simulating, which must not leave the machine believing it is homed
+                    if (!jobController.IsMachineSimulating(planner.SimulationMode))
                     {
-                        uint g92Axes = 0;
-                        foreach (int axis in axesIncluded)
-                        {
-                            g92Axes |= 1u << axis;
-                        }
-                        // TODO naming Z clears RRF's zDatumSetByProbing, which G29 S1 warns about when it is unset
-                        uint assumedHomed = planner.Parameters.Geometry.AxesAssumedHomed(g92Axes);
+                        uint assumedHomed = planner.Parameters.Geometry.AxesAssumedHomed(positioned);
                         for (int axis = 0; axis < model.Move.Axes.Count; axis++)
                         {
                             if ((assumedHomed & (1u << axis)) != 0)
@@ -648,13 +656,12 @@ internal sealed partial class GCodeHandler(
                                 model.Move.Axes[axis].Homed = true;
                             }
                         }
+                        // TODO naming Z clears RRF's zDatumSetByProbing, which M375 and G29 S1 warn about when it is unset
                     }
                 }
 
-                // TODO RRF also clears the current tool's pending extrusion, which DSF does not keep
-                if (code.TryGetFloat('E', out float extruderPosition))
+                if (axesIncluded != 0 || setsExtruder)
                 {
-                    state.LatestVirtualExtruderPosition = extruderPosition * unitScale;
                     planner.PublishCommittedPosition();
                 }
             }

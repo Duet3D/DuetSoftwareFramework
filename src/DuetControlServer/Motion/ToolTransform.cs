@@ -190,6 +190,31 @@ internal static class ToolTransform
     }
 
     /// <summary>
+    /// The axes whose machine coordinates a code naming the given axes decides
+    /// </summary>
+    /// <param name="tool">The selected tool, or null if none is</param>
+    /// <param name="move">The move model</param>
+    /// <param name="namedAxes">Axes the code named, as a bitmap</param>
+    /// <returns>The axes <see cref="Apply"/> writes from a named coordinate, as a bitmap</returns>
+    /// <remarks>
+    /// X, Y and Z name the axes in the tool's map for that letter, which need not include the axis carrying the letter;
+    /// any other axis names itself, as <see cref="Apply"/> reads an axis the code named from its own coordinate
+    /// </remarks>
+    public static uint AxesPositionedBy(Tool? tool, Move move, uint namedAxes)
+    {
+        uint positioned = 0;
+        for (int axis = 0; axis < move.Axes.Count && axis < MotionLimits.MaxAxes; axis++)
+        {
+            if ((namedAxes & (1u << axis)) != 0)
+            {
+                char letter = move.Axes[axis].Letter;
+                positioned |= MapLetters.Contains(letter) ? AxisBitmap(tool, move, letter) : 1u << axis;
+            }
+        }
+        return positioned;
+    }
+
+    /// <summary>
     /// Bitmap of the axes a letter drives
     /// </summary>
     /// <param name="tool">The selected tool, or null if none is</param>

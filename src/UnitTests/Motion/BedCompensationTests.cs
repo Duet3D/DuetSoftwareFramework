@@ -229,8 +229,8 @@ public class BedCompensationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(compensation.AppliesTo(MoveTo(20.0f, 20.0f, 1.0f), 3), Is.True);
-            Assert.That(compensation.AppliesTo(MoveTo(20.0f, 20.0f, 50.0f), 3), Is.False);
+            Assert.That(compensation.AppliesTo(MoveTo(20.0f, 20.0f, 1.0f).Coords, 3), Is.True);
+            Assert.That(compensation.AppliesTo(MoveTo(20.0f, 20.0f, 50.0f).Coords, 3), Is.False);
         });
     }
 
@@ -242,11 +242,11 @@ public class BedCompensationTests
         BedCompensation compensation = new(model, TimeProvider.System);
 
         RawMove raw = MoveTo(20.0f, 20.0f, 0.0f);
-        compensation.Apply(raw, 1);
+        compensation.Apply(raw.Coords, 1);
 
         Assert.Multiple(() =>
         {
-            Assert.That(compensation.AppliesTo(raw, 1), Is.False);
+            Assert.That(compensation.AppliesTo(raw.Coords, 1), Is.False);
             Assert.That(raw.Coords[2], Is.Zero, "and applying it anyway changes nothing");
         });
     }
@@ -257,7 +257,7 @@ public class BedCompensationTests
         (_, BedCompensation compensation) = LoadedMachine();
 
         RawMove raw = MoveTo(20.0f, 20.0f, 0.0f);
-        compensation.Apply(raw, 3);
+        compensation.Apply(raw.Coords, 3);
 
         Assert.That(raw.Coords[2], Is.EqualTo(0.2f).Within(CornerTolerance));
     }
@@ -298,7 +298,7 @@ public class BedCompensationTests
         (_, BedCompensation compensation) = LoadedMachine();
 
         RawMove raw = MoveTo(20.0f, 20.0f, 1.0f);
-        compensation.Apply(raw, 3);
+        compensation.Apply(raw.Coords, 3);
         Assert.That(raw.Coords[2], Is.Not.EqualTo(1.0f), "the correction was applied at all");
 
         float[] position = [20.0f, 20.0f, raw.Coords[2]];
@@ -313,7 +313,7 @@ public class BedCompensationTests
         (_, BedCompensation compensation) = LoadedMachine("XY");
 
         RawMove raw = MoveTo(20.0f, 20.0f, 0.0f);
-        compensation.Apply(raw, 2);
+        compensation.Apply(raw.Coords, 2);
         float[] position = [20.0f, 20.0f];
         compensation.Remove(position, 2);
 
@@ -321,7 +321,7 @@ public class BedCompensationTests
         {
             Assert.That(raw.Coords[2], Is.Zero);
             Assert.That(position, Is.EqualTo(new[] { 20.0f, 20.0f }));
-            Assert.That(compensation.AppliesTo(raw, 2), Is.True, "the move is still segmented to follow the map");
+            Assert.That(compensation.AppliesTo(raw.Coords, 2), Is.True, "the move is still segmented to follow the map");
         });
     }
 }

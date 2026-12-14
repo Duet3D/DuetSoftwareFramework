@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Motion;
@@ -115,7 +116,6 @@ public class G92Tests : BenchFixture
 
     /// <summary>G92 reports the new position in the motion system's user position too</summary>
     /// <remarks>Reference g92-set-user-position: move.motionSystems[0].userPosition[0..2] follow the axes</remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92SetsTheMotionSystemUserPosition()
     {
@@ -133,14 +133,15 @@ public class G92Tests : BenchFixture
     /// move it as G92 sets it
     /// </summary>
     /// <remarks>
-    /// RRF bug: RRF RawMove.cpp reports motionSystems[].userPosition from raw.coords, the head position in
-    /// machine coordinates, which is a bug (https://github.com/Duet3D/RepRapFirmware/issues/1352). On the emulation
-    /// bench, after "G10 L2 P1 X20", "G92 X50" makes it 50 while move.axes[0].userPosition is 30; with "G10 P0 X5" and
-    /// T0, "G92 X50" makes it 45; references g53-machine-coordinates, g68-rotate-coordinates and
-    /// g29-probe-on-mapped-tool-carriage record RRF's value
+    /// RRF reports motionSystems[].userPosition from raw.coords, the head position in machine coordinates
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/RawMove.cpp#L34-L39">MovementState::objectModelArrayTable</see>),
+    /// which is a bug (https://github.com/Duet3D/RepRapFirmware/issues/1352). On the emulation bench, after
+    /// "G10 L2 P1 X20", "G92 X50" makes it 50 while move.axes[0].userPosition is 30; with "G10 P0 X5" and T0, "G92 X50"
+    /// makes it 45; references g53-machine-coordinates, g68-rotate-coordinates and g29-probe-on-mapped-tool-carriage
+    /// record RRF's value. DSF reports the axes' user positions
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
+    [RrfDifference]
     public async Task TheMotionSystemUserPositionIsTheAxesUserPosition()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye, OffsetTool);
@@ -203,6 +204,61 @@ public class G92Tests : BenchFixture
             Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(25.4f).Within(1e-3f), "G92 X1 in inches is X25.4");
             Assert.That(await MachinePositionAsync(bench, 0, 25.4), Is.EqualTo(25.4).Within(1e-3), "move.axes[0].machinePosition");
             Assert.That(await StepPositionAsync(bench, 0, 25.4), Is.EqualTo(Math.Round(25.4 * Machines.XyStepsPerMm)), "move.axes[0].stepPos");
+        });
+    }
+
+    /// <summary>Steps per degree of <see cref="RotaryA"/></summary>
+    private const float AStepsPerDegree = 10.0f;
+
+    /// <summary>A rotary A axis on <see cref="Machines.DriverBoard"/>'s Z driver</summary>
+    private static readonly ConfigPart RotaryA = Invariant($"M584 A{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)}\nM92 A{AStepsPerDegree}");
+
+    /// <summary>Under G20 a rotary axis' position stays in degrees, as a move takes it</summary>
+    /// <remarks>
+    /// RRF converts every axis' G92 value from inches under G20
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95">GCodes::SetPositions</see>), while its moves take a rotary
+    /// axis in degrees whatever G20 says
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409">GCodes::DoStraightMove</see>). On the emulation bench
+    /// "G20", "G92 A1" makes A 25.4°, and "G1 A2" then turns A by −23.4° (QUESTIONS.md 30). DSF takes the G92 value in
+    /// degrees, as it does a G10 L2 origin
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G92TakesARotaryAxisInDegreesUnderG20()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, RotaryA);
+        int aAxis = await bench.Host.ReadModelAsync(model => model.Move.Axes.ToList().FindIndex(axis => axis.Letter == 'A'));
+
+        await bench.Host.ExecuteCodeAsync("G20");
+        await bench.Host.ExecuteCodeAsync("G92 A1");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, aAxis), Is.EqualTo(1.0f).Within(1e-3f), "G92 A1 in inches is A1°");
+            Assert.That(await StepsAsync(bench, aAxis, AStepsPerDegree), Is.EqualTo(AStepsPerDegree), "A's stepPos is one degree's");
+        });
+    }
+
+    /// <summary>A G92 refused for a value it cannot read changes no axis, whichever parameter it was</summary>
+    /// <remarks>
+    /// RRF assigns each axis' user position as it reads it
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95-L97">GCodes::SetPositions</see>) and then throws reading E
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L105">GCodes3.cpp#L105</see>), so the motors are never told. On the
+    /// emulation bench, after "G92 X0", the refused "G92 X10 E" leaves X's userPosition 10 and machinePosition 0, and
+    /// "G1 X20" then moves X 20 mm (DECISIONS.md 31). DSF reads every value before setting any
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G92RefusedForTheExtruderValueChangesNoAxis()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye);
+        await bench.Host.ExecuteCodeAsync("G92 X5");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G92 X10 E"), Reply.IsError(CodeErrors.ExpectedNumber('E')), "G92 X10 E is refused");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(5.0f).Within(1e-3f), "move.axes[0].userPosition is unchanged");
+            Assert.That(await MachinePositionAsync(bench, 0, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[0].machinePosition is unchanged");
         });
     }
 
@@ -269,7 +325,6 @@ public class G92Tests : BenchFixture
     /// RRF GCodes3.cpp SetPositions calls ToolOffsetTransform, which subtracts Tool::GetOffset; on the emulation bench,
     /// with "G10 P0 X10 Y-5" and T0, "G92 X50 Y50" makes userPosition 50, 50 and machinePosition 40, 55
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92AppliesTheToolOffsets()
     {
@@ -297,7 +352,6 @@ public class G92Tests : BenchFixture
     /// RRF GCodes3.cpp SetPositions calls Kinematics::LimitPosition with limitAxes, then ToolOffsetInverseTransform;
     /// on the emulation bench, with M564 S1, "G92 X500 Y-20" makes X 200 and Y 0
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92ClampsToTheAxisLimits()
     {
@@ -321,7 +375,6 @@ public class G92Tests : BenchFixture
     /// RRF GCodes3.cpp SetPositions limits ms.raw.coords after ToolOffsetTransform; on the emulation bench, with M564 S1,
     /// "G10 P0 X10 Y-5" and T0, "G92 X500 Y-20" makes machinePosition 200, 0 and userPosition 210, -5
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92ClampsTheToolPositionToTheLimits()
     {
@@ -365,7 +418,6 @@ public class G92Tests : BenchFixture
     /// RRF GCodes3.cpp SetPositions calls LockCurrentMovementSystemAndWaitForStandstill when any axis letter is present;
     /// on the emulation bench "G92 Y10" sent during a 5 s X move replies once the move has finished
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92NamingAnAxisWaitsForStandstill()
         => Assert.That(await AnswersWhileAMoveIsQueuedAsync("G92 Y5"), Is.False, "G92 Y5 waits for the X move, the timeline being frozen");
@@ -684,29 +736,124 @@ public class G92Tests : BenchFixture
 
     /// <summary>
     /// With a tool that maps X onto another axis, G92 X sets that axis: its machine and step positions take the value,
-    /// the axis lettered X keeps its own, and X counts as homed
+    /// and the axis lettered X keeps its own
     /// </summary>
     /// <remarks>
-    /// RRF GCodes.cpp ToolOffsetTransform takes a mapped axis' coordinate from X, and SetPositions passes only the
-    /// named X to Kinematics::AxesAssumedHomed. On the emulation bench, with "M563 P1 X3" and T1, "G92 X10" makes
-    /// move.axes[3].machinePosition 10 and its stepPos 800, and leaves move.axes[0].machinePosition alone
+    /// RRF GCodes.cpp ToolOffsetTransform takes a mapped axis' coordinate from X. On the emulation bench, with
+    /// "M563 P1 X3" and T1, "G92 X60" makes move.axes[3].machinePosition 60 and leaves move.axes[0].machinePosition alone
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92SetsTheAxisAToolMapsXOnto()
     {
         await using Bench bench = await Bench.StartAsync(Xyzu, MappedTool);
 
-        await bench.Host.ExecuteCodeAsync("G92 X10");
+        await bench.Host.ExecuteCodeAsync("G92 X60");
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f).Within(1e-3f), "move.axes[0].userPosition is the tool's X");
-            Assert.That(await MachinePositionAsync(bench, 3, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[3].machinePosition takes the value");
-            Assert.That(await StepPositionAsync(bench, 3, 10.0), Is.EqualTo(10 * Machines.XyStepsPerMm), "move.axes[3].stepPos follows");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(60.0f).Within(1e-3f), "move.axes[0].userPosition is the tool's X");
+            Assert.That(await MachinePositionAsync(bench, 3, 60.0), Is.EqualTo(60.0).Within(1e-3), "move.axes[3].machinePosition takes the value");
+            Assert.That(await StepPositionAsync(bench, 3, 60.0), Is.EqualTo(60 * Machines.XyStepsPerMm), "move.axes[3].stepPos follows");
             Assert.That(await MachinePositionAsync(bench, 0, 0.0), Is.EqualTo(0.0).Within(1e-3), "the axis lettered X keeps its machine position");
-            Assert.That(await HomedAsync(bench, 0), Is.True, "X, the axis named, counts as homed");
-            Assert.That(await HomedAsync(bench, 3), Is.False, "U is not named, so it does not");
+        });
+    }
+
+    /// <summary>With a tool that maps X onto another axis, G92 X homes that axis and not the one lettered X</summary>
+    /// <remarks>
+    /// RRF passes the axes the code names to Kinematics::AxesAssumedHomed
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L127">GCodes::SetPositions</see>), so with X mapped onto U, "G92 X60"
+    /// homes X, whose motor position it did not set, and leaves U, which it set to 60, not homed (QUESTIONS.md 29).
+    /// DSF homes the axes whose machine position the code set
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G92HomesTheAxisAToolMapsXOnto()
+    {
+        await using Bench bench = await Bench.StartAsync(Xyzu, MappedTool);
+
+        await bench.Host.ExecuteCodeAsync("G92 X60");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await HomedAsync(bench, 3), Is.True, "U, whose position G92 X set, counts as homed");
+            Assert.That(await HomedAsync(bench, 0), Is.False, "X, whose motor position is not known, does not");
+        });
+    }
+
+    /// <summary>With a tool that maps X onto U, G92 U sets U's machine position, which the next move starts from</summary>
+    /// <remarks>
+    /// RRF runs every axis back through ToolOffsetTransform with no axis named explicitly
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L116">GCodes::SetPositions</see>), which takes U's coordinate from X,
+    /// so "G92 U20" sets U's reported user position and leaves its motor where it was (QUESTIONS.md 29). On the
+    /// emulation bench, with U at 50 and X mapped onto U, "G92 U20" leaves move.axes[3].machinePosition 50, and
+    /// "G1 U30" then moves U 20 mm down. DSF reads a named axis from its own coordinate, as a G1 does
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G92SetsAnAxisAToolMapsXOntoByItsOwnLetter()
+    {
+        await using Bench bench = await Bench.StartAsync(Xyzu, "G92 X10 U50", MappedTool);
+
+        await bench.Host.ExecuteCodeAsync("G92 U20");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await UserPositionAsync(bench, 3), Is.EqualTo(20.0f).Within(1e-3f), "move.axes[3].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 3, 20.0), Is.EqualTo(20.0).Within(1e-3), "move.axes[3].machinePosition takes the value");
+            Assert.That(await StepPositionAsync(bench, 3, 20.0), Is.EqualTo(20 * Machines.XyStepsPerMm), "move.axes[3].stepPos follows");
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3), "the axis lettered X keeps its machine position");
+        });
+    }
+
+    /// <summary>Tool 0 driving X and U together, as an IDEX machine's duplication tool does, selected</summary>
+    private const string DuplicationTool = "M563 P0 S\"dup\" X0:3\nT0";
+
+    /// <summary>
+    /// With a tool that drives X and U together, G92 naming another axis leaves X and U where they are, even when the
+    /// two carriages are apart
+    /// </summary>
+    /// <remarks>
+    /// RRF runs every axis back through ToolOffsetTransform
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L116">GCodes::SetPositions</see>), which gives each axis of the X
+    /// map the tool's X, the mean of the carriages (QUESTIONS.md 29). On the emulation bench, with X at 10, U at 50 and
+    /// "M563 P0 X0:3" selected, "G92 Y5" makes both machine positions 30 without moving either carriage. DSF sets the
+    /// machine positions of the axes the code names and of those their letters map onto
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G92LeavesTheAxesOfAToolsMapAloneWhenItDoesNotNameThem()
+    {
+        await using Bench bench = await Bench.StartAsync(Xyzu, "G92 X10 U50", DuplicationTool);
+
+        await bench.Host.ExecuteCodeAsync("G92 Y5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[0].machinePosition is unchanged");
+            Assert.That(await MachinePositionAsync(bench, 3, 50.0), Is.EqualTo(50.0).Within(1e-3), "move.axes[3].machinePosition is unchanged");
+            Assert.That(await StepPositionAsync(bench, 0, 10.0), Is.EqualTo(10 * Machines.XyStepsPerMm), "move.axes[0].stepPos is unchanged");
+            Assert.That(await StepPositionAsync(bench, 3, 50.0), Is.EqualTo(50 * Machines.XyStepsPerMm), "move.axes[3].stepPos is unchanged");
+            Assert.That(await MachinePositionAsync(bench, 1, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[1].machinePosition takes the value");
+        });
+    }
+
+    /// <summary>With a tool that drives X and U together, G92 X sets both carriages</summary>
+    /// <remarks>
+    /// RRF GCodes.cpp ToolOffsetTransform gives every axis of the X map the tool's X; with X at 10, U at 50 and
+    /// "M563 P0 X0:3" selected, "G92 X30" makes both machine positions 30
+    /// </remarks>
+    [Test]
+    public async Task G92XSetsEveryAxisOfTheToolsXMap()
+    {
+        await using Bench bench = await Bench.StartAsync(Xyzu, "G92 X10 U50", DuplicationTool);
+
+        await bench.Host.ExecuteCodeAsync("G92 X30");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 0, 30.0), Is.EqualTo(30.0).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 3, 30.0), Is.EqualTo(30.0).Within(1e-3), "move.axes[3].machinePosition");
+            Assert.That(await HomedAsync(bench, 3), Is.True, "move.axes[3].homed");
         });
     }
 
@@ -716,7 +863,6 @@ public class G92Tests : BenchFixture
     /// "M584 P3", "G92 U5" replies with nothing and changes nothing
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G92IgnoresAHiddenAxis()
     {
         await using Bench bench = await Bench.StartAsync(Xyzu, "M584 P3");
@@ -761,7 +907,6 @@ public class G92Tests : BenchFixture
     /// "G92 Z5" makes userPosition 5, machinePosition 5.2 and stepPos 2080
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G92AddsTheBabystep()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
@@ -847,7 +992,6 @@ public class G92Tests : BenchFixture
     /// emulation bench, after "M665 L300 R150 B120 H350" with M564 S1, "G92 X200 Y0 Z100" makes X's userPosition and
     /// machinePosition 120
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task OnADeltaG92ClampsToThePrintRadius()
     {
@@ -885,7 +1029,6 @@ public class G92Tests : BenchFixture
     /// applyM208Limits; on the emulation bench, after "M665 L300 R150 B120 H350", "G92 X0 Y0 Z500" makes Z's
     /// userPosition and machinePosition 350 with M564 S1 and with M564 S0
     /// </remarks>
-    [Category("KnownGap")]
     [TestCase(true)]
     [TestCase(false)]
     public async Task OnADeltaG92ClampsToTheReachableHeight(bool limited)
@@ -909,7 +1052,6 @@ public class G92Tests : BenchFixture
     /// "M37 S1", "G92 Y7", "M37 S0" leaves Y not homed
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task G92WhileSimulatingDoesNotHome()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xye);

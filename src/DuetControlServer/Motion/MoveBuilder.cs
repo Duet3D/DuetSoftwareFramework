@@ -133,7 +133,22 @@ internal sealed class MoveBuilder(MotionParameters parameters)
     }
 
     /// <summary>
-    /// Set the axis coordinates without moving anything (G92)
+    /// Set every axis' coordinate without moving anything (G92)
+    /// </summary>
+    /// <param name="positions">The machine coordinates in mm, one per axis from the first</param>
+    /// <remarks>
+    /// RepRapFirmware's <c>MovementState::SetNewPositionOfOwnedAxes</c> after its axis and bed transform: every motor
+    /// position follows from the coordinates together, which on a coupled geometry is the only way to set them
+    /// </remarks>
+    public void SetAxisPositions(ReadOnlySpan<float> positions)
+    {
+        int count = Math.Min(positions.Length, Parameters.NumAxes);
+        positions[..count].CopyTo(_startCoordinates);
+        RecalculateEndPoints();
+    }
+
+    /// <summary>
+    /// Set one axis' coordinate without moving anything, after homing or probing it
     /// </summary>
     /// <param name="axis">Axis to redefine</param>
     /// <param name="position">Its new position in mm</param>
@@ -145,8 +160,7 @@ internal sealed class MoveBuilder(MotionParameters parameters)
         }
 
         _startCoordinates[axis] = position;
-        Parameters.Geometry.CartesianToMotorSteps(
-            _startCoordinates, Parameters.StepsPerMm, Parameters.NumAxes, Parameters.NumAxes, _endPoints);
+        RecalculateEndPoints();
     }
 
     /// <summary>

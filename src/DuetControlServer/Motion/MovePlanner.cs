@@ -647,8 +647,29 @@ internal sealed class MovePlanner(
             axisConfig.StepPos = Builder.EndPoints[axis];
         }
 
+        // The motion system's user position is the axes' user position (rrf-differences.md), updated in place so that
+        // a move changes only the values that moved. TODO one per motion system, which needs M596
+        DuetAPI.ObjectModel.MotionSystem motionSystem = model.GetOrCreateMotionSystem();
+        System.Collections.ObjectModel.ObservableCollection<float> userPosition = motionSystem.UserPosition;
+        while (userPosition.Count > numAxes)
+        {
+            userPosition.RemoveAt(userPosition.Count - 1);
+        }
+        for (int axis = 0; axis < numAxes; axis++)
+        {
+            float position = model.Move.Axes[axis].UserPosition ?? 0.0f;
+            if (axis == userPosition.Count)
+            {
+                userPosition.Add(position);
+            }
+            else if (userPosition[axis] != position)
+            {
+                userPosition[axis] = position;
+            }
+        }
+
         // move.virtualEPos is the deprecated copy, which RepRapFirmware still reports
-        model.GetOrCreateMotionSystem().VirtualEPos = State.LatestVirtualExtruderPosition;
+        motionSystem.VirtualEPos = State.LatestVirtualExtruderPosition;
 #pragma warning disable CS0618
         model.Move.VirtualEPos = State.LatestVirtualExtruderPosition;
 #pragma warning restore CS0618

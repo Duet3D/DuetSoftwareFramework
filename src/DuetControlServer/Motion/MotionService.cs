@@ -243,6 +243,8 @@ internal sealed class MotionService(
                 numAxes = parameters.NumAxes;
                 parameters.Geometry.MotorStepsToCartesian(
                     _liveEndPoints, parameters.StepsPerMm, numAxes, numAxes, _livePosition);
+                // TODO take the skew and mesh correction back off with the selected tool, as RRF's
+                // Move::UpdateLiveMachineCoordinates does with InverseAxisAndBedTransform
             }
 
             int count = Math.Min(numAxes, model.Move.Axes.Count);

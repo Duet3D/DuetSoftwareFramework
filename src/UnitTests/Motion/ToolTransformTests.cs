@@ -240,6 +240,45 @@ public class ToolTransformTests
     }
 
     [Test]
+    public void WithNoToolNamingAnAxisPositionsThatAxis()
+    {
+        Move move = NewMove(4);
+
+        Assert.That(ToolTransform.AxesPositionedBy(null, move, (1u << 0) | (1u << 3)), Is.EqualTo((1u << 0) | (1u << 3)));
+    }
+
+    [Test]
+    public void NamingXPositionsTheAxesOfTheToolsXMap()
+    {
+        // With X mapped onto U alone, the axis lettered X is not positioned by an X word
+        Move move = NewMove(4);
+        Tool tool = NewTool();
+        tool.Axes.Add([3]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 0), Is.EqualTo(1u << 3), "X positions U");
+            Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 1), Is.EqualTo(1u << 1), "Y, which the tool does not map, positions Y");
+        });
+    }
+
+    [Test]
+    public void NamingAnAxisInAMapPositionsThatAxisAlone()
+    {
+        // An IDEX duplication tool: U named by its own letter leaves X where it is
+        Move move = NewMove(4);
+        Tool tool = NewTool();
+        tool.Axes.Add([0, 3]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 3), Is.EqualTo(1u << 3), "U positions U");
+            Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 0), Is.EqualTo((1u << 0) | (1u << 3)), "X positions both carriages");
+            Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 1), Is.EqualTo(1u << 1), "Y positions neither");
+        });
+    }
+
+    [Test]
     public void AnOffsetTheToolDoesNotRecordIsZero()
     {
         Tool tool = NewTool(1.0f);
