@@ -110,13 +110,17 @@ internal sealed partial class GCodeHandler
             sValue = SetZDatum;
         }
 
+        // Every height G30 measures is measured against the bed itself (rrf-differences.md section 5.2)
+        if (bedCompensation.IsActive)
+        {
+            return new Message(MessageType.Error, "Height map is loaded, disable it with G29 S2 before probing");
+        }
         if (settings.ProbingRefusal is not null)
         {
             return new Message(MessageType.Error, settings.ProbingRefusal);
         }
 
-        bool tapOnce = pointIndex < 0 && sValue is ReportHeight or SetToolOffset or SetTriggerHeight;
-        PointProbe point = new(IsGrid: false, TapOnce: tapOnce, SetsDatum: pointIndex < 0 && !tapOnce,
+        PointProbe point = new(IsGrid: false, SetsDatum: pointIndex < 0 && sValue == SetZDatum,
                                HeightOffset: heightOffset, PointIndex: pointIndex);
 
         // A G30 P point never starts with a fast tap (RRF's probingAtPoint1)
@@ -141,20 +145,25 @@ internal sealed partial class GCodeHandler
             {
                 return new Message(MessageType.Error, error!);
             }
-            if (outcome == PointOutcome.TappedOnce)
-            {
-                return error is not null
-                    ? new Message(MessageType.Error, error)
-                    : await ApplyTapAsync(probeNumber, sValue, settings, cancellationToken);
-            }
-
-            await AcceptPointAsync(probeNumber, pointIndex, taps, settings, cancellationToken);
 
             // A BLTouch was retracted after its last tap
             retract = !settings.IsBLTouch;
+            if (pointIndex < 0 && sValue != SetZDatum)
+            {
+                // A tap that did not trigger leaves nothing measured to apply
+                if (taps.AnyTapFailed)
+                {
+                    return new Message(MessageType.Error, error!);
+                }
+                Message applied = await ApplyReadingAsync(probeNumber, sValue, settings.TriggerHeight + taps.HeightError,
+                                                          settings, cancellationToken);
+                return error is not null ? new Message(MessageType.Error, error) : applied;
+            }
+
+            await AcceptPointAsync(pointIndex, taps, settings, cancellationToken);
             if (pointIndex >= 0)
             {
-                Message result = await FinishProbePointAsync(probeNumber, sValue, taps, settings, cancellationToken);
+                Message result = await FinishProbePointAsync(sValue, taps, settings, cancellationToken);
                 if (error is null)
                 {
                     return result;
@@ -388,20 +397,16 @@ internal sealed partial class GCodeHandler
     /// What the taps at a point are for
     /// </summary>
     /// <param name="IsGrid">Whether the point is a G29 grid point, whose dive is measured from Z0 and which stops at a tap that does not trigger</param>
-    /// <param name="TapOnce">Whether one tap is all that is wanted, with no lift (G30 S-1, S-2 and S-3)</param>
     /// <param name="SetsDatum">Whether the first tap sets the Z datum (G30 without P or S)</param>
     /// <param name="HeightOffset">G30 H, taken off every stopped height</param>
     /// <param name="PointIndex">The G30 P point, or −1</param>
-    private readonly record struct PointProbe(bool IsGrid, bool TapOnce, bool SetsDatum, float HeightOffset, int PointIndex);
+    private readonly record struct PointProbe(bool IsGrid, bool SetsDatum, float HeightOffset, int PointIndex);
 
     /// <summary>How the taps at a point ended</summary>
     private enum PointOutcome
     {
         /// <summary>The probe could not be used, so nothing after the taps is to be done</summary>
         Abandoned,
-
-        /// <summary>The one tap that was wanted has been made, and the head left where it stopped</summary>
-        TappedOnce,
 
         /// <summary>The taps are enough and the head has lifted after the last</summary>
         Accepted
@@ -492,16 +497,11 @@ internal sealed partial class GCodeHandler
                 taps.Triggered(stopped - settings.TriggerHeight);
             }
 
-            if (point.TapOnce)
-            {
-                return (PointOutcome.TappedOnce, error);
-            }
-
             if (point.SetsDatum && taps.TapsDone <= 1 && !taps.HadProbingError)
             {
                 // The probe is trusted and the Z axis is not, so Z is redefined: the point the probe stopped at is
                 // the trigger height. Later taps measure their height error from this datum
-                await SetZDatumAsync(probeNumber, settings, _ => settings.TriggerHeight, homeZ: true, cancellationToken);
+                await SetZDatumAsync(settings, _ => settings.TriggerHeight, homeZ: true, cancellationToken);
                 taps.DatumSet();
             }
 
@@ -822,29 +822,24 @@ internal sealed partial class GCodeHandler
     }
 
     /// <summary>
-    /// Move the Z datum so that the bed where the probe is reads as zero, and normalise the height map to read
-    /// zero there too
+    /// Move the Z datum so that the bed where the probe is reads as zero
     /// </summary>
-    /// <param name="probeNumber">The probe that was used</param>
     /// <param name="settings">What the probe is configured to do</param>
     /// <param name="machineZ">Z's new machine position, given the one it has</param>
     /// <param name="homeZ">Whether Z is homed by this</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>An awaitable task</returns>
     /// <remarks>
-    /// RepRapFirmware's <c>SetNewPositionOfOwnedAxes</c> and <c>Move::SetZeroHeightError</c> after a G30 tap.
-    /// The position is a machine position because the map reads zero at the probe once this is done, so the
-    /// probe's height above the bed is its machine Z. The interpreter is brought into step through the map as
-    /// it now is, so the nozzle's Z is its height above the bed under it (rrf-differences.md section 5.2)
+    /// RepRapFirmware's <c>SetNewPositionOfOwnedAxes</c> after a G30 tap. Its <c>Move::SetZeroHeightError</c> has
+    /// nothing to do here, because G30 refuses to probe with a height map loaded (rrf-differences.md section 5.2)
     /// </remarks>
-    private async ValueTask SetZDatumAsync(int probeNumber, ProbeSettings settings, Func<float, float> machineZ, bool homeZ,
+    private async ValueTask SetZDatumAsync(ProbeSettings settings, Func<float, float> machineZ, bool homeZ,
                                            CancellationToken cancellationToken)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             using (planner.Lock())
             {
-                ZeroTheHeightMapHere(model.Sensors.Probes[probeNumber]!, settings);
                 RedefineMachinePosition(settings.ZAxis, machineZ(planner.Builder.StartCoordinates[settings.ZAxis]));
             }
             if (homeZ)
@@ -857,14 +852,13 @@ internal sealed partial class GCodeHandler
     /// <summary>
     /// Use the accepted reading of a point: record a G30 P point's height error, or take the height error off Z
     /// </summary>
-    /// <param name="probeNumber">Probe number</param>
     /// <param name="pointIndex">The G30 P point, or −1</param>
     /// <param name="taps">The taps at the point</param>
     /// <param name="settings">What the probe is configured to do</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>An awaitable task</returns>
     /// <remarks>RepRapFirmware's <c>probingAtPoint5</c></remarks>
-    private async ValueTask AcceptPointAsync(int probeNumber, int pointIndex, ProbeTaps taps, ProbeSettings settings,
+    private async ValueTask AcceptPointAsync(int pointIndex, ProbeTaps taps, ProbeSettings settings,
                                              CancellationToken cancellationToken)
     {
         if (pointIndex >= 0)
@@ -873,7 +867,7 @@ internal sealed partial class GCodeHandler
         }
         else
         {
-            await SetZDatumAsync(probeNumber, settings, z => z - taps.HeightError, homeZ: false, cancellationToken);
+            await SetZDatumAsync(settings, z => z - taps.HeightError, homeZ: false, cancellationToken);
         }
     }
 
@@ -881,19 +875,18 @@ internal sealed partial class GCodeHandler
     /// What G30 P does once the point has been probed: S1 sets the Z datum from it, S−1 reports the points and
     /// S0 and above calibrate from them
     /// </summary>
-    /// <param name="probeNumber">Probe number</param>
     /// <param name="sValue">The S parameter</param>
     /// <param name="taps">The taps at the point</param>
     /// <param name="settings">What the probe is configured to do</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
     /// <remarks>RepRapFirmware's <c>probingAtPoint6</c></remarks>
-    private async ValueTask<Message> FinishProbePointAsync(int probeNumber, int sValue, ProbeTaps taps, ProbeSettings settings,
+    private async ValueTask<Message> FinishProbePointAsync(int sValue, ProbeTaps taps, ProbeSettings settings,
                                                            CancellationToken cancellationToken)
     {
         if (sValue == SetZDatumAtPoint)
         {
-            await SetZDatumAsync(probeNumber, settings, z => z - taps.HeightError, homeZ: false, cancellationToken);
+            await SetZDatumAsync(settings, z => z - taps.HeightError, homeZ: false, cancellationToken);
             return new Message();
         }
         // TODO once auto-calibration exists: a calibration that succeeds sets the Z datum and brings the user
@@ -902,32 +895,37 @@ internal sealed partial class GCodeHandler
     }
 
     /// <summary>
-    /// Do what G30 S-1, S-2 or S-3 asked for with the one tap they make
+    /// Do what G30 S-1, S-2 or S-3 asked for with the height their taps accepted
     /// </summary>
     /// <param name="probeNumber">Probe number</param>
     /// <param name="sValue">The S parameter</param>
+    /// <param name="stoppedHeight">Where the probe stopped, the mean of the accepted taps</param>
     /// <param name="settings">What the probe is configured to do</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
-    /// <remarks>RepRapFirmware's <c>probingAtPoint7</c>. Only reached when the probe triggered</remarks>
-    private async ValueTask<Message> ApplyTapAsync(int probeNumber, int sValue, ProbeSettings settings,
-                                                   CancellationToken cancellationToken)
+    /// <remarks>
+    /// RepRapFirmware's <c>probingAtPoint7</c>, which it reaches after one tap; DSF taps for S-1, S-2 and S-3 as for
+    /// every G30 (rrf-differences.md section 6.1). Only reached when every tap triggered
+    /// </remarks>
+    private async ValueTask<Message> ApplyReadingAsync(int probeNumber, int sValue, float stoppedHeight, ProbeSettings settings,
+                                                       CancellationToken cancellationToken)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             Probe probe = model.Sensors.Probes[probeNumber]!;
+            probe.LastStopHeight = stoppedHeight;
             switch (sValue)
             {
                 case SetTriggerHeight:
                     // The Z axis is trusted and the probe is not, so the probe takes the height the axis
                     // says it stopped at. This is how a probe is calibrated against a homed machine
-                    probe.TriggerHeight = probe.LastStopHeight;
+                    probe.TriggerHeight = stoppedHeight;
                     if (settings.ZAxis < probe.Offsets.Count)
                     {
-                        probe.Offsets[settings.ZAxis] = -probe.LastStopHeight;
+                        probe.Offsets[settings.ZAxis] = -stoppedHeight;
                     }
                     return new Message(MessageType.Success,
-                        string.Create(CultureInfo.InvariantCulture, $"Z probe trigger height set to {probe.LastStopHeight:F3} mm"));
+                        string.Create(CultureInfo.InvariantCulture, $"Z probe trigger height set to {stoppedHeight:F3} mm"));
 
                 case SetToolOffset:
                     if (toolManager.Current is not Tool tool)
@@ -940,9 +938,7 @@ internal sealed partial class GCodeHandler
                         {
                             tool.Offsets.Add(0.0f);
                         }
-                        // From the stopped height, as S-3 is, so that the fast tap of fast-then-slow probing
-                        // counts (rrf-differences.md section 6.1)
-                        tool.Offsets[settings.ZAxis] = settings.TriggerHeight - probe.LastStopHeight;
+                        tool.Offsets[settings.ZAxis] = settings.TriggerHeight - stoppedHeight;
                         tool.OffsetsProbed |= 1 << settings.ZAxis;
                         moveInterpreter.SyncInterpreterToCoords();
                         planner.PublishCommittedPosition();
@@ -951,45 +947,9 @@ internal sealed partial class GCodeHandler
 
                 default:
                     return new Message(MessageType.Success,
-                        string.Create(CultureInfo.InvariantCulture, $"Stopped at height {probe.LastStopHeight:F3} mm"));
+                        string.Create(CultureInfo.InvariantCulture, $"Stopped at height {stoppedHeight:F3} mm"));
             }
         }
-    }
-
-    /// <summary>
-    /// Normalise the height map to read zero at the point the probe just measured
-    /// </summary>
-    /// <param name="probe">The probe that was used</param>
-    /// <param name="settings">What the probe is configured to do</param>
-    /// <remarks>
-    /// RepRapFirmware's <c>Move::SetZeroHeightError</c> call after a plain G30. The coordinates it
-    /// wants are the probe's rather than the nozzle's, so the probe's offsets are added to where the
-    /// axes are before skew and mesh, and the skew then applied with no tool, exactly as
-    /// RepRapFirmware does before looking the point up. The caller must hold the object model write
-    /// lock and the planner lock
-    /// </remarks>
-    private void ZeroTheHeightMapHere(Probe probe, ProbeSettings settings)
-    {
-        if (!bedCompensation.IsActive)
-        {
-            return;
-        }
-
-        int numAxes = planner.Parameters.SharedAxisCount(model.Move);
-        float[] probePosition = new float[MotionLimits.MaxAxes];
-        planner.State.Coords.AsSpan(0, numAxes).CopyTo(probePosition);
-
-        for (int axis = 0; axis < numAxes && axis < probe.Offsets.Count; axis++)
-        {
-            if (axis != settings.ZAxis)
-            {
-                probePosition[axis] += probe.Offsets[axis];
-            }
-        }
-        AxisSkew.Apply(null, model.Move, probePosition, numAxes);
-
-        (float axis0, float axis1) = bedCompensation.GridCoordinates(probePosition, numAxes);
-        bedCompensation.SetZeroHeightError(axis0, axis1);
     }
 
     /// <summary>
@@ -1161,7 +1121,7 @@ internal sealed partial class GCodeHandler
                     ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance, fastThenSlow: false);
                     (PointOutcome outcome, string? error) = await ProbeAtPointAsync(
                         code, probeNumber, settings, taps,
-                        new PointProbe(IsGrid: true, TapOnce: false, SetsDatum: false, HeightOffset: 0.0f, PointIndex: -1),
+                        new PointProbe(IsGrid: true, SetsDatum: false, HeightOffset: 0.0f, PointIndex: -1),
                         cancellationToken);
                     if (outcome == PointOutcome.Abandoned)
                     {

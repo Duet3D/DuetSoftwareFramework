@@ -48,6 +48,9 @@ public sealed class ProbeTaps
     /// <summary>Whether the last tap failed to trigger the probe</summary>
     public bool HadProbingError { get; private set; }
 
+    /// <summary>Whether any tap so far failed to trigger the probe</summary>
+    public bool AnyTapFailed { get; private set; }
+
     /// <summary>Whether the taps so far are enough, set by <see cref="CheckIfMoreTapsNeeded"/></summary>
     public bool AcceptReading { get; private set; }
 
@@ -70,7 +73,7 @@ public sealed class ProbeTaps
     /// <summary>The tap did not trigger the probe: it counts, with no height error</summary>
     public void Failed()
     {
-        HadProbingError = true;
+        HadProbingError = AnyTapFailed = true;
         HeightError = HeightErrorSum = 0.0f;
     }
 

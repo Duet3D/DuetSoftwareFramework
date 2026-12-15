@@ -626,13 +626,16 @@ public class G30Tests : BenchFixture
         });
     }
 
-    /// <summary>A G30 S-1 whose probe never triggers leaves the head at the end of the dive</summary>
+    /// <summary>A G30 S-1 whose probe never triggers lifts back to the start height, as a plain G30 does</summary>
     /// <remarks>
-    /// RRF truth: S-1 goes from probingAtPoint4 straight to probingAtPoint7, with no lift, whatever the
-    /// tap's outcome. <c>g30-report-stopped-height</c> ends at Z −101, the end of its dive
+    /// RepRapFirmware sends S-1 from probingAtPoint4 straight to probingAtPoint7 with no lift, whatever the tap's
+    /// outcome (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>), and
+    /// <c>g30-report-stopped-height</c> ends at Z −101, the end of its dive. DSF lifts after every tap whatever S asks
+    /// for (decision 35, rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
-    public async Task G30S1WithTheProbeNeverTriggeringLeavesTheHeadAtTheEndOfTheDive()
+    [RrfDifference]
+    public async Task G30S1WithTheProbeNeverTriggeringLiftsBackToTheStartHeight()
     {
         await using Bench bench = await StartHomedAsync();
         int before = bench.CanMaster.ScheduledMoves().Count;
@@ -641,12 +644,12 @@ public class G30Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("M400");
 
         ScheduledMove[] moves = MovesSince(bench, before);
-        (double user, _) = await SettledZAsync(bench, DiveTarget);
+        (double user, _) = await SettledZAsync(bench, StartHeight);
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsError("not triggered"));
-            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { DiveSteps }), "the dive alone");
-            Assert.That(user, Is.EqualTo(DiveTarget).Within(1e-3));
+            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { DiveSteps, -DiveSteps }), "the dive and the lift");
+            Assert.That(user, Is.EqualTo(StartHeight).Within(1e-3));
         });
     }
 
@@ -826,16 +829,17 @@ public class G30Tests : BenchFixture
     // ---- Macros --------------------------------------------------------------------------------------
 
     /// <summary>
-    /// A move in retractprobe.g after a failed G30 S-1 starts from where the dive left the head
+    /// A move in retractprobe.g after a failed G30 S-1 starts from where the lift after the dive left the head
     /// </summary>
     /// <remarks>
     /// The G30 half of <c>g29-g30-retract-macro-position</c>, which has no reference yet: the retract
     /// macro lifts Z 5 mm relative, which comes out at 2000 steps when the position the macro starts
-    /// from is where the dive ended. The case uses retractprobe.g; this uses retractprobe0.g, which is
-    /// tried first (<see cref="G30RunsTheUnnumberedProbeMacros"/>)
+    /// from is where the move before it ended. RepRapFirmware does not lift after a G30 S-1 tap, so there
+    /// that move is the dive; DSF lifts after every tap (rrf-differences.md section 6.1). The case uses
+    /// retractprobe.g; this uses retractprobe0.g, which is tried first (<see cref="G30RunsTheUnnumberedProbeMacros"/>)
     /// </remarks>
     [Test]
-    public async Task RetractProbeAfterAFailedG30StartsFromWhereTheDiveLeftTheHead()
+    public async Task RetractProbeAfterAFailedG30StartsFromWhereTheLiftLeftTheHead()
     {
         const float lift = 5.0f;
         await using Bench bench = await StartHomedAsync(prepareSd: sd => sd.WriteSys("retractprobe0.g", Invariant($"G91\nG1 Z{lift} F600\nG90\n")));
@@ -848,8 +852,8 @@ public class G30Tests : BenchFixture
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsError("not triggered"));
-            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { DiveSteps, (int)(lift * ZStepsPerMm) }),
-                        "the dive, then the macro's relative lift measured from where the dive ended");
+            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { DiveSteps, -DiveSteps, (int)(lift * ZStepsPerMm) }),
+                        "the dive, the lift, then the macro's relative lift measured from where the lift ended");
         });
     }
 
@@ -946,18 +950,21 @@ public class G30Tests : BenchFixture
     }
 
     /// <summary>
-    /// G30 S-1, S-2 and S-3 tap once, whatever M558 A says, and leave the head where the probe stopped
+    /// G30 S-1, S-2 and S-3 tap as a plain G30 does: until two taps agree or M558 A runs out, lifting to the start
+    /// height after each
     /// </summary>
     /// <remarks>
-    /// RRF truth: probingAtPoint4 sends S-1, S-2 and S-3 straight to probingAtPoint7 after the first
-    /// tap ("G30 S-1 command taps once"), skipping CheckIfMoreTapsNeeded and the lift of 4a.
-    /// <c>g30-report-stopped-height</c> and <c>g30-set-probe-trigger-height</c> end at the bottom of
-    /// their dive
+    /// RepRapFirmware sends S-1, S-2 and S-3 to probingAtPoint7 after their first tap, skipping CheckIfMoreTapsNeeded
+    /// and the lift of probingAtPoint4a, so they tap once whatever M558 A says and leave the head where the probe
+    /// stopped (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>). DSF taps for them as for every
+    /// other G30, so M558 A and S, fast-then-slow probing and the lift mean the same whatever S asks for (decision 35,
+    /// rrf-differences.md section 6.1)
     /// </remarks>
     [TestCase(-1)]
     [TestCase(-2)]
     [TestCase(-3)]
-    public async Task TheSParametersTapOnceAndLeaveTheHeadWhereItStopped(int s)
+    [RrfDifference]
+    public async Task TheSParametersTapAndLiftAsAPlainG30Does(int s)
     {
         await using Bench bench = await StartHomedAsync("A3 S0.03");
         await bench.Host.ExecuteCodeAsync("M563 P0 S\"probe-tool\"");
@@ -967,13 +974,39 @@ public class G30Tests : BenchFixture
         string reply = await ProbeBedAsync(bench, $"G30 S{s}", Bed);
         await bench.Host.ExecuteCodeAsync("M400");
 
-        ScheduledMove[] moves = MovesSince(bench, before);
-        double machine = await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, Bed);
+        double machine = await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, StartHeight);
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsNotError);
-            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { DiveSteps }), "one dive and no lift");
-            Assert.That(machine, Is.EqualTo(Bed).Within(1e-3), "the head stays where the probe stopped");
+            Assert.That(MovesSince(bench, before).Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { true, false, true, false }),
+                        "two taps, which agree, each followed by the lift to the start height");
+            Assert.That(machine, Is.EqualTo(StartHeight).Within(1e-3), "S-1, S-2 and S-3 leave Z's datum alone");
+        });
+    }
+
+    /// <summary>G30 S-1 reports the mean of the taps it accepted, and records it as the stopped height</summary>
+    /// <remarks>
+    /// RepRapFirmware taps once for S-1 and reports that tap
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1589-L1593">probingAtPoint7</see>). DSF takes the reading a plain G30
+    /// accepts: here the two taps agree within M558 S, so their mean (decision 35, rrf-differences.md section 6.1)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G30S1ReportsTheMeanOfItsTaps()
+    {
+        const float apart = 0.02f, mean = Bed + (apart / 2.0f);
+        await using Bench bench = await StartHomedAsync("A3 S0.03");
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, bench.Host.ExecuteCodeAsync("G30 S-1", timeoutMs: 60_000), before, StartHeight,
+                                           tap => Bed + (tap * apart));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsSuccess(Invariant($"Stopped at height {mean:F3} mm")));
+            Assert.That(Dives(bench, before), Has.Length.EqualTo(2), "the two taps agree within M558 S");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.Probes[0]!.LastStopHeight), Is.EqualTo(mean).Within(1e-3f),
+                        "sensors.probes[0].lastStopHeight is the mean");
         });
     }
 
@@ -1044,20 +1077,19 @@ public class G30Tests : BenchFixture
     }
 
     /// <summary>
-    /// With fast-then-slow probing, G30 S-2 makes only the fast tap and sets the tool's Z offset from where
-    /// it stopped, as S-3 sets the trigger height from it
+    /// With fast-then-slow probing, G30 S-2 makes the uncounted fast tap and then a slow one, and sets the tool's Z
+    /// offset from the slow tap
     /// </summary>
     /// <remarks>
-    /// RepRapFirmware does not count the fast tap's height error
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1438-L1444">probingAtPoint4</see>),
-    /// so S-2 sets the offset to minus whatever <c>g30zHeightError</c> an earlier probe left, 0 after a reset
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1576-L1587">probingAtPoint7</see>).
-    /// S-1 and S-3 use the fast tap's stopped height. DSF sets the offset from it too (QUESTIONS.md 35,
-    /// rrf-differences.md section 6.1)
+    /// RepRapFirmware makes only the fast tap for S-2 and does not count its height error
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1438-L1444">probingAtPoint4</see>), so S-2 sets the offset to minus
+    /// whatever <c>g30zHeightError</c> an earlier probe left, 0 after a reset
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1576-L1587">probingAtPoint7</see>). DSF taps fast then slow as for every
+    /// other G30, and the slow tap is the one counted (decision 35, rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
-    public async Task G30S2WithFastThenSlowProbingSetsTheOffsetFromTheOneTap()
+    public async Task G30S2WithFastThenSlowProbingSetsTheOffsetFromTheSlowTap()
     {
         const int fast = 600, slow = 120;
         await using Bench bench = await StartBenchAsync(Invariant($"{ProbeLine} H{DiveHeight} F{fast}:{slow} T{TravelSpeed}\nG31 K0 Z{TriggerHeight} P500"));
@@ -1075,8 +1107,8 @@ public class G30Tests : BenchFixture
         {
             Assert.That(reply, Reply.IsEmpty);
             Assert.That(Dives(bench, before).Select(dive => MoveCapture.MmPerSecond(dive.Header.TopSpeed)),
-                        Is.EqualTo(new[] { fast / 60.0f }).Within(0.01f), "only the fast tap");
-            Assert.That(after.Offset, Is.EqualTo(TriggerHeight - Bed).Within(1e-3f), "tools[0].offsets[2] is minus the fast tap's height error");
+                        Is.EqualTo(new[] { fast / 60.0f, slow / 60.0f }).Within(0.01f), "the fast tap, then the counted slow tap");
+            Assert.That(after.Offset, Is.EqualTo(TriggerHeight - Bed).Within(1e-3f), "tools[0].offsets[2] is minus the slow tap's height error");
             Assert.That(after.Probed, Is.EqualTo(1 << 2), "tools[0].offsetsProbed has Z's bit");
         });
     }
@@ -1128,10 +1160,13 @@ public class G30Tests : BenchFixture
         });
     }
 
-    /// <summary>The height map these scenarios load: 0.02 mm higher for every mm of X, and level in Y</summary>
-    private const string SlopedMeshFile = "sloped.csv";
+    /// <summary>The height map these scenarios load</summary>
+    private const string MeshFile = "sloped.csv";
 
-    private const string SlopedMesh = """
+    /// <summary>G30's refusal while a height map is loaded</summary>
+    private const string HeightMapLoaded = "Height map is loaded, disable it with G29 S2 before probing";
+
+    private const string Mesh = """
         RepRapFirmware height map file v2 generated at 2025-01-01 00:00, min error 0.000, max error 0.000, mean 0.000, deviation 0.000
         axis0,axis1,min0,max0,min1,max1,radius,spacing0,spacing1,num0,num1
         X,Y,-50.00,50.00,-50.00,50.00,-1.00,50.00,50.00,3,3
@@ -1141,92 +1176,73 @@ public class G30Tests : BenchFixture
 
         """;
 
-    /// <summary>The sloped map's height at an X, and where the head and the probe 25 mm to its right are</summary>
-    private static float SlopeAt(float x) => 0.02f * x;
-
-    private const float NozzleX = 10.0f, ProbeXOffset = 25.0f;
-
     /// <summary>
-    /// Start a bench with the fixture's probe 25 mm to the right of the nozzle, the head at the start height
-    /// over X10, and the sloped height map loaded
+    /// Start a bench as <see cref="StartHomedAsync"/> does, with a height map loaded
     /// </summary>
-    private static async Task<Bench> StartOnTheSlopedMeshAsync()
+    private static async Task<Bench> StartWithAHeightMapAsync(string configExtra = "", Action<VirtualSd>? prepareSd = null)
     {
-        Bench bench = await StartBenchAsync(Invariant($"{ProbeLine} H{DiveHeight} F{ProbeSpeed} T{TravelSpeed}\nG31 K0 Z{TriggerHeight} P500 X{ProbeXOffset} Y0"),
-                                            sd => sd.WriteSys(SlopedMeshFile, SlopedMesh));
-        await bench.Host.ExecuteCodeAsync("G90");
-        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X{NozzleX} Y0 Z{StartHeight}"));
-        await bench.Host.ExecuteCodeAsync($"M375 P\"{SlopedMeshFile}\"");
+        Bench bench = await StartHomedAsync(configExtra: configExtra, prepareSd: sd =>
+        {
+            prepareSd?.Invoke(sd);
+            sd.WriteSys(MeshFile, Mesh);
+        });
+        await bench.Host.ExecuteCodeAsync($"M375 P\"{MeshFile}\"");
         return bench;
     }
 
-    /// <summary>Where Z is after the moves that follow the last dive, in the machine coordinates the code started with</summary>
-    private static float ZAfterTheLastDive(Bench bench, int before)
-    {
-        ScheduledMove[] moves = MovesSince(bench, before);
-        int lastDive = Array.FindLastIndex(moves, move => move.Has(ScheduleMoveFlags.CheckEndstops));
-        return Bed + (moves.Skip(lastDive + 1).Sum(move => StepsOf(move, ZDriver)) / ZStepsPerMm);
-    }
-
-    /// <summary>
-    /// With a height map loaded and the probe beside the nozzle, G30 sets Z so that Z0 puts the nozzle on the
-    /// bed under it, which the map says is 0.5 mm lower than the bed under the probe
-    /// </summary>
+    /// <summary>G30 refuses to probe while a height map is loaded, before it deploys the probe or moves</summary>
     /// <remarks>
-    /// RepRapFirmware sets Z to the trigger height through the map as it was, and only then shifts the map to
-    /// read zero at the probe (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1465">probingAtPoint4</see>),
-    /// so the map's height under the nozzle, 0.2 mm here, is counted twice and G1 Z0 goes that far into the
-    /// bed. DSF shifts the map first, so the probe's machine Z is its height above the bed (QUESTIONS.md 34,
-    /// rrf-differences.md section 5.2)
+    /// RepRapFirmware probes with the map applied to the dive. A plain G30 then sets Z to the trigger height through
+    /// the map as it was and only afterwards shifts the map to read zero at the probe
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1465">probingAtPoint4</see>), so the map's height under the nozzle
+    /// is counted twice and G1 Z0 goes that far into the bed. DSF refuses instead, so every height G30 measures is
+    /// measured against the bed itself (decision 34, rrf-differences.md section 5.2)
     /// </remarks>
-    [Test]
+    [TestCase("G30")]
+    [TestCase("G30 S-1")]
+    [TestCase("G30 S-3")]
+    [TestCase("G30 P0 Z-99999 S1")]
     [RrfDifference]
-    public async Task G30WithAHeightMapPutsZ0OnTheBedUnderTheNozzle()
+    public async Task G30WithAHeightMapLoadedIsRefused(string code)
     {
-        await using Bench bench = await StartOnTheSlopedMeshAsync();
+        await using Bench bench = await StartWithAHeightMapAsync(MacroCounters, CountingMacros("0"));
         int before = bench.CanMaster.ScheduledMoves().Count;
+        int monitorsBefore = bench.CanMaster.CanMessages<CanMessageChangeInputMonitorV1>().Count;
 
-        string reply = await ProbeBedAsync(bench, "G30", Bed);
-        double user = await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].UserPosition, StartHeight);
-        await bench.Host.ExecuteCodeAsync("G1 Z0 F600");
-        await bench.Host.ExecuteCodeAsync("M400");
+        string reply = await bench.Host.ExecuteCodeAsync(code);
 
-        float bedUnderTheNozzle = Bed - TriggerHeight + SlopeAt(NozzleX) - SlopeAt(NozzleX + ProbeXOffset);
-        Assert.Multiple(() =>
+        Assert.Multiple(async () =>
         {
-            Assert.That(reply, Reply.IsEmpty);
-            Assert.That(user, Is.EqualTo(StartHeight).Within(1e-3), "the lift goes to the start height above the bed under the nozzle");
-            Assert.That(ZAfterTheLastDive(bench, before), Is.EqualTo(bedUnderTheNozzle).Within(1.0f / ZStepsPerMm),
-                        "G1 Z0 puts the nozzle on the bed under it");
+            Assert.That(reply, Reply.IsError(HeightMapLoaded));
+            Assert.That(MovesSince(bench, before), Is.Empty, "nothing moves");
+            Assert.That(MonitorChanges(bench, monitorsBefore), Is.Empty, "the probe's board is not asked to watch it");
+            Assert.That(await bench.Host.GlobalAsync("deployRan"), Is.Zero, "the probe is not deployed");
         });
     }
 
-    /// <summary>
-    /// With a height map loaded and the probe beside the nozzle, G30 P S1 sets Z so that Z0 puts the nozzle on
-    /// the bed under it
-    /// </summary>
-    /// <remarks>
-    /// RRF truth: probingAtPoint6 takes the height error off <c>raw.coords</c> and sets the machine position
-    /// through the map as it was, which moves Z's datum by the height error, and then shifts the map to read
-    /// zero at the probe. The head stays where it is, since the point is where the probe already is
-    /// </remarks>
+    /// <summary>G30 P with a height records it with a height map loaded, since nothing is probed</summary>
+    /// <remarks>RRF truth: ExecuteG30 records a Z above SILLY_Z_VALUE without probing</remarks>
     [Test]
-    public async Task G30PS1WithAHeightMapPutsZ0OnTheBedUnderTheNozzle()
+    public async Task G30PWithAHeightIsRecordedWithAHeightMapLoaded()
     {
-        await using Bench bench = await StartOnTheSlopedMeshAsync();
-        int before = bench.CanMaster.ScheduledMoves().Count;
+        await using Bench bench = await StartWithAHeightMapAsync();
 
-        string reply = await ProbeBedAsync(bench, "G30 P0 Z-99999 S1", Bed);
-        await bench.Host.ExecuteCodeAsync("G1 Z0 F600");
-        await bench.Host.ExecuteCodeAsync("M400");
+        string reply = await bench.Host.ExecuteCodeAsync("G30 P0 X10 Y20 Z0.3 S-1");
 
-        float bedUnderTheNozzle = Bed - TriggerHeight + SlopeAt(NozzleX) - SlopeAt(NozzleX + ProbeXOffset);
-        Assert.Multiple(() =>
-        {
-            Assert.That(reply, Reply.IsEmpty);
-            Assert.That(ZAfterTheLastDive(bench, before), Is.EqualTo(bedUnderTheNozzle).Within(1.0f / ZStepsPerMm),
-                        "G1 Z0 puts the nozzle on the bed under it");
-        });
+        Assert.That(reply, Reply.IsSuccess("G32 bed probe heights: 0.300, mean 0.300, deviation from mean 0.000"));
+    }
+
+    /// <summary>Once G29 S2 has unloaded the height map, G30 probes again</summary>
+    /// <remarks>RRF truth: G29 S2 is ClearBedMapping (GCodes2.cpp case 29)</remarks>
+    [Test]
+    public async Task G30ProbesOnceG29S2HasUnloadedTheHeightMap()
+    {
+        await using Bench bench = await StartWithAHeightMapAsync();
+        Assert.That(await bench.Host.ExecuteCodeAsync("G29 S2"), Reply.IsEmpty);
+
+        string reply = await ProbeBedAsync(bench, "G30 S-1", Bed);
+
+        Assert.That(reply, Reply.IsSuccess(Invariant($"Stopped at height {Bed:F3} mm")));
     }
 
     /// <summary>A board that refuses to watch the probe is not then told to stop watching it</summary>

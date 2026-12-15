@@ -132,45 +132,8 @@ public class GeneratedMoveTransformTests : BenchFixture
     // ---- Probing ---------------------------------------------------------------------------------
 
     /// <summary>
-    /// A G30 dive gets the height map's correction, as a G1 to the same Z would
-    /// </summary>
-    /// <remarks>
-    /// <c>g30-dive-with-mesh</c>: G92 runs before the map is loaded, so the machine Z it sets carries
-    /// no correction, and the dive to Z −101 ends 0.07 mm higher, at machine Z −100.93: −40372 steps
-    /// where an uncorrected dive is −40400. The position reported afterwards has the correction taken
-    /// back off
-    /// </remarks>
-    [Test]
-    public async Task AProbeDiveCarriesTheHeightMapCorrection()
-    {
-        await using Bench bench = await Bench.With(XyzMachine).WithSd(sd => sd.WriteSys(MeshFile, Mesh)).StartAsync();
-        await RunAsync(bench, $"G90\nG92 X25 Y25 Z0\nM375 P\"{MeshFile}\"");
-
-        (string reply, IReadOnlyList<ScheduledMove> moves) = await RunCodeAsync(bench, "G30 S-1");
-
-        Assert.Multiple(async () =>
-        {
-            Assert.That(reply, Reply.IsError(NotTriggered));
-            Assert.That(moves.Select(FlagsOf), Is.EqualTo(new[] { ScheduleMoveFlags.CheckEndstops }),
-                        "one dive, from where the head is");
-            Assert.That(moves.Select(ArmedOnTheProbe), Is.EqualTo(new[] { true }), "the dive watches the probe on every driver");
-            Assert.That(moves.Select(Acceleration), Is.EqualTo(new[] { ZReducedAcceleration }).Within(0.1f),
-                        "the dive at Z's reduced acceleration");
-            Assert.That(moves.Sum(move => StepsOf(move, ZDriver)), Is.EqualTo(-40372),
-                        "Z goes to −101 plus the map's 0.07 mm at (25, 25)");
-            Assert.That(moves.Sum(move => StepsOf(move, XDriver)), Is.Zero, "X does not move");
-            Assert.That(moves.Sum(move => StepsOf(move, YDriver)), Is.Zero, "nor Y");
-            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.StepPos), Is.EqualTo(-40372));
-            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(-101.0f).Within(1e-3f),
-                        "the reported Z has the correction taken back off");
-            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(25.0f).Within(1e-3f));
-            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.UserPosition), Is.EqualTo(25.0f).Within(1e-3f));
-        });
-    }
-
-    /// <summary>
-    /// A G30 dive gets the skew correction, X and Y following Z, and the reported X and Y stay where
-    /// they were
+    /// A G30 dive and the lift after it get the skew correction, X and Y following Z, and the reported X and Y
+    /// stay where they were
     /// </summary>
     /// <remarks>
     /// <c>g30-dive-with-axis-skew</c>, tanXZ 0.1 and tanYZ 0.05. RepRapFirmware adds the skew correction
@@ -183,8 +146,8 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// so the head reports X 10.1, Y 5.05 at motors that did not move. G29 claims X and Y as well
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L396-L400">GCodes::ProbeGrid</see>),
     /// so its dive does follow the skew. DSF moves X and Y with every move of G30 as G29 does, −808 and
-    /// −404 steps over Z's −101 mm, so the head stays on the line skew compensation calls vertical and
-    /// reads X 0, Y 0 (rrf-differences.md section 5.2)
+    /// −404 steps over Z's −101 mm, and back with the lift to Z 1, so the head stays on the line skew
+    /// compensation calls vertical and reads X 0, Y 0 (rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -198,15 +161,16 @@ public class GeneratedMoveTransformTests : BenchFixture
         Assert.Multiple(async () =>
         {
             Assert.That(reply, Reply.IsError(NotTriggered));
-            Assert.That(moves.Select(FlagsOf), Is.EqualTo(new[] { ScheduleMoveFlags.CheckEndstops }),
-                        "one dive, from where the head is, which is isolated");
-            Assert.That(moves.Select(ArmedOnTheProbe), Is.EqualTo(new[] { true }), "the dive watches the probe on every driver");
+            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { true, false }),
+                        "the dive, from where the head is, then the lift");
+            Assert.That(ArmedOnTheProbe(moves[0]), Is.True, "the dive watches the probe on every driver");
             float alongZ = 1.0f / MathF.Sqrt(1.0f + (0.1f * 0.1f) + (0.05f * 0.05f));
-            Assert.That(moves.Select(Acceleration), Is.EqualTo(new[] { ZReducedAcceleration / alongZ }).Within(0.5f),
-                        "limited by Z, at Z's reduced acceleration");
-            Assert.That(moves.Sum(move => StepsOf(move, ZDriver)), Is.EqualTo(-40400), "Z goes to −101");
-            Assert.That(moves.Sum(move => StepsOf(move, XDriver)), Is.EqualTo(-808), "X by tanXZ × −101 mm");
-            Assert.That(moves.Sum(move => StepsOf(move, YDriver)), Is.EqualTo(-404), "Y by tanYZ × −101 mm");
+            Assert.That(Acceleration(moves[0]), Is.EqualTo(ZReducedAcceleration / alongZ).Within(0.5f),
+                        "the dive is limited by Z, at Z's reduced acceleration");
+            Assert.That(StepsOf(moves[0], ZDriver), Is.EqualTo(-40400), "the dive takes Z to −101");
+            Assert.That(StepsOf(moves[0], XDriver), Is.EqualTo(-808), "X by tanXZ × −101 mm");
+            Assert.That(StepsOf(moves[0], YDriver), Is.EqualTo(-404), "Y by tanYZ × −101 mm");
+            Assert.That(StepsOf(moves[1], ZDriver), Is.EqualTo(40800), "the lift takes Z to the dive height, 1");
             foreach (ScheduledMove move in moves)
             {
                 int z = StepsOf(move, ZDriver);
@@ -215,12 +179,12 @@ public class GeneratedMoveTransformTests : BenchFixture
                 Assert.That(StepsOf(move, YDriver), Is.EqualTo(z * 0.05f * XyuStepsPerMm / ZStepsPerMm).Within(1),
                             $"move {move.MoveId} moves Y with its own Z");
             }
-            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.StepPos), Is.EqualTo(-808));
-            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.StepPos), Is.EqualTo(-404));
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.StepPos), Is.EqualTo(8));
+            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.StepPos), Is.EqualTo(4));
             Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f),
                         "the head is reported where it is");
             Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f));
-            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(-101.0f).Within(1e-3f));
+            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(1.0f).Within(1e-3f));
         });
     }
 
@@ -510,46 +474,6 @@ public class GeneratedMoveTransformTests : BenchFixture
     }
 
     /// <summary>
-    /// A plain G30 zeroes the height map at the point the head is really over
-    /// </summary>
-    /// <remarks>
-    /// RepRapFirmware's <c>Move::SetZeroHeightError</c> takes <c>raw.coords</c>, before the skew, and
-    /// skews them with no tool. The head is at X0 Y25, which tanXY 0.1 puts at X2.5, and the map reads
-    /// 0.05 mm for every mm of X. Skewing coordinates that already carry the skew looks the map up at X5
-    /// instead, so the shift would be 0.125 mm out and Z would not end up where the next move sends it
-    /// </remarks>
-    [Test]
-    public async Task G30ZeroesTheHeightMapAtTheSkewedPointOnce()
-    {
-        const string steepMesh = """
-            RepRapFirmware height map file v2 generated at 2025-01-01 00:00, min error 0.000, max error 0.000, mean 0.000, deviation 0.000
-            axis0,axis1,min0,max0,min1,max1,radius,spacing0,spacing1,num0,num1
-            X,Y,-50.00,50.00,-50.00,50.00,-1.00,50.00,50.00,3,3
-             -2.500,  0.000,  2.500
-             -2.500,  0.000,  2.500
-             -2.500,  0.000,  2.500
-
-            """;
-        await using Bench bench = await Bench.With(XyzMachine + "\nM556 S100 X10 Y0 Z0")
-                                             .WithSd(sd => sd.WriteSys(MeshFile, steepMesh))
-                                             .StartAsync();
-        await RunAsync(bench, $"G90\nG92 X0 Y25 Z0\nM375 P\"{MeshFile}\"");
-        int before = bench.CanMaster.ScheduledMoves().Count;
-
-        Task<string> probing = bench.Host.ExecuteCodeAsync("G30");
-        await bench.CanMaster.WaitUntilAsync(() => Dives(bench, before).Length >= 1, 20_000, "the dive");
-        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
-        bench.StopMove(Dives(bench, before)[0]);
-        await probing;
-        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: false);
-
-        await RunAsync(bench, "G1 Z1 F600\nM400");
-
-        Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.StepPos), Is.EqualTo(1 * ZStepsPerMm).Within(1),
-                    "the map reads zero at the probed point, so Z goes to exactly where it was sent");
-    }
-
-    /// <summary>
     /// G30 P with skew: the lift to the dive height, the travel to the point with the correction, the
     /// dive and the return, as <c>g30-probe-point-with-axis-skew</c> recorded them
     /// </summary>
@@ -805,11 +729,12 @@ public class GeneratedMoveTransformTests : BenchFixture
     }
 
     /// <summary>
-    /// G30 without P probes from where the head is, so the code is the one dive
+    /// G30 without P probes from where the head is, so the code is the dive and the lift after it
     /// </summary>
     /// <remarks>
     /// RepRapFirmware's <c>ExecuteG30</c> goes straight to <c>probingAtPoint2a</c> for G30 without P,
-    /// and every <c>g30-dive-*</c> reference records the one frame
+    /// and every <c>g30-dive-*</c> reference records the dive as its first frame. Those references use S-1, which
+    /// RepRapFirmware does not lift after; DSF lifts after the taps of every G30 (rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     public async Task G30WithoutPDivesFromWhereTheHeadIs()
@@ -822,9 +747,9 @@ public class GeneratedMoveTransformTests : BenchFixture
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsError(NotTriggered));
-            Assert.That(moves, Has.Count.EqualTo(1), "one move");
-            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Has.All.True, "the dive");
-            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { -40400 }));
+            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { true, false }),
+                        "the dive, with no move before it, then the lift");
+            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { -40400, 40800 }));
         });
     }
 

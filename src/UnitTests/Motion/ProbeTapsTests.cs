@@ -119,6 +119,23 @@ public class ProbeTapsTests
         });
     }
 
+    [Test]
+    public void AFailedTapIsRememberedAfterLaterTapsTrigger()
+    {
+        ProbeTaps taps = new(maxTaps: 2, tolerance: 0.03f, fastThenSlow: false);
+        taps.Tapped();
+        taps.Failed();
+        taps.CheckIfMoreTapsNeeded();
+        taps.NextTap();
+        Tap(taps, 0.2f);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.HadProbingError, Is.False, "the last tap triggered");
+            Assert.That(taps.AnyTapFailed, Is.True, "the first did not");
+        });
+    }
+
     [TestCase(true, 5.0f, 2.0f, 0.3f, 6.5f)]
     [TestCase(false, 5.0f, 2.0f, 0.3f, 3.8f)]
     [TestCase(false, 2.0f, 5.0f, 0.3f, 3.5f)]
