@@ -80,7 +80,6 @@ public class G29Tests : BenchFixture
     /// move.compensation.type is "none" and .file null (usingMesh cleared, OM tables in
     /// Movement/Move.cpp)
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G29S2ClearsLoadedHeightMap()
     {

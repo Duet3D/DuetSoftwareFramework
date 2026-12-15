@@ -1014,15 +1014,30 @@ internal sealed partial class GCodeHandler
             action = G29Action.ProbeGrid;
         }
 
-        // TODO all but ProbeGrid are temporary errors: handle these cases
+        // TODO S1, S3 and S4 are temporary errors: handle these cases
         return action switch
         {
             G29Action.ProbeGrid => await ProbeGridAsync(code, cancellationToken),
             G29Action.LoadHeightMap => new Message(MessageType.Error, "Use M375 to load a height map"),
-            G29Action.ClearHeightMap => new Message(MessageType.Error, "Use M561 to disable bed compensation"),
+            G29Action.ClearHeightMap => await ClearHeightMapAsync(cancellationToken),
             G29Action.SaveHeightMap => new Message(MessageType.Error, "Use M374 to save the height map"),
             _ => new Message(MessageType.Error, "Probe points files are not supported yet")
         };
+    }
+
+    /// <summary>
+    /// G29 S2: stop applying the height map, as M561 does
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>The result</returns>
+    /// <remarks>
+    /// RepRapFirmware's <c>ClearBedMapping</c>. It also clears which probe points a probe points file marked
+    /// unreachable, which G29 S4 would load (TODO, with S4)
+    /// </remarks>
+    private async ValueTask<Message> ClearHeightMapAsync(CancellationToken cancellationToken)
+    {
+        await bedCompensation.ClearAsync(cancellationToken);
+        return new Message();
     }
 
     /// <summary>What G29 does, as its S parameter selects, numbered as RepRapFirmware's GCodes2.cpp case 29 reads it</summary>
