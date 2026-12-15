@@ -599,3 +599,62 @@ Options:
 - **(e)** Tap for `S-1`, `S-2` and `S-3` as for every other `G30`: the uncounted fast tap, then up to `M558 A` taps until two agree, a lift after every tap, and the accepted mean as the height they report or apply. File an RRF issue for RepRapFirmware to do the same.
 
 Decision: (e). Every S value then goes through the one tap loop, so the fast tap is never the one applied. `S-1`, `S-2` and `S-3` apply nothing if a tap did not trigger, and apply the mean with "Z probe readings not consistent" when the taps never agree, as a plain `G30` sets the datum ([GCodeHandler.Probing.cs#L910](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L910)). [G30Tests.TheSParametersTapAndLiftAsAPlainG30Does](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L967) and [G30Tests.G30S2WithFastThenSlowProbingSetsTheOffsetFromTheSlowTap](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1092) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, simpler than the tap-once path it replaced, and not fragile. An RRF issue reports RepRapFirmware's behaviour; its link goes in the `rrf-differences.md` bullet once it is filed.
+
+## 36. Where G30 S-1, S-2 and S-3 lift to when the Z datum is wrong
+
+Decision 35 made `G30 S-1`, `S-2` and `S-3` lift after every tap as a plain `G30` does, to the probe's dive height above Z0 ([ProbeTaps.StartingHeight](../../src/DuetControlServer/Motion/ProbeTaps.cs#L198), RRF's [ZProbe::GetStartingHeight](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L222-L226) as [probingAtPoint4a](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1489) uses it). A plain `G30` has just made the stop the trigger height, so its lift always goes up by the dive height. The S values leave the datum alone, so the lift is measured from a Z0 that may be wrong. If the probe stops more than the dive height above Z0, the "lift" moves the head down, into the bed. `G30 S-1` is often run to find out how far the bed is from where Z says it is, which is when the datum is most likely to be wrong. RRF's `G30 P` and `G29` points lift the same way, but they are run once Z has been set by probing. [G30Tests.TheSParametersTapAndLiftAsAPlainG30Does](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L967) covered only a datum that is right.
+
+The emulation bench shows it (`scripts/emulate.py run g30-s1-wrong-datum.yaml`): the datum is 15 mm out, so the probe stops at Z15 with the bed at Z14.
+
+```yaml
+name: g30 s-1 lift with a wrong datum
+stacks: [rrf, dsf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:50
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 A1
+  G31 K0 P500 X0 Y0 Z1
+steps:
+  - code: G90
+  - code: G92 X0 Y0 Z30
+  - note: the datum is 15 mm out, so the probe triggers at Z15, well above the dive height
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6000 } }
+  - code: G30 S-1
+    timeout: 30s
+  - code: M400
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+```
+
+RRF leaves the head at Z15. DSF, when the question was asked, moved it 3600 steps (9 mm) down to Z6, 8 mm into the bed:
+
+```
+    2.238000 > G30 S-1
+    2.257000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,"Extrusion":0},{"Steps":0,"Extrusion":0},{"Steps":-33600,"Extrusion":"NaN"},...],...}
+    3.830000 CAN 0->1 StopMovement {"WhichDrives":4}
+    3.919000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,"Extrusion":0},{"Steps":0,"Extrusion":0},{"Steps":-3600,"Extrusion":"NaN"},...],...}
+    4.518000 < Stopped at height 15.000 mm
+    4.618000 > echo move.axes[2].machinePosition
+    4.618000 < 6
+```
+
+Options:
+
+- **(a)** Measure the lift of `G30 S-1`, `S-2` and `S-3` from where the probe stopped: the head rises by the dive height (the second dive height between taps, when it is the lower), the distance a plain `G30` rises. After a tap that did not trigger, it lifts to the dive height above Z0 as now, which is up from the end of the dive.
+- **(b)** Never move down: lift to the dive height above Z0, or stay where the probe stopped if that is higher. With a datum that far out, the head stays on the bed, and a second tap finds the probe already triggered.
+- **(c)** Keep the lift to the dive height above Z0, as RRF's `G30 P` and `G29` lift.
+
+Decision: (a). The tap that would have set the datum records where it would have put Z0 ([ProbeTaps.FoundBed](../../src/DuetControlServer/Motion/ProbeTaps.cs#L121)), and every lift is measured from it ([ProbeTaps.LiftHeight](../../src/DuetControlServer/Motion/ProbeTaps.cs#L174)), so `S-1`, `S-2` and `S-3` move the head as a plain `G30` does, a tap that did not trigger included, while the height they report or apply is still measured from the datum. `G30 P` and `G29` lift as RRF does. [G30Tests.G30S1WithAWrongDatumLiftsFromWhereTheProbeStopped](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pins it, and `rrf-differences.md` lists it under this decision's number. Implemented, a small change, and not fragile.
+
+## 37. Fast-then-slow probing makes its fast tap only when it is needed, and later dives stop short of the full depth
+
+With fast-then-slow probing (`M558 F` with a second speed lower than the first), RRF's `G30` makes the uncounted fast tap whatever the head's height ([GCodes6.cpp#L106](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L106)), so a head already close to the bed makes a fast impact that tells it nothing a slow tap would not. Every tap of a homed Z, the fast one and the slow ones, dives to `AxisMinimum - GetDiveHeight(-1) + trigger height` ([GCodes4.cpp#L1395-L1397](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1395-L1397)), so a slow tap whose probe fails to trigger runs the first dive height below Z0 even though the tap before it has just found the bed. Agreed in the session that ported `G30`, after the plain `G30` sequence was walked through:
+
+- **(a)** Make the fast tap only when Z is not homed, or when the head starts above where the slow taps start (the probe's second dive height above the trigger height, or its first if that is lower). The first tap of a `G30` dives as far as it does now, so skipping the fast tap costs time and never reach: a datum set wrongly with `G92` leaves the bed out of reach whether the tap is fast or slow, as it does in RRF.
+- **(b)** Once a tap of a `G30` without `P` has found the bed, dive no lower than the second dive height below the trigger point it found, and never lower than RRF's target. The limit comes from a tap that touched the bed, so a wrong datum does not shorten it; a fast tap that triggered early (debris, noise) can make the next slow tap end short of the bed, which fails as "Probe was not triggered" with the head above the bed.
+- **(c)** Keep RRF's behaviour.
+
+Decision: (a) and (b), for plain `G30` and `G30 S-1`, `S-2` and `S-3`, which measure from where the bed was found as decision 36 has them lift. `G30 P` has no fast tap, and it and `G29` dive as RRF does. [GCodeHandler.FastTapNeededAsync](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L216) and [ProbeTaps.LowestDive](../../src/DuetControlServer/Motion/ProbeTaps.cs#L184) implement it; [G30Tests.FastThenSlowProbingSkipsTheFastTapBelowWhereTheSlowTapsStart](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs), [G30Tests.TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) and [G30Tests.G30S1TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, small, and not fragile.

@@ -124,7 +124,8 @@ internal sealed partial class GCodeHandler
                                HeightOffset: heightOffset, PointIndex: pointIndex);
 
         // A G30 P point never starts with a fast tap (RRF's probingAtPoint1)
-        ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance, settings.FastThenSlow && pointIndex < 0);
+        ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance,
+                             pointIndex < 0 && settings.FastThenSlow && await FastTapNeededAsync(settings, cancellationToken));
 
         // A BLTouch is deployed before every tap instead
         if (!settings.IsBLTouch)
@@ -202,6 +203,24 @@ internal sealed partial class GCodeHandler
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// Whether fast-then-slow probing needs its fast tap to find the bed: only when Z is not homed or the head
+    /// starts above where the slow taps start, since otherwise the slow tap's dive reaches as far
+    /// </summary>
+    /// <param name="settings">What the probe is configured to do</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>True if the fast tap is to be made</returns>
+    /// <remarks>RepRapFirmware makes the fast tap whatever the head's height (rrf-differences.md section 5.2)</remarks>
+    private async ValueTask<bool> FastTapNeededAsync(ProbeSettings settings, CancellationToken cancellationToken)
+    {
+        using (await model.AccessReadOnlyAsync(cancellationToken))
+        using (planner.Lock())
+        {
+            return !model.Move.Axes[settings.ZAxis].Homed ||
+                   planner.Builder.StartCoordinates[settings.ZAxis] > settings.StartingHeight(firstTap: false);
+        }
     }
 
     /// <summary>
@@ -400,7 +419,14 @@ internal sealed partial class GCodeHandler
     /// <param name="SetsDatum">Whether the first tap sets the Z datum (G30 without P or S)</param>
     /// <param name="HeightOffset">G30 H, taken off every stopped height</param>
     /// <param name="PointIndex">The G30 P point, or −1</param>
-    private readonly record struct PointProbe(bool IsGrid, bool SetsDatum, float HeightOffset, int PointIndex);
+    private readonly record struct PointProbe(bool IsGrid, bool SetsDatum, float HeightOffset, int PointIndex)
+    {
+        /// <summary>
+        /// Whether the first tap that triggers is where the later taps lift and dive from (G30 without P), rather
+        /// than the configured Z datum
+        /// </summary>
+        public bool FindsBed => !IsGrid && PointIndex < 0;
+    }
 
     /// <summary>How the taps at a point ended</summary>
     private enum PointOutcome
@@ -497,12 +523,21 @@ internal sealed partial class GCodeHandler
                 taps.Triggered(stopped - settings.TriggerHeight);
             }
 
-            if (point.SetsDatum && taps.TapsDone <= 1 && !taps.HadProbingError)
+            if (point.FindsBed && taps.TapsDone <= 1 && !taps.HadProbingError)
             {
-                // The probe is trusted and the Z axis is not, so Z is redefined: the point the probe stopped at is
-                // the trigger height. Later taps measure their height error from this datum
-                await SetZDatumAsync(settings, _ => settings.TriggerHeight, homeZ: true, cancellationToken);
-                taps.DatumSet();
+                if (point.SetsDatum)
+                {
+                    // The probe is trusted and the Z axis is not, so Z is redefined: the point the probe stopped at is
+                    // the trigger height. Later taps measure their height error from this datum
+                    await SetZDatumAsync(settings, _ => settings.TriggerHeight, homeZ: true, cancellationToken);
+                    taps.DatumSet();
+                }
+                else
+                {
+                    // G30 S-1, S-2 and S-3 leave the datum alone but lift and dive from the bed as a plain G30 does
+                    // (rrf-differences.md section 6.1)
+                    taps.FoundBed(await GetMachineZAsync(settings.ZAxis, cancellationToken) - settings.TriggerHeight);
+                }
             }
 
             if (settings.IsBLTouch)
@@ -516,7 +551,7 @@ internal sealed partial class GCodeHandler
             }
 
             // Back up before tapping again, or before whatever comes next
-            await MoveToZAsync(settings.ZAxis, settings.StartingHeight(taps.AcceptReading, taps.HeightError),
+            await MoveToZAsync(settings.ZAxis, taps.LiftHeight(settings.DiveHeights!, settings.TriggerHeight),
                                settings.TravelSpeed, checkProbe: false, probeNumber, [], cancellationToken);
 
             if (taps.AcceptReading)
@@ -564,12 +599,15 @@ internal sealed partial class GCodeHandler
             }
 
             // A grid point's dive is measured from Z0. Otherwise an unhomed Z is probed as a homing move, far
-            // enough to reach the bed from anywhere
-            float target = point.IsGrid
-                ? -settings.DiveHeight(-1) + settings.TriggerHeight
-                : zHomed
-                    ? settings.ZMin - settings.DiveHeight(-1) + settings.TriggerHeight
-                    : -UnhomedDiveFactor * settings.ZLength;
+            // enough to reach the bed from anywhere. Once a tap has found the bed, the next dive goes no further
+            // below it than the second dive height (rrf-differences.md section 5.2)
+            float target = MathF.Max(
+                point.IsGrid
+                    ? -settings.DiveHeight(-1) + settings.TriggerHeight
+                    : zHomed
+                        ? settings.ZMin - settings.DiveHeight(-1) + settings.TriggerHeight
+                        : -UnhomedDiveFactor * settings.ZLength,
+                taps.LowestDive(settings.DiveHeights!, settings.TriggerHeight));
 
             // A board that refuses to arm throws, so what comes back here is whatever it had to
             // say while arming anyway - the only sign the user gets that the probe may not be

@@ -136,6 +136,86 @@ public class ProbeTapsTests
         });
     }
 
+    [Test]
+    public void BeforeTheBedIsFoundTheLiftIsMeasuredFromZ0AndDivesAreNotLimited()
+    {
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: false);
+        Tap(taps, 0.3f);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.BedFound, Is.False);
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], 1.5f), Is.EqualTo(3.8f).Within(1e-6f), "the second dive height above the last tap");
+            Assert.That(taps.LowestDive([5.0f, 2.0f], 1.5f), Is.EqualTo(float.NegativeInfinity));
+        });
+    }
+
+    [Test]
+    public void ADatumSetFromATapPutsTheBedAtZ0()
+    {
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: true);
+        Tap(taps, 7.0f);
+        taps.DatumSet();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.BedFound, Is.True);
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], 1.5f), Is.EqualTo(3.5f).Within(1e-6f), "the second dive height above the trigger height");
+            Assert.That(taps.LowestDive([5.0f, 2.0f], 1.5f), Is.EqualTo(-0.5f).Within(1e-6f), "the second dive height below the trigger height");
+        });
+    }
+
+    /// <summary>
+    /// Taps that leave the datum alone lift and dive from where it would have put Z0, as taps that set it do from
+    /// Z0, whatever the datum says
+    /// </summary>
+    [Test]
+    public void TapsThatFindTheBedWithoutSettingTheDatumMeasureFromWhereItWouldBe()
+    {
+        const float zero = 13.5f, trigger = 1.5f;
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: true);
+        Tap(taps, zero);                                    // the fast tap, stopped at zero + trigger
+        taps.FoundBed(zero);
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], trigger), Is.EqualTo(zero + 3.5f).Within(1e-5f), "up by the second dive height");
+            Assert.That(taps.LowestDive([5.0f, 2.0f], trigger), Is.EqualTo(zero - 0.5f).Within(1e-5f));
+        });
+
+        taps.NextTap();
+        Tap(taps, zero + 0.1f);                             // the first slow tap, which counts
+        taps.FoundBed(zero + 0.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.HeightError, Is.EqualTo(zero + 0.1f).Within(1e-5f), "the reading is still measured from Z0");
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], trigger), Is.EqualTo(zero + 3.6f).Within(1e-5f));
+        });
+
+        taps.NextTap();
+        Tap(taps, zero + 0.11f);                            // agrees with the first slow tap
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.AcceptReading, Is.True);
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], trigger), Is.EqualTo(zero + 0.1f + 6.5f).Within(1e-5f),
+                        "the first dive height above the trigger height");
+        });
+    }
+
+    [Test]
+    public void AFailedTapAfterTheBedIsFoundLiftsFromTheBed()
+    {
+        const float zero = 13.5f;
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: false);
+        Tap(taps, zero);
+        taps.FoundBed(zero);
+        taps.NextTap();
+        taps.Tapped();
+        taps.Failed();
+        taps.CheckIfMoreTapsNeeded();
+
+        Assert.That(taps.LiftHeight([5.0f, 2.0f], 1.5f), Is.EqualTo(zero + 3.5f).Within(1e-5f), "never below where the dive ended");
+    }
+
     [TestCase(true, 5.0f, 2.0f, 0.3f, 6.5f)]
     [TestCase(false, 5.0f, 2.0f, 0.3f, 3.8f)]
     [TestCase(false, 2.0f, 5.0f, 0.3f, 3.5f)]

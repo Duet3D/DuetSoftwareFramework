@@ -43,6 +43,16 @@ public class G30Tests : BenchFixture
 
     /// <summary>The probe's M558 H, G31 Z and M558 F and T</summary>
     private const float DiveHeight = 5.0f, TriggerHeight = 1.5f;
+
+    /// <summary>The second dive height of the fast-then-slow probe, below <see cref="DiveHeight"/></summary>
+    private const float SecondDiveHeight = 2.0f;
+
+    /// <summary>The fast-then-slow probe's speeds, mm/min</summary>
+    private const int FastSpeed = 600, SlowSpeed = 120;
+
+    /// <summary>A probe that taps fast then slow, with a lower second dive height and one counted tap</summary>
+    private static readonly string FastThenSlowProbe =
+        Invariant($"{ProbeLine} H{DiveHeight}:{SecondDiveHeight} F{FastSpeed}:{SlowSpeed} T{TravelSpeed} A1\nG31 K0 Z{TriggerHeight} P500");
     private const int ProbeSpeed = 300, TravelSpeed = 600;
 
     /// <summary>Where a tap starts from and lifts back to, <c>ZProbe::GetStartingHeight</c></summary>
@@ -950,15 +960,16 @@ public class G30Tests : BenchFixture
     }
 
     /// <summary>
-    /// G30 S-1, S-2 and S-3 tap as a plain G30 does: until two taps agree or M558 A runs out, lifting to the start
-    /// height after each
+    /// G30 S-1, S-2 and S-3 tap as a plain G30 does: until two taps agree or M558 A runs out, lifting by the dive
+    /// height above where the probe stopped after each
     /// </summary>
     /// <remarks>
     /// RepRapFirmware sends S-1, S-2 and S-3 to probingAtPoint7 after their first tap, skipping CheckIfMoreTapsNeeded
     /// and the lift of probingAtPoint4a, so they tap once whatever M558 A says and leave the head where the probe
     /// stopped (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>). DSF taps for them as for every
-    /// other G30, so M558 A and S, fast-then-slow probing and the lift mean the same whatever S asks for (decision 35,
-    /// rrf-differences.md section 6.1)
+    /// other G30, so M558 A and S, fast-then-slow probing and the lift mean the same whatever S asks for (decisions 35
+    /// and 36, rrf-differences.md section 6.1). The bed is 2.5 mm above the datum's Z0 here, so the head ends 2.5 mm
+    /// higher than a plain G30's would on the datum it sets
     /// </remarks>
     [TestCase(-1)]
     [TestCase(-2)]
@@ -974,13 +985,14 @@ public class G30Tests : BenchFixture
         string reply = await ProbeBedAsync(bench, $"G30 S{s}", Bed);
         await bench.Host.ExecuteCodeAsync("M400");
 
-        double machine = await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, StartHeight);
+        const float lifted = Bed + DiveHeight;
+        double machine = await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, lifted);
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsNotError);
             Assert.That(MovesSince(bench, before).Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { true, false, true, false }),
-                        "two taps, which agree, each followed by the lift to the start height");
-            Assert.That(machine, Is.EqualTo(StartHeight).Within(1e-3), "S-1, S-2 and S-3 leave Z's datum alone");
+                        "two taps, which agree, each followed by a lift");
+            Assert.That(machine, Is.EqualTo(lifted).Within(1e-3), "S-1, S-2 and S-3 leave Z's datum alone and lift the dive height above the bed");
         });
     }
 
@@ -1007,6 +1019,42 @@ public class G30Tests : BenchFixture
             Assert.That(Dives(bench, before), Has.Length.EqualTo(2), "the two taps agree within M558 S");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.Probes[0]!.LastStopHeight), Is.EqualTo(mean).Within(1e-3f),
                         "sensors.probes[0].lastStopHeight is the mean");
+        });
+    }
+
+    /// <summary>
+    /// G30 S-1 on a Z datum far above the bed lifts the dive height above where the probe stopped, not to the dive
+    /// height above Z0, which would be down into the bed
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware does not lift after S-1 at all
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>).
+    /// DSF lifts after every tap (decision 35), and measures the lift from where the probe found the bed, as a plain G30
+    /// measures it from the datum it has just set (decision 36, rrf-differences.md section 6.1). Here the probe stops at
+    /// Z 15, so a lift to the dive height above Z0 would move the head 8.5 mm down
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G30S1WithAWrongDatumLiftsFromWhereTheProbeStopped()
+    {
+        const float startZ = 30.0f, bed = 15.0f;
+        await using Bench bench = await StartBenchAsync(ProbeConfig());
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{startZ}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, "G30 S-1", bed, startZ: startZ);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        ScheduledMove[] moves = MovesSince(bench, before);
+        const float lifted = bed + DiveHeight;
+        double machine = await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, lifted);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsSuccess(Invariant($"Stopped at height {bed:F3} mm")));
+            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { (int)((DiveTarget - startZ) * ZStepsPerMm), LiftSteps }),
+                        "the dive and a lift of the dive height");
+            Assert.That(machine, Is.EqualTo(lifted).Within(1e-3));
         });
     }
 
@@ -1091,8 +1139,7 @@ public class G30Tests : BenchFixture
     [RrfDifference]
     public async Task G30S2WithFastThenSlowProbingSetsTheOffsetFromTheSlowTap()
     {
-        const int fast = 600, slow = 120;
-        await using Bench bench = await StartBenchAsync(Invariant($"{ProbeLine} H{DiveHeight} F{fast}:{slow} T{TravelSpeed}\nG31 K0 Z{TriggerHeight} P500"));
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe);
         await bench.Host.ExecuteCodeAsync("G90");
         await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
         await bench.Host.ExecuteCodeAsync("M563 P0 S\"probe-tool\"");
@@ -1107,7 +1154,7 @@ public class G30Tests : BenchFixture
         {
             Assert.That(reply, Reply.IsEmpty);
             Assert.That(Dives(bench, before).Select(dive => MoveCapture.MmPerSecond(dive.Header.TopSpeed)),
-                        Is.EqualTo(new[] { fast / 60.0f, slow / 60.0f }).Within(0.01f), "the fast tap, then the counted slow tap");
+                        Is.EqualTo(new[] { FastSpeed / 60.0f, SlowSpeed / 60.0f }).Within(0.01f), "the fast tap, then the counted slow tap");
             Assert.That(after.Offset, Is.EqualTo(TriggerHeight - Bed).Within(1e-3f), "tools[0].offsets[2] is minus the slow tap's height error");
             Assert.That(after.Probed, Is.EqualTo(1 << 2), "tools[0].offsetsProbed has Z's bit");
         });
@@ -1416,9 +1463,7 @@ public class G30Tests : BenchFixture
     [Test]
     public async Task FastThenSlowProbingTapsFastFirstAndCountsTheSlowTap()
     {
-        const int fast = 600, slow = 120;
-        string probe = Invariant($"{ProbeLine} H{DiveHeight} F{fast}:{slow} T{TravelSpeed} A1\nG31 K0 Z{TriggerHeight} P500");
-        await using Bench bench = await StartBenchAsync(probe);
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe);
         await bench.Host.ExecuteCodeAsync("G90");
         await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
         int before = bench.CanMaster.ScheduledMoves().Count;
@@ -1430,7 +1475,122 @@ public class G30Tests : BenchFixture
         {
             Assert.That(reply, Reply.IsEmpty);
             Assert.That(dives.Select(dive => MoveCapture.MmPerSecond(dive.Header.TopSpeed)),
-                        Is.EqualTo(new[] { fast / 60.0f, slow / 60.0f }).Within(0.01f), "a fast tap, then a slow one");
+                        Is.EqualTo(new[] { FastSpeed / 60.0f, SlowSpeed / 60.0f }).Within(0.01f), "a fast tap, then a slow one");
+        });
+    }
+
+    /// <summary>With Z not homed, fast-then-slow probing taps fast first wherever the head starts</summary>
+    /// <remarks>RRF truth: InitialiseTaps starts <c>tapsDone</c> at −1 whenever <c>FastThenSlowProbing()</c></remarks>
+    [Test]
+    public async Task FastThenSlowProbingTapsFastFirstWhenZIsNotHomed()
+    {
+        const float bed = -2.5f;
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G92 X0 Y0");
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, "G30", bed, startZ: 0.0f);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(Dives(bench, before).Select(dive => MoveCapture.MmPerSecond(dive.Header.TopSpeed)),
+                        Is.EqualTo(new[] { FastSpeed / 60.0f, SlowSpeed / 60.0f }).Within(0.01f), "a fast tap, then a slow one");
+        });
+    }
+
+    /// <summary>
+    /// On a homed Z, fast-then-slow probing makes no fast tap when the head starts no higher than the slow taps start,
+    /// and the slow tap dives as far as the fast one would have
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware makes the fast tap whatever the head's height
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L106">ExecuteG30</see>).
+    /// From there the slow tap reaches the bed as quickly, so DSF skips the fast tap and the impact it makes
+    /// (decision 37, rrf-differences.md section 5.2)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task FastThenSlowProbingSkipsTheFastTapBelowWhereTheSlowTapsStart()
+    {
+        const float startZ = SecondDiveHeight + TriggerHeight, bed = 2.0f;
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{startZ}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, "G30", bed, startZ: startZ);
+
+        ScheduledMove[] dives = Dives(bench, before);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(dives.Select(dive => MoveCapture.MmPerSecond(dive.Header.TopSpeed)),
+                        Is.EqualTo(new[] { SlowSpeed / 60.0f }).Within(0.01f), "one tap, at the slow speed");
+            Assert.That(StepsOf(dives[0], ZDriver), Is.EqualTo((int)MathF.Round((DiveTarget - startZ) * ZStepsPerMm)),
+                        "to where the fast tap would have dived");
+        });
+    }
+
+    /// <summary>
+    /// Once a tap has found the bed, the next dives go no further than the second dive height below the trigger height
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware dives every tap of a homed Z to <c>AxisMinimum - GetDiveHeight(-1) + trigger height</c>
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1395-L1397">probingAtPoint3</see>),
+    /// 7 mm below the start of the slow tap here. DSF limits a slow tap to the second dive height below where the probe
+    /// should trigger, so a probe that stops working after the fast tap does not drive the nozzle as far into the bed
+    /// (decision 37, rrf-differences.md section 5.2)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt()
+    {
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, "G30", Bed);
+
+        int secondStep = (int)(SecondDiveHeight * ZStepsPerMm);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(MovesSince(bench, before).Select(move => StepsOf(move, ZDriver)),
+                        Is.EqualTo(new[] { DiveSteps, secondStep, -2 * secondStep, LiftSteps }),
+                        "the fast dive, the lift of the second dive height, the slow dive to as far below the trigger height and the lift");
+        });
+    }
+
+    /// <summary>
+    /// A tap of G30 S-1 after the bed is found that does not trigger stops at the second dive height below the bed
+    /// </summary>
+    /// <remarks>
+    /// As <see cref="TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt"/>, measured from where the
+    /// probe found the bed rather than from the datum, which S-1 leaves alone (decision 37, rrf-differences.md section 5.2)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G30S1TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt()
+    {
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, bench.Host.ExecuteCodeAsync("G30 S-1", timeoutMs: 60_000), before, StartHeight,
+                                           tap => tap == 0 ? Bed : NoBed);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        int secondStep = (int)(SecondDiveHeight * ZStepsPerMm);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError("not triggered"));
+            Assert.That(MovesSince(bench, before).Select(move => StepsOf(move, ZDriver)),
+                        Is.EqualTo(new[] { DiveSteps, secondStep, -2 * secondStep, (int)((DiveHeight + SecondDiveHeight) * ZStepsPerMm) }),
+                        "the fast dive, the lift, the slow dive that finds nothing and the lift to the dive height above the bed the fast tap found");
         });
     }
 
