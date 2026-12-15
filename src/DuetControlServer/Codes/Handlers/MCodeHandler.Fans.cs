@@ -204,7 +204,7 @@ internal partial class MCodeHandler
         // R puts back the speed a restore point saved, and only for the mapped fans: Fan::Configure
         // does not read R either, so an R alongside a fan number is carried by a code that nothing
         // acts on
-        if (!seenFanNumber && code.TryGetInt('R', out int restorePointNumber, min: 0, max: Motion.RestorePoint.NumVisible - 1))
+        if (!seenFanNumber && Motion.RestorePoint.TryReadNumber(code, out int restorePointNumber))
         {
             float saved;
             using (planner.Lock())
