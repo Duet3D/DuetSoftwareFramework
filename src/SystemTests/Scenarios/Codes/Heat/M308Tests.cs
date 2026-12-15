@@ -714,7 +714,6 @@ public class M308Tests : BenchFixture
     /// <see href="https://github.com/Duet3D/RepRapFirmware/issues/1359">RepRapFirmware#1359</see>)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     [RrfDifference]
     public async Task M308DeletesTheSensorWhenItsBoardRefusesANewPort()
     {
