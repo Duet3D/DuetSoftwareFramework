@@ -18,6 +18,55 @@ namespace SystemTests.Scenarios.Codes.Files;
 public class M24M27Tests : BenchFixture
 {
     /// <summary>
+    /// job.file.fileName is null until M24 starts the selected file and again once the job has
+    /// stopped, so a macro can compare it with null to tell whether a file is being printed
+    /// </summary>
+    /// <remarks>
+    /// PrintMonitor.cpp OBJECT_MODEL table: <c>fileName</c> is reported only while
+    /// <c>IsPrinting</c>, which <c>StartedPrint</c> sets when M24 starts the file and
+    /// <c>StoppedPrint</c> clears. M23 alone (<c>StartingPrint</c>) records the file without setting it
+    /// </remarks>
+    [Test]
+    public async Task JobFileNameIsNullUnlessAFileIsPrinting()
+    {
+        const string FileName = "0:/gcodes/job.gcode";
+        const string IsNull = "echo job.file.fileName == null";
+        await using Bench bench = await Bench.With(Machines.Xye, JobMacros.Instrumented, Machines.Xye.Homed)
+                                             .WithSd(sd =>
+            sd.WriteGCode("job.gcode", "G90\nG1 X50 Y50 F3000\n" + JobDriving.FillerMoves(pairs: 60, feed: 600))).StartAsync();
+
+        string idle = await bench.Host.ExecuteCodeAsync(IsNull);
+        await bench.Host.ExecuteCodeAsync($"M23 \"{FileName}\"");
+        string selected = await bench.Host.ExecuteCodeAsync(IsNull);
+
+        // The pause holds the job still, and a paused job is still being printed
+        await bench.Host.ExecuteCodeAsync("M24");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Processing);
+        await bench.Host.ExecuteCodeAsync("M25");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Paused);
+        string? printingName = await bench.Host.ReadModelAsync(model => model.Job.File.FileName);
+        string printing = await bench.Host.ExecuteCodeAsync(IsNull);
+
+        await bench.Host.ExecuteCodeAsync("M0");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle);
+        string stopped = await bench.Host.ExecuteCodeAsync(IsNull);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(idle, Reply.IsSuccess("true"),
+                        "job.file.fileName is null before any file is selected (PrintMonitor.cpp fileName)");
+            Assert.That(selected, Reply.IsSuccess("true"),
+                        "job.file.fileName stays null while the file is only selected (PrintMonitor.cpp fileName)");
+            Assert.That(printingName, Is.EqualTo(FileName),
+                        "job.file.fileName names the file being printed (PrintMonitor.cpp fileName)");
+            Assert.That(printing, Reply.IsSuccess("false"),
+                        "job.file.fileName is not null while the file is printing (PrintMonitor.cpp fileName)");
+            Assert.That(stopped, Reply.IsSuccess("true"),
+                        "job.file.fileName goes back to null once the job has stopped (PrintMonitor.cpp fileName)");
+        });
+    }
+
+    /// <summary>
     /// M24 starts the selected file and the job counters follow it: M27 reports the same file
     /// position the object model holds, against the same file length, and stopping the job moves the
     /// file name into job.lastFileName

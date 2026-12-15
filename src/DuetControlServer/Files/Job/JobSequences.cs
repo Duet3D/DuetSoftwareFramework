@@ -112,6 +112,7 @@ internal sealed class JobSequences(
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             model.Job.File.Assign(info);
+            model.Job.File.FileName = null;     // named only once the file is printing (RepRapFirmware's IsPrinting)
         }
     }
 
@@ -143,6 +144,8 @@ internal sealed class JobSequences(
         bool fromStart = (state.Stream(0)?.Reader.Position ?? 0) == 0;
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
+            model.Job.File.FileName = state.File?.File.FilePath.Virtual;
+
             // RepRapFirmware's StartPrinting names the print file as the file channel's current file
             foreach (JobStream stream in state.Streams)
             {
@@ -820,6 +823,7 @@ internal sealed class JobSequences(
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             model.Job.File.CustomInfo.Clear();
+            model.Job.File.FileName = null;
             model.Job.LastFileAborted = aborted;
             model.Job.LastFileCancelled = cancelled;
             model.Job.LastFileSimulated = simulating;
