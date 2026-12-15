@@ -67,6 +67,7 @@ internal sealed partial class GCodeHandler(
     Heat.HeatManager heatManager,
     Heat.SensorManager sensorManager,
     ProbePointSet probePoints,
+    ZDatum zDatum,
     TimeProvider timeProvider,
     Utility.DebugFlags debugFlags,
     ILogger<GCodeHandler> logger) : ICodeHandler
@@ -661,7 +662,11 @@ internal sealed partial class GCodeHandler(
                                 model.Move.Axes[axis].Homed = true;
                             }
                         }
-                        // TODO naming Z clears RRF's zDatumSetByProbing, which M375 and G29 S1 warn about when it is unset
+                        int zAxis = AxisIndices.IndexOf(model.Move, 'Z');
+                        if (zAxis >= 0 && (axesIncluded & (1u << zAxis)) != 0)
+                        {
+                            zDatum.Named();
+                        }
                     }
                 }
 

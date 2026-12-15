@@ -912,6 +912,7 @@ internal sealed partial class GCodeHandler
             if (homeZ)
             {
                 model.Move.Axes[settings.ZAxis].Homed = true;
+                zDatum.SetByProbe();
             }
         }
     }
@@ -956,8 +957,9 @@ internal sealed partial class GCodeHandler
             await SetZDatumAsync(settings, z => z - taps.HeightError, homeZ: false, cancellationToken);
             return new Message();
         }
-        // TODO once auto-calibration exists: a calibration that succeeds sets the Z datum and brings the user
-        // position into step with whatever it changed (RRF's zDatumSetByProbing, UpdateUserPositionFromMachinePosition)
+        // TODO once auto-calibration exists: a calibration that succeeds sets the Z datum, marks it set by probing
+        // (zDatum.SetByProbe, RRF's zDatumSetByProbing) and brings the user position into step with whatever it changed
+        // (RRF's UpdateUserPositionFromMachinePosition)
         return sValue >= ReportHeight ? FinishedBedProbing(sValue) : new Message();
     }
 

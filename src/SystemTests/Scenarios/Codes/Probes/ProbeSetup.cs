@@ -22,6 +22,32 @@ internal static class ProbeSetup
     /// <summary>An unfiltered digital Z probe on board 1, as M558 configures one</summary>
     internal static readonly string ProbeLine = $"M558 K0 P8 C\"{Expansion.GpioIn(Machines.DriverBoard, 1)}\"";
 
+    /// <summary>
+    /// Start X, Y and Z with a probe triggering at 1.5 mm and <see cref="Compensation.XyzSetup.HeightMapCsv"/> on the
+    /// card, and set Z's datum with a G30 the probe triggers
+    /// </summary>
+    internal static async Task<Bench> StartProbedAsync()
+    {
+        Bench bench = await Bench.With(Machines.Xyz, $"{ProbeLine} F300\nG31 K0 Z1.5 P500")
+                                 .WithSd(sd => sd.WriteSys("heightmap.csv", Compensation.XyzSetup.HeightMapCsv))
+                                 .StartAsync();
+        try
+        {
+            await bench.Host.ExecuteCodeAsync("G92 X0 Y0");
+            Task<string> probing = bench.Host.ExecuteCodeAsync("G30");
+            var dive = await WaitForArmedMoveAsync(bench.CanMaster, 0, "the probing move arriving armed on the probe");
+            bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
+            StopMove(bench.CanMaster, dive);
+            Assert.That(await probing, Reply.IsEmpty, "G30 sets Z's datum by probing");
+            return bench;
+        }
+        catch
+        {
+            await bench.DisposeAsync();
+            throw;
+        }
+    }
+
     /// <summary>Start a bench on X, Y and Z plus per-test configuration lines and SD files</summary>
     internal static Task<Bench> StartBenchAsync(string configExtra = "", Action<VirtualSd>? prepareSd = null)
         => Bench.With(Machines.Xyz, configExtra).WithSd(prepareSd).StartAsync();
