@@ -72,6 +72,8 @@ file on the [`File` channel](gcode-flow.md#code-channels); a `JobReader` per str
 and pushes them into the [pipeline](gcode-flow.md#the-five-stage-code-pipeline). File position
 advances by `FilePosition + Length` per code and is published by the reader itself.
 
+Selecting a file publishes its information in `job.file`, but `job.file.fileName` stays `null` until `M24` starts the file and goes back to `null` once the job has stopped, so a macro can test `job.file.fileName != null` to tell whether a file is being printed. `M36` with no file name answers for that file, and with `err` 1 while none is printing.
+
 On **pause**, the reader is frozen, the controller works out where the machine will come to rest and
 tells the reader to rewind there; on **resume** the reader is told to read on from that point. Which
 position that is, and how a line the machine is half way through is finished rather than repeated, is

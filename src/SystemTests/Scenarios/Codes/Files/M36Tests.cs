@@ -18,13 +18,16 @@ namespace SystemTests.Scenarios.Codes.Files;
 public class M36Tests : BenchFixture
 {
     /// <summary>
-    /// M36 answers with the same information for a named file and for the selected one
+    /// M36 answers with the information for a named file, and with err 1 when no file is named and
+    /// the selected one is not yet printing
     /// </summary>
     /// <remarks>
     /// GCodes2.cpp case 36 with fraction 0 calls <c>RepRap::GetFileInfoResponse</c> (RepRap.cpp),
     /// which answers <c>err</c> 0 with fileName, size, height, layerHeight, numLayers, printTime,
     /// filament and generatedBy for a valid file, and <c>err</c> 1 for one it cannot read. Without a
-    /// filename it answers for the file being printed
+    /// filename it answers for the file being printed, and <c>PrintMonitor::GetPrintingFileInfo</c>
+    /// marks the information invalid while <c>IsPrinting</c> is false, which a file M23 has only
+    /// selected is not
     /// </remarks>
     [Category("KnownGap")]
     [Test]
@@ -58,10 +61,8 @@ public class M36Tests : BenchFixture
                         "M36 reports the slicer that generated the file (RepRap.cpp GetFileInfoResponse)");
             Assert.That(root.GetProperty("filament")[0].GetDouble(), Is.EqualTo(123.4).Within(0.05),
                         "M36 reports the filament needed per extruder in mm (RepRap.cpp GetFileInfoResponse)");
-            Assert.That(ParseJson("M36 with no filename", selected).GetProperty("err").GetInt32(), Is.Zero,
-                        "M36 with no filename answers for the selected file (GCodes2.cpp case 36)");
-            Assert.That(ParseJson("M36 with no filename", selected).GetProperty("size").GetInt64(), Is.EqualTo(size),
-                        "M36 with no filename reports the selected file's size");
+            Assert.That(ParseJson("M36 with no filename", selected).GetProperty("err").GetInt32(), Is.EqualTo(1),
+                        "M36 with no filename answers err 1 while the selected file is not printing (PrintMonitor.cpp GetPrintingFileInfo)");
             Assert.That(ParseJson("M36 of a missing file", missing).GetProperty("err").GetInt32(), Is.EqualTo(1),
                         "M36 answers err 1 for a file it cannot read (RepRap.cpp GetFileInfoResponse)");
         });

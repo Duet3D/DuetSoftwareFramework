@@ -25,7 +25,8 @@ public class M23Tests : BenchFixture
     /// publishes it through <c>PrintingFileInfoUpdated</c>. The fields are the PrintMonitor.cpp
     /// OBJECT_MODEL table of <c>job.file</c>: size, height and layerHeight to two decimals,
     /// numLayers, generatedBy, printTime, and the filament array. Only M24 starts the job
-    /// (<c>StartedPrint</c>), so the machine is still idle afterwards
+    /// (<c>StartedPrint</c>), so the machine is still idle afterwards and <c>fileName</c>, which the
+    /// table reports only while <c>IsPrinting</c>, is still null
     /// </remarks>
     [Category("KnownGap")]
     [Test]
@@ -45,8 +46,8 @@ public class M23Tests : BenchFixture
         {
             Assert.That(reply, Reply.IsSuccess("info.gcode"),
                         "M23 names the file it selected (GCodes2.cpp case 23)");
-            Assert.That(jobFile!.FileName, Is.EqualTo("0:/gcodes/info.gcode"),
-                        "M23 sets job.file.fileName (PrintMonitor.cpp filenameBeingPrinted)");
+            Assert.That(jobFile!.FileName, Is.Null,
+                        "M23 leaves job.file.fileName null, as only M24 starts the file (PrintMonitor.cpp fileName)");
             Assert.That(jobFile!.Size, Is.EqualTo(size),
                         "M23 sets job.file.size to the file length in bytes (PrintMonitor.cpp fileSize)");
             Assert.That(jobFile!.Height, Is.EqualTo(2.0).Within(0.005),
