@@ -89,3 +89,52 @@ Options:
 - **(c)** Follow RRF: transform every axis, and home the axes named.
 
 Recommended: (a). Assumed meanwhile: (b). (a) is a documentation change. (c) is a small change to `MoveInterpreter.SetPosition` and the handler and not fragile in itself, but it loses the position of a carriage the code did not name.
+
+## 36. Where G30 S-1, S-2 and S-3 lift to when the Z datum is wrong
+
+Decision 35 makes `G30 S-1`, `S-2` and `S-3` lift after every tap as a plain `G30` does, to the probe's dive height above Z0 ([GCodeHandler.Probing.cs#L519](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L519), [ProbeTaps.StartingHeight](../../src/DuetControlServer/Motion/ProbeTaps.cs#L148), RRF's [ZProbe::GetStartingHeight](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L222-L226) as [probingAtPoint4a](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1489) uses it). A plain `G30` has just made the stop the trigger height, so its lift always goes up by the dive height. The S values leave the datum alone, so the lift is measured from a Z0 that may be wrong. If the probe stops more than the dive height above Z0, the "lift" moves the head down, into the bed. `G30 S-1` is often run to find out how far the bed is from where Z says it is, which is when the datum is most likely to be wrong. RRF's `G30 P` and `G29` points lift the same way, but they are run once Z has been set by probing. [G30Tests.TheSParametersTapAndLiftAsAPlainG30Does](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L967) only covers a datum that is right.
+
+The emulation bench shows it (`scripts/emulate.py run g30-s1-wrong-datum.yaml`): the datum is 15 mm out, so the probe stops at Z15 with the bed at Z14.
+
+```yaml
+name: g30 s-1 lift with a wrong datum
+stacks: [rrf, dsf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:50
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 A1
+  G31 K0 P500 X0 Y0 Z1
+steps:
+  - code: G90
+  - code: G92 X0 Y0 Z30
+  - note: the datum is 15 mm out, so the probe triggers at Z15, well above the dive height
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6000 } }
+  - code: G30 S-1
+    timeout: 30s
+  - code: M400
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+```
+
+RRF leaves the head at Z15. DSF moves it 3600 steps (9 mm) down to Z6, 8 mm into the bed:
+
+```
+    2.238000 > G30 S-1
+    2.257000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,"Extrusion":0},{"Steps":0,"Extrusion":0},{"Steps":-33600,"Extrusion":"NaN"},...],...}
+    3.830000 CAN 0->1 StopMovement {"WhichDrives":4}
+    3.919000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,"Extrusion":0},{"Steps":0,"Extrusion":0},{"Steps":-3600,"Extrusion":"NaN"},...],...}
+    4.518000 < Stopped at height 15.000 mm
+    4.618000 > echo move.axes[2].machinePosition
+    4.618000 < 6
+```
+
+Options:
+
+- **(a)** Measure the lift of `G30 S-1`, `S-2` and `S-3` from where the probe stopped: the head rises by the dive height (the second dive height between taps, when it is the lower), the distance a plain `G30` rises. After a tap that did not trigger, it lifts to the dive height above Z0 as now, which is up from the end of the dive.
+- **(b)** Never move down: lift to the dive height above Z0, or stay where the probe stopped if that is higher. With a datum that far out, the head stays on the bed, and a second tap finds the probe already triggered.
+- **(c)** Keep the lift to the dive height above Z0, as RRF's `G30 P` and `G29` lift.
+
+Recommended: (a), the same physical motion as a plain `G30` whatever the datum. Assumed meanwhile: (a), not implemented yet: the branch still does (c). (a) is a small change to the lift in `ProbeAtPointAsync` for the points that do not set the datum and are not `G30 P` or `G29` points, plus a scenario with a wrong datum, and is not fragile. (b) is as small but leaves the case that (a) handles failing in a second way. (c) needs no change.
