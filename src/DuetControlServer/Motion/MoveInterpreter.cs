@@ -156,6 +156,9 @@ internal sealed class MoveInterpreter(
             state.Coords.AsSpan(0, numAxes).CopyTo(raw.InitialCoords);
             state.Coords.AsSpan(0, numAxes).CopyTo(raw.Coords);
 
+            // R makes the named axes offsets from a restore point. This might throw a GCodeException
+            RestorePoint? restorePoint = ReadRestorePoint(code);
+
             for (int axis = 0; axis < numAxes; axis++)
             {
                 Axis axisConfig = model.Move.Axes[axis];
@@ -169,7 +172,13 @@ internal sealed class MoveInterpreter(
                 // The interpreter's own position is what a move is measured from and written back
                 // to. It runs ahead of the machine by however many moves are still queued, which is
                 // exactly why it cannot be read back out of the object model's reported positions
-                if (input.AxesRelative)
+                if (restorePoint is not null)
+                {
+                    // The restore point holds user coordinates, so neither G91, G53 nor the workplace
+                    // offset applies. An axis the code does not name is not restored
+                    state.CurrentUserPosition[axis] = moveArg + restorePoint.Coords[axis];
+                }
+                else if (input.AxesRelative)
                 {
                     // A relative word says how far to go rather than where to end up, so a move
                     // that is already part done has only the rest of it left to ask for
@@ -637,6 +646,27 @@ internal sealed class MoveInterpreter(
     /// </remarks>
     private float MoveFractionToSkipFor(DuetAPI.Commands.Code code)
         => JobMoveOrigin.IsJobFileCode(code) ? state.MoveFractionToSkip : 0.0f;
+
+    /// <summary>
+    /// The restore point a G0 or G1 names with R, whose coordinates the axes it names are offsets from
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <returns>The restore point, or null if the code has no R</returns>
+    /// <exception cref="GCodeException">R does not name one of the visible restore points</exception>
+    /// <remarks>
+    /// RepRapFirmware's check for R in <c>GCodes::DoStraightMove</c>, which a special move does not make
+    /// </remarks>
+    private RestorePoint? ReadRestorePoint(DuetAPI.Commands.Code code)
+    {
+        if (!RestorePoint.TryReadNumber(code, out int restorePointNumber))
+        {
+            return null;
+        }
+
+        // TODO take the laser PWM or IOBITS of the move from the restore point, as RepRapFirmware does,
+        // once G1 sets either and RestorePoint records them
+        return state.RestorePoints[restorePointNumber];
+    }
 
     /// <summary>
     /// Whether the code moves anything other than Z

@@ -278,8 +278,7 @@ job's next move runs on the same channel, and would otherwise be shortened by wh
 
 ## 5. What a pause leaves behind
 
-Once the machine has settled, `SaveRestorePointAsync` writes restore point 1, which is the pause
-point (`RestorePoint.PauseNumber`; 2 is the tool change, and `G60 S<n>` writes 0 to 5):
+Once the machine has settled, `SaveRestorePointAsync` writes restore point 1, which is the pause point (`RestorePoint.PauseNumber`; 2 is the tool change, `G60 S<n>` writes 0 to 5, and `G0`/`G1 R<n>` moves the axes it names relative to one):
 
 | Field | From | Visible as |
 |---|---|---|

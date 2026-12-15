@@ -56,6 +56,16 @@ internal sealed class RestorePoint
     public const int ResumeObjectNumber = NumVisible + 1;
 
     /// <summary>
+    /// Read the visible restore point a code names with R, as G0, G1, M106 and T take it
+    /// </summary>
+    /// <param name="code">The code</param>
+    /// <param name="restorePointNumber">The restore point, if the code has R</param>
+    /// <returns>Whether the code has R</returns>
+    /// <exception cref="DuetAPI.GCodeException">R does not name one of the visible restore points</exception>
+    public static bool TryReadNumber(DuetAPI.Commands.Code code, out int restorePointNumber)
+        => code.TryGetInt('R', out restorePointNumber, min: 0, max: NumVisible - 1);
+
+    /// <summary>
     /// User coordinates when the point was saved
     /// </summary>
     public float[] Coords { get; } = new float[MotionLimits.MaxAxes];

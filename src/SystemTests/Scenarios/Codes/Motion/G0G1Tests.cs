@@ -109,7 +109,6 @@ public class G0G1Tests : BenchFixture
     /// 50, 50, 60 and the feed rate 1000, and "G1 R2 X1 Y-2 Z2" makes it 11, 18, 62
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task RMovesTheNamedAxesRelativeToTheToolChangePosition()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, TwoTools, Machines.Xyz.Homed);
@@ -149,7 +148,6 @@ public class G0G1Tests : BenchFixture
     /// "G1 R4 X5" makes it 5, 50, 50
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task RTakesAPointG60SavedAndOneNothingSaved()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
@@ -177,7 +175,6 @@ public class G0G1Tests : BenchFixture
     /// point 2 at Z60, "G91" then "G1 R2 Z0" makes Z 60, and a following "G1 Z1" makes it 61
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task RIsMeasuredFromTheRestorePointInRelativeMode()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
@@ -203,7 +200,6 @@ public class G0G1Tests : BenchFixture
     /// 2 at Z60, "G53 G1 R2 Z1" makes Z's user and machine position 61
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task RIsMeasuredFromTheRestorePointUnderG53()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
@@ -219,32 +215,31 @@ public class G0G1Tests : BenchFixture
 
     /// <summary>
     /// G1 R adds no workplace offset: the restore point already holds the position the workplace offset gave it, so
-    /// G1 R2 X0 Y0 goes back to the same machine position whichever workplace is selected
+    /// G1 R2 X0 Y0 goes back to the same machine position whatever the workplace's origin has become
     /// </summary>
     /// <remarks>
     /// RRF GCodes::DoStraightMove tests for a restore point before adding GetWorkplaceOffset. On the emulation bench,
-    /// with restore point 2 at X10 Y20, "G10 L2 P2 X100 Y50", "G55" and "G1 R2 X0 Y0" make the machine position 10,
-    /// 20 and the user position -90, -30, where "G1 X0 Y0" makes the machine position 100, 50
+    /// with restore point 2 at X10 Y20, "G10 L2 P1 X100 Y50" and "G1 R2 X0 Y0" make the machine position 10, 20 and
+    /// the user position -90, -30, where "G1 X0 Y0" makes the machine position 100, 50
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task RAddsNoWorkplaceOffset()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("G1 X10 Y20 Z60 F6000");
         await bench.Host.ExecuteCodeAsync($"G60 S{ToolChangePoint}");
         await bench.Host.ExecuteCodeAsync("G1 X50 Y50 Z5");
-        await bench.Host.ExecuteCodeAsync("G10 L2 P2 X100 Y50");
-        await bench.Host.ExecuteCodeAsync("G55");
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X100 Y50");
 
         Assert.That(await bench.Host.ExecuteCodeAsync($"G1 R{ToolChangePoint} X0 Y0"), Reply.IsEmpty);
         await bench.Host.ExecuteCodeAsync("M400");
         await WaitForMachinePositionAsync(bench, 10.0f, 20.0f, 5.0f);
-        Assert.That(await UserPositionAsync(bench), Is.EqualTo((-90.0f, -30.0f, 5.0f)), "the user position is measured from the G55 origin");
+        Assert.That(await UserPositionAsync(bench), Is.EqualTo((-90.0f, -30.0f, 5.0f)), "the user position is measured from the workplace origin");
 
         await bench.Host.ExecuteCodeAsync("G1 X0 Y0");
         await bench.Host.ExecuteCodeAsync("M400");
         await WaitForMachinePositionAsync(bench, 100.0f, 50.0f, 5.0f);
+        Assert.That(await UserPositionAsync(bench), Is.EqualTo((0.0f, 0.0f, 5.0f)), "a move without R adds the workplace offset");
     }
 
     /// <summary>
@@ -258,7 +253,6 @@ public class G0G1Tests : BenchFixture
     /// 49; "G1 R2 X0 Y0 Z0" then makes the user position 50, 50, 50 and the machine position 45, 53, 49
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task TpostReturnsToTheSavedZWithTheNewToolsOffset()
     {
         await using Bench bench = await Bench.With(Machines.Xyz, TwoTools, Machines.Xyz.Homed)
@@ -288,7 +282,6 @@ public class G0G1Tests : BenchFixture
     /// "G1 R{1+1} Z1" makes it 61
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task RTakesAnExpressionAndAFraction()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
@@ -314,12 +307,11 @@ public class G0G1Tests : BenchFixture
     /// RRF <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2292-L2305">GCodes::DoStraightMove</see>
     /// refuses a number past NumVisibleRestorePoints with "bad restore point number", and GetUIValue refuses a negative
     /// one, or none, with "expected number after 'R'". DSF reads R as T R and M106 R read it, so its refusals are those
-    /// of every parameter that is too high or not a whole number of 0 or more. On the emulation bench "G1 R6 Z0",
+    /// of every parameter that is too high or too low. On the emulation bench "G1 R6 Z0",
     /// "G1 R7 Z0" and "G1 R100 Z0" reply "bad restore point number", "G1 R-1 Z0" and "G1 R Z0" reply "expected number
     /// after 'R'", and none of them moves Z or changes the feed rate
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     [RrfDifference]
     public async Task RThatNamesNoVisibleRestorePointIsRefused()
     {
@@ -333,7 +325,7 @@ public class G0G1Tests : BenchFixture
             Assert.That(await bench.Host.ExecuteCodeAsync($"G1 R{DuetControlServer.Motion.RestorePoint.NumVisible} Z0 F1000"),
                         Reply.IsError(CodeErrors.ParameterTooHigh('R')));
             Assert.That(await bench.Host.ExecuteCodeAsync("G1 R100 Z0 F1000"), Reply.IsError(CodeErrors.ParameterTooHigh('R')));
-            Assert.That(await bench.Host.ExecuteCodeAsync("G1 R-1 Z0 F1000"), Reply.IsError(CodeErrors.InvalidParameterValue('R')));
+            Assert.That(await bench.Host.ExecuteCodeAsync("G1 R-1 Z0 F1000"), Reply.IsError(CodeErrors.ParameterTooLow('R')));
             Assert.That(await bench.Host.ExecuteCodeAsync("G1 R Z0 F1000"), Reply.IsError(CodeErrors.ExpectedNumber('R')));
             await bench.Host.ExecuteCodeAsync("M400");
 
@@ -345,8 +337,8 @@ public class G0G1Tests : BenchFixture
 
     /// <summary>A special move ignores R, even one that names no restore point, and moves the motors to what it names</summary>
     /// <remarks>
-    /// RRF GCodes::DoStraightMove reads R only when moveType is 0. On the emulation bench, with restore point 2 at Z60,
-    /// "G1 H2 R2 Z1" makes Z's machine position 1, and "G1 H2 R9 Z2" replies nothing and makes it 2
+    /// RRF GCodes::DoStraightMove reads R only when moveType is 0 (question 37). On the emulation bench, with restore
+    /// point 2 at Z60, "G1 H2 R2 Z1" makes Z's machine position 1, and "G1 H2 R9 Z2" replies nothing and makes it 2
     /// </remarks>
     [Test]
     public async Task ASpecialMoveIgnoresR()
@@ -398,7 +390,6 @@ public class G0G1Tests : BenchFixture
     /// leave the head where it was
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task TheAxisLimitsApplyToTheRestoredPosition()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
@@ -428,7 +419,6 @@ public class G0G1Tests : BenchFixture
     /// and restore point 2 at Z60, "G1 R2 Z100" is refused under G90 and under G91 takes Z to 150
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task InRelativeModeTheRestoredPositionIsLimited()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
@@ -449,7 +439,6 @@ public class G0G1Tests : BenchFixture
     /// "G20" then "G1 R2 X1" makes X 35.4
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ROffsetsAreInInchesUnderG20()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
