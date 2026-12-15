@@ -351,6 +351,7 @@ public class ToolTransformTests
             Assert.That(ToolTransform.Offset(tool, 0), Is.EqualTo(1.0f));
             Assert.That(ToolTransform.Offset(tool, 1), Is.Zero, "past the end of the list");
             Assert.That(ToolTransform.Offset(tool, -1), Is.Zero);
+            Assert.That(ToolTransform.Offset(null, 0), Is.Zero, "no tool");
         });
     }
 }

@@ -133,7 +133,7 @@ internal sealed class MoveInterpreter(
         float moveFraction = 1.0f - MoveFractionToSkipFor(code);
 
         // G53 asks for machine coordinates on this line only, so neither the workplace offset nor
-        // (once tools exist) the tool offset applies to it
+        // the tool offset applies to it
         bool machineCoordinates = code.Flags.HasFlag(CodeFlags.EnforceAbsolutePosition);
         bool runningSystemMacro = code.Flags.HasFlag(CodeFlags.IsFromSystemMacro);
         uint axesMentioned = AxesMentioned(code, numAxes);
@@ -174,9 +174,9 @@ internal sealed class MoveInterpreter(
                 }
                 else if (machineCoordinates)
                 {
-                    // g53 ignores tool offsets as well as workplace coordinates
-                    // TODO add the current tool offset / axisScaleFactor
-                    state.CurrentUserPosition[axis] = moveArg;
+                    // Adding the tool offset cancels the one the tool transform subtracts
+                    // TODO divide the offset by the axis scale factor (M579) once that exists
+                    state.CurrentUserPosition[axis] = moveArg + ToolTransform.Offset(tool, axis);
                 }
                 else if (runningSystemMacro)
                 {

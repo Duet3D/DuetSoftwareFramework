@@ -65,7 +65,6 @@ public class G53Tests : BenchFixture
     /// "G53 G1 X-11.2 Y136.8" makes move.axes[0].machinePosition -11.2 and move.axes[1].machinePosition 136.8, and their
     /// userPosition 10.93 and 178.92
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53ReachesTheMachinePositionWithAToolSelected()
     {
@@ -104,7 +103,6 @@ public class G53Tests : BenchFixture
     /// and M564 S0, "G53 G1 Y196.8" makes move.axes[1].machinePosition 196.8 and the following "G1 Y100" makes it 57.875
     /// (57.88 to the nearest step)
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53LastsForItsLineOnly()
     {
@@ -129,7 +127,6 @@ public class G53Tests : BenchFixture
 
     /// <summary>G53 covers every code after it on its line</summary>
     /// <remarks>On the emulation bench, with tool 0's X offset 22.13, "G53 G1 X0 G1 X5" makes move.axes[0].machinePosition 5</remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53CoversEveryCodeOnItsLine()
     {
@@ -164,7 +161,6 @@ public class G53Tests : BenchFixture
 
     /// <summary>G53 cancels the tool's Z offset as it does X and Y</summary>
     /// <remarks>On the emulation bench, with tool 0's Z offset -12.228, "G53 G1 Z5" makes move.axes[2].machinePosition 5 and its userPosition -7.228</remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53CancelsTheToolsZOffset()
     {
@@ -207,7 +203,6 @@ public class G53Tests : BenchFixture
     /// positions 10 and the user positions 27.13 and 46.12; "G1 X10 Y10" then makes the machine positions -7.125 and
     /// -26.125, -7.13 and -26.12 to the nearest step
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53IgnoresTheWorkplaceAndToolOffsetsTogether()
     {
@@ -237,7 +232,6 @@ public class G53Tests : BenchFixture
     /// RRF GCodes::DoStraightMove tests axesRelative before g53Active; on the emulation bench, with tool 0's X offset
     /// 22.13 and machine X at 5, "G91" then "G53 G1 X5" makes move.axes[0].machinePosition 10 and its userPosition 32.13
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task UnderG91G53HasNoEffect()
     {
@@ -261,7 +255,6 @@ public class G53Tests : BenchFixture
     /// with tool 0's offsets X22.13 Y42.12, a tpost0.g of "G53 G1 X50 Y60" leaves move.axes[0].machinePosition 50 and
     /// move.axes[1].machinePosition 60 after T0
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53InAToolChangeMacro()
     {
@@ -286,7 +279,6 @@ public class G53Tests : BenchFixture
     /// (QUESTIONS.md 32); on the emulation bench, with tool 0's Z offset -12.228 and "M290 S0.5", "G53 G1 Z5" makes
     /// move.axes[2].machinePosition 5.5 and its userPosition -7.228
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53KeepsTheBabystep()
     {
@@ -347,7 +339,6 @@ public class G53Tests : BenchFixture
     /// subtracts U's offset from the coordinate it gives U (QUESTIONS.md 33); on the emulation bench, with "M563 P1 X3"
     /// and "G10 P1 X5 U7" selected, "G53 G1 X20" makes move.axes[3].machinePosition 18 and leaves X's at 0
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53XWithXMappedOntoUCancelsTheXOffset()
     {
@@ -367,7 +358,6 @@ public class G53Tests : BenchFixture
 
     /// <summary>With X mapped onto U, G53 U names U itself and reaches its machine position</summary>
     /// <remarks>On the emulation bench, with "M563 P1 X3" and "G10 P1 X5 U7" selected, "G53 G1 U30" makes move.axes[3].machinePosition 30</remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53UWithXMappedOntoUReachesTheMachinePosition()
     {
@@ -392,7 +382,6 @@ public class G53Tests : BenchFixture
     /// X0:3" and "G10 P2 X5 U7" selected, "G53 G1 X20" makes move.axes[0].machinePosition 20 and
     /// move.axes[3].machinePosition 18
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G53XWithADuplicationToolCancelsTheXOffset()
     {

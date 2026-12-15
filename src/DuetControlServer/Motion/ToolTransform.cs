@@ -328,12 +328,13 @@ internal static class ToolTransform
         return bitmap;
     }
 
-    /// <summary>A tool's offset for one axis, or zero if it has none recorded</summary>
-    /// <param name="tool">The tool</param>
+    /// <summary>A tool's offset for one axis, or zero if there is no tool or it has none recorded</summary>
+    /// <param name="tool">The tool, or null if none is selected</param>
     /// <param name="axis">The axis</param>
     /// <returns>The offset in mm</returns>
-    public static float Offset(Tool tool, int axis)
-        => axis >= 0 && axis < tool.Offsets.Count ? tool.Offsets[axis] : 0.0f;
+    /// <remarks>RepRapFirmware's <c>MovementState::GetCurrentToolOffset</c> given the selected tool</remarks>
+    public static float Offset(Tool? tool, int axis)
+        => tool is not null && axis >= 0 && axis < tool.Offsets.Count ? tool.Offsets[axis] : 0.0f;
 
     /// <summary>
     /// How far the tool is currently lifted by firmware retraction

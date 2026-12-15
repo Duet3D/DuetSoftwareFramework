@@ -285,6 +285,30 @@ public class MoveInterpreterTests
     }
 
     [Test]
+    public void G53CancelsTheToolOffset()
+    {
+        // RepRapFirmware adds the tool's offset to the user position, so that the transform's
+        // subtraction of it leaves the machine coordinate named
+        Tool tool = NewTool();
+        tool.Offsets.Add(22.13f);
+        tool.Offsets.Add(42.12f);
+        tool.Offsets.Add(-12.228f);
+        Machine machine = NewMachine(tool);
+
+        Code g53 = G("G1 X-11.2 Y136.8 Z5");
+        g53.Flags |= CodeFlags.EnforceAbsolutePosition;
+        RawMove raw = Build(machine, g53, NewInput(), isCoordinated: true, MoveType.Normal);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw.Coords[0], Is.EqualTo(-11.2f).Within(1e-4f));
+            Assert.That(raw.Coords[1], Is.EqualTo(136.8f).Within(1e-4f));
+            Assert.That(raw.Coords[2], Is.EqualTo(5.0f).Within(1e-4f));
+            Assert.That(machine.State.CurrentUserPosition[0], Is.EqualTo(10.93f).Within(1e-4f), "the user position is the machine position plus the offset");
+        });
+    }
+
+    [Test]
     public void InchesScaleALinearAxisButNotARotationalOne()
     {
         Machine machine = NewMachine();
