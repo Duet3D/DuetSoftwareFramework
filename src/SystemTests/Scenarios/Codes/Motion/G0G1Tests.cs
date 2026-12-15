@@ -337,7 +337,7 @@ public class G0G1Tests : BenchFixture
 
     /// <summary>A special move ignores R, even one that names no restore point, and moves the motors to what it names</summary>
     /// <remarks>
-    /// RRF GCodes::DoStraightMove reads R only when moveType is 0 (question 37). On the emulation bench, with restore
+    /// RRF GCodes::DoStraightMove reads R only when moveType is 0 (question 35). On the emulation bench, with restore
     /// point 2 at Z60, "G1 H2 R2 Z1" makes Z's machine position 1, and "G1 H2 R9 Z2" replies nothing and makes it 2
     /// </remarks>
     [Test]
@@ -415,7 +415,7 @@ public class G0G1Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// RRF <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2666-L2676">GCodes::DoStraightMove</see>
-    /// decides between refusing and limiting by axesRelative alone (question 36). On the emulation bench, with M564 S1
+    /// decides between refusing and limiting by axesRelative alone (question 34). On the emulation bench, with M564 S1
     /// and restore point 2 at Z60, "G1 R2 Z100" is refused under G90 and under G91 takes Z to 150
     /// </remarks>
     [Test]
