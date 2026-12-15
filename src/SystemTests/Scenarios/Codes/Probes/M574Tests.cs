@@ -666,44 +666,50 @@ public class M574Tests : BenchFixture
     }
 
     /// <summary>"nil" alone and behind the switch's board address</summary>
-    private static readonly string[] NilPorts = [IoPorts.NoPortName, $"{Machines.DriverBoard}.{IoPorts.NoPortName}"];
+    /// <summary>The ways of naming no pin: nil alone, on a board, and as one of an axis' switches</summary>
+    private static readonly string[] NilPorts =
+    [
+        IoPorts.NoPortName,
+        $"{Machines.DriverBoard}.{IoPorts.NoPortName}",
+        $"{Expansion.GpioIn(Machines.DriverBoard, 1)}{IoPorts.PortSeparator}{IoPorts.NoPortName}"
+    ];
 
     /// <summary>
-    /// P"nil" removes the axis' endstop as position 0 does: the board is told to stop watching the
-    /// old pin, nothing new is asked for, and an axis without an endstop is left without one
+    /// P"nil" names no pin, so a switch endstop is refused it: the axis keeps the endstop it had, an axis without one
+    /// is left without one, and no board is asked anything
     /// </summary>
     /// <remarks>
-    /// For <c>P"nil"</c> RepRapFirmware creates a switch endstop with no pin, which never triggers
+    /// For <c>P"nil"</c> RepRapFirmware creates a switch endstop with no pin, which never triggers, so a homing move
+    /// runs its full length
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L96-L105">SwitchEndstop::Configure</see>,
-    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L258">IoPort::AssignPort</see>);
-    /// for <c>P"&lt;board&gt;.nil"</c> it asks the expansion board to watch a pin named <c>nil</c>, which the board
-    /// refuses. Everywhere else <c>nil</c> deletes, as in <c>M950 H C"nil"</c>
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L552-L559">M950 H</see>)
-    /// and <c>M308 P"nil"</c>, so DSF treats both as position 0: it removes the endstop and frees its pins (decision 6
-    /// in DECISIONS.md, rrf-differences.md section 2.3)
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L258">IoPort::Allocate</see>
+    /// takes nil as no pin); for <c>P"&lt;board&gt;.nil"</c> the expansion board takes it as no pin too and refuses
+    /// with "Failed to activate input monitor on pin 255". This is a RepRapFirmware bug
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1360">RepRapFirmware#1360</see>). DSF refuses nil with RepRapFirmware's own refusal of a switch endstop that has no pin, from
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L564-L569">EndstopsManager::HandleM574</see>
+    /// (decision 6 in DECISIONS.md)
     /// </remarks>
     [TestCaseSource(nameof(NilPorts))]
     [RrfDifference]
-    public async Task NilPortRemovesTheEndstop(string nil)
+    public async Task NilPortIsRefused(string nil)
     {
         await using Bench bench = await StartBenchAsync();
         await bench.Host.ExecuteCodeAsync(XEndstopLine);
+        Endstop? before = await EndstopOf(bench, 0);
         bench.CanMaster.ClearCapture();
 
-        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 X1 S1 P\"{nil}\""), Reply.IsEmpty);
-        Assert.Multiple(async () =>
+        string xReply = await bench.Host.ExecuteCodeAsync($"M574 X1 S1 P\"{nil}\"");
+        string yReply = await bench.Host.ExecuteCodeAsync($"M574 Y1 S1 P\"{nil}\"");
+        Endstop? x = await EndstopOf(bench, 0);
+        Endstop? y = await EndstopOf(bench, 1);
+        Assert.Multiple(() =>
         {
-            Assert.That(await EndstopOf(bench, 0), Is.Null, "X has no endstop");
-            Assert.That(MonitorTraffic(bench), Is.EqualTo(new[] { (Machines.DriverBoard, Delete, RemoteEndstops.HandleFor(0).All) }),
-                        "the old pin is given back and nothing new is asked for");
-        });
-
-        bench.CanMaster.ClearCapture();
-        Assert.That(await bench.Host.ExecuteCodeAsync($"M574 Y1 S1 P\"{nil}\""), Reply.IsEmpty);
-        Assert.Multiple(async () =>
-        {
-            Assert.That(await EndstopOf(bench, 1), Is.Null, "Y, which had none, still has none");
-            Assert.That(MonitorTraffic(bench), Is.Empty, "and no board is asked anything");
+            Assert.That(xReply, Reply.IsError("Pin name needed for switch-type endstop on X axis"));
+            Assert.That(x?.Port, Is.EqualTo(before?.Port).And.Not.Null, "X keeps the switch it had");
+            Assert.That(x?.Type, Is.EqualTo(EndstopType.InputPin));
+            Assert.That(yReply, Reply.IsError("Pin name needed for switch-type endstop on Y axis"));
+            Assert.That(y, Is.Null, "Y, which had none, still has none");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "and no board is asked anything");
         });
     }
 

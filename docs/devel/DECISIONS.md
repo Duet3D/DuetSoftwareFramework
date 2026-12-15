@@ -51,17 +51,64 @@ Options:
 
 Decision: (d). After the board's refusal DSF sends the board `M308 S<n> P"nil"` and removes `sensors.analog[n]`, as it does for a sensor whose creation is refused; `M308Tests.M308DeletesTheSensorWhenItsBoardRefusesANewPort` pins it. RepRapFirmware keeps the sensor, which still reads the old port it has released, on the main board as on an expansion board; the emulation bench reproduces it, and [RepRapFirmware#1359](https://github.com/Duet3D/RepRapFirmware/issues/1359) asks RepRapFirmware to delete the sensor too. `rrf-differences.md` lists the difference. A small change to the M308 amendment path in DSF, reusing the release a refused creation already sends, and not fragile; a user who mistypes the port has to configure the sensor again.
 
-## 6. `M574 P"nil"` removes the endstop
+## 6. `M574 P"nil"` is refused
 
-RRF's `SwitchEndstop::Configure` hands each port name to `IoPort::AssignPort`, which takes `nil` as no pin, so `M574 X1 S1 P"nil"` creates a switch endstop with one port that never triggers. Everywhere else in RRF and DSF, `nil` deletes (`M950 C"nil"`, `M308 P"nil"`), and the wiki documents only `M574 X0` for deleting an endstop. DSF refused `nil` as a port on board 0.
+RRF's [SwitchEndstop::Configure](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L96-L105) hands each port name to `IoPort::AssignPort`, whose [IoPort::Allocate](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L258) takes `nil` as no pin, so `M574 X1 S1 P"nil"` creates a switch endstop with one port that never triggers, and a homing move runs its full length. For `P"<board>.nil"` the expansion board takes `nil` as no pin too and refuses with "Failed to activate input monitor on pin 255". Everywhere else in RRF and DSF, `nil` deletes (`M950 C"nil"`, `M308 P"nil"`), and the wiki documents only `M574 X0` for deleting an endstop. DSF refused `nil` as a port on board 0.
 
 Options:
 
 - **(a)** Follow RRF: `P"nil"` makes a switch endstop with no pin that never triggers.
 - **(b)** Keep DSF's refusal, as a port that does not name an expansion board.
 - **(c)** Treat `P"nil"` as `M574 X0`: delete the axis' endstop and free its pins.
+- **(d)** Refuse `P"nil"`: RRF's behaviour is a bug, and a switch endstop needs a pin.
 
-Decision: (c), following the convention rather than the one code that differs. `P"nil"` and `P"<board>.nil"` take the position 0 path in the `M574` handler, recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortRemovesTheEndstop`. A small change, and not fragile.
+Decision: (d). The first answer was (c); the maintainer changed it to (d). `P"nil"`, `P"<board>.nil"` and `nil` as one of an axis' switches are refused with RRF's own wording for a switch endstop with no pin, "Pin name needed for switch-type endstop on X axis" ([EndstopsManager::HandleM574](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L564-L569)), before anything is changed or sent. Recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortIsRefused`; [RepRapFirmware#1360](https://github.com/Duet3D/RepRapFirmware/issues/1360) asks RRF to refuse it too. A small change to the port check in the `M574` handler, and not fragile. `scripts/emulate.py run m574-nil-port.yaml --stack rrf`:
+
+```yaml
+name: m574 nil port
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M564 H0 S0
+  M584 X1.0 Y1.1
+  M92 X80 Y80
+steps:
+  - code: M574 X1 S1 P"nil"
+  - code: echo sensors.endstops[0]
+  - code: M574
+  - code: M119
+  - note: a homing move runs its full length
+  - code: G91
+  - code: G1 H1 X-100 F6000
+    timeout: 20s
+  - code: M400
+  - code: echo move.axes[0].machinePosition
+  - note: the expansion board refuses nil as a pin name
+  - code: M574 Y1 S1 P"1.nil"
+  - code: echo sensors.endstops[1]
+```
+
+```text
+2.980000 > M574 X1 S1 P"nil"
+3.020000 < (empty)
+3.060000 OM sensors.endstops[0]: null -> {"triggered":false}
+3.220000 > M574
+3.260000 < Endstop configuration:
+X: low end switch connected to pin nil
+Y: none
+Z: none
+3.340000 > M119
+3.380000 < Endstops - X: not stopped, Y: no endstop, Z: no endstop, Z probe: at min stop
+3.600000 > G1 H1 X-100 F6000
+3.600000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":-8000,"Extrusion":"NaN"}],...}
+5.080000 < -100.000
+5.160000 > M574 Y1 S1 P"1.nil"
+5.160000 CAN 0->1 CreateInputMonitorV1 {"Handle":{"All":4160,"Minor":0,"Major":1,"Type":1},"Threshold":0,"MinInterval":30,"PinNameString":"nil",...}
+5.162225 CAN 1->0 StandardReply (response) {"TextString":"Failed to activate input monitor on pin 255","ResultCode":"Error",...}
+5.200000 < error: M574: Failed to activate input monitor on pin 255
+5.320000 < null
+```
 
 ## 9. Driver codes refused part way in rrf-differences.md
 

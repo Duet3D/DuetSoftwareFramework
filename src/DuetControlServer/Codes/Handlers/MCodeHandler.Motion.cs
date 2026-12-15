@@ -2893,12 +2893,7 @@ internal partial class MCodeHandler
                     return new Message(MessageType.Error, "Invalid use of P parameter");
                 }
 
-                if (hasPort && IoPorts.IsNoPort(port!))
-                {
-                    // P"nil" gives up the axis' endstop as position 0 does, as nil deletes in M950 and M308
-                    configured[0] = (configured[0].Axis, EndstopPosition.None);
-                }
-                else if (hasPort && ValidateEndstopPorts(port!, move.Axes[configured[0].Axis]) is string portError)
+                if (hasPort && ValidateEndstopPorts(port!, move.Axes[configured[0].Axis]) is string portError)
                 {
                     return new Message(MessageType.Error, portError);
                 }
@@ -3171,6 +3166,12 @@ internal partial class MCodeHandler
 
         foreach (string switchPort in ports)
         {
+            if (IoPorts.IsNoPort(switchPort))
+            {
+                // nil names no pin, and a switch with no pin would never trigger
+                return SwitchPinNeeded(axis.Letter);
+            }
+
             // The switches of an axis need not share a board: a move carries the address of each one
             // separately, as RepRapFirmware's SwitchEndstop keeps a board number per port
             if (!IoPorts.TrySplitPort(switchPort, "Endstop port", out _, out _, out string? error))
@@ -3180,6 +3181,14 @@ internal partial class MCodeHandler
         }
         return null;
     }
+
+    /// <summary>
+    /// Refusal of a switch endstop that names no pin
+    /// </summary>
+    /// <param name="letter">Axis letter</param>
+    /// <returns>The error message</returns>
+    /// <remarks>RepRapFirmware's wording in <c>EndstopsManager::HandleM574</c></remarks>
+    private static string SwitchPinNeeded(char letter) => $"Pin name needed for switch-type endstop on {letter} axis";
 
     /// <summary>
     /// Ask the board carrying an endstop's port to watch it and report changes
