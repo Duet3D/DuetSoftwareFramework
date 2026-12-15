@@ -141,7 +141,9 @@ internal sealed partial class GCodeHandler
                 await MoveToProbePointAsync(pointIndex, settings, cancellationToken);
             }
 
-            (PointOutcome outcome, string? error) = await ProbeAtPointAsync(code, probeNumber, settings, taps, point, cancellationToken);
+            (PointOutcome outcome, string? error, float triggerHeight) =
+                await ProbeAtPointAsync(code, probeNumber, settings, taps, point, cancellationToken);
+            settings = settings with { TriggerHeight = triggerHeight };
             if (outcome == PointOutcome.Abandoned)
             {
                 return new Message(MessageType.Error, error!);
@@ -402,14 +404,32 @@ internal sealed partial class GCodeHandler
                 probe.TravelSpeed / MinuteInSeconds,
                 probe.MaxProbeCount,
                 probe.Tolerance,
-                // TODO apply temperatureCoefficients about calibrationTemperature, as RRF's ZProbe::GetTriggerHeightCompensation does
-                probe.TriggerHeight,
+                CompensatedTriggerHeight(probe),
                 probe.RecoveryTime,
                 model.Move.Axes[zAxis].Min,
                 model.Move.Axes[zAxis].Max - model.Move.Axes[zAxis].Min,
                 probe.Type,
                 probe.DisablesHeaters);
         }
+    }
+
+    /// <summary>
+    /// The probe's trigger height corrected for the temperature of its sensor (G31 H, T and S). The caller holds the
+    /// object model lock
+    /// </summary>
+    /// <param name="probe">The probe</param>
+    /// <returns>The trigger height</returns>
+    /// <remarks>
+    /// RepRapFirmware's <c>ZProbe::GetTriggerHeightCompensation</c>: no correction unless the sensor has a valid reading
+    /// </remarks>
+    private float CompensatedTriggerHeight(Probe probe)
+    {
+        if (probe.Sensor is int sensor && sensorManager.TryGetTemperature(sensor, out float temperature))
+        {
+            float dt = temperature - probe.CalibrationTemperature;
+            return probe.TriggerHeight + (dt * probe.TemperatureCoefficients[0]) + (dt * dt * probe.TemperatureCoefficients[1]);
+        }
+        return probe.TriggerHeight;
     }
 
     /// <summary>
@@ -447,14 +467,18 @@ internal sealed partial class GCodeHandler
     /// <param name="taps">The taps at this point</param>
     /// <param name="point">What the taps are for</param>
     /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>How the taps ended, and the first error, which does not stop the taps unless they are abandoned</returns>
+    /// <returns>
+    /// How the taps ended, the first error, which does not stop the taps unless they are abandoned, and the trigger
+    /// height the last tap was measured with
+    /// </returns>
     /// <remarks>
     /// RepRapFirmware's <c>probingAtPoint2a</c> to <c>probingAtPoint5</c> and <c>gridProbing2a</c> to
     /// <c>gridProbing5</c>. A BLTouch is deployed before each tap and retracted after it; the caller deploys
     /// any other probe first and retracts it afterwards, and retracts a BLTouch whose taps did not end in
-    /// <see cref="PointOutcome.Accepted"/>
+    /// <see cref="PointOutcome.Accepted"/>. The trigger height is compensated for temperature again before each tap, as
+    /// RepRapFirmware's <c>ZProbe::PrepareForUse</c> does when a probing move is set up
     /// </remarks>
-    private async ValueTask<(PointOutcome Outcome, string? Error)> ProbeAtPointAsync(
+    private async ValueTask<(PointOutcome Outcome, string? Error, float TriggerHeight)> ProbeAtPointAsync(
         Commands.Code code, int probeNumber, ProbeSettings settings, ProbeTaps taps, PointProbe point,
         CancellationToken cancellationToken)
     {
@@ -464,6 +488,11 @@ internal sealed partial class GCodeHandler
             if (settings.IsBLTouch)
             {
                 await DeployProbeAsync(code, probeNumber, cancellationToken);
+            }
+
+            using (await model.AccessReadOnlyAsync(cancellationToken))
+            {
+                settings = settings with { TriggerHeight = CompensatedTriggerHeight(model.Sensors.Probes[probeNumber]!) };
             }
 
             // DiveAsync resumes the heaters once it has started; until then, this does
@@ -489,13 +518,13 @@ internal sealed partial class GCodeHandler
                     {
                         probePoints.SetZ(point.PointIndex, settings.DiveHeight(taps.TapsDone), wasXyCorrected: true, wasError: true);
                     }
-                    return (PointOutcome.Abandoned, error ?? "Probe already triggered before probing move started");
+                    return (PointOutcome.Abandoned, error ?? "Probe already triggered before probing move started", settings.TriggerHeight);
                 }
 
                 diving = true;
                 if (!await DiveAsync(probeNumber, settings, point, taps, cancellationToken))
                 {
-                    return (PointOutcome.Abandoned, error ?? "Failed to arm the Z probe");
+                    return (PointOutcome.Abandoned, error ?? "Failed to arm the Z probe", settings.TriggerHeight);
                 }
             }
             finally
@@ -513,7 +542,7 @@ internal sealed partial class GCodeHandler
                 taps.Failed();
                 if (point.IsGrid)
                 {
-                    return (PointOutcome.Abandoned, error);
+                    return (PointOutcome.Abandoned, error, settings.TriggerHeight);
                 }
             }
             else
@@ -556,7 +585,7 @@ internal sealed partial class GCodeHandler
 
             if (taps.AcceptReading)
             {
-                return (PointOutcome.Accepted, error);
+                return (PointOutcome.Accepted, error, settings.TriggerHeight);
             }
             taps.NextTap();
         }
@@ -1157,10 +1186,11 @@ internal sealed partial class GCodeHandler
 
                     // Grid probing never does fast-then-slow probing
                     ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance, fastThenSlow: false);
-                    (PointOutcome outcome, string? error) = await ProbeAtPointAsync(
+                    (PointOutcome outcome, string? error, float triggerHeight) = await ProbeAtPointAsync(
                         code, probeNumber, settings, taps,
                         new PointProbe(IsGrid: true, SetsDatum: false, HeightOffset: 0.0f, PointIndex: -1),
                         cancellationToken);
+                    settings = settings with { TriggerHeight = triggerHeight };
                     if (outcome == PointOutcome.Abandoned)
                     {
                         return new Message(MessageType.Error, error!);

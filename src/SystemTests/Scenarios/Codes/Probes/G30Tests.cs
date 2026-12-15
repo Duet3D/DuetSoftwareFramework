@@ -528,6 +528,75 @@ public class G30Tests : BenchFixture
 
     // ---- S parameter -------------------------------------------------------------------------------
 
+    /// <summary>The temperature sensor the trigger height is compensated against, a thermistor on the driver board</summary>
+    private const int CompensationSensor = 4;
+
+    /// <summary>
+    /// A probe whose trigger height rises 0.1 mm/C and 0.01 mm/C² above 20C, measured by <see cref="CompensationSensor"/>
+    /// </summary>
+    private static readonly string CompensatedProbe =
+        Invariant($"M308 S{CompensationSensor} P\"{Expansion.Temp(Machines.DriverBoard, 0)}\" Y\"thermistor\"\n{ProbeConfig()}\nG31 K0 H{CompensationSensor} T0.1:0.01 S20");
+
+    /// <summary>The compensated trigger height at 30C: 10C above calibration</summary>
+    private const float CompensatedTriggerHeight = TriggerHeight + (10 * 0.1f) + (10 * 10 * 0.01f);
+
+    /// <summary>
+    /// G30 takes the trigger height compensated for the temperature of the probe's sensor: Z is set to it where the
+    /// probe stopped, and the dive and the lift are measured from it
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: <c>ZProbe::PrepareForUse</c> sets <c>actualTriggerHeight</c> to the G31 Z height plus
+    /// <c>GetTriggerHeightCompensation</c>, <c>dt * T[0] + dt² * T[1]</c> with dt the sensor's temperature less the
+    /// G31 S calibration temperature, when each probing move is set up; probingAtPoint3, 4 and 4a take it through
+    /// <c>GetActiveModeTriggerHeight</c>
+    /// </remarks>
+    [Test]
+    public async Task G30CompensatesTheTriggerHeightForTheProbesTemperature()
+    {
+        await using Bench bench = await StartBenchAsync(CompensatedProbe);
+        bench.CanMaster.InjectSensorReport(Machines.DriverBoard, CompensationSensor, 30.0f);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.Analog[CompensationSensor]?.LastReading, 30.0f, "the sensor reading");
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, "G30", Bed);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        const float lifted = DiveHeight + CompensatedTriggerHeight;
+        (double user, _) = await SettledZAsync(bench, lifted);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(StepsOf(Dives(bench, before)[0], ZDriver),
+                        Is.EqualTo((int)MathF.Round((ZMin - DiveHeight + CompensatedTriggerHeight - StartHeight) * ZStepsPerMm)),
+                        "the dive ends the dive height below the compensated trigger height");
+            Assert.That(user, Is.EqualTo(lifted).Within(1e-3), "Z0 is the compensated trigger height below where the probe stopped");
+        });
+    }
+
+    /// <summary>A probe whose sensor has no valid reading takes its trigger height as G31 Z set it</summary>
+    /// <remarks>RRF truth: <c>ZProbe::GetTriggerHeightCompensation</c> returns 0 unless <c>GetSensorTemperature</c> is ok</remarks>
+    [Test]
+    public async Task G30WithTheProbesSensorInErrorTakesTheTriggerHeightUncompensated()
+    {
+        await using Bench bench = await StartBenchAsync(CompensatedProbe);
+        bench.CanMaster.InjectSensorReport(Machines.DriverBoard, CompensationSensor, 2000.0f, TemperatureError.OpenCircuit);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.Analog[CompensationSensor]?.State, TemperatureError.OpenCircuit, "the sensor error");
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
+
+        string reply = await ProbeBedAsync(bench, "G30", Bed);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        (double user, _) = await SettledZAsync(bench, StartHeight);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(user, Is.EqualTo(StartHeight).Within(1e-3));
+        });
+    }
+
     /// <summary>
     /// G30 S-1 reports the height the probe stopped at, and leaves an unhomed Z unhomed
     /// </summary>

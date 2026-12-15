@@ -65,6 +65,7 @@ internal sealed partial class GCodeHandler(
     Utility.EventLogger eventLogger,
     Files.ConfigOverrideTracker configOverride,
     Heat.HeatManager heatManager,
+    Heat.SensorManager sensorManager,
     ProbePointSet probePoints,
     TimeProvider timeProvider,
     Utility.DebugFlags debugFlags,
