@@ -67,6 +67,7 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
             string maskRecord = Path.Combine(_settings.MaskedUnitsDirectory, $"{plugin.Id}.masked");
             List<string> maskedUnits = File.Exists(maskRecord) ? [.. await File.ReadAllLinesAsync(maskRecord, cancellationToken)] : [];
             int previouslyMasked = maskedUnits.Count;
+            List<string> newPackages = [];
             try
             {
                 foreach (string unit in plugin.SbcMaskedUnits)
@@ -97,13 +98,29 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
                 // Install plugin dependencies
                 foreach (string package in plugin.SbcPackageDependencies)
                 {
+                    bool isNew = await RunPackageCommandAsync(_settings, _settings.CheckPackageCommand, _settings.CheckPackageArguments, package, true, cancellationToken) != 0;
                     logger.LogInformation("Installing package {Package}", package);
                     await InstallPackage(package, cancellationToken);
+                    if (isNew)
+                    {
+                        newPackages.Add(package);
+                    }
+                }
+
+                // The record lists the packages this plugin brought along so that they can be removed with it
+                if (newPackages.Count > 0)
+                {
+                    string packageRecord = Path.Combine(_settings.MaskedUnitsDirectory, $"{plugin.Id}.packages");
+                    Directory.CreateDirectory(_settings.MaskedUnitsDirectory);
+                    await File.WriteAllLinesAsync(packageRecord, File.Exists(packageRecord) ? (await File.ReadAllLinesAsync(packageRecord, cancellationToken)).Union(newPackages) : newPackages, cancellationToken);
                 }
             }
             catch
             {
-                // Units masked for an installation that did not complete must not stay masked. The token may be cancelled already
+                // Packages have to go before their units are unmasked, else a retry finds the units and does not mask them. The token may be cancelled already
+                await UninstallPackagesAsync(_settings, newPackages, logger);
+
+                // Units masked for an installation that did not complete must not stay masked
                 foreach (string unit in maskedUnits.Skip(previouslyMasked))
                 {
                     if (IsUnitMaskedByOtherPlugin(_settings, plugin.Id, unit))
@@ -362,15 +379,6 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
         // Plugin installed
         if (Environment.IsPrivilegedProcess)
         {
-            // The file lists are only in the manifest written by the regular service, and uninstalling a super-user plugin needs them
-            string manifestFile = Path.Combine(settings.Value.PluginDirectory, $"{plugin.Id}.json");
-            if (File.Exists(manifestFile))
-            {
-                await using FileStream manifestStream = new(manifestFile, FileMode.Open, FileAccess.Read, FileShare.Read);
-                using JsonDocument manifestJson = await JsonDocument.ParseAsync(manifestStream, cancellationToken: cancellationToken);
-                plugin.UpdateFromJson(manifestJson.RootElement, false);
-            }
-
             using (await pluginStore.LockAsync(cancellationToken))
             {
                 pluginStore.Plugins.Add(plugin);
@@ -454,6 +462,61 @@ public sealed class InstallPlugin(IPermissionManager permissionManager, PluginSt
                 {
                     throw new ArgumentException($"Failed to install package {package}, package manager exited with code {process.ExitCode}");
                 }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Run a package manager command
+    /// </summary>
+    /// <param name="settings">Settings of the plugin service</param>
+    /// <param name="command">Command to run</param>
+    /// <param name="arguments">Command-line arguments with a {package} placeholder</param>
+    /// <param name="package">Name of the package</param>
+    /// <param name="discardOutput">Whether the output of the command is kept out of the log</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Exit code of the command</returns>
+    private static async Task<int> RunPackageCommandAsync(Settings settings, string command, string arguments, string package, bool discardOutput, CancellationToken cancellationToken)
+    {
+        using (await _packageLock.LockAsync(cancellationToken))
+        {
+            ProcessStartInfo startInfo = new()
+            {
+                FileName = command,
+                Arguments = arguments.Replace("{package}", package),
+                RedirectStandardOutput = discardOutput,
+                RedirectStandardError = discardOutput
+            };
+            foreach (var kv in settings.InstallPackageEnvironment)
+            {
+                startInfo.EnvironmentVariables.Add(kv.Key, kv.Value);
+            }
+
+            using Process process = Process.Start(startInfo)!;
+            if (discardOutput)
+            {
+                await Task.WhenAll(process.StandardOutput.ReadToEndAsync(cancellationToken), process.StandardError.ReadToEndAsync(cancellationToken));
+            }
+            await process.WaitForExitAsync(cancellationToken);
+            return process.ExitCode;
+        }
+    }
+
+    /// <summary>
+    /// Remove packages that a plugin brought along
+    /// </summary>
+    /// <param name="settings">Settings of the plugin service</param>
+    /// <param name="packages">Packages that were not present before the plugin was installed</param>
+    /// <param name="logger">Logger of the plugin</param>
+    /// <returns>Asynchronous task</returns>
+    internal static async Task UninstallPackagesAsync(Settings settings, List<string> packages, ILogger logger)
+    {
+        foreach (string package in packages)
+        {
+            logger.LogInformation("Removing package {Package}", package);
+            if (await RunPackageCommandAsync(settings, settings.UninstallPackageCommand, settings.UninstallPackageArguments, package, false, CancellationToken.None) != 0)
+            {
+                logger.LogWarning("Failed to remove package {Package}", package);
             }
         }
     }

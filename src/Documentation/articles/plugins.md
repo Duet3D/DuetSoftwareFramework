@@ -114,7 +114,9 @@ Key field groups:
 ### Dependencies
 
 - **`sbcPluginDependencies`** - other plugins that must start first.
-- **`sbcPackageDependencies`** - apt packages the plugin needs.
+- **`sbcPackageDependencies`** - apt packages the plugin needs. Packages that were not present
+  before are removed again when the installation fails or the plugin is uninstalled, unless another
+  plugin lists them.
 - **`sbcMaskedUnits`** - systemd units brought along by the package dependencies that must not run,
   given as full unit names (for example `"motion.service"`). A listed unit that does not exist yet is
   masked before the packages are installed and unmasked again when the last plugin listing it is
@@ -122,7 +124,7 @@ Key field groups:
   cannot turn off a service that is in use. Requires `sbcPackageDependencies`.
 - **`sbcPythonDependencies`** - (DSF 3.4+) Python packages installed into a per-plugin virtual
   environment, using pip version syntax (for example `"dsf-python==3.4.5"`); DSF 3.6+ also accepts
-  Git requirements.
+  Git requirements. They are installed after the package dependencies.
 
 The runtime `Plugin` type extends the manifest with state: the installed file lists, the process `Pid`
 (-1 not started, 0 shutting down, >0 running), and a `Started` flag.

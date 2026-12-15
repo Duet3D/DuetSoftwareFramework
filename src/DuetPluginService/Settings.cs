@@ -51,7 +51,7 @@ public sealed class Settings
     /// <summary>
     /// Command to run before installing third-party packages
     /// </summary>
-    public string PreinstallPackageCommand { get; set; } = "/usr/bin/apt";
+    public string PreinstallPackageCommand { get; set; } = "/usr/bin/apt-get";
 
     /// <summary>
     /// Command-line arguments to use before installing third-party packages
@@ -61,12 +61,32 @@ public sealed class Settings
     /// <summary>
     /// Command to install third-party packages
     /// </summary>
-    public string InstallPackageCommand { get; set; } = "/usr/bin/apt";
+    public string InstallPackageCommand { get; set; } = "/usr/bin/apt-get";
 
     /// <summary>
     /// Command-line arguments to install third-party packages
     /// </summary>
     public string InstallPackageArguments { get; set; } = "install -y {package}";
+
+    /// <summary>
+    /// Command to check if a third-party package is present
+    /// </summary>
+    public string CheckPackageCommand { get; set; } = "/usr/bin/dpkg";
+
+    /// <summary>
+    /// Command-line arguments to check if a third-party package is present. Exit code 0 means it is
+    /// </summary>
+    public string CheckPackageArguments { get; set; } = "-s {package}";
+
+    /// <summary>
+    /// Command to remove third-party packages that a plugin brought along
+    /// </summary>
+    public string UninstallPackageCommand { get; set; } = "/usr/bin/apt-get";
+
+    /// <summary>
+    /// Command-line arguments to remove third-party packages that a plugin brought along
+    /// </summary>
+    public string UninstallPackageArguments { get; set; } = "purge -y {package}";
 
     /// <summary>
     /// Command to check if a systemd unit exists
@@ -104,7 +124,7 @@ public sealed class Settings
     public List<string> PackageUnitDirectories { get; set; } = ["/usr/lib/systemd/system", "/lib/systemd/system"];
 
     /// <summary>
-    /// Directory in which the root plugin service records the units it masked per plugin. This must not be writable by the dsf user
+    /// Directory in which the root plugin service records the units it masked and the packages it installed per plugin. This must not be writable by the dsf user
     /// </summary>
     public string MaskedUnitsDirectory { get; set; } = "/var/lib/duetpluginservice";
 

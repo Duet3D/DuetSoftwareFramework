@@ -171,27 +171,31 @@ public sealed class InstallPlugin(CommandFactory commandFactory, Model.ObjectMod
         }
 
         // Forward this command to the plugin services
-        // 1) Install regular files via dsf user
-        // 2) Perform policy generation using AppArmor profiles via root
+        // 1) Install system packages and perform policy generation using AppArmor profiles via root
+        // 2) Install regular files and Python packages via dsf user, pip may need the system packages to build its own
+        // The root service cleans up after itself if its part fails
+        await PluginService.PerformCommandAsync(this, true, cancellationToken);
         try
         {
             await PluginService.PerformCommandAsync(this, false, cancellationToken);
-            await PluginService.PerformCommandAsync(this, true, cancellationToken);
         }
         catch
         {
-            // The root service has nothing on record for a failed installation, so the regular one removes whatever got installed
+            // The regular service removes whatever got installed, the root one releases its masked units and the security profile
             UninstallPlugin rollbackCommand = commandFactory.Create<UninstallPlugin>();
             rollbackCommand.Plugin = plugin.Id;
             rollbackCommand.ForUpgrade = Upgrade;
             rollbackCommand.ForRollback = true;
-            try
+            foreach (bool asRoot in new bool[] { false, true })
             {
-                await PluginService.PerformCommandAsync(rollbackCommand, false, CancellationToken.None);
-            }
-            catch (Exception e)
-            {
-                logger.LogWarning(e,"Failed to roll back installation of plugin {Plugin}", plugin.Id);
+                try
+                {
+                    await PluginService.PerformCommandAsync(rollbackCommand, asRoot, CancellationToken.None);
+                }
+                catch (Exception e)
+                {
+                    logger.LogWarning(e, "Failed to roll back installation of plugin {Plugin}", plugin.Id);
+                }
             }
             throw;
         }
