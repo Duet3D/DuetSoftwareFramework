@@ -39,6 +39,7 @@ DSF's machine control is a port of RepRapFirmware. This lists only the places wh
 
 ### 2.3 Endstop state and reports
 
+- No board is asked for a switch's state before a homing move: the move uses the state the boards report as it changes. RepRapFirmware asks each remote switch's board to watch it before every homing move, and fails the move if the board refuses. [ScheduleMoveEndstopTests.NoBoardIsAskedBeforeAHomingMove](../../SystemTests/Scenarios/Behaviour/Moves/ScheduleMoveEndstopTests.cs)
 - `M574` reports a switch from the port it was given, without asking its board. [M574Tests.ReportListsEveryAxisWithoutAskingTheBoards](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
 - `M574` on an existing endstop recreates its monitor without deleting it first. [M574Tests.MovingASwitchToAnotherPinReplacesItsMonitor](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
 - `M574` with an axis set to 0 removes that axis' endstop and frees its pins even when `P` is given. RepRapFirmware creates a switch at no position that claims the pin. [M574Tests.PositionZeroWithAPortStillRemovesTheEndstop](../../SystemTests/Scenarios/Codes/Probes/M574Tests.cs)
