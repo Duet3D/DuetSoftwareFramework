@@ -119,49 +119,14 @@ steps:
 
 ## 14. Asking a switch's board for its state before a homing move
 
-rrf-differences.md section 2.3 said `M119` and homing use the state the boards report as it changes, and that no board is asked before a homing move; endstops.md called that deliberate. But endstops.md §13 lists as a known limit that RepRapFirmware's `SwitchEndstop::PrimeAxis` re-enables each remote handle and re-reads its state every move, which is how it notices a board that reset and lost its monitors.
+RepRapFirmware's `SwitchEndstop::PrimeAxis` asks each remote switch's board to watch it before every homing move (a `ChangeInputMonitorV1` with action 1 and parameter 0, seen on the emulation bench), takes the switch's state from the reply and fails the move if the board refuses, which is how it notices a board that reset and lost its monitors. DSF uses the state the boards report as it changes and asks no board.
 
 Options:
 
-- **(a)** Keep the difference: nothing is asked before a homing move, and a board that resets has its monitors re-created when it announces itself.
-- **(b)** Port `PrimeAxis` for switches: ask each remote switch's board to watch it and read its state before every homing move, remove the bullet, and change the scenarios.
+- **(a)** Keep the difference, and re-create a reset board's monitors when it reconnects.
+- **(b)** Port `PrimeAxis` for switches.
 
-Decision: (a). The maintainer first chose (b), to be ported on its own feature branch, and changed it to (a) before any branch had ported it. rrf-differences.md section 2.3 lists the difference again, endstops.md calls it deliberate and says a board that resets is to have its monitors re-created from the object model when it reconnects (KNOWN_BUGS.md, Expansion boards that reset), and `ScheduleMoveEndstopTests.NoBoardIsAskedBeforeAHomingMove` pins it, in place of the two known gaps that pinned RepRapFirmware's behaviour. RepRapFirmware's `M119` asks no board either (`SwitchEndstop::Stopped` reads the state the board last reported), so `M119Tests.M119AsksNoBoard` is not part of the difference. Nothing to implement and not fragile; the cost is that a board that resets goes unnoticed until reconnecting boards are reconfigured. The emulation bench shows RepRapFirmware's request with `scripts/emulate.py run switch-prime-axis.yaml --stack rrf`:
-
-```yaml
-name: switch prime axis
-stacks: [rrf]
-boards:
-  1: EXP3HC
-config: |
-  M564 H0 S0
-  M584 X1.0
-  M92 X80
-  M574 X1 S1 P"1.io0.in"
-steps:
-  - code: G91
-  - drive: { board: 1, port: io0.in, level: low }
-  - note: M119 reads the state it holds
-  - code: M119
-  - note: homing move
-  - drive: { board: 1, port: io0.in, level: high, afterSteps: { driver: 0, steps: 800 } }
-  - code: G1 H1 X-100 F3000
-    timeout: 20s
-  - code: M400
-  - code: echo move.axes[0].userPosition
-  - release: { board: 1, port: io0.in }
-```
-
-```text
-3.200000 > M119
-3.240000 < Endstops - X: not stopped, Y: no endstop, Z: no endstop, Z probe: at min stop
-3.400000 > G1 H1 X-100 F3000
-3.400000 CAN 0->1 ChangeInputMonitorV1 {"Handle":{"All":4096,"Minor":0,"Major":0,"Type":1},"Param":0,"Action":1,"RequestId":3,"Zero":0}
-3.401010 CAN 1->0 StandardReply (response) {"Text":[],"TextString":"","RequestId":3,"ResultCode":"Ok","FragmentNumber":0,"NumWords":0,"MoreFollows":false,"Extra":0}
-3.402000 CAN 0->1 SetDriverStates {"DriversToUpdate":1,"Values":[{"Mode":2,"Zero":0,"IdlePercent":0}],"RequestId":4094,"Zero":0}
-```
-
-The bench cannot show the refusal: an expansion board refuses only a handle it does not have, and the bench cannot reset a board to make it lose one. The refusal path is read from `SwitchEndstop::PrimeAxis`, which throws the reply of an `EnableHandle` that is not ok.
+Decision: (a), changed from (b) before anything was ported. `ScheduleMoveEndstopTests.NoBoardIsAskedBeforeAHomingMove` pins it and rrf-differences.md section 2.3 lists it; `M119` asks no board in either stack, so it is not part of the difference. Nothing to implement and not fragile, but a board that resets goes unnoticed until reconnecting boards are reconfigured (KNOWN_BUGS.md, Expansion boards that reset).
 
 ## 15. The severity of a code DSF does not support
 
