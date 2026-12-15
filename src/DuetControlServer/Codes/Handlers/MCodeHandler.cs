@@ -48,6 +48,7 @@ namespace DuetControlServer.Codes.Handlers;
 /// <param name="lifetime">Host application lifetime</param>
 /// <param name="macroRunner">Runs macro files</param>
 /// <param name="bedCompensation">The height map in effect</param>
+/// <param name="homing">Marks axes not homed and records whether a probe set Z's datum, which M375 warns about</param>
 /// <param name="stateStack">Interpreter state saved by M120 and restored by M121</param>
 /// <param name="planner">Where G-codes become queued moves, and what holds the machine description</param>
 /// <param name="fanManager">The fans the machine has, and what they are asked to run at</param>
