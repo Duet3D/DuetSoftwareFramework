@@ -684,8 +684,8 @@ public class M574Tests : BenchFixture
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L96-L105">SwitchEndstop::Configure</see>,
     /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Hardware/IoPorts.cpp#L258">IoPort::Allocate</see>
     /// takes nil as no pin); for <c>P"&lt;board&gt;.nil"</c> the expansion board takes it as no pin too and refuses
-    /// with "Failed to activate input monitor on pin 255". This is a RepRapFirmware bug (RepRapFirmware issue to be
-    /// filed). DSF refuses nil with RepRapFirmware's own refusal of a switch endstop that has no pin, from
+    /// with "Failed to activate input monitor on pin 255". This is a RepRapFirmware bug
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1360">RepRapFirmware#1360</see>). DSF refuses nil with RepRapFirmware's own refusal of a switch endstop that has no pin, from
     /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L564-L569">EndstopsManager::HandleM574</see>
     /// (decision 6 in DECISIONS.md)
     /// </remarks>

@@ -62,7 +62,7 @@ Options:
 - **(c)** Treat `P"nil"` as `M574 X0`: delete the axis' endstop and free its pins.
 - **(d)** Refuse `P"nil"`: RRF's behaviour is a bug, and a switch endstop needs a pin.
 
-Decision: (d). The first answer was (c); the maintainer changed it to (d). `P"nil"`, `P"<board>.nil"` and `nil` as one of an axis' switches are refused with RRF's own wording for a switch endstop with no pin, "Pin name needed for switch-type endstop on X axis" ([EndstopsManager::HandleM574](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L564-L569)), before anything is changed or sent. Recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortIsRefused`; an RRF issue is drafted. A small change to the port check in the `M574` handler, and not fragile. `scripts/emulate.py run m574-nil-port.yaml --stack rrf`:
+Decision: (d). The first answer was (c); the maintainer changed it to (d). `P"nil"`, `P"<board>.nil"` and `nil` as one of an axis' switches are refused with RRF's own wording for a switch endstop with no pin, "Pin name needed for switch-type endstop on X axis" ([EndstopsManager::HandleM574](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/EndstopsManager.cpp#L564-L569)), before anything is changed or sent. Recorded in `rrf-differences.md` and pinned by `M574Tests.NilPortIsRefused`; [RepRapFirmware#1360](https://github.com/Duet3D/RepRapFirmware/issues/1360) asks RRF to refuse it too. A small change to the port check in the `M574` handler, and not fragile. `scripts/emulate.py run m574-nil-port.yaml --stack rrf`:
 
 ```yaml
 name: m574 nil port
