@@ -49,7 +49,7 @@ Options:
 - **(c)** On a refusal, DSF sends the sensor's old configuration back to the board.
 - **(d)** On a refusal, DSF deletes the sensor on the board and in the model.
 
-Decision: (d). After the board's refusal DSF sends the board `M308 S<n> P"nil"` and removes `sensors.analog[n]`, as it does for a sensor whose creation is refused; `M308Tests.M308DeletesTheSensorWhenItsBoardRefusesANewPort` pins it. A small change to the M308 amendment path in DSF, reusing the release a refused creation already sends, and not fragile; a user who mistypes the port has to configure the sensor again.
+Decision: (d). After the board's refusal DSF sends the board `M308 S<n> P"nil"` and removes `sensors.analog[n]`, as it does for a sensor whose creation is refused; `M308Tests.M308DeletesTheSensorWhenItsBoardRefusesANewPort` pins it. RepRapFirmware keeps the sensor, which still reads the old port it has released, on the main board as on an expansion board; the emulation bench reproduces it, and [RepRapFirmware#1359](https://github.com/Duet3D/RepRapFirmware/issues/1359) asks RepRapFirmware to delete the sensor too. `rrf-differences.md` lists the difference. A small change to the M308 amendment path in DSF, reusing the release a refused creation already sends, and not fragile; a user who mistypes the port has to configure the sensor again.
 
 ## 6. `M574 P"nil"` removes the endstop
 
