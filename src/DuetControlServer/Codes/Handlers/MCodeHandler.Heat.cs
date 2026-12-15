@@ -148,7 +148,9 @@ internal partial class MCodeHandler
     /// <remarks>
     /// <c>Heat::ConfigureSensor</c> then <c>RemoteSensor::Configure</c>: the board is sent only what the code
     /// gave, and a board that finds nothing to change answers with its report, which is prefixed with the
-    /// sensor's number and name. A sensor moves to another board only by being created again
+    /// sensor's number and name. A sensor moves to another board only by being created again. A refused change
+    /// that names a port deletes the sensor, on its board and here, where RepRapFirmware keeps it with no port
+    /// (DECISIONS.md, decision 4)
     /// </remarks>
     private async ValueTask<Message> ConfigureSensorAsync(Commands.Code code, int sensorNumber, string? port,
                                                           CancellationToken cancellationToken)
@@ -196,7 +198,8 @@ internal partial class MCodeHandler
         Message reply = await linkInterface.SendCanRequestAsync(board, in message, cancellationToken);
         if (!reply.Succeeded())
         {
-            return reply;
+            // The board releases the old port before it claims the new one, so the sensor is deleted as a refused new one is
+            return (port is null) ? reply : reply.CombinedWith(await remoteDevices.DeleteAsync(sensorManager, sensorNumber, CancellationToken.None));
         }
 
         using (await model.AccessReadWriteAsync(cancellationToken))
