@@ -38,14 +38,12 @@ internal sealed partial class GCodeHandler
     /// <summary>A G30 P Z at or below this asks for the point to be probed, RepRapFirmware's <c>SILLY_Z_VALUE</c></summary>
     private const float SillyZValue = -9999.0f;
 
-    /// <summary>
-    /// What G30 does with what it measured, as its S parameter says, numbered as RepRapFirmware's <c>ExecuteG30</c>
-    /// reads it. S is not an enumeration: with P, zero and above are the number of factors to calibrate
-    /// </summary>
-    private const int ReportHeight = -1, SetToolOffset = -2, SetTriggerHeight = -3, SetZDatum = -4;
-
-    /// <summary>G30 P with S1 sets the Z datum from the point, as G30 without P does</summary>
-    private const int SetZDatumAtPoint = 1;
+    /// <summary>What G30 without P does with what it measured, as its S parameter selects (<see cref="G30Action"/>)</summary>
+    /// <remarks>
+    /// With P, S is instead the number of factors to calibrate from the points, 0 for as many as there are points,
+    /// except for these values
+    /// </remarks>
+    private const int ReportProbePoints = -1, SetZDatumAtPoint = 1, NoPointAction = -4;
 
     /// <summary>
     /// G30: probe the bed
@@ -55,9 +53,10 @@ internal sealed partial class GCodeHandler
     /// <returns>The result</returns>
     /// <remarks>
     /// RepRapFirmware's <c>GCodes2.cpp</c> case 30 and <c>ExecuteG30</c> (GCodes6.cpp). Without P the head
-    /// probes where it is: with no S the Z datum is set so that the point the probe stopped at reads as the
-    /// trigger height, S-1 reports the height, S-2 sets the selected tool's Z offset and S-3 the probe's
-    /// trigger height. With P it records a bed probe point for G32, probing it unless Z gives its height
+    /// probes where it is, and S selects what is done with the height (<see cref="G30Action"/>). With P it
+    /// records a bed probe point for G32, probing it unless Z gives its height, and S says what to do once the
+    /// points are complete: −1 reports them, 1 sets the Z datum from the point, 0 and above calibrate that many
+    /// factors and below −1 does nothing more
     /// </remarks>
     private async ValueTask<Message> HandleProbeAsync(Commands.Code code, CancellationToken cancellationToken)
     {
@@ -66,8 +65,21 @@ internal sealed partial class GCodeHandler
             return new Message(MessageType.Error, "Insufficient axes homed for bed probing");
         }
 
-        int sValue = code.GetInt('S', defaultValue: SetZDatum);
-        if (sValue == SetToolOffset)
+        // RepRapFirmware takes any S without P outside G30Action as setting the Z datum (rrf-differences.md section 6.1)
+        bool hasPoint = code.HasParameter('P');
+        G30Action action = G30Action.SetZDatum;
+        int pointS = NoPointAction;
+        if (hasPoint)
+        {
+            pointS = code.GetInt('S', defaultValue: NoPointAction);
+        }
+        else if (code.TryGetEnum('S', out G30Action given))
+        {
+            action = given;
+        }
+
+        // RepRapFirmware checks for a tool whether or not P is given
+        if (hasPoint ? pointS == (int)G30Action.SetToolOffset : action == G30Action.SetToolOffset)
         {
             using (await model.AccessReadOnlyAsync(cancellationToken))
             {
@@ -102,12 +114,8 @@ internal sealed partial class GCodeHandler
             if (await SetProbePointAsync(code, pointIndex, settings, cancellationToken))
             {
                 // Z gave the point's height, so there is nothing to probe
-                return sValue >= ReportHeight ? FinishedBedProbing(sValue) : new Message();
+                return pointS >= ReportProbePoints ? FinishedBedProbing(pointS) : new Message();
             }
-        }
-        else if (sValue >= 0)
-        {
-            sValue = SetZDatum;
         }
 
         // Every height G30 measures is measured against the bed itself (rrf-differences.md section 5.2)
@@ -120,7 +128,7 @@ internal sealed partial class GCodeHandler
             return new Message(MessageType.Error, settings.ProbingRefusal);
         }
 
-        PointProbe point = new(IsGrid: false, SetsDatum: pointIndex < 0 && sValue == SetZDatum,
+        PointProbe point = new(IsGrid: false, SetsDatum: pointIndex < 0 && action == G30Action.SetZDatum,
                                HeightOffset: heightOffset, PointIndex: pointIndex);
 
         // A G30 P point never starts with a fast tap (RRF's probingAtPoint1)
@@ -151,14 +159,14 @@ internal sealed partial class GCodeHandler
 
             // A BLTouch was retracted after its last tap
             retract = !settings.IsBLTouch;
-            if (pointIndex < 0 && sValue != SetZDatum)
+            if (pointIndex < 0 && action != G30Action.SetZDatum)
             {
                 // A tap that did not trigger leaves nothing measured to apply
                 if (taps.AnyTapFailed)
                 {
                     return new Message(MessageType.Error, error!);
                 }
-                Message applied = await ApplyReadingAsync(probeNumber, sValue, settings.TriggerHeight + taps.HeightError,
+                Message applied = await ApplyReadingAsync(probeNumber, action, settings.TriggerHeight + taps.HeightError,
                                                           settings, cancellationToken);
                 return error is not null ? new Message(MessageType.Error, error) : applied;
             }
@@ -166,7 +174,7 @@ internal sealed partial class GCodeHandler
             await AcceptPointAsync(pointIndex, taps, settings, cancellationToken);
             if (pointIndex >= 0)
             {
-                Message result = await FinishProbePointAsync(sValue, taps, settings, cancellationToken);
+                Message result = await FinishProbePointAsync(pointS, taps, settings, cancellationToken);
                 if (error is null)
                 {
                     return result;
@@ -960,14 +968,14 @@ internal sealed partial class GCodeHandler
         // TODO once auto-calibration exists: a calibration that succeeds sets the Z datum, marks it set by probing
         // (zDatum.SetByProbe, RRF's zDatumSetByProbing) and brings the user position into step with whatever it changed
         // (RRF's UpdateUserPositionFromMachinePosition)
-        return sValue >= ReportHeight ? FinishedBedProbing(sValue) : new Message();
+        return sValue >= ReportProbePoints ? FinishedBedProbing(sValue) : new Message();
     }
 
     /// <summary>
     /// Do what G30 S-1, S-2 or S-3 asked for with the height their taps accepted
     /// </summary>
     /// <param name="probeNumber">Probe number</param>
-    /// <param name="sValue">The S parameter</param>
+    /// <param name="action">What S asked for</param>
     /// <param name="stoppedHeight">Where the probe stopped, the mean of the accepted taps</param>
     /// <param name="settings">What the probe is configured to do</param>
     /// <param name="cancellationToken">Cancellation token</param>
@@ -976,16 +984,16 @@ internal sealed partial class GCodeHandler
     /// RepRapFirmware's <c>probingAtPoint7</c>, which it reaches after one tap; DSF taps for S-1, S-2 and S-3 as for
     /// every G30 (rrf-differences.md section 6.1). Only reached when every tap triggered
     /// </remarks>
-    private async ValueTask<Message> ApplyReadingAsync(int probeNumber, int sValue, float stoppedHeight, ProbeSettings settings,
+    private async ValueTask<Message> ApplyReadingAsync(int probeNumber, G30Action action, float stoppedHeight, ProbeSettings settings,
                                                        CancellationToken cancellationToken)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             Probe probe = model.Sensors.Probes[probeNumber]!;
             probe.LastStopHeight = stoppedHeight;
-            switch (sValue)
+            switch (action)
             {
-                case SetTriggerHeight:
+                case G30Action.SetTriggerHeight:
                     // The Z axis is trusted and the probe is not, so the probe takes the height the axis
                     // says it stopped at. This is how a probe is calibrated against a homed machine
                     probe.TriggerHeight = stoppedHeight;
@@ -996,7 +1004,7 @@ internal sealed partial class GCodeHandler
                     return new Message(MessageType.Success,
                         string.Create(CultureInfo.InvariantCulture, $"Z probe trigger height set to {stoppedHeight:F3} mm"));
 
-                case SetToolOffset:
+                case G30Action.SetToolOffset:
                     if (toolManager.Current is not Tool tool)
                     {
                         return new Message(MessageType.Error, "Tool was deselected during G30 S-2 command");
@@ -1067,6 +1075,22 @@ internal sealed partial class GCodeHandler
     {
         await bedCompensation.ClearAsync(cancellationToken);
         return new Message();
+    }
+
+    /// <summary>What G30 without P does with the height it measured, as its S parameter selects, numbered as RepRapFirmware's <c>ExecuteG30</c> reads it</summary>
+    internal enum G30Action
+    {
+        /// <summary>Report the height the probe stopped at</summary>
+        ReportHeight = -1,
+
+        /// <summary>Set the selected tool's Z offset so that the point the probe stopped at reads as the trigger height</summary>
+        SetToolOffset = -2,
+
+        /// <summary>Set the probe's trigger height to the height it stopped at</summary>
+        SetTriggerHeight = -3,
+
+        /// <summary>Set the Z datum so that the point the probe stopped at reads as the trigger height, and home Z</summary>
+        SetZDatum = -4
     }
 
     /// <summary>What G29 does, as its S parameter selects, numbered as RepRapFirmware's GCodes2.cpp case 29 reads it</summary>

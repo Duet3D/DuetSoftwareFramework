@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
+using DuetControlServer.Codes.Handlers;
 using DuetControlServer.Link.Protocol.CanMessages;
 using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
@@ -839,6 +840,36 @@ public class G30Tests : BenchFixture
                         Has.Length.EqualTo(2).And.All.EqualTo(RemoteProbes.HandleFor(1).All), "probe 1's board is told");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.Probes[1]!.LastStopHeight), Is.EqualTo(Bed).Within(1e-3f));
             Assert.That(await bench.Host.ReadModelAsync(model => model.Sensors.Probes[0]!.LastStopHeight), Is.Zero, "probe 0 is not used");
+        });
+    }
+
+    /// <summary>
+    /// G30 without P refuses an S that selects none of its actions, before anything moves or a macro runs
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware takes any S without P other than −1, −2 and −3 as setting the Z datum:
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L25">S−4 and below</see>
+    /// mean no S, and <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L101">S0 and above</see> become S−4.
+    /// The wiki documents only S−1, S−2 and S−3 without P. DSF reads S as the action it selects and refuses a value
+    /// that selects none, as it does for every parameter that selects one of a set of values (rrf-differences.md
+    /// section 6.1)
+    /// </remarks>
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(-5)]
+    [RrfDifference]
+    public async Task G30WithAnSThatSelectsNoActionIsRefused(int s)
+    {
+        await using Bench bench = await StartHomedAsync(prepareSd: CountingMacros(""), configExtra: MacroCounters);
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await bench.Host.ExecuteCodeAsync(Invariant($"G30 S{s}"));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.InvalidEnumValue<GCodeHandler.G30Action>('S')));
+            Assert.That(MovesSince(bench, before), Is.Empty, "nothing moves");
+            Assert.That(await bench.Host.GlobalAsync("deployRan"), Is.Zero, "the probe is not deployed");
         });
     }
 
