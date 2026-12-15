@@ -57,6 +57,16 @@ public partial class Fan : ModelObject, IStaticModelObject
     private float _min;
 
     /// <summary>
+    /// Tacho monitoring parameters or null if the tacho is not monitored
+    /// </summary>
+    public FanMonitor? Monitor
+    {
+        get => _monitor;
+        set => SetPropertyValue(ref _monitor, value);
+    }
+    private FanMonitor? _monitor;
+
+    /// <summary>
     /// Name of the fan
     /// </summary>
     public string Name

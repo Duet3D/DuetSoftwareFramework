@@ -53,5 +53,10 @@ public enum PrintPausedReason : byte
     /// <summary>
     /// Board temperature exceeded the limit and its drivers were disabled
     /// </summary>
-    BoardOverTemperature = 10
+    BoardOverTemperature = 10,
+
+    /// <summary>
+    /// Fan tacho reading left the allowed range and the heaters cooled by the fan were switched off
+    /// </summary>
+    TachoError = 11
 }
