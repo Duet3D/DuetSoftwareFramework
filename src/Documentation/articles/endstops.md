@@ -183,7 +183,7 @@ kinds have some:
   is a comment saying a remote probe ought to be checked here, and it goes unnoticed because RRF
   creates the monitor fast and only slows it down after the first `G30`
 
-A **switch** sends nothing yet, which is a gap rather than a difference: RepRapFirmware's `SwitchEndstop::PrimeAxis` asks each remote switch's board to watch it (`ChangeInputMonitor` with `actionDoMonitor`) before every homing move, takes the switch's state from the board's reply, and fails the move with that reply if the board refuses. §13 lists it.
+A **switch** sends nothing, and that is deliberate: the board was asked to watch the pin by `M574` and has reported every change since, so the move only names the handle. RepRapFirmware's `SwitchEndstop::PrimeAxis` asks each remote switch's board to watch it (`ChangeInputMonitor` with `actionDoMonitor`) before every homing move, takes the switch's state from the board's reply, and fails the move with that reply if the board refuses — see §2.3 of the [design differences](rrf-differences.md).
 
 What each kind needs is read off the object model once, into the axis' `EndstopPlan`, under the model
 lock. `PrepareAsync` runs outside that lock because it is a CAN round trip, and a live `Probe` read
@@ -711,13 +711,13 @@ that was never tripped and looks exactly like a stop that was thrown away.
 ## 13. Known limits
 
 - **`CanMessageInputChangedV1` carries no timestamp.** Only V2 has `GetWhen`. A board on the older message is located when the controller handles the message, so it keeps the overshoot the message took to arrive. Inherent to the format.
-- **A board that resets after startup loses its monitors, and nothing re-creates them.** An
+- **A board that resets after startup loses its monitors, and nothing re-creates them yet.** An
   announcement refreshes the board's description in the object model and no more, so the endstops on
   a board that rebooted stop being watched and stop being reported - silently, because an endstop
-  that is never reported looks exactly like one that never triggers. RepRapFirmware closes this in
-  `SwitchEndstop::PrimeAxis`, which re-enables each remote handle and re-reads its state every move;
-  here that is an unimplemented `PrepareAsync` on `SwitchEndstopKind` - a method waiting to be
-  written rather than a code path nobody thought to add.
+  that is never reported looks exactly like one that never triggers. RepRapFirmware notices it in
+  `SwitchEndstop::PrimeAxis`, which re-enables each remote handle every homing move. Here the board's
+  monitors are to be re-created from the object model when it reconnects, as the rest of its
+  configuration is, rather than checked on every move.
 - **An axis with more switches than drivers keeps only its first switch.**
   `RemoteEndstops.TryGetStopInput` uses one switch per driver when the counts are equal and
   `SetShared`, which takes `boards[0]` alone, for anything else. RepRapFirmware watches every port

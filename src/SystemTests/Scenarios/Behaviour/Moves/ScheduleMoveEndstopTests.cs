@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DuetControlServer.Link.Protocol.CanMessages;
-using DuetControlServer.Link.Protocol.Shared;
 using DuetControlServer.Motion;
 using DuetControlServer.Motion.Native;
 using NUnit.Framework;
@@ -297,74 +296,27 @@ public class ScheduleMoveEndstopTests : BenchFixture
                     Is.EqualTo(-firedAt).Within(1.0 / Machines.XyStepsPerMm), "X is where the switch fired");
     }
 
-    /// <summary>
-    /// Before a homing move, each remote switch's board is asked to watch the switch, and the state in its answer is
-    /// the state the move starts from
-    /// </summary>
+    /// <summary>A homing move goes out on the switch state the boards have reported, and no board is asked for it first</summary>
     /// <remarks>
-    /// RRF SwitchEndstop::PrimeAxis calls CanInterface::EnableHandle for every switch not on the main board: a
-    /// ChangeInputMonitor with actionDoMonitor and a parameter of 0, whose reply's extra byte is the switch's state.
-    /// The emulation bench shows one such request per switch before the homing move (docs/devel/KNOWN_BUGS.md, Endstops).
-    /// Here the middle switch is pressed without its board having reported it, so only the answer can tell the move
-    /// that its motor is already down
+    /// RRF's <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/SwitchEndstop.cpp#L146-L158">SwitchEndstop::PrimeAxis</see>
+    /// sends each remote switch's board a ChangeInputMonitor with actionDoMonitor before every homing move, takes the
+    /// switch's state from the reply and fails the move if the board refuses. DSF uses the state the boards report as it
+    /// changes, which saves a CAN round trip per switch's board at the start of every homing move; a board that resets is
+    /// to have its monitors re-created from the object model when it reconnects (rrf-differences.md section 2.3)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
-    public async Task EachSwitchsBoardIsAskedForItsStateBeforeAHomingMove()
+    [RrfDifference]
+    public async Task NoBoardIsAskedBeforeAHomingMove()
     {
-        RemoteInputHandle pressed = RemoteEndstops.HandleFor(0, 1);
-        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, GantryConfig + $"\nM574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}+{Expansion.GpioIn(Machines.DriverBoard, 1)}+{Expansion.GpioIn(Machines.DriverBoard, 2)}\"")
-                                             .WithController(canMaster => canMaster.OnCanMessage(
-                (ushort)CanMessageType.ChangeInputMonitorV1, (fake, header, payload) =>
-                {
-                    CanMessageChangeInputMonitorV1 request = CanMessageSerializer.Deserialize<CanMessageChangeInputMonitorV1>(payload);
-                    fake.InjectStandardReply(header, extra: request.Handle.All == pressed.All ? (byte)1 : (byte)0);
-                }))
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"")
                                              .StartRelativeAsync();
         Task<string> homing = bench.Host.ExecuteCodeAsync("G1 H1 X-250 F3000");
 
         ScheduledMove move = await WaitForArmedMoveAsync(bench, "the homing move arriving armed");
-        var requests = bench.CanMaster.CanMessages<CanMessageChangeInputMonitorV1>();
-        Assert.Multiple(() =>
-        {
-            Assert.That(requests.Select(request => request.Board), Has.All.EqualTo(Machines.DriverBoard), "each switch's own board");
-            Assert.That(requests.Select(request => request.Message.Handle.All),
-                        Is.EquivalentTo(new[] { RemoteEndstops.HandleFor(0, 0).All, RemoteEndstops.HandleFor(0, 1).All, RemoteEndstops.HandleFor(0, 2).All }),
-                        "one request per switch, before the move goes out");
-            Assert.That(requests.Select(request => request.Message.Action), Has.All.EqualTo(CanMessageChangeInputMonitorV1.ActionDoMonitor));
-            Assert.That(requests.Select(request => request.Message.Param), Has.All.Zero);
-            Assert.That(DriverOf(move, SecondXDriver).Steps, Is.Zero, "the board said the middle switch is pressed");
-            Assert.That(DriverOf(move, XDriver).Steps, Is.EqualTo(-250 * Machines.XyStepsPerMm));
-            Assert.That(DriverOf(move, ThirdXDriver).Steps, Is.EqualTo(-250 * Machines.XyStepsPerMm));
-        });
+        Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "nothing goes on the bus before the move");
 
         bench.StopMove(move);
         await homing;
-    }
-
-    /// <summary>A board that refuses to watch a switch before a homing move fails the move with its reply, and nothing moves</summary>
-    /// <remarks>
-    /// RRF SwitchEndstop::PrimeAxis throws the reply of an EnableHandle that is not ok, before the move is queued. The
-    /// refusal is Duet3Expansion's InputMonitor::Change for a handle the board does not have, which is what a board
-    /// that reset and lost its monitors answers
-    /// </remarks>
-    [Test]
-    [Category("KnownGap")]
-    public async Task ABoardRefusingToWatchItsSwitchFailsTheHomingMove()
-    {
-        string refusal = $"Board {Machines.DriverBoard} does not have input handle {RemoteEndstops.HandleFor(0).All:x4}";
-        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"")
-                                             .WithController(canMaster => canMaster.ReportWith<CanMessageChangeInputMonitorV1>(refusal, CodeResult.Error))
-                                             .StartRelativeAsync();
-
-        string reply = await bench.Host.ExecuteCodeAsync("G1 H1 X-10 F3000");
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(reply, Reply.IsError(refusal));
-            Assert.That(bench.CanMaster.CanMessages<CanMessageChangeInputMonitorV1>(), Has.Count.EqualTo(1), "the board was asked");
-            Assert.That(bench.CanMaster.ScheduledMoves(), Is.Empty, "and the move never went out");
-        });
     }
 
     /// <summary>

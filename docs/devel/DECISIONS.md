@@ -119,14 +119,14 @@ steps:
 
 ## 14. Asking a switch's board for its state before a homing move
 
-rrf-differences.md section 2.3 said `M119` and homing use the state the boards report as it changes, and that no board is asked before a homing move; endstops.md called that deliberate. But endstops.md §13 lists as a known limit that RepRapFirmware's `SwitchEndstop::PrimeAxis` re-enables each remote handle and re-reads its state every move, which is how it notices a board that reset and lost its monitors.
+RepRapFirmware's `SwitchEndstop::PrimeAxis` asks each remote switch's board to watch it before every homing move (a `ChangeInputMonitorV1` with action 1 and parameter 0, seen on the emulation bench), takes the switch's state from the reply and fails the move if the board refuses, which is how it notices a board that reset and lost its monitors. DSF uses the state the boards report as it changes and asks no board.
 
 Options:
 
-- **(a)** Keep the difference: nothing is asked before a homing move, and a board that resets has its monitors re-created when it announces itself.
-- **(b)** Port `PrimeAxis` for switches: ask each remote switch's board to watch it and read its state before every homing move, remove the bullet, and change the scenarios.
+- **(a)** Keep the difference, and re-create a reset board's monitors when it reconnects.
+- **(b)** Port `PrimeAxis` for switches.
 
-Decision: (b), ported on its own feature branch. On this one the bullet is removed, endstops.md no longer calls it deliberate, and `ScheduleMoveEndstopTests.EachSwitchsBoardIsAskedForItsStateBeforeAHomingMove` and `ABoardRefusingToWatchItsSwitchFailsTheHomingMove` pin RepRapFirmware's behaviour as known gaps (KNOWN_BUGS.md, Endstops, with the emulation bench capture). RepRapFirmware's `M119` asks no board either (`SwitchEndstop::Stopped` reads the state the board last reported), so `M119Tests.M119AsksNoBoard` stays and says it matches. A moderate change to `SwitchEndstopKind`, which gets a `PrepareAsync`, adding a round trip per switch's board to every homing move; fragile only if a board is slow to answer, which the CAN request timeout bounds.
+Decision: (a), changed from (b) before anything was ported. `ScheduleMoveEndstopTests.NoBoardIsAskedBeforeAHomingMove` pins it and rrf-differences.md section 2.3 lists it; `M119` asks no board in either stack, so it is not part of the difference. Nothing to implement and not fragile, but a board that resets goes unnoticed until reconnecting boards are reconfigured (KNOWN_BUGS.md, Expansion boards that reset).
 
 ## 15. The severity of a code DSF does not support
 
