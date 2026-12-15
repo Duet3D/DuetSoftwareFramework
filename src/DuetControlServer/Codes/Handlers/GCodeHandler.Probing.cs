@@ -920,7 +920,7 @@ internal sealed partial class GCodeHandler
             if (homeZ)
             {
                 model.Move.Axes[settings.ZAxis].Homed = true;
-                zDatum.SetByProbe();
+                homing.ProbeSetZDatum();
             }
         }
     }
@@ -966,7 +966,7 @@ internal sealed partial class GCodeHandler
             return new Message();
         }
         // TODO once auto-calibration exists: a calibration that succeeds sets the Z datum, marks it set by probing
-        // (zDatum.SetByProbe, RRF's zDatumSetByProbing) and brings the user position into step with whatever it changed
+        // (homing.ProbeSetZDatum, RRF's zDatumSetByProbing) and brings the user position into step with whatever it changed
         // (RRF's UpdateUserPositionFromMachinePosition)
         return sValue >= ReportProbePoints ? FinishedBedProbing(sValue) : new Message();
     }

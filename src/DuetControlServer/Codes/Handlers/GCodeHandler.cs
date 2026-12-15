@@ -67,7 +67,7 @@ internal sealed partial class GCodeHandler(
     Heat.HeatManager heatManager,
     Heat.SensorManager sensorManager,
     ProbePointSet probePoints,
-    ZDatum zDatum,
+    HomingState homing,
     TimeProvider timeProvider,
     Utility.DebugFlags debugFlags,
     ILogger<GCodeHandler> logger) : ICodeHandler
@@ -665,7 +665,7 @@ internal sealed partial class GCodeHandler(
                         int zAxis = AxisIndices.IndexOf(model.Move, 'Z');
                         if (zAxis >= 0 && (axesIncluded & (1u << zAxis)) != 0)
                         {
-                            zDatum.Named();
+                            homing.ZPositionNamed();
                         }
                     }
                 }

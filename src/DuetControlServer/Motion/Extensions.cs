@@ -41,7 +41,7 @@ public static partial class ServiceCollectionExtensions
             // The bed probe points G30 P records, kept between codes until G32 or G30 S uses them
             .AddSingleton<ProbePointSet>()
             // Whether Z's datum came from a probe, set and cleared by the codes that home, unhome and name Z
-            .AddSingleton<ZDatum>()
+            .AddSingleton<HomingState>()
             // Turns a movement code into the move the engine is asked to run. Given the planner's
             // builder and interpreter position rather than the planner, because building a move
             // reads where the last one left the machine and nothing else the planner does

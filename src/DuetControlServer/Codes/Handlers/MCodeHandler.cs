@@ -83,7 +83,7 @@ internal partial class MCodeHandler(
     IHostApplicationLifetime lifetime,
     MacroRunner macroRunner,
     Motion.BedCompensation bedCompensation,
-    Motion.ZDatum zDatum,
+    Motion.HomingState homing,
     InterpreterStateStack stateStack,
     MovePlanner planner,
     Fans.FanManager fanManager,

@@ -307,7 +307,7 @@ internal partial class MCodeHandler
         // RRF's LoadHeightMap asks probe 0, as its height map does not record which probe made it
         using (await model.AccessReadOnlyAsync(cancellationToken))
         {
-            if (!zDatum.SetByProbing && model.Sensors.Probes.Count > 0 && model.Sensors.Probes[0] is Probe { Type: not ProbeType.None })
+            if (!homing.ZDatumSetByProbing && model.Sensors.Probes.Count > 0 && model.Sensors.Probes[0] is Probe { Type: not ProbeType.None })
             {
                 return new Message(MessageType.Warning,
                     "the height map was loaded when the current Z=0 datum was not determined by probing. This may result in a height offset.");
