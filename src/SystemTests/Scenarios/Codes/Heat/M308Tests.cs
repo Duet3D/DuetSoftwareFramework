@@ -706,11 +706,15 @@ public class M308Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// Duet3Expansion's IoPort::Allocate releases the old port before it looks the new one up, so after the refusal
-    /// the board's sensor has no port. Deleting the sensor keeps the object model and the board in step
-    /// (DECISIONS.md, decision 4). RRF keeps the sensor, which it reports with no port
+    /// the board's sensor has no port. RRF keeps the sensor
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L1127-L1154">Heat::ConfigureSensor</see>),
+    /// which no longer holds its old port but still reads it, where it deletes a new sensor whose configuration fails
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Heating/Heat.cpp#L1107-L1119">Heat::ConfigureSensor</see>).
+    /// DSF deletes this one too, which keeps the object model and the board in step (DECISIONS.md, decision 4;
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/issues/1359">RepRapFirmware#1359</see>)
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
+    [RrfDifference]
     public async Task M308DeletesTheSensorWhenItsBoardRefusesANewPort()
     {
         const string refusal = "Unknown pin name 'temp9'";
