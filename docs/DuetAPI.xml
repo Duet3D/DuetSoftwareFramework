@@ -6161,6 +6161,11 @@
             Minimum value of this fan (0..1)
             </summary>
         </member>
+        <member name="P:DuetAPI.ObjectModel.Fan.Monitor">
+            <summary>
+            Tacho monitoring parameters or null if the tacho is not monitored
+            </summary>
+        </member>
         <member name="P:DuetAPI.ObjectModel.Fan.Name">
             <summary>
             Name of the fan
@@ -6232,6 +6237,80 @@
             <remarks>This property is auto-generated</remarks>
         </member>
         <member name="M:DuetAPI.ObjectModel.Fan.GetPropertyValue(System.Int32)">
+            <summary>
+            Read the value of the property with the given index
+            </summary>
+            <param name="index">Index of the property</param>
+            <returns>Property value</returns>
+            <exception cref="T:System.ArgumentOutOfRangeException">Property index is invalid</exception>
+            <remarks>This method is auto-generated</remarks>
+        </member>
+        <member name="T:DuetAPI.ObjectModel.FanMonitor">
+            <summary>
+            Tacho monitoring parameters of a fan
+            </summary>
+        </member>
+        <member name="P:DuetAPI.ObjectModel.FanMonitor.Max">
+            <summary>
+            Highest RPM allowed while the fan is running or 0 if there is no upper limit
+            </summary>
+        </member>
+        <member name="P:DuetAPI.ObjectModel.FanMonitor.Min">
+            <summary>
+            Lowest RPM allowed while the fan is running
+            </summary>
+        </member>
+        <member name="P:DuetAPI.ObjectModel.FanMonitor.SpinUpTime">
+            <summary>
+            Time the fan is given to get into the allowed RPM range after it is turned on (in s)
+            </summary>
+        </member>
+        <member name="M:DuetAPI.ObjectModel.FanMonitor.Assign(DuetAPI.ObjectModel.IStaticModelObject)">
+            <summary>
+            Assign the properties from another instance.
+            This is required to update model properties which do not have a setter
+            </summary>
+            <param name="from">Other instance</param>
+        </member>
+        <member name="M:DuetAPI.ObjectModel.FanMonitor.Clone">
+            <summary>
+            Clone this instance
+            </summary>
+            <remarks>This method is auto-generated</remarks>
+            <returns>Cloned instance</returns>
+        </member>
+        <member name="M:DuetAPI.ObjectModel.FanMonitor.UpdateFromJson(System.Text.Json.JsonElement,System.Boolean)">
+            <summary>
+            Update this instance from a given JSON element
+            </summary>
+            <remarks>This method is auto-generated</remarks>
+            <param name="jsonElement">Element to update this intance from</param>
+            <param name="ignoreSbcProperties">Whether SBC properties are ignored</param>
+            <exception cref="T:System.Text.Json.JsonException">Failed to deserialize data</exception>
+        </member>
+        <member name="M:DuetAPI.ObjectModel.FanMonitor.UpdateFromJsonReader(System.Text.Json.Utf8JsonReader@,System.Boolean,DuetAPI.ObjectModel.ModelUpdateScope)">
+            <summary>
+            Update this instance from a given JSON element
+            </summary>
+            <remarks>This method is auto-generated</remarks>
+            <param name="reader">Reader to update this intance from</param>
+            <param name="ignoreSbcProperties">Whether SBC properties are ignored</param>
+            <param name="scope">Extent of this update</param>
+            <exception cref="T:System.Text.Json.JsonException">Failed to deserialize data</exception>
+        </member>
+        <member name="P:DuetAPI.ObjectModel.FanMonitor.TypeDescriptor">
+            <summary>
+            Static description of this type
+            </summary>
+            <remarks>This property is auto-generated</remarks>
+        </member>
+        <member name="P:DuetAPI.ObjectModel.FanMonitor.Descriptor">
+            <summary>
+            Static description of this instance's type
+            </summary>
+            <remarks>This property is auto-generated</remarks>
+        </member>
+        <member name="M:DuetAPI.ObjectModel.FanMonitor.GetPropertyValue(System.Int32)">
             <summary>
             Read the value of the property with the given index
             </summary>
@@ -12252,6 +12331,11 @@
             </summary>
         </member>
         <member name="P:DuetAPI.ObjectModel.ObjectModelContext.Fan">
+            <summary>
+            Defines the source generated JSON serialization contract metadata for a given type.
+            </summary>
+        </member>
+        <member name="P:DuetAPI.ObjectModel.ObjectModelContext.FanMonitor">
             <summary>
             Defines the source generated JSON serialization contract metadata for a given type.
             </summary>
