@@ -612,7 +612,7 @@ internal sealed partial class GCodeHandler(
                 Axis axisConfig = model.Move.Axes[axis];
                 if (code.TryGetFloat(axisConfig.Letter, out float value))
                 {
-                    // A rotary axis is in degrees whatever G20 says, as a move takes it (rrf-differences.md, QUESTIONS.md 30)
+                    // A rotary axis is in degrees whatever G20 says, as a move takes it (rrf-differences.md, DECISIONS.md 30)
                     positions.Add((axis, axisConfig.Rotational ? value : value * unitScale));
                 }
             }

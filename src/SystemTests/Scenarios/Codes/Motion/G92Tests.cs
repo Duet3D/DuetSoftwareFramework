@@ -219,8 +219,8 @@ public class G92Tests : BenchFixture
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95">GCodes::SetPositions</see>), while its moves take a rotary
     /// axis in degrees whatever G20 says
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409">GCodes::DoStraightMove</see>). On the emulation bench
-    /// "G20", "G92 A1" makes A 25.4°, and "G1 A2" then turns A by −23.4° (QUESTIONS.md 30). DSF takes the G92 value in
-    /// degrees, as it does a G10 L2 origin
+    /// "G20", "G92 A1" makes A 25.4°, and "G1 A2" then turns A by −23.4° (DECISIONS.md 30,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/issues/1366">RepRapFirmware#1366</see>). DSF takes it in degrees, as it does a G10 L2 origin
     /// </remarks>
     [Test]
     [RrfDifference]
