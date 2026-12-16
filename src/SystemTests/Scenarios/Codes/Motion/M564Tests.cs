@@ -80,6 +80,35 @@ public class M564Tests : BenchFixture
         });
     }
 
+    /// <summary>M564 R sets move.limitAxesRelative, which starts on</summary>
+    /// <remarks>
+    /// RepRapFirmware keeps M564 R in GCodes::limitAxesRelative, which GCodes::Init sets and its object model does not report
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move.cpp#L186">Move.cpp</see>
+    /// has limitAxes and noMovesBeforeHoming only). DSF records it as move.limitAxesRelative, so that every M564 setting can be
+    /// read back (rrf-differences.md section 3)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task M564RSetsLimitAxesRelative()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        bool initially = await bench.Host.ReadModelAsync(model => model.Move.LimitAxesRelative);
+        string off = await bench.Host.ExecuteCodeAsync("M564 R0");
+        bool afterR0 = await bench.Host.ReadModelAsync(model => model.Move.LimitAxesRelative);
+        string on = await bench.Host.ExecuteCodeAsync("M564 R1");
+        bool afterR1 = await bench.Host.ReadModelAsync(model => model.Move.LimitAxesRelative);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(initially, Is.True, "relative moves are clamped by default");
+            Assert.That(off, Reply.IsEmpty);
+            Assert.That(afterR0, Is.False);
+            Assert.That(on, Reply.IsEmpty);
+            Assert.That(afterR1, Is.True);
+        });
+    }
+
     /// <summary>M564 with no parameters reports all three settings</summary>
     /// <remarks>
     /// RRF truth: GCodes2.cpp case 564 reports "Movement outside the bed is [not ]permitted, movement before homing is
@@ -90,7 +119,6 @@ public class M564Tests : BenchFixture
     [TestCase("M564 S0", "Movement outside the bed is permitted, movement before homing is not permitted, relative moves are clamped to the axis limits")]
     [TestCase("M564 H0", "Movement outside the bed is not permitted, movement before homing is permitted, relative moves are clamped to the axis limits")]
     [TestCase("M564 R0", "Movement outside the bed is not permitted, movement before homing is not permitted, relative moves are not clamped to the axis limits")]
-    [Category("KnownGap")]
     public async Task M564ReportsAllThreeSettings(string set, string report)
     {
         await using Bench bench = await Bench.StartAsync();
@@ -176,7 +204,6 @@ public class M564Tests : BenchFixture
     /// emulation bench: from X0, G91 G1 X250 is that error and X stays at 0
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task WithR0ARelativeMovePastALimitIsRefused()
     {
         await using Bench bench = await StartAsync("M564 S1 R0");
@@ -352,7 +379,6 @@ public class M564Tests : BenchFixture
     /// under S0, answers at once, the move ends at X250, and a G1 Y10 after it leaves X at 250
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task M564DuringAMoveLeavesTheMoveAlone()
     {
         using SteppedTimeline timeline = new();
@@ -409,7 +435,6 @@ public class M564Tests : BenchFixture
     /// and M290 R0 Z0.1 sets move.axes[2].babystep to 0.1; with H0, M290 Z0.1 adds to it
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task WithH1ARelativeBabystepIsRefusedWhileItsAxisIsUnhomed()
     {
         await using Bench bench = await StartAsync("M564 H1", homed: false);
@@ -462,7 +487,6 @@ public class M564Tests : BenchFixture
     /// with X homed and U not, G1 X10 is "insufficient axes homed"; after G92 U0 it moves U to 10 and leaves X at 0
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task WithH1AMoveIsRefusedWhileTheToolsMappedAxisIsNotHomed()
     {
         string idex = $"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 U80\nM208 U0:200\nM563 P0 S\"idex\" X3";
