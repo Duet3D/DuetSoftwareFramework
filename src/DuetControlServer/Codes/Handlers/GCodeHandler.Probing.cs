@@ -162,14 +162,13 @@ internal sealed partial class GCodeHandler
             retract = !settings.IsBLTouch;
             if (pointIndex < 0 && action != G30Action.SetZDatum)
             {
-                // A tap that did not trigger leaves nothing measured to apply
-                if (taps.AnyTapFailed)
+                // Nothing is applied after a tap that did not trigger or from readings that never agreed (decision 39)
+                if (error is not null)
                 {
-                    return new Message(MessageType.Error, error!);
+                    return new Message(MessageType.Error, error);
                 }
-                Message applied = await ApplyReadingAsync(probeNumber, action, settings.TriggerHeight + taps.HeightError,
-                                                          settings, cancellationToken);
-                return error is not null ? new Message(MessageType.Error, error) : applied;
+                return await ApplyReadingAsync(probeNumber, action, settings.TriggerHeight + taps.HeightError, settings,
+                                               cancellationToken);
             }
 
             await AcceptPointAsync(pointIndex, taps, settings, cancellationToken);
@@ -983,7 +982,7 @@ internal sealed partial class GCodeHandler
     /// <returns>The result</returns>
     /// <remarks>
     /// RepRapFirmware's <c>probingAtPoint7</c>, which it reaches after one tap; DSF taps for S-1, S-2 and S-3 as for
-    /// every G30 (rrf-differences.md section 6.1). Only reached when every tap triggered
+    /// every G30 (rrf-differences.md section 6.1). Only reached when every tap triggered and the readings agreed
     /// </remarks>
     private async ValueTask<Message> ApplyReadingAsync(int probeNumber, G30Action action, float stoppedHeight, ProbeSettings settings,
                                                        CancellationToken cancellationToken)

@@ -832,6 +832,43 @@ public class G30Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// G30 S-2 and S-3 whose taps never agree within M558 S change neither the tool's offset nor the trigger height
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware taps once for S-2 and S-3
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>),
+    /// so its readings cannot disagree. DSF taps as a plain G30 does (decision 35), and applies nothing from readings
+    /// that never agreed, as it applies nothing from a tap that did not trigger (decision 39, rrf-differences.md
+    /// section 6.1)
+    /// </remarks>
+    [TestCase(-2)]
+    [TestCase(-3)]
+    [RrfDifference]
+    public async Task G30S2AndS3WithReadingsThatNeverAgreeChangeNothing(int s)
+    {
+        const float toolZOffset = -0.5f, secondBed = Bed + 0.5f;
+        await using Bench bench = await StartHomedAsync("A2 S0.01");
+        await bench.Host.ExecuteCodeAsync("M563 P0 S\"probe-tool\"");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G10 P0 Z{toolZOffset}"));
+        await bench.Host.ExecuteCodeAsync("T0 P0");
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, bench.Host.ExecuteCodeAsync($"G30 S{s}", timeoutMs: 60_000), before, StartHeight,
+                                           tap => tap == 0 ? Bed : secondBed);
+
+        (float Offset, int Probed, float TriggerHeight) after = await bench.Host.ReadModelAsync(
+            model => (model.Tools[0]!.Offsets[2], model.Tools[0]!.OffsetsProbed, model.Sensors.Probes[0]!.TriggerHeight));
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError("Z probe readings not consistent"));
+            Assert.That(Dives(bench, before), Has.Length.EqualTo(2), "M558 A2 taps, which do not agree");
+            Assert.That(after.Offset, Is.EqualTo(toolZOffset).Within(1e-4f), "tools[0].offsets[2] is unchanged");
+            Assert.That(after.Probed, Is.Zero, "tools[0].offsetsProbed is unchanged");
+            Assert.That(after.TriggerHeight, Is.EqualTo(TriggerHeight).Within(1e-4f), "sensors.probes[0].triggerHeight is unchanged");
+        });
+    }
+
     /// <summary>G30 S-2 with no tool selected is refused before anything happens</summary>
     /// <remarks>
     /// RRF truth: ExecuteG30's first check, "G30 S-2 commanded with no tool selected", before the probe

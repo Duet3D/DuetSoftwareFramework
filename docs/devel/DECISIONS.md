@@ -598,7 +598,7 @@ Options:
 - **(d)** Follow RRF: use the height error an earlier probe left.
 - **(e)** Tap for `S-1`, `S-2` and `S-3` as for every other `G30`: the uncounted fast tap, then up to `M558 A` taps until two agree, a lift after every tap, and the accepted mean as the height they report or apply. File an RRF issue for RepRapFirmware to do the same.
 
-Decision: (e). Every S value then goes through the one tap loop, so the fast tap is never the one applied. `S-1`, `S-2` and `S-3` apply nothing if a tap did not trigger, and apply the mean with "Z probe readings not consistent" when the taps never agree, as a plain `G30` sets the datum ([GCodeHandler.Probing.cs#L910](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L910)). [G30Tests.TheSParametersTapAndLiftAsAPlainG30Does](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L967) and [G30Tests.G30S2WithFastThenSlowProbingSetsTheOffsetFromTheSlowTap](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1092) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, simpler than the tap-once path it replaced, and not fragile. Reported as [RepRapFirmware#1364](https://github.com/Duet3D/RepRapFirmware/issues/1364), linked from the `rrf-differences.md` bullet.
+Decision: (e). Every S value then goes through the one tap loop, so the fast tap is never the one applied. `S-1`, `S-2` and `S-3` apply nothing if a tap did not trigger, and apply the mean with "Z probe readings not consistent" when the taps never agree, as a plain `G30` sets the datum ([GCodeHandler.Probing.cs#L910](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L910)). [G30Tests.TheSParametersTapAndLiftAsAPlainG30Does](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L967) and [G30Tests.G30S2WithFastThenSlowProbingSetsTheOffsetFromTheSlowTap](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1092) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, simpler than the tap-once path it replaced, and not fragile. Reported as [RepRapFirmware#1364](https://github.com/Duet3D/RepRapFirmware/issues/1364), linked from the `rrf-differences.md` bullet. Decision 39 later stopped `S-1`, `S-2` and `S-3` applying readings that never agree.
 
 ## 36. Where G30 S-1, S-2 and S-3 lift to when the Z datum is wrong
 
@@ -715,3 +715,13 @@ Options:
 
 Decision: (a), asked for in the review of the `G30` port. [ProbeTaps](../../src/DuetControlServer/Motion/ProbeTaps.cs) takes H and keeps each tap's height error without it for the lifts. [ProbeTapsTests.TheHeightOffsetIsTakenOffTheReadingButNotTheLift](../../src/UnitTests/Motion/ProbeTapsTests.cs) and [G30Tests.G30HIsNotTakenOffTheLiftBetweenTaps](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. On the same bench, DSF's second tap now lifts 400 steps up, to Z 2.54. Implemented, small, and not fragile. Not yet reported to RepRapFirmware.
 
+## 39. G30 S-2 and S-3 apply nothing from readings that never agree
+
+Decision 35 has `G30 S-1`, `S-2` and `S-3` tap as a plain `G30` does, until two taps agree within `M558 S` or `M558 A` runs out. When they run out, a plain `G30` sets the datum from the mean and fails with "Z probe readings not consistent", as RRF does ([GCodes6.cpp#L1021-L1029](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L1021-L1029)). `S-2` and `S-3` did the same with the tool's Z offset and the probe's trigger height, so a user who saw only the error would not know either had changed. RRF taps once for them, so its readings cannot disagree.
+
+Options:
+
+- **(a)** Apply nothing, as after a tap that does not trigger, and fail with "Z probe readings not consistent".
+- **(b)** Apply the mean, and put the error and the message saying what was set in one reply.
+
+Decision: (a), asked for in the review of the `G30` port. `S-1` reports nothing then either: the reply is the error, and `sensors.probes[].lastStopHeight` holds the last tap's stopped height rather than the mean. [GCodeHandler.HandleProbeAsync](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L165) implements it; [G30Tests.G30S2AndS3WithReadingsThatNeverAgreeChangeNothing](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pins it, and `rrf-differences.md` lists it under this decision's number. Implemented, a one-line change, and not fragile.
