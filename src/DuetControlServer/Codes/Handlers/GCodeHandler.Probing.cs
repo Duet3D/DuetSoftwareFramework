@@ -411,7 +411,7 @@ internal sealed partial class GCodeHandler
                 [probe.DiveHeights[0], probe.DiveHeights.Count > 1 ? probe.DiveHeights[1] : probe.DiveHeights[0]],
                 [probe.Speeds[0], probe.Speeds.Count > 1 ? probe.Speeds[1] : probe.Speeds[0]],
                 probe.TravelSpeed / MinuteInSeconds,
-                probe.MaxProbeCount,
+                Math.Max(1, probe.MaxProbeCount),
                 probe.Tolerance,
                 CompensatedTriggerHeight(probe),
                 probe.RecoveryTime,

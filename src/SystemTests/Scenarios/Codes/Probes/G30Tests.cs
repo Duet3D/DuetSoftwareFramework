@@ -1741,6 +1741,37 @@ public class G30Tests : BenchFixture
     }
 
     /// <summary>
+    /// A probe whose maximum tap count was set below 1 other than by M558, which clamps it, still makes a counted tap
+    /// </summary>
+    /// <remarks>
+    /// The object model can be patched over IPC, so G30 reads the count with M558's floor of 1 rather than accepting the
+    /// fast tap with a mean over no taps
+    /// </remarks>
+    [Test]
+    public async Task G30WithAMaxTapCountBelowOneInTheModelStillMakesACountedTap()
+    {
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
+        using (await bench.Host.Model.AccessReadWriteAsync(default))
+        {
+            bench.Host.Model.Sensors.Probes[0]!.MaxProbeCount = 0;
+        }
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, "G30", Bed);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        (double user, _) = await SettledZAsync(bench, StartHeight);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(Dives(bench, before), Has.Length.EqualTo(2), "the fast tap and one counted slow tap");
+            Assert.That(user, Is.EqualTo(StartHeight).Within(1e-3));
+        });
+    }
+
+    /// <summary>
     /// Once a tap has found the bed, the next dives go no further than the second dive height below the trigger height
     /// </summary>
     /// <remarks>
