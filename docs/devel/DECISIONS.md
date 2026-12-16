@@ -267,7 +267,7 @@ Decision: (a). CAN traffic is logged only while a CAN flag is set, as the [debug
 
 RRF reads every `G92` value with `GetDistance`, which multiplies by 25.4 under `G20` whatever the axis ([GCodes3.cpp#L95](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95)). Its moves take a rotary axis in degrees whatever `G20` says ([GCodes.cpp#L2400-L2409](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409)), so `G92 A1` under `G20` makes A 25.4°, and a following `G1 A2` turns A back by 23.4°. RRF's `G10 L2` and `G10 L20` do the same with a rotary axis' origin, and DSF already takes those in degrees ([G10Tests.G10L2FollowsTheDistanceUnits](../../src/SystemTests/Scenarios/Codes/Tools/G10Tests.cs#L300)).
 
-DSF takes a rotary axis' `G92` value in degrees ([GCodeHandler.cs#L616](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L616)), pinned by [G92Tests.G92TakesARotaryAxisInDegreesUnderG20](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L227); `rrf-differences.md` lists it under this decision's number.
+DSF takes a rotary axis' `G92` value in degrees ([GCodeHandler.cs#L616](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L616)), pinned by [G92Tests.G92TakesARotaryAxisInDegreesUnderG20](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L221); `rrf-differences.md` lists it under this decision's number.
 
 The emulation bench reproduces it (`scripts/emulate.py run g92-rotary-inches.yaml --stack rrf`):
 
@@ -305,13 +305,13 @@ Options:
 - **(b)** Take it in degrees without an RRF issue.
 - **(c)** Follow RRF: convert it from inches.
 
-Decision: (a). RRF's conversion is a bug: `G92` takes a rotary axis' value in degrees, as DSF already does. [RepRapFirmware#1366](https://github.com/Duet3D/RepRapFirmware/issues/1366) asks RRF to do the same in `G92`, `G10 L2` and `G10 L20`, and in `M206` and `G38.2` to `G38.5`, which read their axes the same way. A documentation change, and not fragile.
+Decision: (a). RRF's conversion is a bug: `G92` takes a rotary axis' value in degrees, as DSF already does. [RepRapFirmware#1366](https://github.com/Duet3D/RepRapFirmware/issues/1366) asks RRF to do the same in `G92`, `G10 L2` and `G10 L20`, and in `M206` and `G38.2` to `G38.5`, which read their axes the same way. DSF's `M206` and `G38.2` to `G38.5` are to take a rotary axis in degrees too when they are ported, pinned meanwhile by the known gaps `M206Tests.M206FollowsTheDistanceUnits` and `G38Tests.G38TakesARotaryAxisInDegreesUnderG20`. Nothing to implement for `G92`, and not fragile.
 
 ## 31. RRF's G92 refused part-way leaves the user position changed
 
 RRF assigns each axis' user position as it reads it ([GCodes3.cpp#L95-L97](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95-L97)) and reads E afterwards ([GCodes3.cpp#L105](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L105)). If E has no value, reading it throws: the code is refused, but the axes before it already have their new user positions, and `SetNewPositionOfOwnedAxes` never runs. The reported position is then the new one while the motors are where they were, and the next move is measured from the new one.
 
-DSF reads every value before setting any, so a refused `G92` changes nothing ([GCodeHandler.cs#L605](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L605)), pinned by [G92Tests.G92RefusedForTheExtruderValueChangesNoAxis](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L252); `rrf-differences.md` lists it under this decision's number.
+DSF reads every value before setting any, so a refused `G92` changes nothing ([GCodeHandler.cs#L605](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L605)), pinned by [G92Tests.G92RefusedForTheExtruderValueChangesNoAxis](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L246); `rrf-differences.md` lists it under this decision's number.
 
 The emulation bench reproduces it (`scripts/emulate.py run g92-missing-e-value.yaml --stack rrf`):
 
