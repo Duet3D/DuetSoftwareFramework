@@ -74,6 +74,9 @@ namespace Duet::Sbc::Motion
 		// far it travels and how fast it starts.
 		void EnterCurrentSegment() noexcept;
 
+		// Fold the finished segment at the head of the chain into the motor position and retire it.
+		void FinishCurrentSegment(MoveSegment* seg) noexcept;
+
 		// Retire a finished segment. The most recently retired one is kept rather than released, so
 		// that it is still readable when diagnosing a position that looks wrong.
 		void RetireSegment(MoveSegment* segment) noexcept;
@@ -86,7 +89,6 @@ namespace Duet::Sbc::Motion
 
 		int32_t m_currentMotorPosition = 0;	  // microsteps, as of the last retired segment
 		int32_t m_positionAtSegmentStart = 0; // position when the current segment was entered
-		int32_t m_netStepsThisSegment = 0;	  // what the current segment will add to the position
 		int32_t m_movementAccumulator = 0;
 
 		MovementFlags m_segmentFlags{};

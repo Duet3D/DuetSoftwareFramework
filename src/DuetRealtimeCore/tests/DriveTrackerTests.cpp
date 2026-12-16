@@ -128,6 +128,26 @@ static void TestAxisEndsOnAWholeStepDespiteRoundingError()
 	CHECK(extruder.GetMotorPosition() == -807, "nor is an extruder, whose fraction carries into its next move");
 }
 
+// A move queued while an axis's last segment is running makes that segment no longer the last, so it
+// must not keep a rounding that was only right while nothing followed it.
+static void TestRoundingIsDroppedWhenAMoveIsQueuedBehindTheLastSegment()
+{
+	const MoveProfile profile = TrapezoidProfile(1000, 2000, 1000, 10.0, 0.1, 0.1);
+	constexpr uint32_t firstStart = 1000;
+	const uint32_t secondStart = firstStart + profile.TotalClocks() + 1000;
+
+	DriveTracker t;
+	t.Init(0);
+	t.AddMove(firstStart, profile, (motioncalc_t)100.97, PlainFlags());
+	t.Advance(firstStart + profile.TotalClocks() - 500); // into the first move's last segment
+	t.AddMove(secondStart, profile, (motioncalc_t)49.96, PlainFlags());
+
+	t.Advance(secondStart + profile.TotalClocks());
+	CHECK(!t.MotionPending(), "both moves retired");
+	CHECK(t.GetMotorPosition() == 150, "150.93 steps in all is not within rounding of 151");
+	CHECK_NEAR(t.GetCurrentPosition(secondStart + profile.TotalClocks()), 150.93, 1e-3, "and the fraction is carried");
+}
+
 // Positions during the move must match the closed form for the phase being executed.
 static void TestInterpolatesWithinSegments()
 {
@@ -301,6 +321,7 @@ int main()
 	TestPositionBeforeMoveStarts();
 	TestMoveEndsOnExactPosition();
 	TestAxisEndsOnAWholeStepDespiteRoundingError();
+	TestRoundingIsDroppedWhenAMoveIsQueuedBehindTheLastSegment();
 	TestInterpolatesWithinSegments();
 	TestDoesNotExtrapolatePastSegmentEnd();
 	TestNoDriftOverManyMoves();
