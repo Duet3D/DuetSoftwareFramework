@@ -103,11 +103,16 @@ public class M564Tests : BenchFixture
     private static Task<Bench> StartAsync(string m564, bool homed = true)
         => homed ? Bench.StartAsync(Machines.Xyz, m564, Machines.Xyz.Homed) : Bench.StartAsync(Machines.Xyz, m564);
 
-    /// <summary>The machine position of X and Y once the moves have finished</summary>
-    private static async Task<(double X, double Y)> PositionAsync(Bench bench)
+    /// <summary>
+    /// The machine position of X and Y once the moves have finished and the object model has reached the given position,
+    /// or the last reading when it never does
+    /// </summary>
+    private static async Task<(double X, double Y)> PositionAsync(Bench bench, double x, double y)
     {
         await bench.Host.ExecuteCodeAsync("M400");
-        return await bench.Host.ReadModelAsync(model => (model.Move.Axes[0].MachinePosition!.Value, model.Move.Axes[1].MachinePosition!.Value));
+        double atX = await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, x);
+        double atY = await bench.Host.SettledNumberAsync(model => model.Move.Axes[1].MachinePosition, y);
+        return (atX, atY);
     }
 
     /// <summary>With M564 S1, an absolute move past an axis limit is refused, and nothing moves</summary>
@@ -125,7 +130,7 @@ public class M564Tests : BenchFixture
         await using Bench bench = await StartAsync("M564 S1");
 
         string reply = await bench.Host.ExecuteCodeAsync(move);
-        (double x, _) = await PositionAsync(bench);
+        (double x, _) = await PositionAsync(bench, 0.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -142,18 +147,17 @@ public class M564Tests : BenchFixture
     /// and G1 X-300 at 0
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task ARelativeMovePastALimitStopsAtIt()
     {
         await using Bench bench = await StartAsync("M564 S1");
         await bench.Host.ExecuteCodeAsync("G91");
 
         string beyondMax = await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
-        (double atMax, _) = await PositionAsync(bench);
+        (double atMax, _) = await PositionAsync(bench, 200.0, 0.0);
         await bench.Host.ExecuteCodeAsync("G1 X-50");
-        (double back, _) = await PositionAsync(bench);
+        (double back, _) = await PositionAsync(bench, 150.0, 0.0);
         string beyondMin = await bench.Host.ExecuteCodeAsync("G1 X-300");
-        (double atMin, _) = await PositionAsync(bench);
+        (double atMin, _) = await PositionAsync(bench, 0.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -179,7 +183,7 @@ public class M564Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("G91");
 
         string reply = await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
-        (double x, _) = await PositionAsync(bench);
+        (double x, _) = await PositionAsync(bench, 0.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -199,9 +203,9 @@ public class M564Tests : BenchFixture
         await using Bench bench = await StartAsync("M564 S0");
 
         string beyondMax = await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
-        (double pastMax, _) = await PositionAsync(bench);
+        (double pastMax, _) = await PositionAsync(bench, 250.0, 0.0);
         string beyondMin = await bench.Host.ExecuteCodeAsync("G1 X-20");
-        (double pastMin, _) = await PositionAsync(bench);
+        (double pastMin, _) = await PositionAsync(bench, -20.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -223,7 +227,7 @@ public class M564Tests : BenchFixture
         await using Bench bench = await StartAsync("M564 S1 H0", homed: false);
 
         string reply = await bench.Host.ExecuteCodeAsync("G1 X260 F6000");
-        (double x, _) = await PositionAsync(bench);
+        (double x, _) = await PositionAsync(bench, 260.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -238,15 +242,15 @@ public class M564Tests : BenchFixture
     /// taken to 250 under S0, after M564 S1 a G1 Y10 runs and X stays at 250, while G1 X240 is refused
     /// </remarks>
     [Test]
-    [Category("KnownGap")]
     public async Task WithS1AnAxisTheMoveDoesNotNameIsNotLimited()
     {
         await using Bench bench = await StartAsync("M564 S0");
         await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
         await bench.Host.ExecuteCodeAsync("M564 S1");
 
         string yOnly = await bench.Host.ExecuteCodeAsync("G1 Y10");
-        (double x, double y) = await PositionAsync(bench);
+        (double x, double y) = await PositionAsync(bench, 250.0, 10.0);
         string xToo = await bench.Host.ExecuteCodeAsync("G1 X240");
 
         Assert.Multiple(() =>
@@ -278,7 +282,7 @@ public class M564Tests : BenchFixture
         }
 
         string reply = await bench.Host.ExecuteCodeAsync(lines[^1]);
-        (double x, double y) = await PositionAsync(bench);
+        (double x, double y) = await PositionAsync(bench, 0.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -299,7 +303,7 @@ public class M564Tests : BenchFixture
         await using Bench bench = await StartAsync("M564 H1", homed: false);
 
         string reply = await bench.Host.ExecuteCodeAsync("G1 H2 X5 F6000");
-        (double x, _) = await PositionAsync(bench);
+        (double x, _) = await PositionAsync(bench, 5.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -341,6 +345,36 @@ public class M564Tests : BenchFixture
         Assert.That(await bench.Host.ExecuteCodeAsync(move), Reply.IsError(CodeErrors.InsufficientAxesHomed));
     }
 
+    /// <summary>M564 during a move answers at once and leaves the move, and the position it ends at, alone</summary>
+    /// <remarks>
+    /// RRF truth: GCodes2.cpp case 564 only sets limitAxes, noMovesBeforeHoming and limitAxesRelative; it neither waits for
+    /// standstill nor touches the moves queued. Seen on the emulation bench: M564 S1 sent while G1 X250 F600 is running,
+    /// under S0, answers at once, the move ends at X250, and a G1 Y10 after it leaves X at 250
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task M564DuringAMoveLeavesTheMoveAlone()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, "M564 S0", Machines.Xyz.Homed).SteppedBy(timeline).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
+        await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
+
+        Task<string> m564 = bench.Host.ExecuteCodeAsync("M564 S1");
+        await Task.Delay(StandstillWaits.Settle);
+        bool answeredWhileMoving = m564.IsCompleted;
+        string reply = await timeline.WhileRunningAsync(() => m564);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M400"));
+        double x = await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, 250.0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answeredWhileMoving, Is.True, "M564 does not wait for the move");
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(x, Is.EqualTo(250.0).Within(1e-3), "the move ends where it was going");
+        });
+    }
+
     /// <summary>With M564 S1, the limits apply to the machine position, after the workplace offset</summary>
     /// <remarks>
     /// RRF truth: DoStraightMove (GCodes.cpp) adds the workplace offset to the user coordinates before LimitPosition checks
@@ -355,9 +389,9 @@ public class M564Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("G54");
 
         string past = await bench.Host.ExecuteCodeAsync("G1 X180 F6000");
-        (double refused, _) = await PositionAsync(bench);
+        (double refused, _) = await PositionAsync(bench, 0.0, 0.0);
         string within = await bench.Host.ExecuteCodeAsync("G1 X140");
-        (double moved, _) = await PositionAsync(bench);
+        (double moved, _) = await PositionAsync(bench, 190.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -437,11 +471,12 @@ public class M564Tests : BenchFixture
 
         string unhomed = await bench.Host.ExecuteCodeAsync("G1 X10 F6000");
         await bench.Host.ExecuteCodeAsync("M400");
-        double uWhileUnhomed = await bench.Host.ReadModelAsync(model => model.Move.Axes[3].MachinePosition!.Value);
+        double uWhileUnhomed = await bench.Host.SettledNumberAsync(model => model.Move.Axes[3].MachinePosition, 0.0);
         await bench.Host.ExecuteCodeAsync("G92 U0");
         string homed = await bench.Host.ExecuteCodeAsync("G1 X10 F6000");
         await bench.Host.ExecuteCodeAsync("M400");
-        (double x, double u) = await bench.Host.ReadModelAsync(model => (model.Move.Axes[0].MachinePosition!.Value, model.Move.Axes[3].MachinePosition!.Value));
+        double u = await bench.Host.SettledNumberAsync(model => model.Move.Axes[3].MachinePosition, 10.0);
+        double x = await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -491,7 +526,7 @@ public class M564Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("G1 X100 Y100 F6000");
 
         string reply = await bench.Host.ExecuteCodeAsync("G2 X300 Y100 I100 J0");
-        (double x, double y) = await PositionAsync(bench);
+        (double x, double y) = await PositionAsync(bench, 100.0, 100.0);
 
         Assert.Multiple(() =>
         {
@@ -531,7 +566,7 @@ public class M564Tests : BenchFixture
         await using Bench bench = await StartAsync("M564 S1 H1", homed: false);
 
         string reply = await bench.Host.ExecuteCodeAsync("G2 X10 Y0 I5 J0 F6000");
-        (double x, double y) = await PositionAsync(bench);
+        (double x, double y) = await PositionAsync(bench, 0.0, 0.0);
 
         Assert.Multiple(() =>
         {
@@ -554,7 +589,7 @@ public class M564Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("G1 X100 Y100 F6000");
 
         string reply = await bench.Host.ExecuteCodeAsync("G2 X300 Y100 I100 J0");
-        (double x, double y) = await PositionAsync(bench);
+        (double x, double y) = await PositionAsync(bench, 300.0, 100.0);
 
         Assert.Multiple(() =>
         {
