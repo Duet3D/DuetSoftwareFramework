@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from itertools import repeat
 from pathlib import Path
 
-from common.repo import ROOT
+from common.repo import ROOT, git
 
 
 @dataclass(frozen=True)
@@ -28,10 +28,6 @@ class Submodule:
     @property
     def dir(self) -> Path:
         return ROOT / self.path
-
-
-def git(*args: str, cwd: str | os.PathLike[str] = ROOT) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)
 
 
 def submodules(rev: str | None = None, paths: Sequence[str] = ()) -> list[Submodule]:

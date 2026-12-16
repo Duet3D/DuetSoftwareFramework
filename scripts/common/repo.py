@@ -32,5 +32,10 @@ def run_checked(command: Command, cwd: Path | None = ROOT, env: Mapping[str, str
         sys.exit(status)
 
 
+def git(*args: str, cwd: str | os.PathLike[str] = ROOT) -> subprocess.CompletedProcess[str]:
+    """Run git without showing it, for its output or its exit status."""
+    return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)
+
+
 def jobs() -> int:
     return os.cpu_count() or 1
