@@ -316,4 +316,163 @@ public class M564Tests : BenchFixture
 
         Assert.That(await bench.Host.ExecuteCodeAsync("G1 Z10 F600"), Reply.IsError(CodeErrors.InsufficientAxesHomed));
     }
+
+    /// <summary>M564 takes any value above 0 as on, and 0 or below as off</summary>
+    /// <remarks>
+    /// RRF truth: GCodes2.cpp case 564 sets each flag to GetIValue() &gt; 0. Seen on the emulation bench: after M564 S0 H0,
+    /// M564 S2 H2 turns both on, and M564 S-1 H-1 turns them off again
+    /// </remarks>
+    [TestCase("M564 S0 H0", "M564 S2 H2", true)]
+    [TestCase("M564 S1 H1", "M564 S-1 H-1", false)]
+    public async Task AnyValueAboveZeroIsOn(string from, string set, bool on)
+    {
+        await using Bench bench = await Bench.StartAsync(from);
+
+        string reply = await bench.Host.ExecuteCodeAsync(set);
+        (bool limitAxes, bool noMovesBeforeHoming) = await bench.Host.ReadModelAsync(model => (model.Move.LimitAxes, model.Move.NoMovesBeforeHoming));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(limitAxes, Is.EqualTo(on));
+            Assert.That(noMovesBeforeHoming, Is.EqualTo(on));
+        });
+    }
+
+    /// <summary>With M564 H1, a move is refused while the axis the tool maps it to is not homed</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) checks homing on realAxesMoving, which takes the current tool's X, Y and Z
+    /// maps, not the letters the move names. Seen on the emulation bench with T0 defined by "M563 P0 X3", so X moves U:
+    /// with X homed and U not, G1 X10 is "insufficient axes homed"; after G92 U0 it moves U to 10 and leaves X at 0
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithH1AMoveIsRefusedWhileTheToolsMappedAxisIsNotHomed()
+    {
+        string idex = $"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 U80\nM208 U0:200\nM563 P0 S\"idex\" X3";
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, idex, "M564 S1 H1", Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("T0");
+
+        string unhomed = await bench.Host.ExecuteCodeAsync("G1 X10 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+        double uWhileUnhomed = await bench.Host.ReadModelAsync(model => model.Move.Axes[3].MachinePosition!.Value);
+        await bench.Host.ExecuteCodeAsync("G92 U0");
+        string homed = await bench.Host.ExecuteCodeAsync("G1 X10 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+        (double x, double u) = await bench.Host.ReadModelAsync(model => (model.Move.Axes[0].MachinePosition!.Value, model.Move.Axes[3].MachinePosition!.Value));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(unhomed, Reply.IsError(CodeErrors.InsufficientAxesHomed));
+            Assert.That(uWhileUnhomed, Is.EqualTo(0.0).Within(1e-3), "U did not move");
+            Assert.That(homed, Reply.IsEmpty);
+            Assert.That(u, Is.EqualTo(10.0).Within(1e-3), "the tool's X is U");
+            Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
+        });
+    }
+
+    /// <summary>With M564 H1, a move that only extrudes runs before homing, while one that also names an axis is refused</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) checks homing only on the axes moving, and an extruder is not one. Seen on the
+    /// emulation bench with nothing homed: G1 E5 extrudes 5 mm, and G1 X5 E1 is "insufficient axes homed"
+    /// </remarks>
+    [Test]
+    public async Task WithH1AnExtruderOnlyMoveRunsBeforeHoming()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, Machines.OneTool, "M83", "M564 S1 H1");
+
+        int before = bench.CanMaster.ScheduledMoves().Count;
+        string extrude = await bench.Host.ExecuteCodeAsync("G1 E5 F300");
+        await bench.Host.ExecuteCodeAsync("M400");
+        float extruded = bench.CanMaster.ScheduledMoves().Skip(before).Extrusion(Machines.EDriver);
+        string withAxis = await bench.Host.ExecuteCodeAsync("G1 X5 E1");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(extrude, Reply.IsEmpty);
+            Assert.That(extruded, Is.EqualTo(5.0f * Machines.EStepsPerMm).Within(1e-2f), "5 mm extruded");
+            Assert.That(withAxis, Reply.IsError(CodeErrors.InsufficientAxesHomed));
+        });
+    }
+
+    /// <summary>With M564 S1, an arc whose end is past an axis limit is refused, and nothing moves</summary>
+    /// <remarks>
+    /// RRF truth: DoArcMove (GCodes.cpp) limits the arc's end with LimitPosition and throws TargetUnreachableText when it is
+    /// out of reach. Seen on the emulation bench with X limited to 0..200: from X100 Y100, G2 X300 Y100 I100 J0 is
+    /// "G2: target position outside machine limits", and the head stays at X100 Y100
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithS1AnArcEndingPastALimitIsRefused()
+    {
+        await using Bench bench = await StartAsync("M564 S1");
+        await bench.Host.ExecuteCodeAsync("G1 X100 Y100 F6000");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G2 X300 Y100 I100 J0");
+        (double x, double y) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.TargetUnreachable));
+            Assert.That(x, Is.EqualTo(100.0).Within(1e-3), "X did not move");
+            Assert.That(y, Is.EqualTo(100.0).Within(1e-3), "Y did not move");
+        });
+    }
+
+    /// <summary>With M564 S1, an arc that passes an axis limit on its way is refused</summary>
+    /// <remarks>
+    /// RRF truth: the segmented move code (GCodes.cpp) limits each segment of an arc, and abandons the arc at the first one out
+    /// of reach. Seen on the emulation bench with X limited to 0..200: from X100 Y100, the full circle G2 X100 Y100 I-60 J0,
+    /// which reaches X-20, is "G2: intermediate position outside machine limits". RepRapFirmware has run the segments before
+    /// that one by then; where the head is left on this error path is not asserted
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithS1AnArcPassingALimitIsRefused()
+    {
+        await using Bench bench = await StartAsync("M564 S1");
+        await bench.Host.ExecuteCodeAsync("G1 X100 Y100 F6000");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G2 X100 Y100 I-60 J0"), Reply.IsError());
+    }
+
+    /// <summary>With M564 S0, an arc goes past the axis limits</summary>
+    /// <remarks>
+    /// RRF truth: the Cartesian LimitPosition (Kinematics.cpp) applies the M208 limits only when told to. Seen on the
+    /// emulation bench: from X100 Y100, G2 X300 Y100 I100 J0 ends at X300 Y100
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithS0AnArcGoesPastTheLimits()
+    {
+        await using Bench bench = await StartAsync("M564 S0");
+        await bench.Host.ExecuteCodeAsync("G1 X100 Y100 F6000");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G2 X300 Y100 I100 J0");
+        (double x, double y) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(x, Is.EqualTo(300.0).Within(1e-3));
+            Assert.That(y, Is.EqualTo(100.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>With M564 S0, a SCARA still refuses a target its arms cannot reach</summary>
+    /// <remarks>
+    /// RRF truth: ScaraKinematics::LimitPosition keeps a target within the arms' reach whether or not the M208 limits are
+    /// applied; S0 lifts only those. Seen on the emulation bench with the SCARA of the kinematics scenarios, homed by
+    /// G92 X300 Y0, moves to X100 Y0 and X10 Y0 run under S1, and then under S0 G1 X700 Y0, far beyond the arms' reach, is
+    /// "target position outside machine limits"
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithS0AScaraStillRefusesATargetOutOfReach()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M669 K4 P300 D250 A-90:90 B-135:135 C0:0:0 S100 X300 Y0", "M564 S0 H0");
+        await bench.Host.ExecuteCodeAsync("G92 X300 Y0 Z0");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G1 X700 Y0 F6000"), Reply.IsError(CodeErrors.TargetUnreachable));
+    }
 }
