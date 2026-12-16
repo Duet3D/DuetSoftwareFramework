@@ -176,6 +176,7 @@ The scripts in [scripts/](scripts/) are how everything is built, deployed, teste
 | `scripts/flash_bootloader.py` | Flashes a bootloader to an expansion or tool board over SWD |
 | `scripts/remote_control.py` | Runs codes, queries the object model and handles files on a board over HTTP, standalone or with an SBC |
 | `scripts/submodule.py` | Checks the submodules are on their tracked branches, and updates, checks out or attaches them |
+| `scripts/worktree.py` | Lists, adds and removes the git worktrees in `.worktrees` and their branches |
 
 Each takes `--help`. They take the same targets: a DSF project (`DuetControlServer`, `DuetRealtimeCore`, ...), a firmware board named by its CMake preset (`Duet3Firmware_EXP3HC`, `DuetCANMaster_MB6HC`, with a `-debug` suffix for its Debug build), or a group (`dsf`, `firmware`, or a firmware project in full or as `canmaster`, `rrf`, `d3e`, `bootloader` or `iap`). `-x` leaves a target or group out, and builds are Release unless `--debug` is given.
 
@@ -217,7 +218,8 @@ scripts/test.py system
 
 They run the real `libduet_realtime_core.so`, which the project builds from `src/DuetRealtimeCore` as part of
 the test build, so the submodule that native build needs has to be checked out. A clone made without
-`--recurse-submodules`, and every new git worktree, starts without it:
+`--recurse-submodules`, or a worktree added with `git worktree add` rather than `scripts/worktree.py add`, starts
+without it:
 
 ```bash
 git submodule update --init lib/RRFLibraries

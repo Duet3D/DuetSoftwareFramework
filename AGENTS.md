@@ -21,7 +21,7 @@ Place new functionality accordingly: host-side concerns in DSF, motion and real-
 
 ## Build
 
-The user-facing scripts are in `scripts/`, one per task: `list.py`, `build.py`, `deploy.py`, `test.py`, `lint.py`, `clean.py`, `size.py`, `codegen.py` and `doctor.py`, plus `migrate.py`, `submodule.py`, `remote_control.py` and `flash_bootloader.py`. Each takes `--help`. Their shared code is in `scripts/common/`, and tools that CMake, CI or the devcontainer run, not people, are in `scripts/internal/`. Those that act on builds take the same targets: a DSF project (`DuetControlServer`, `DuetRealtimeCore`, ...), a firmware board, named by its CMake preset (`Duet3Firmware_EXP3HC`, `DuetCANMaster_MB6HC`; a `-debug` suffix names its Debug build), or a group: `dsf`, `firmware`, or a firmware project in full or as `canmaster`, `rrf`, `d3e`, `bootloader` or `iap`. `scripts/list.py` lists them. Builds are Release unless `--debug` is given.
+The user-facing scripts are in `scripts/`, one per task: `list.py`, `build.py`, `deploy.py`, `test.py`, `lint.py`, `clean.py`, `size.py`, `codegen.py` and `doctor.py`, plus `migrate.py`, `submodule.py`, `worktree.py`, `remote_control.py` and `flash_bootloader.py`. Each takes `--help`. Their shared code is in `scripts/common/`, and tools that CMake, CI or the devcontainer run, not people, are in `scripts/internal/`. Those that act on builds take the same targets: a DSF project (`DuetControlServer`, `DuetRealtimeCore`, ...), a firmware board, named by its CMake preset (`Duet3Firmware_EXP3HC`, `DuetCANMaster_MB6HC`; a `-debug` suffix names its Debug build), or a group: `dsf`, `firmware`, or a firmware project in full or as `canmaster`, `rrf`, `d3e`, `bootloader` or `iap`. `scripts/list.py` lists them. Builds are Release unless `--debug` is given.
 
 ```bash
 scripts/build.py dsf                                            # every DSF project, each into its own bin/<config>/<tfm>/<arch>/publish
@@ -34,7 +34,7 @@ scripts/deploy.py -H <pi> d3e --build                           # build and flas
 
 Prefer `scripts/build.py` over `dotnet build` on a single project: it cross-compiles `libduet_realtime_core.so` for aarch64, which DuetControlServer P/Invokes into and cannot run without. `deploy.py --local` fails in the devcontainer.
 
-A fresh clone or new git worktree needs the native submodule before the native build or system tests will work, and the rest of the submodules for the firmware; `scripts/doctor.py` checks for both:
+A fresh clone needs the native submodule before the native build or system tests will work, and the rest of the submodules for the firmware; `scripts/doctor.py` checks for both, and `scripts/worktree.py add` has already done this in a worktree it added:
 
 ```bash
 git submodule update --init lib/RRFLibraries

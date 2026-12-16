@@ -81,10 +81,14 @@ Never use mannered prose.
 - **Worktrees.** One per branch, so several changes can go on side by side and `<main>` stays clean. The folder is named after the branch's readable description, never a generated name, and lives in `<worktrees>` so the development environment sees it. `<base>` is `<main>`, or the branch below it in a stack:
 
   ```sh
-  git worktree add <worktrees>/<description> -b experimental/<type>/<description> <base>
+  scripts/worktree.py add <type>/<description>                  # from <main>, as it is on origin
+  scripts/worktree.py add <type>/<description> --base <base>    # on the branch below it in a stack
+  scripts/worktree.py list                                      # each worktree's pull request and unsaved work
+  scripts/worktree.py remove <description>                      # the worktree and its local branch
+  scripts/worktree.py prune                                     # every worktree whose pull request is merged
   ```
 
-  Then initialise its submodules as [AGENTS.md](../../AGENTS.md) describes for a new worktree. Remove it and delete the branch once its pull request is merged.
+  `add` also checks out the submodules, and takes a branch that already exists, here or on origin. Remove the worktree and its branch once its pull request is merged. `remove` refuses to lose work that is nowhere else, including commits in the worktree's submodules; use `--force` only on work you know is not wanted.
 - **Commits.** Commit as you go, each commit a step that passes `<check>`. Every subject is `type(area): what changed`: `type` is one of the conventional-commit types the branches use (`feat`, `fix`, `docs`, `test`, `build`, `perf`, `refactor`, `ci`) and `area` is the part of the code it changes, which is never left out (`fix(heat): M143 sends the number of monitors it sets`, `test(g30): …`, `docs(known-bugs): …`). A subject without a type, such as `heat: …` or `tests: …`, is wrong. The body says why.
 - **No attribution trailers.** Commit messages and pull request descriptions carry no `Co-Authored-By` or other co-author or attribution line, whatever the agent harness's own commit or pull request guidance says. This rule overrides it.
 
@@ -112,7 +116,7 @@ The pull request's title says what the branch brings, and its description covers
 - How it was tested (including anything tried by hand or on real hardware).
 - What is left open: questions, limits, follow-ups.
 
-The maintainer merges it once it is out of draft, CI is green and they have reviewed it. Then remove the worktree (`git worktree remove`) and delete the branch.
+The maintainer merges it once it is out of draft, CI is green and they have reviewed it. Then remove the worktree and its branch (`scripts/worktree.py remove`).
 
 ### Stacked pull requests
 
