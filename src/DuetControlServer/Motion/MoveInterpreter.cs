@@ -198,10 +198,11 @@ internal sealed class MoveInterpreter(
 
             // An axis the machine does not know the position of cannot be moved to a coordinate,
             // because there is no coordinate system to move it in. M564 decides whether that is
-            // refused outright, and the geometry widens the set where its axes are coupled
+            // refused outright, and the geometry widens the set where its axes are coupled. The axes
+            // checked are the ones the move really drives, so on an IDEX machine an X move checks
+            // the axis the tool maps X to, as RepRapFirmware's realAxesMoving does
             // This might throw a GCodeException
-            // TODO use tool axis mapping to get the actual axes to move
-            CheckEnoughAxesHomed(axesMentioned, numAxes); // TODO if doingManualBedProbe then skip this check
+            CheckEnoughAxesHomed(ToolTransform.AxesPositionedBy(tool, model.Move, axesMentioned), numAxes); // TODO if doingManualBedProbe then skip this check
         }
         else
         {
@@ -768,12 +769,12 @@ internal sealed class MoveInterpreter(
     /// <summary>
     /// Refuse a move that would touch an axis whose position is not known
     /// </summary>
-    /// <param name="axesMentioned">Axes the code names, as a bitmap</param>
+    /// <param name="axesMoving">Axes the move drives, as a bitmap</param>
     /// <param name="numAxes">Number of axes to consider</param>
     /// <exception cref="GCodeException">The move must not run</exception>
     /// <remarks>
     /// <para>
-    /// Ported from <c>GCodes::CheckEnoughAxesHomed</c>. M564 S0 allows moving an unhomed axis, which
+    /// Ported from <c>GCodes::CheckEnoughAxesHomed</c>. M564 H0 allows moving an unhomed axis, which
     /// is what makes a homing macro's own moves possible; the geometry gets to add to the set anyway,
     /// because on a delta or a SCARA the axes are not independently positioned and a coordinate in one
     /// of them means nothing until all of them are known.
@@ -783,14 +784,29 @@ internal sealed class MoveInterpreter(
     /// nothing to be unsure of
     /// </para>
     /// </remarks>
-    public void CheckEnoughAxesHomed(uint axesMentioned, int numAxes)
+    public void CheckEnoughAxesHomed(uint axesMoving, int numAxes)
+        => CheckEnoughAxesHomed(Parameters.Geometry, model.Move, axesMoving, numAxes);
+
+    /// <summary>
+    /// Refuse to move the given axes while one the geometry needs homed is not
+    /// </summary>
+    /// <param name="geometry">The machine's geometry</param>
+    /// <param name="move">The move model, read for the M564 H setting and the axes' homed flags</param>
+    /// <param name="axesMoving">Axes that would move, as a bitmap</param>
+    /// <param name="numAxes">Number of axes to consider</param>
+    /// <exception cref="GCodeException">An axis that has to be homed first is not</exception>
+    /// <remarks>
+    /// For the codes other than moves that RepRapFirmware also checks with <c>CheckEnoughAxesHomed</c>,
+    /// such as relative babystepping (M290), so that they refuse in the same words
+    /// </remarks>
+    public static void CheckEnoughAxesHomed(KinematicsEngine geometry, Move move, uint axesMoving, int numAxes)
     {
-        uint mustBeHomed = Parameters.Geometry.MustBeHomedAxes(axesMentioned, model.Move.NoMovesBeforeHoming);
+        uint mustBeHomed = geometry.MustBeHomedAxes(axesMoving, move.NoMovesBeforeHoming);
 
         uint unhomed = 0;
-        for (int axis = 0; axis < numAxes && axis < MotionLimits.MaxAxes; axis++)
+        for (int axis = 0; axis < numAxes && axis < move.Axes.Count && axis < MotionLimits.MaxAxes; axis++)
         {
-            if ((mustBeHomed & (1u << axis)) != 0 && !model.Move.Axes[axis].Homed)
+            if ((mustBeHomed & (1u << axis)) != 0 && !move.Axes[axis].Homed)
             {
                 unhomed |= 1u << axis;
             }
@@ -802,11 +818,11 @@ internal sealed class MoveInterpreter(
         }
 
         StringBuilder letters = new();
-        for (int axis = 0; axis < numAxes && axis < MotionLimits.MaxAxes; axis++)
+        for (int axis = 0; axis < numAxes && axis < move.Axes.Count && axis < MotionLimits.MaxAxes; axis++)
         {
             if ((unhomed & (1u << axis)) != 0)
             {
-                letters.Append(model.Move.Axes[axis].Letter);
+                letters.Append(move.Axes[axis].Letter);
             }
         }
         throw new GCodeException($"Insufficient axes homed ({letters})");
@@ -832,7 +848,8 @@ internal sealed class MoveInterpreter(
     /// <para>
     /// Whether an unreachable target is an error or is quietly clamped depends on how it was asked
     /// for. An absolute move names a place, and moving somewhere else instead would be wrong; a
-    /// relative move names a direction, so going as far as the machine can is the sensible reading.
+    /// relative move names a direction, so going as far as the machine can is the sensible reading,
+    /// unless M564 R0 asks for it to be refused like an absolute one.
     /// </para>
     /// <para>
     /// The last resort is for a target that is reachable by a path other than a straight line, which
@@ -867,7 +884,7 @@ internal sealed class MoveInterpreter(
 
         if (result is LimitPositionResult.Adjusted or LimitPositionResult.AdjustedAndIntermediateUnreachable)
         {
-            if (!axesRelative)
+            if (!axesRelative || !model.Move.LimitAxesRelative)
             {
                 throw new GCodeException("Target position not reachable");
             }

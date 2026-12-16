@@ -2498,6 +2498,25 @@ internal partial class MCodeHandler
                 return new Message(MessageType.Error, AxisIndices.NoAxisMessage("Z"));
             }
 
+            // A relative babystep moves an axis on from where it is, which means nothing until the axis
+            // is homed, so RepRapFirmware refuses it then, as it does a move (GCodes2.cpp case 290). An
+            // absolute one only records the offset. Checked before anything changes
+            if (!absolute)
+            {
+                uint axesMentioned = 0;
+                for (int index = 0; index < move.Axes.Count && index < Motion.Native.MotionLimits.MaxAxes; index++)
+                {
+                    if (code.HasParameter(move.Axes[index].Letter) || (index == zAxis && code.HasParameter('S')))
+                    {
+                        axesMentioned |= 1u << index;
+                    }
+                }
+                if (axesMentioned != 0)
+                {
+                    MoveInterpreter.CheckEnoughAxesHomed(planner.Parameters.Geometry, move, axesMentioned, move.Axes.Count);
+                }
+            }
+
             for (int index = 0; index < move.Axes.Count; index++)
             {
                 Axis axis = move.Axes[index];
@@ -2634,15 +2653,21 @@ internal partial class MCodeHandler
     }
 
     /// <summary>
-    /// M564: whether moves are limited to the axis travel and whether they are allowed before homing
+    /// M564: whether moves are limited to the axis travel, whether a relative move past a limit is
+    /// clamped or refused, and whether moves are allowed before homing
     /// </summary>
     /// <param name="code">The code</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>The result</returns>
+    /// <remarks>
+    /// Ported from <c>GCodes2.cpp</c> case 564, which only sets the three flags. The move interpreter
+    /// reads them from the object model as it builds each move, so nothing is pushed to the planner:
+    /// reconfiguring it here would recalculate its end points while moves are still running, and
+    /// M564 does not wait for standstill any more than RepRapFirmware's does
+    /// </remarks>
     private async ValueTask<Message> HandleMovementLimitsAsync(Commands.Code code, CancellationToken cancellationToken)
     {
         bool seen = false;
-        string? report = null;
 
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
@@ -2658,21 +2683,23 @@ internal partial class MCodeHandler
                 move.NoMovesBeforeHoming = noMovesBeforeHoming > 0;
                 seen = true;
             }
+            if (code.TryGetInt('R', out int limitAxesRelative))
+            {
+                move.LimitAxesRelative = limitAxesRelative > 0;
+                seen = true;
+            }
 
             if (!seen)
             {
-                report = string.Format("Movement outside the bed is {0}permitted, movement before homing is {1}permitted",
-                                       move.LimitAxes ? "not " : string.Empty,
-                                       move.NoMovesBeforeHoming ? "not " : string.Empty);
+                return new Message(MessageType.Success, string.Format(
+                    "Movement outside the bed is {0}permitted, movement before homing is {1}permitted, relative moves are {2}clamped to the axis limits",
+                    move.LimitAxes ? "not " : string.Empty,
+                    move.NoMovesBeforeHoming ? "not " : string.Empty,
+                    move.LimitAxesRelative ? string.Empty : "not "));
             }
         }
 
-        if (!seen)
-        {
-            return new Message(MessageType.Success, report!);
-        }
-
-        return await planner.ReconfigureAsync(cancellationToken) ? new Message() : MotionConfigRejected;
+        return new Message();
     }
 
     /// <summary>

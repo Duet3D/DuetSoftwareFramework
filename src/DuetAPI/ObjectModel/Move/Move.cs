@@ -150,6 +150,19 @@ public partial class Move : ModelObject, IStaticModelObject
     private bool _limitAxes = true;
 
     /// <summary>
+    /// Clamp a relative move that would leave the axis limits to them, instead of refusing it (M564 R)
+    /// </summary>
+    /// <remarks>
+    /// Applies only while <see cref="LimitAxes"/> is set. An absolute move past a limit is always refused
+    /// </remarks>
+    public bool LimitAxesRelative
+    {
+        get => _limitAxesRelative;
+        set => SetPropertyValue(ref _limitAxesRelative, value);
+    }
+    private bool _limitAxesRelative = true;
+
+    /// <summary>
     /// Indicates if standard moves are forbidden if the corresponding axis is not homed
     /// </summary>
     public bool NoMovesBeforeHoming
