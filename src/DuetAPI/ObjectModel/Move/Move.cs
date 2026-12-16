@@ -66,7 +66,7 @@ public partial class Move : ModelObject, IStaticModelObject
     /// <summary>
     /// List of configured keep-out zones
     /// </summary>
-    public StaticModelCollection<KeepoutZone> Keepout { get; } = [];
+    public StaticModelCollection<KeepoutZone?> Keepout { get; } = [];
 
     /// <summary>
     /// Configured kinematics options

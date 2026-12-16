@@ -47,7 +47,7 @@ public partial class DirectDisplayScreen : ModelObject, IDynamicModelObject
         get => _spiFreq;
         set => SetPropertyValue(ref _spiFreq, value);
     }
-    private int _spiFreq;
+    private int _spiFreq = 2000000;
 
     /// <summary>
     /// Width of the display screen in pixels

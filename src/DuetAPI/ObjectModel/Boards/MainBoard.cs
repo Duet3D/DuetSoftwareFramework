@@ -1,3 +1,5 @@
+using System;
+
 namespace DuetAPI.ObjectModel;
 
 /// <summary>
@@ -50,6 +52,7 @@ public partial class MainBoard : Board
     /// <summary>
     /// Maximum number of heaters this board can control
     /// </summary>
+    [Obsolete("use limits.heaters instead")]
     [Verbose]
     public int MaxHeaters
     {
