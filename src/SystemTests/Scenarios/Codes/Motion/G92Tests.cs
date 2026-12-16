@@ -207,12 +207,6 @@ public class G92Tests : BenchFixture
         });
     }
 
-    /// <summary>Steps per degree of <see cref="RotaryA"/></summary>
-    private const float AStepsPerDegree = 10.0f;
-
-    /// <summary>A rotary A axis on <see cref="Machines.DriverBoard"/>'s Z driver</summary>
-    private static readonly ConfigPart RotaryA = Invariant($"M584 A{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)}\nM92 A{AStepsPerDegree}");
-
     /// <summary>Under G20 a rotary axis' position stays in degrees, as a move takes it</summary>
     /// <remarks>
     /// RRF converts every axis' G92 value from inches under G20
@@ -226,7 +220,7 @@ public class G92Tests : BenchFixture
     [RrfDifference]
     public async Task G92TakesARotaryAxisInDegreesUnderG20()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xye, RotaryA);
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.RotaryA);
         int aAxis = await bench.Host.ReadModelAsync(model => model.Move.Axes.ToList().FindIndex(axis => axis.Letter == 'A'));
 
         await bench.Host.ExecuteCodeAsync("G20");
@@ -235,7 +229,7 @@ public class G92Tests : BenchFixture
         Assert.Multiple(async () =>
         {
             Assert.That(await UserPositionAsync(bench, aAxis), Is.EqualTo(1.0f).Within(1e-3f), "G92 A1 in inches is A1°");
-            Assert.That(await StepsAsync(bench, aAxis, AStepsPerDegree), Is.EqualTo(AStepsPerDegree), "A's stepPos is one degree's");
+            Assert.That(await StepsAsync(bench, aAxis, Machines.AStepsPerDegree), Is.EqualTo(Machines.AStepsPerDegree), "A's stepPos is one degree's");
         });
     }
 

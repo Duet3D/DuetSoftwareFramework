@@ -23,10 +23,13 @@ internal static class Machines
     public const byte DriverBoard = 1;
 
     /// <summary>The driver of <see cref="DriverBoard"/> each drive is on, whichever of them a machine has</summary>
-    public const byte XDriver = 0, YDriver = 1, ZDriver = 2, EDriver = 3;
+    public const byte XDriver = 0, YDriver = 1, ZDriver = 2, EDriver = 3, ADriver = 4;
 
     /// <summary>Steps per mm of the drives (M92)</summary>
     public const float XyStepsPerMm = 80.0f, ZStepsPerMm = 400.0f, EStepsPerMm = 420.0f;
+
+    /// <summary>Steps per degree of <see cref="RotaryA"/> (M92)</summary>
+    public const float AStepsPerDegree = 10.0f;
 
     /// <summary>Acceleration limits, mm/s² (M201)</summary>
     public const float XyAcceleration = 500.0f, ZAcceleration = 100.0f, EAcceleration = 250.0f;
@@ -106,6 +109,9 @@ internal static class Machines
         M302 P1
         M564 H0 S0
         """), "X0 Y0 Z0");
+
+    /// <summary>A rotary A axis, added to any of the machines</summary>
+    public static readonly ConfigPart RotaryA = Invariant($"M584 A{On(ADriver)}\nM92 A{AStepsPerDegree}");
 
     /// <summary>Segments per second <see cref="Segmented"/> asks for (M669 S)</summary>
     public const float SegmentsPerSecond = 100.0f;
