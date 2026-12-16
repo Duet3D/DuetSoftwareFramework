@@ -23,12 +23,17 @@ public sealed class ProbeTaps
     /// Whether an uncounted fast tap comes first, which RepRapFirmware does when the second probing
     /// speed is slower than the first
     /// </param>
-    public ProbeTaps(int maxTaps, float tolerance, bool fastThenSlow)
+    /// <param name="heightOffset">G30 H, taken off the height each tap measures but not off where the head lifts to</param>
+    public ProbeTaps(int maxTaps, float tolerance, bool fastThenSlow, float heightOffset = 0.0f)
     {
         MaxTaps = maxTaps;
         Tolerance = tolerance;
         TapsDone = fastThenSlow ? -1 : 0;
+        _heightOffset = heightOffset;
     }
+
+    /// <summary>G30 H</summary>
+    private readonly float _heightOffset;
 
     /// <summary>Most taps to make</summary>
     public int MaxTaps { get; }
@@ -71,7 +76,7 @@ public sealed class ProbeTaps
     /// </summary>
     public float Zero { get; private set; }
 
-    /// <summary>Height error of the last tap whatever counted it, measured as <see cref="HeightError"/> is</summary>
+    /// <summary>Height error of the last tap whatever counted it, without the height offset taken off</summary>
     private float _lastHeightError;
 
     /// <summary>Which of the probe's speeds and dive heights the next tap uses: 0 for the fast tap, 1 for the rest</summary>
@@ -101,8 +106,8 @@ public sealed class ProbeTaps
         _lastHeightError = heightError;
         if (TapsDone > 0)
         {
-            HeightError = heightError;
-            HeightErrorSum += heightError;
+            HeightError = heightError - _heightOffset;
+            HeightErrorSum += HeightError;
         }
     }
 

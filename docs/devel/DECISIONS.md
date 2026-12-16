@@ -658,3 +658,60 @@ With fast-then-slow probing (`M558 F` with a second speed lower than the first),
 - **(c)** Keep RRF's behaviour.
 
 Decision: (a) and (b), for plain `G30` and `G30 S-1`, `S-2` and `S-3`, which measure from where the bed was found as decision 36 has them lift. `G30 P` has no fast tap, and it and `G29` dive as RRF does. [GCodeHandler.FastTapNeededAsync](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L216) and [ProbeTaps.LowestDive](../../src/DuetControlServer/Motion/ProbeTaps.cs#L184) implement it; [G30Tests.FastThenSlowProbingSkipsTheFastTapBelowWhereTheSlowTapsStart](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs), [G30Tests.TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) and [G30Tests.G30S1TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, small, and not fragile. Reported as part of [RepRapFirmware#1364](https://github.com/Duet3D/RepRapFirmware/issues/1364).
+
+## 38. RRF's G30 H lowers the lift between taps by H
+
+`G30 H` is a height correction. RRF takes it off every tap's stopped height ([GCodes4.cpp#L1438-L1443](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1438-L1443)), and between taps it lifts to `GetStartingHeight` with that height error ([GCodes4.cpp#L1489](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1489)), so the head rises H less than the second dive height above where the probe stopped. With H above the second dive height, the "lift" drives the triggered probe further into the bed. This affects every `G30` with H that taps more than once: plain `G30`, `G30 P`, and `G30 S-1`, `S-2` and `S-3`, which DSF taps as a plain `G30` does (decision 35). When this was found in review, DSF lifted as RRF does ([ProbeTaps.LiftHeight](../../src/DuetControlServer/Motion/ProbeTaps.cs#L179)).
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-h-lift.yaml`). The first tap triggers 15 mm down and sets Z to the trigger height, 1. The probe clears during the 1 mm lift, and the second tap triggers 0.46 mm after it starts:
+
+```yaml
+name: g30 h lift
+stacks: [rrf, dsf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:50
+  M558 K0 P8 C"1.io2.in" H5:1 F600 T1200 A3 S0.01
+  G31 K0 P500 X0 Y0 Z1
+steps:
+  - code: G90
+  - code: G92 X0 Y0 Z30
+  - note: the first tap triggers 15 mm down and sets Z to the trigger height, 1; the probe clears during the 1 mm lift and the second tap triggers soon after it starts
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 6300 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6600 } }
+  - code: G30 H2
+    timeout: 30s
+  - code: M400
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+```
+
+RRF's second tap stops at Z 1.54, records a stopped height of 1.54 − 2 = −0.46, and then moves 400 steps (1 mm) down to Z 0.54 with the probe still triggered. The third tap then finds it already triggered:
+
+```
+    3.520000 > G30 H2
+    3.522000 CAN 0->1 MovementLinearShaped {... Z steps -33600 ...}
+    5.097001 INPUT 1.io2.in high (scripted)
+    5.098000 CAN 0->1 StopMovement {"WhichDrives":4}
+    5.160000 CAN 0->1 MovementLinearShaped {... Z steps 400 ...}
+    5.297570 INPUT 1.io2.in low (scripted)
+    5.354000 CAN 0->1 MovementLinearShaped {... Z steps -22400 ...}
+    5.475001 INPUT 1.io2.in high (scripted)
+    5.476000 CAN 0->1 StopMovement {"WhichDrives":4}
+    5.538000 CAN 0->1 MovementLinearShaped {... Z steps -400 ...}
+    5.760000 < error: G30: probe already triggered before probing move started
+    5.840000 OM sensors.probes[0].lastStopHeight: 0 -> -0.460
+    6.120000 < 0.540
+```
+
+Options:
+
+- **(a)** Take H off the height each tap measures, which is what is reported, applied or used to set the datum, but not off where the head lifts to. Every lift between taps then rises by the second dive height, as without H.
+- **(b)** Keep RRF's behaviour.
+
+Decision: (a), asked for in the review of the `G30` port. [ProbeTaps](../../src/DuetControlServer/Motion/ProbeTaps.cs) takes H and keeps each tap's height error without it for the lifts. [ProbeTapsTests.TheHeightOffsetIsTakenOffTheReadingButNotTheLift](../../src/UnitTests/Motion/ProbeTapsTests.cs) and [G30Tests.G30HIsNotTakenOffTheLiftBetweenTaps](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. On the same bench, DSF's second tap now lifts 400 steps up, to Z 2.54. Implemented, small, and not fragile. Not yet reported to RepRapFirmware.
+

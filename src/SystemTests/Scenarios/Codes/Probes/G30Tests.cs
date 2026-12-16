@@ -706,6 +706,46 @@ public class G30Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// A G30 with H lifts between taps the second dive height above where the probe stopped, as without H, while H still
+    /// moves the datum through the later taps
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware takes H off every later tap's height error
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1438-L1443">probingAtPoint4</see>)
+    /// and lifts to <c>GetStartingHeight</c> with that error
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1489">probingAtPoint4a</see>),
+    /// so it lifts H less than the second dive height. With H above the second dive height, as here, the "lift" drives
+    /// the triggered probe H minus the second dive height into the bed. DSF takes H off the reading only (decision 38,
+    /// rrf-differences.md section 5.2)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task G30HIsNotTakenOffTheLiftBetweenTaps()
+    {
+        const float h = 2.0f, secondDive = 1.0f;
+        await using Bench bench = await StartBenchAsync(
+            Invariant($"{ProbeLine} H{DiveHeight}:{secondDive} F{ProbeSpeed} T{TravelSpeed} A3 S0.01\nG31 K0 Z{TriggerHeight} P500"));
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{StartHeight}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, Invariant($"G30 H{h}"), Bed);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        int lift = (int)(secondDive * ZStepsPerMm);
+        const double expected = StartHeight + h;
+        (double user, _) = await SettledZAsync(bench, expected);
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(MovesSince(bench, before).Select(move => StepsOf(move, ZDriver)),
+                        Is.EqualTo(new[] { DiveSteps, lift, -2 * lift, lift, -2 * lift, LiftSteps }),
+                        "the first tap sets the datum, the second reads -H and does not agree with it, the third agrees with the second, and every lift goes up");
+            Assert.That(user, Is.EqualTo(expected).Within(1e-3), "the accepted error of -H is taken off Z");
+        });
+    }
+
     /// <summary>A G30 S-1 whose probe never triggers lifts back to the start height, as a plain G30 does</summary>
     /// <remarks>
     /// RepRapFirmware sends S-1 from probingAtPoint4 straight to probingAtPoint7 with no lift, whatever the tap's

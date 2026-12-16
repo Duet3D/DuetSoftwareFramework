@@ -133,7 +133,8 @@ internal sealed partial class GCodeHandler
 
         // A G30 P point never starts with a fast tap (RRF's probingAtPoint1)
         ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance,
-                             pointIndex < 0 && settings.FastThenSlow && await FastTapNeededAsync(settings, cancellationToken));
+                             pointIndex < 0 && settings.FastThenSlow && await FastTapNeededAsync(settings, cancellationToken),
+                             heightOffset);
 
         // A BLTouch is deployed before every tap instead
         if (!settings.IsBLTouch)
@@ -445,7 +446,7 @@ internal sealed partial class GCodeHandler
     /// </summary>
     /// <param name="IsGrid">Whether the point is a G29 grid point, whose dive is measured from Z0 and which stops at a tap that does not trigger</param>
     /// <param name="SetsDatum">Whether the first tap sets the Z datum (G30 without P or S)</param>
-    /// <param name="HeightOffset">G30 H, taken off every stopped height</param>
+    /// <param name="HeightOffset">G30 H, taken off every stopped height the probe records</param>
     /// <param name="PointIndex">The G30 P point, or −1</param>
     private readonly record struct PointProbe(bool IsGrid, bool SetsDatum, float HeightOffset, int PointIndex)
     {
@@ -555,8 +556,8 @@ internal sealed partial class GCodeHandler
             }
             else
             {
-                float stopped = await GetMachineZAsync(settings.ZAxis, cancellationToken) - point.HeightOffset;
-                await RecordStoppedHeightAsync(probeNumber, stopped, cancellationToken);
+                float stopped = await GetMachineZAsync(settings.ZAxis, cancellationToken);
+                await RecordStoppedHeightAsync(probeNumber, stopped - point.HeightOffset, cancellationToken);
                 taps.Triggered(stopped - settings.TriggerHeight);
             }
 

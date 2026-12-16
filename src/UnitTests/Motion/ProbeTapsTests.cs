@@ -201,6 +201,26 @@ public class ProbeTapsTests
         });
     }
 
+    /// <summary>G30 H is taken off the height the taps measure, not off where the probe stopped, so the lifts ignore it</summary>
+    [Test]
+    public void TheHeightOffsetIsTakenOffTheReadingButNotTheLift()
+    {
+        const float heightOffset = 2.0f, trigger = 1.0f;
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.01f, fastThenSlow: false, heightOffset);
+        Tap(taps, 0.0f);
+        taps.DatumSet();
+        taps.NextTap();
+        Tap(taps, 0.5f);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.AcceptReading, Is.False);
+            Assert.That(taps.HeightError, Is.EqualTo(0.5f - heightOffset).Within(1e-6f), "the reading has H taken off");
+            Assert.That(taps.LiftHeight([5.0f, 1.0f], trigger), Is.EqualTo(0.5f + 1.0f + trigger).Within(1e-6f),
+                        "the second dive height above where the probe stopped");
+        });
+    }
+
     [Test]
     public void AFailedTapAfterTheBedIsFoundLiftsFromTheBed()
     {
