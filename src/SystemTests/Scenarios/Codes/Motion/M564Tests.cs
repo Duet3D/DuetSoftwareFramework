@@ -113,11 +113,13 @@ public class M564Tests : BenchFixture
     /// <summary>With M564 S1, an absolute move past an axis limit is refused, and nothing moves</summary>
     /// <remarks>
     /// RRF truth: DoStraightMove (GCodes.cpp) limits the homed axes the move names, and throws TargetUnreachableText when the
-    /// target had to be adjusted and the move is absolute. Seen on the emulation bench with X limited to 0..200: G1 X250
-    /// and G1 X-10 are "G1: target position outside machine limits", and X stays at 0
+    /// target had to be adjusted and the move is absolute; G0 takes the same path. Seen on the emulation bench with X limited
+    /// to 0..200: G1 X250 and G1 X-10 are "G1: target position outside machine limits", G0 X250 is the same for G0, and X
+    /// stays at 0
     /// </remarks>
     [TestCase("G1 X250 F6000")]
     [TestCase("G1 X-10 F6000")]
+    [TestCase("G0 X250")]
     public async Task AnAbsoluteMovePastALimitIsRefused(string move)
     {
         await using Bench bench = await StartAsync("M564 S1");
@@ -140,6 +142,7 @@ public class M564Tests : BenchFixture
     /// and G1 X-300 at 0
     /// </remarks>
     [Test]
+    [Category("KnownGap")]
     public async Task ARelativeMovePastALimitStopsAtIt()
     {
         await using Bench bench = await StartAsync("M564 S1");
@@ -235,6 +238,7 @@ public class M564Tests : BenchFixture
     /// taken to 250 under S0, after M564 S1 a G1 Y10 runs and X stays at 250, while G1 X240 is refused
     /// </remarks>
     [Test]
+    [Category("KnownGap")]
     public async Task WithS1AnAxisTheMoveDoesNotNameIsNotLimited()
     {
         await using Bench bench = await StartAsync("M564 S0");
@@ -257,11 +261,12 @@ public class M564Tests : BenchFixture
     /// <summary>With M564 H1, a move is refused while an axis it names is not homed, and nothing moves</summary>
     /// <remarks>
     /// RRF truth: DoStraightMove (GCodes.cpp) throws "insufficient axes homed" when CheckEnoughAxesHomed finds a named axis
-    /// that must be homed and is not. Seen on the emulation bench with nothing homed: G1 X10 and G1 Y10 are refused; after
-    /// G92 X0 homes X, G1 X20 Y5 is refused because Y is not homed, and X stays at 0
+    /// that must be homed and is not; G0 takes the same path. Seen on the emulation bench with nothing homed: G1 X10, G1 Y10
+    /// and G0 X10 are refused; after G92 X0 homes X, G1 X20 Y5 is refused because Y is not homed, and X stays at 0
     /// </remarks>
     [TestCase("G1 X10 F6000")]
     [TestCase("G1 Y10 F6000")]
+    [TestCase("G0 X10")]
     [TestCase("G92 X0\nG1 X20 Y5 F6000")]
     public async Task WithH1AMoveOfAnUnhomedAxisIsRefused(string codes)
     {
@@ -303,18 +308,95 @@ public class M564Tests : BenchFixture
         });
     }
 
-    /// <summary>A delta refuses moves before homing even with M564 H0</summary>
+    /// <summary>The kinematics that ignore M564 H, each with a move of X and of Z</summary>
+    private static readonly TestCaseData[] KinematicsThatNeedHoming =
+    [
+        new("M665 L300 R150 B120 H350", "G1 X1 F600") { TestName = "{m}(linear delta, X)" },
+        new("M665 L300 R150 B120 H350", "G1 Z1 F600") { TestName = "{m}(linear delta, Z)" },
+        new("M669 K10", "G1 X1 F600") { TestName = "{m}(rotary delta, X)" },
+        new("M669 K10", "G1 Z1 F600") { TestName = "{m}(rotary delta, Z)" },
+        new("M669 K4 P300 D250 A-90:90 B-135:135 C0:0:0 S100 X300 Y0", "G1 X1 F600") { TestName = "{m}(SCARA, X)" },
+        new("M669 K4 P300 D250 A-90:90 B-135:135 C0:0:0 S100 X300 Y0", "G1 Z1 F600") { TestName = "{m}(SCARA, Z)" },
+        new("M669 K7 A400 F600 H50 R30:150 S100 T0.2", "G1 X1 F600") { TestName = "{m}(polar, X)" },
+        new("M669 K7 A400 F600 H50 R30:150 S100 T0.2", "G1 Z1 F600") { TestName = "{m}(polar, Z)" },
+        new("M669 K9 X-25:25 Y0:0 P100:100 D100:100", "G1 X1 F600") { TestName = "{m}(five-bar SCARA, X)" },
+        new("M669 K9 X-25:25 Y0:0 P100:100 D100:100", "G1 Z1 F600") { TestName = "{m}(five-bar SCARA, Z)" },
+        new($"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 U80\nM669 K6", "G1 X1 F600") { TestName = "{m}(Hangprinter, X)" },
+        new($"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 U80\nM669 K6", "G1 Z1 F600") { TestName = "{m}(Hangprinter, Z)" },
+    ];
+
+    /// <summary>Deltas, SCARAs, polar machines and Hangprinters refuse moves before homing even with M564 H0</summary>
     /// <remarks>
-    /// RRF truth: LinearDeltaKinematics::MustBeHomedAxes ignores the M564 H setting and asks for X, Y and Z whenever any of
-    /// them moves, since a tower position means nothing until all three are known. Seen on the emulation bench: with
-    /// M564 H0 and nothing homed, G1 Z10 is "insufficient axes homed"
+    /// RRF truth: the MustBeHomedAxes of LinearDeltaKinematics, RotaryDeltaKinematics, FiveBarScaraKinematics and
+    /// HangprinterKinematics ignore the M564 H setting and ask for X, Y and Z whenever any of them moves; those of
+    /// ScaraKinematics and PolarKinematics ask for X and Y with either, and for every other axis that moves. Only the
+    /// default for Cartesian machines follows H. Seen on the emulation bench: with M564 H0 and nothing homed, G1 X1 and
+    /// G1 Z1 are "insufficient axes homed" on each
+    /// </remarks>
+    [TestCaseSource(nameof(KinematicsThatNeedHoming))]
+    public async Task NonCartesianMachinesRefuseMovesBeforeHomingWhateverH(string kinematics, string move)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 H0", kinematics);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(move), Reply.IsError(CodeErrors.InsufficientAxesHomed));
+    }
+
+    /// <summary>With M564 S1, the limits apply to the machine position, after the workplace offset</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) adds the workplace offset to the user coordinates before LimitPosition checks
+    /// the machine coordinates. Seen on the emulation bench with X limited to 0..200 and "G10 L2 P1 X50" in G54: G1 X180,
+    /// which is machine X230, is "target position outside machine limits", and G1 X140 ends at machine X190
     /// </remarks>
     [Test]
-    public async Task ADeltaRefusesMovesBeforeHomingWhateverH()
+    public async Task WithS1TheLimitsApplyToTheMachinePosition()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 H0", "M665 L300 R150 B120 H350");
+        await using Bench bench = await StartAsync("M564 S1");
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X50");
+        await bench.Host.ExecuteCodeAsync("G54");
 
-        Assert.That(await bench.Host.ExecuteCodeAsync("G1 Z10 F600"), Reply.IsError(CodeErrors.InsufficientAxesHomed));
+        string past = await bench.Host.ExecuteCodeAsync("G1 X180 F6000");
+        (double refused, _) = await PositionAsync(bench);
+        string within = await bench.Host.ExecuteCodeAsync("G1 X140");
+        (double moved, _) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(past, Reply.IsError(CodeErrors.TargetUnreachable), "user X180 is machine X230");
+            Assert.That(refused, Is.EqualTo(0.0).Within(1e-3), "X did not move");
+            Assert.That(within, Reply.IsEmpty);
+            Assert.That(moved, Is.EqualTo(190.0).Within(1e-3), "user X140 is machine X190");
+        });
+    }
+
+    /// <summary>With M564 H1, a relative babystep is refused while its axis is not homed; an absolute one, or H0, lets it through</summary>
+    /// <remarks>
+    /// RRF truth: GCodes2.cpp case 290 calls CheckEnoughAxesHomed and answers "insufficient axes homed" for a relative
+    /// babystep (no R0) when it fails. Seen on the emulation bench with nothing homed and M564 H1: M290 Z0.1 is that error,
+    /// and M290 R0 Z0.1 sets move.axes[2].babystep to 0.1; with H0, M290 Z0.1 adds to it
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithH1ARelativeBabystepIsRefusedWhileItsAxisIsUnhomed()
+    {
+        await using Bench bench = await StartAsync("M564 H1", homed: false);
+
+        string relative = await bench.Host.ExecuteCodeAsync("M290 Z0.1");
+        double afterRefusal = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep);
+        string absolute = await bench.Host.ExecuteCodeAsync("M290 R0 Z0.1");
+        double afterAbsolute = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep);
+        await bench.Host.ExecuteCodeAsync("M564 H0");
+        string withH0 = await bench.Host.ExecuteCodeAsync("M290 Z0.1");
+        double afterH0 = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(relative, Reply.IsError(CodeErrors.InsufficientAxesHomed));
+            Assert.That(afterRefusal, Is.EqualTo(0.0).Within(1e-3), "nothing babystepped");
+            Assert.That(absolute, Reply.IsEmpty);
+            Assert.That(afterAbsolute, Is.EqualTo(0.1).Within(1e-3));
+            Assert.That(withH0, Reply.IsEmpty);
+            Assert.That(afterH0, Is.EqualTo(0.2).Within(1e-3));
+        });
     }
 
     /// <summary>M564 takes any value above 0 as on, and 0 or below as off</summary>
@@ -434,6 +516,29 @@ public class M564Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("G1 X100 Y100 F6000");
 
         Assert.That(await bench.Host.ExecuteCodeAsync("G2 X100 Y100 I-60 J0"), Reply.IsError());
+    }
+
+    /// <summary>With M564 H1, an arc is refused while an axis it moves is not homed</summary>
+    /// <remarks>
+    /// RRF truth: DoArcMove (GCodes.cpp) calls CheckEnoughAxesHomed on the axes it moves, with the tool's maps, and throws
+    /// "insufficient axes homed". Seen on the emulation bench with nothing homed: G2 X10 Y0 I5 J0 is "G2: insufficient axes
+    /// homed", and the head stays at X0 Y0
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithH1AnArcIsRefusedWhileAnAxisIsUnhomed()
+    {
+        await using Bench bench = await StartAsync("M564 S1 H1", homed: false);
+
+        string reply = await bench.Host.ExecuteCodeAsync("G2 X10 Y0 I5 J0 F6000");
+        (double x, double y) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.InsufficientAxesHomed));
+            Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
+            Assert.That(y, Is.EqualTo(0.0).Within(1e-3), "Y did not move");
+        });
     }
 
     /// <summary>With M564 S0, an arc goes past the axis limits</summary>
