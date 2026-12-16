@@ -22,7 +22,7 @@ RRF's `G92` writes the user positions it is given and then runs every axis back 
 - With a tool that maps X onto U alone, `G92 U20` changes U's reported user position and leaves its motor where it was, because the transform takes U's coordinate from X. The next `G1 U…` is measured from the old position. `G1 U…` itself reads U's own coordinate, because `DoStraightMove` passes the axes it names as explicit ([GCodes.cpp#L2633](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2633)).
 - With the same tool, `G92 X60` sets U and marks X homed. X's motor position did not change and U's, which it did set, is not marked homed.
 
-DSF sets the machine positions of the axes the code names and of the axes the named letters map onto, reading a named axis from its own coordinate as a `G1` does, and homes those axes ([ToolTransform.AxesPositionedBy](../../src/DuetControlServer/Motion/ToolTransform.cs#L203), [MoveInterpreter.SetPosition](../../src/DuetControlServer/Motion/MoveInterpreter.cs#L920-L948), [GCodeHandler.cs#L651](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L651)). Without a mapping tool this is RRF's behaviour. [G92Tests.G92LeavesTheAxesOfAToolsMapAloneWhenItDoesNotNameThem](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L824), [G92Tests.G92SetsAnAxisAToolMapsXOntoByItsOwnLetter](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L793) and [G92Tests.G92HomesTheAxisAToolMapsXOnto](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L770) pin it, and `rrf-differences.md` lists it under this question's number.
+DSF sets the machine positions of the axes the code names and of the axes the named letters map onto, reading a named axis from its own coordinate as a `G1` does, and homes those axes ([ToolTransform.AxesPositionedBy](../../src/DuetControlServer/Motion/ToolTransform.cs#L203), [MoveInterpreter.SetPosition](../../src/DuetControlServer/Motion/MoveInterpreter.cs#L920-L948), [GCodeHandler.cs#L651](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L651)). Without a mapping tool this is RRF's behaviour. [G92Tests.G92LeavesTheAxesOfAToolsMapAloneWhenItDoesNotNameThem](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L818), [G92Tests.G92SetsAnAxisAToolMapsXOntoByItsOwnLetter](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L787) and [G92Tests.G92HomesTheAxisAToolMapsXOnto](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L764) pin it, and `rrf-differences.md` lists it under this question's number.
 
 The emulation bench reproduces all three (`scripts/emulate.py run g92-mapped-tool.yaml --stack rrf`):
 
@@ -89,47 +89,3 @@ Options:
 - **(c)** Follow RRF: transform every axis, and home the axes named.
 
 Recommended: (a). Assumed meanwhile: (b). (a) is a documentation change. (c) is a small change to `MoveInterpreter.SetPosition` and the handler and not fragile in itself, but it loses the position of a carriage the code did not name.
-
-## 30. RRF's G92 converts a rotary axis from inches under G20
-
-RRF reads every `G92` value with `GetDistance`, which multiplies by 25.4 under `G20` whatever the axis ([GCodes3.cpp#L95](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95)). Its moves take a rotary axis in degrees whatever `G20` says ([GCodes.cpp#L2400-L2409](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409)), so `G92 A1` under `G20` makes A 25.4°, and a following `G1 A2` turns A back by 23.4°. RRF's `G10 L2` and `G10 L20` do the same with a rotary axis' origin, and DSF already takes those in degrees ([G10Tests.G10L2FollowsTheDistanceUnits](../../src/SystemTests/Scenarios/Codes/Tools/G10Tests.cs#L300)).
-
-DSF takes a rotary axis' `G92` value in degrees ([GCodeHandler.cs#L616](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L616)), pinned by [G92Tests.G92TakesARotaryAxisInDegreesUnderG20](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L227); `rrf-differences.md` lists it under this question's number.
-
-The emulation bench reproduces it (`scripts/emulate.py run g92-rotary-inches.yaml --stack rrf`):
-
-```yaml
-name: g92-rotary-inches
-boards:
-  1: EXP3HC
-config: |
-  M584 X1.0 A1.1
-  M92 X80 A10
-  M564 S0 H0
-steps:
-  - code: G20
-  - code: G92 A1
-  - code: echo move.axes[3].userPosition, move.axes[3].machinePosition
-  - note: G1 takes A in degrees under G20
-  - code: G1 A2 F600
-  - code: M400
-  - code: echo move.axes[3].userPosition, move.axes[3].machinePosition
-```
-
-RRF makes A 25.4, and `G1 A2` turns it by −234 steps, −23.4° at 10 steps per degree:
-
-```
-    3.120000 > G92 A1
-    3.300000 < 25.400 25.400
-    3.380000 > G1 A2 F600
-    3.390000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,...},{"Steps":-234,...},...],...}
-    5.940000 < 2.000 2.000
-```
-
-Options:
-
-- **(a)** Take a rotary axis' `G92` value in degrees, as moves and DSF's `G10 L2` do, and file an RRF issue covering `G92` and `G10 L2`/`L20`.
-- **(b)** Take it in degrees without an RRF issue.
-- **(c)** Follow RRF: convert it from inches.
-
-Recommended: (a). Assumed meanwhile: (b). (a) is a documentation change. (c) is a one-line change and not fragile, but leaves `G92` and `G1` disagreeing about the unit.

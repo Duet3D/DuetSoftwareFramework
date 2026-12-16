@@ -164,7 +164,7 @@ public class G10Tests : BenchFixture
     [RrfDifference]
     public async Task G10ToolOffsetsFollowTheDistanceUnits(string code)
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyze, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}", "M563 P0 D0");
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, Machines.RotaryA, "M563 P0 D0");
 
         await bench.Host.ExecuteCodeAsync("G20");
         Assert.That(await bench.Host.ExecuteCodeAsync(code), Reply.IsEmpty);
@@ -299,7 +299,7 @@ public class G10Tests : BenchFixture
     [RrfDifference]
     public async Task G10L2FollowsTheDistanceUnits()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyz, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}");
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.RotaryA);
 
         await bench.Host.ExecuteCodeAsync("G20");
         await bench.Host.ExecuteCodeAsync("G10 L2 P2 X1 A90");
@@ -325,7 +325,7 @@ public class G10Tests : BenchFixture
     [RrfDifference]
     public async Task G10L20FollowsTheDistanceUnits()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyz, $"M584 A{Expansion.Driver(Machines.DriverBoard, 4)}");
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.RotaryA);
 
         await bench.Host.ExecuteCodeAsync("G20");
         Assert.That(await bench.Host.ExecuteCodeAsync("G10 L20 P2 X1 A90"), Reply.IsEmpty);

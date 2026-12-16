@@ -207,26 +207,20 @@ public class G92Tests : BenchFixture
         });
     }
 
-    /// <summary>Steps per degree of <see cref="RotaryA"/></summary>
-    private const float AStepsPerDegree = 10.0f;
-
-    /// <summary>A rotary A axis on <see cref="Machines.DriverBoard"/>'s Z driver</summary>
-    private static readonly ConfigPart RotaryA = Invariant($"M584 A{Expansion.Driver(Machines.DriverBoard, Machines.ZDriver)}\nM92 A{AStepsPerDegree}");
-
     /// <summary>Under G20 a rotary axis' position stays in degrees, as a move takes it</summary>
     /// <remarks>
     /// RRF converts every axis' G92 value from inches under G20
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95">GCodes::SetPositions</see>), while its moves take a rotary
     /// axis in degrees whatever G20 says
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409">GCodes::DoStraightMove</see>). On the emulation bench
-    /// "G20", "G92 A1" makes A 25.4°, and "G1 A2" then turns A by −23.4° (QUESTIONS.md 30). DSF takes the G92 value in
-    /// degrees, as it does a G10 L2 origin
+    /// "G20", "G92 A1" makes A 25.4°, and "G1 A2" then turns A by −23.4° (DECISIONS.md 30,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/issues/1366">RepRapFirmware#1366</see>). DSF takes it in degrees, as it does a G10 L2 origin
     /// </remarks>
     [Test]
     [RrfDifference]
     public async Task G92TakesARotaryAxisInDegreesUnderG20()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xye, RotaryA);
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.RotaryA);
         int aAxis = await bench.Host.ReadModelAsync(model => model.Move.Axes.ToList().FindIndex(axis => axis.Letter == 'A'));
 
         await bench.Host.ExecuteCodeAsync("G20");
@@ -235,7 +229,7 @@ public class G92Tests : BenchFixture
         Assert.Multiple(async () =>
         {
             Assert.That(await UserPositionAsync(bench, aAxis), Is.EqualTo(1.0f).Within(1e-3f), "G92 A1 in inches is A1°");
-            Assert.That(await StepsAsync(bench, aAxis, AStepsPerDegree), Is.EqualTo(AStepsPerDegree), "A's stepPos is one degree's");
+            Assert.That(await StepsAsync(bench, aAxis, Machines.AStepsPerDegree), Is.EqualTo(Machines.AStepsPerDegree), "A's stepPos is one degree's");
         });
     }
 

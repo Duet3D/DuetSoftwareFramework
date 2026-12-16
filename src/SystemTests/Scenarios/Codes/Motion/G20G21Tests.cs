@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading;
@@ -58,5 +59,51 @@ public class G20G21Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("M400");
         Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition), Is.EqualTo(26.4).Within(1e-3),
                     "a relative G1 X1 under G21 moves one millimetre (RRF Move.cpp userPosition)");
+    }
+
+    /// <summary>Under G20 a move of a rotary axis alone takes its coordinate in degrees and its feed rate in degrees per minute</summary>
+    /// <remarks>
+    /// RRF GCodes.cpp DoStraightMove and LoadFeedrateFromGCode (RepRapFirmware#1182); on the emulation bench "G20" then
+    /// "G1 A2 F600" sends 20 steps at 10 steps per degree, in 0.21 s
+    /// </remarks>
+    [Test]
+    public async Task G20LeavesARotaryAxisAndItsFeedRateInDegrees()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.RotaryA);
+
+        await bench.Host.ExecuteCodeAsync("G20");
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync("G1 A2 F600");
+
+        Assert.That(moves, Has.Count.EqualTo(1));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(moves.Steps(Machines.ADriver), Is.EqualTo(2 * Machines.AStepsPerDegree), "A turns 2 degrees");
+            Assert.That(MoveCapture.MmPerSecond(moves[0].Header.TopSpeed), Is.EqualTo(600.0f / 60.0f).Within(1e-3f), "F600 is 600 degrees per minute");
+            Assert.That(await bench.Host.ReadAxisAsync('A', axis => axis.UserPosition), Is.EqualTo(2.0f).Within(1e-3f), "A's userPosition");
+        });
+    }
+
+    /// <summary>Under G20 a move of a linear and a rotary axis takes the linear one and the feed rate in inches and the rotary one in degrees</summary>
+    /// <remarks>
+    /// RRF GCodes.cpp DoStraightMove and LoadFeedrateFromGCode (RepRapFirmware#1182); on the emulation bench "G20" then
+    /// "G1 X1 A3 F60" from A2 sends X 2032 steps at 80 steps per mm and A 10 at 10 steps per degree
+    /// </remarks>
+    [Test]
+    public async Task G20ConvertsOnlyTheLinearAxisOfAMixedMove()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, Machines.RotaryA);
+
+        await bench.Host.ExecuteCodeAsync("G20");
+        IReadOnlyList<ScheduledMove> moves = await bench.RunMoveAsync("G1 X1 A3 F60");
+
+        Assert.That(moves, Has.Count.EqualTo(1));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(moves.Steps(Machines.XDriver), Is.EqualTo(Math.Round(25.4 * Machines.XyStepsPerMm)), "X moves one inch");
+            Assert.That(moves.Steps(Machines.ADriver), Is.EqualTo(3 * Machines.AStepsPerDegree), "A turns 3 degrees");
+            Assert.That(MoveCapture.MmPerSecond(moves[0].Header.TopSpeed), Is.EqualTo(25.4f).Within(1e-3f), "F60 is 60 inches per minute");
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(25.4f).Within(1e-3f), "X's userPosition is in mm");
+            Assert.That(await bench.Host.ReadAxisAsync('A', axis => axis.UserPosition), Is.EqualTo(3.0f).Within(1e-3f), "A's userPosition is in degrees");
+        });
     }
 }
