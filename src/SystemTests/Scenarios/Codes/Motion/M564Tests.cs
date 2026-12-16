@@ -60,4 +60,289 @@ public class M564Tests : BenchFixture
                         "M564 H0 clears move.noMovesBeforeHoming (RRF GCodes2.cpp case 564)");
         });
     }
+
+    /// <summary>Without M564, moves are limited and forbidden before homing</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::Init (GCodes.cpp) sets limitAxes, limitAxesRelative and noMovesBeforeHoming. Seen on the emulation
+    /// bench with a config that has no M564: move.limitAxes and move.noMovesBeforeHoming are both true
+    /// </remarks>
+    [Test]
+    public async Task WithoutM564MovesAreLimitedAndNeedHoming()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        (bool limitAxes, bool noMovesBeforeHoming) = await bench.Host.ReadModelAsync(model => (model.Move.LimitAxes, model.Move.NoMovesBeforeHoming));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(limitAxes, Is.True);
+            Assert.That(noMovesBeforeHoming, Is.True);
+        });
+    }
+
+    /// <summary>M564 with no parameters reports all three settings</summary>
+    /// <remarks>
+    /// RRF truth: GCodes2.cpp case 564 reports "Movement outside the bed is [not ]permitted, movement before homing is
+    /// [not ]permitted, relative moves are [not ]clamped to the axis limits". Regression: m564-limit-axes and
+    /// m564-reject-out-of-range-move. Seen on the emulation bench, starting from a config with no M564
+    /// </remarks>
+    [TestCase("M564 S1 H1 R1", "Movement outside the bed is not permitted, movement before homing is not permitted, relative moves are clamped to the axis limits")]
+    [TestCase("M564 S0", "Movement outside the bed is permitted, movement before homing is not permitted, relative moves are clamped to the axis limits")]
+    [TestCase("M564 H0", "Movement outside the bed is not permitted, movement before homing is permitted, relative moves are clamped to the axis limits")]
+    [TestCase("M564 R0", "Movement outside the bed is not permitted, movement before homing is not permitted, relative moves are not clamped to the axis limits")]
+    [Category("KnownGap")]
+    public async Task M564ReportsAllThreeSettings(string set, string report)
+    {
+        await using Bench bench = await Bench.StartAsync();
+        await bench.Host.ExecuteCodeAsync(set);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M564"), Reply.IsSuccess(report));
+    }
+
+    /// <summary>X, Y and Z with the given M564, homed at the origin unless <paramref name="homed"/> is false</summary>
+    private static Task<Bench> StartAsync(string m564, bool homed = true)
+        => homed ? Bench.StartAsync(Machines.Xyz, m564, Machines.Xyz.Homed) : Bench.StartAsync(Machines.Xyz, m564);
+
+    /// <summary>The machine position of X and Y once the moves have finished</summary>
+    private static async Task<(double X, double Y)> PositionAsync(Bench bench)
+    {
+        await bench.Host.ExecuteCodeAsync("M400");
+        return await bench.Host.ReadModelAsync(model => (model.Move.Axes[0].MachinePosition!.Value, model.Move.Axes[1].MachinePosition!.Value));
+    }
+
+    /// <summary>With M564 S1, an absolute move past an axis limit is refused, and nothing moves</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) limits the homed axes the move names, and throws when the target had to be
+    /// adjusted and the move is absolute. Seen on the emulation bench with X limited to 0..200: G1 X250 and G1 X-10 are
+    /// errors, and X stays at 0
+    /// </remarks>
+    [TestCase("G1 X250 F6000")]
+    [TestCase("G1 X-10 F6000")]
+    public async Task AnAbsoluteMovePastALimitIsRefused(string move)
+    {
+        await using Bench bench = await StartAsync("M564 S1");
+
+        string reply = await bench.Host.ExecuteCodeAsync(move);
+        (double x, _) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
+        });
+    }
+
+    /// <summary>A move refused for passing an axis limit says the target is outside the machine limits</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) throws TargetUnreachableText, "target position outside machine limits".
+    /// Regression: m564-reject-out-of-range-move, "Error: G1: target position outside machine limits". Seen on the
+    /// emulation bench
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ARefusedMoveSaysItsTargetIsOutsideTheMachineLimits()
+    {
+        await using Bench bench = await StartAsync("M564 S1");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G1 X250 F6000"), Reply.IsError("target position outside machine limits"));
+    }
+
+    /// <summary>With M564 S1, a relative move past an axis limit stops at the limit, and the next one starts from there</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) clamps an adjusted relative move while limitAxesRelative is set, which it is
+    /// by default, and ToolOffsetInverseTransform brings the user position back to the clamped target. Regression:
+    /// m564-reject-out-of-range-move. Seen on the emulation bench: from X0, G91 G1 X250 ends at 200, G1 X-50 at 150,
+    /// and G1 X-300 at 0
+    /// </remarks>
+    [Test]
+    public async Task ARelativeMovePastALimitStopsAtIt()
+    {
+        await using Bench bench = await StartAsync("M564 S1");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        string beyondMax = await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
+        (double atMax, _) = await PositionAsync(bench);
+        await bench.Host.ExecuteCodeAsync("G1 X-50");
+        (double back, _) = await PositionAsync(bench);
+        string beyondMin = await bench.Host.ExecuteCodeAsync("G1 X-300");
+        (double atMin, _) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(beyondMax, Reply.IsEmpty);
+            Assert.That(atMax, Is.EqualTo(200.0).Within(1e-3), "stopped at the maximum");
+            Assert.That(back, Is.EqualTo(150.0).Within(1e-3), "measured from the maximum");
+            Assert.That(beyondMin, Reply.IsEmpty);
+            Assert.That(atMin, Is.EqualTo(0.0).Within(1e-3), "stopped at the minimum");
+        });
+    }
+
+    /// <summary>With M564 S1 R0, a relative move past an axis limit is refused like an absolute one</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) throws for an adjusted relative move when limitAxesRelative is clear.
+    /// Regression: m564-reject-out-of-range-move, "Error: G1: target position outside machine limits". Seen on the
+    /// emulation bench: from X0, G91 G1 X250 is that error and X stays at 0
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithR0ARelativeMovePastALimitIsRefused()
+    {
+        await using Bench bench = await StartAsync("M564 S1 R0");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        string reply = await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
+        (double x, _) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError("target position outside machine limits"));
+            Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
+        });
+    }
+
+    /// <summary>With M564 S0, moves go past the axis limits</summary>
+    /// <remarks>
+    /// RRF truth: the Cartesian LimitPosition (Kinematics.cpp) applies the M208 limits only when told to. Seen on the
+    /// emulation bench: G1 X250 ends at 250, and G1 X-20 at -20
+    /// </remarks>
+    [Test]
+    public async Task WithS0MovesGoPastTheLimits()
+    {
+        await using Bench bench = await StartAsync("M564 S0");
+
+        string beyondMax = await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
+        (double pastMax, _) = await PositionAsync(bench);
+        string beyondMin = await bench.Host.ExecuteCodeAsync("G1 X-20");
+        (double pastMin, _) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(beyondMax, Reply.IsEmpty);
+            Assert.That(pastMax, Is.EqualTo(250.0).Within(1e-3));
+            Assert.That(beyondMin, Reply.IsEmpty);
+            Assert.That(pastMin, Is.EqualTo(-20.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>With M564 S1, an axis that is not homed is not limited</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) limits only axesVirtuallyHomed, since an unhomed axis has no known position to
+    /// limit. Seen on the emulation bench: after M18, with H0, G1 X260 ends at 260
+    /// </remarks>
+    [Test]
+    public async Task WithS1AnUnhomedAxisIsNotLimited()
+    {
+        await using Bench bench = await StartAsync("M564 S1 H0", homed: false);
+
+        string reply = await bench.Host.ExecuteCodeAsync("G1 X260 F6000");
+        (double x, _) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(x, Is.EqualTo(260.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>With M564 S1, an axis already past its limit that the move does not name is left alone</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) limits only the axes the move names. Seen on the emulation bench: with X
+    /// taken to 250 under S0, after M564 S1 a G1 Y10 runs and X stays at 250, while G1 X240 is refused
+    /// </remarks>
+    [Test]
+    public async Task WithS1AnAxisTheMoveDoesNotNameIsNotLimited()
+    {
+        await using Bench bench = await StartAsync("M564 S0");
+        await bench.Host.ExecuteCodeAsync("G1 X250 F6000");
+        await bench.Host.ExecuteCodeAsync("M564 S1");
+
+        string yOnly = await bench.Host.ExecuteCodeAsync("G1 Y10");
+        (double x, double y) = await PositionAsync(bench);
+        string xToo = await bench.Host.ExecuteCodeAsync("G1 X240");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(yOnly, Reply.IsEmpty);
+            Assert.That(x, Is.EqualTo(250.0).Within(1e-3), "X stays where it was");
+            Assert.That(y, Is.EqualTo(10.0).Within(1e-3));
+            Assert.That(xToo, Reply.IsError(), "a move naming X is limited again");
+        });
+    }
+
+    /// <summary>With M564 H1, a move is refused while an axis it names is not homed, and nothing moves</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) throws "insufficient axes homed" when CheckEnoughAxesHomed finds a named axis
+    /// that must be homed and is not. Seen on the emulation bench with nothing homed: G1 X10 and G1 Y10 are refused; after
+    /// G92 X0 homes X, G1 X20 Y5 is refused because Y is not homed, and X stays at 0
+    /// </remarks>
+    [TestCase("G1 X10 F6000")]
+    [TestCase("G1 Y10 F6000")]
+    [TestCase("G92 X0\nG1 X20 Y5 F6000")]
+    public async Task WithH1AMoveOfAnUnhomedAxisIsRefused(string codes)
+    {
+        await using Bench bench = await StartAsync("M564 S1 H1", homed: false);
+        string[] lines = codes.Split('\n');
+        foreach (string line in lines[..^1])
+        {
+            await bench.Host.ExecuteCodeAsync(line);
+        }
+
+        string reply = await bench.Host.ExecuteCodeAsync(lines[^1]);
+        (double x, double y) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
+            Assert.That(y, Is.EqualTo(0.0).Within(1e-3), "Y did not move");
+        });
+    }
+
+    /// <summary>A move refused for an unhomed axis says that not enough axes are homed</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) throws "insufficient axes homed". Seen on the emulation bench:
+    /// "G1: insufficient axes homed"
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ARefusedMoveSaysInsufficientAxesAreHomed()
+    {
+        await using Bench bench = await StartAsync("M564 H1", homed: false);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G1 X10 F6000"), Reply.IsError("insufficient axes homed"));
+    }
+
+    /// <summary>With M564 H1, a move of individual motors still runs before homing</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove (GCodes.cpp) checks homing only for an ordinary move (moveType 0), so G1 H2 is not refused.
+    /// Seen on the emulation bench: with nothing homed, G1 H2 X5 ends at 5
+    /// </remarks>
+    [Test]
+    public async Task WithH1AMotorMoveRunsBeforeHoming()
+    {
+        await using Bench bench = await StartAsync("M564 H1", homed: false);
+
+        string reply = await bench.Host.ExecuteCodeAsync("G1 H2 X5 F6000");
+        (double x, _) = await PositionAsync(bench);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(x, Is.EqualTo(5.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>A delta refuses moves before homing even with M564 H0</summary>
+    /// <remarks>
+    /// RRF truth: LinearDeltaKinematics::MustBeHomedAxes ignores the M564 H setting and asks for X, Y and Z whenever any of
+    /// them moves, since a tower position means nothing until all three are known. Seen on the emulation bench: with
+    /// M564 H0 and nothing homed, G1 Z10 is "insufficient axes homed"
+    /// </remarks>
+    [Test]
+    public async Task ADeltaRefusesMovesBeforeHomingWhateverH()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 H0", "M665 L300 R150 B120 H350");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("G1 Z10 F600"), Reply.IsError());
+    }
 }
