@@ -50,6 +50,14 @@ internal static class CodeErrors
     /// <summary>A code, or form of a code, that nothing handles</summary>
     public const string NotSupported = "Command is not supported";
 
+    /// <summary>A position given by the letter of an axis that the selected tool maps X, Y or Z onto</summary>
+    /// <remarks>RepRapFirmware accepts these codes, so the wording is DSF's own (rrf-differences.md, DECISIONS.md 29)</remarks>
+    /// <param name="letter">The letter of the axis the code names</param>
+    /// <param name="mappedBy">X, Y or Z, whichever the tool maps onto that axis</param>
+    /// <param name="tool">The number of the selected tool</param>
+    public static string AxisIsMapped(char letter, char mappedBy, int tool)
+        => $"Axis {letter} is controlled by {mappedBy} while tool {tool} is selected. Use {mappedBy} instead, or deselect the tool";
+
     /// <summary>A board that did not answer a request, and the type of the request if the scenario names it</summary>
     /// <remarks>The request id that ends the line is the transmission token, which differs from run to run, so it is left out</remarks>
     public static string CanResponseTimeout(int board, CanMessageType? request = null)

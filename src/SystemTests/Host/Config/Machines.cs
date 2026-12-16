@@ -23,7 +23,7 @@ internal static class Machines
     public const byte DriverBoard = 1;
 
     /// <summary>The driver of <see cref="DriverBoard"/> each drive is on, whichever of them a machine has</summary>
-    public const byte XDriver = 0, YDriver = 1, ZDriver = 2, EDriver = 3, ADriver = 4;
+    public const byte XDriver = 0, YDriver = 1, ZDriver = 2, EDriver = 3, ADriver = 4, UDriver = 5;
 
     /// <summary>Steps per mm of the drives (M92)</summary>
     public const float XyStepsPerMm = 80.0f, ZStepsPerMm = 400.0f, EStepsPerMm = 420.0f;
@@ -110,6 +110,25 @@ internal static class Machines
         M564 H0 S0
         """), "X0 Y0 Z0");
 
+    /// <summary>X, Y, Z and U, for the tools that map an axis letter onto U</summary>
+    public static readonly Machine Xyzu = new(Invariant($"""
+        M569 P{On(XDriver)} S1
+        M569 P{On(YDriver)} S1
+        M569 P{On(ZDriver)} S1
+        M569 P{On(UDriver)} S1
+        M584 X{On(XDriver)} Y{On(YDriver)} Z{On(ZDriver)} U{On(UDriver)}
+        M92 X{XyStepsPerMm} Y{XyStepsPerMm} Z{ZStepsPerMm} U{XyStepsPerMm}
+        M906 X{MotorCurrent} Y{MotorCurrent} Z{MotorCurrent} U{MotorCurrent}
+        M201 X{XyAcceleration} Y{XyAcceleration} Z{ZAcceleration} U{XyAcceleration}
+        M203 X{XySpeed} Y{XySpeed} Z{ZSpeed} U{XySpeed}
+        M566 X{XyJerk * 60} Y{XyJerk * 60} Z{ZJerk * 60} U{XyJerk * 60}
+        M208 X0:{XyMax} Y0:{XyMax} Z0:{ZMax} U0:{XyMax}
+        M564 H0 S0
+        """), "X0 Y0 Z0 U0");
+
+    /// <summary>The index of U in move.axes[] on <see cref="Xyzu"/>, which is how M563 names it</summary>
+    public const int UAxis = 3;
+
     /// <summary>A rotary A axis, added to any of the machines</summary>
     public static readonly ConfigPart RotaryA = Invariant($"M584 A{On(ADriver)}\nM92 A{AStepsPerDegree}");
 
@@ -131,4 +150,11 @@ internal static class Machines
     /// move
     /// </summary>
     public static readonly ConfigPart OneTool = "M563 P0 D0\nT0";
+
+    /// <summary>
+    /// Tool 0 of <see cref="Xyzu"/> with an axis map, selected: X3 maps X onto U alone, as the tool on the second
+    /// carriage of an IDEX machine does, and X0:3 drives X and U together, as its duplication tool does
+    /// </summary>
+    /// <param name="map">The map, as M563 takes it, naming axes by their index</param>
+    public static ConfigPart ToolMapping(string map) => $"M563 P0 S\"map\" {map}\nT0";
 }

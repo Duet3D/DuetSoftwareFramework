@@ -263,6 +263,142 @@ Options:
 
 Decision: (a). CAN traffic is logged only while a CAN flag is set, as the [debug logging article](../../src/Documentation/articles/debug-logging.md#can-p17) describes. Nothing to implement and not fragile.
 
+## 29. RRF's G92 with a tool that maps an axis letter
+
+RRF's `G92` writes the user positions it is given and then runs every axis back through `ToolOffsetTransform` with no axis named explicitly ([GCodes3.cpp#L116](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L116), [ToolOffsetTransform](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4994-L5029)), then sets every motor from the result ([MovementState::SetNewPositionOfOwnedAxes](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/RawMove.cpp#L439-L457)). It marks as homed the axes the code names ([GCodes3.cpp#L127](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L127)). With no tool, or a tool that maps each letter to its own axis, that is the same as setting the named axes. With a tool that maps a letter onto other axes it is not:
+
+- With a duplication tool (`M563 P0 X0:3`) and the two carriages apart, a `G92` naming any axis gives both carriages the tool's X, which is the mean of the two, without moving either. Every later move is off by the difference on both carriages.
+- With a tool that maps X onto U alone, `G92 U20` changes U's reported user position and leaves its motor where it was, because the transform takes U's coordinate from X. The next `G1 U…` is measured from the old position. `G1 U…` itself reads U's own coordinate, because `DoStraightMove` passes the axes it names as explicit ([GCodes.cpp#L2633](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2633)).
+- With the same tool, `G92 X60` sets U and marks X homed. X's motor position did not change and U's, which it did set, is not marked homed.
+
+DSF sets the machine positions of the axes the code names and of the axes the named letters map onto, and homes those axes ([ToolTransform.AxesPositionedBy](../../src/DuetControlServer/Motion/ToolTransform.cs#L203), [MoveInterpreter.SetPosition](../../src/DuetControlServer/Motion/MoveInterpreter.cs#L920), [GCodeHandler.cs#L651](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L651)). Without a mapping tool this is RRF's behaviour. [G92Tests.G92LeavesTheAxesOfAToolsMapAloneWhenItDoesNotNameThem](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L823), [G92Tests.G92HomesTheAxisAToolMapsXOnto](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L744) and [G92Tests.G92XHomesEveryAxisOfTheToolsXMap](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L868) pin it, and `rrf-differences.md` lists it under this decision's number.
+
+The emulation bench reproduces all three (`scripts/emulate.py run g92-mapped-tool.yaml --stack rrf`):
+
+```yaml
+name: g92-mapped-tool
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 U1.2
+  M92 X80 Y80 U80
+  M208 X0:200 Y0:200 U0:200
+  M564 S0 H0
+steps:
+  - code: G92 X10 Y0 U50
+  - note: tool 0 drives X and U together, selected without its macros
+  - code: M563 P0 S"dup" X0:3
+  - code: T0 P0
+  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+  - code: G92 Y5
+  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+  - code: G1 X40 F6000
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[3].machinePosition
+  - note: tool 1 maps X onto U alone
+  - code: T-1 P0
+  - code: G92 X10 U50
+  - code: M563 P1 S"map" X3
+  - code: T1 P0
+  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+  - code: G92 U20
+  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+  - code: G1 U30 F6000
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+  - note: which axes G92 X homes with X mapped onto U
+  - code: M18
+  - code: echo move.axes[0].homed, move.axes[3].homed
+  - code: G92 X60
+  - code: echo move.axes[0].homed, move.axes[3].homed, move.axes[0].machinePosition, move.axes[3].machinePosition
+```
+
+RRF's capture. After `G92 Y5`, X and U are both at 30 though neither moved, and `G1 X40` moves each by 10 mm. `G92 U20` leaves U's machine position at 50, and `G1 U30` moves U 20 mm down. `G92 X60` homes X, whose machine position stays 10, and not U:
+
+```
+    3.460000 < 30.000 10.000 50.000 50.000
+    3.540000 > G92 Y5
+    3.720000 < 30.000 30.000 50.000 30.000
+    3.800000 > G1 X40 F6000
+    3.810000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":800,...},{"Steps":0,...},{"Steps":800,...},...],...}
+    4.940000 < 50.000 10.000 50.000 50.000
+    5.020000 > G92 U20
+    5.200000 < 50.000 10.000 20.000 50.000
+    5.280000 > G1 U30 F6000
+    5.290000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,...},{"Steps":0,...},{"Steps":-1600,...},...],...}
+    6.060000 < false false
+    6.140000 > G92 X60
+    6.320000 < true false 10.000 60.000
+```
+
+Moves have the same two positions for one axis. With X mapped onto U, RRF's `G1 X40 U30` moves U to 30 and ignores X, `G2 X60 Y20 I10 J0 U30` runs the arc with U following X and jumps U back in its last segment, and `G38.3 U80` ([GCodes6.cpp#L688](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L688)) does nothing. With `M563 P0 X0:3`, `G1 U60` from 40 moves U alone, and the next move of Y moves it again: X and U both go to 50, the point between them, if the machine stopped after `G1 U60`, and U goes back to 40 if it did not. The emulation bench shows all of these:
+
+```yaml
+name: codes naming an axis the tool maps X onto
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 U1.2
+  M92 X80 Y80 U80
+  M208 X0:200 Y0:200 U0:200
+  M558 K0 P8 C"1.io0.in" F6000 T6000 H5
+  M563 P0 S"map" X3
+  M563 P1 S"dup" X0:3
+  G92 X10 Y0 U50
+steps:
+  - drive: { board: 1, port: io0.in, level: low }
+  - code: T0 P0
+  - code: G1 X40 U30 F6000
+  - code: M400
+  - code: echo move.axes[0].userPosition, move.axes[3].machinePosition
+  - code: G1 X50 F6000
+  - code: M400
+  - code: G38.3 U80
+    timeout: 20s
+  - code: echo move.axes[3].machinePosition
+  - code: T-1 P0
+  - code: G1 X40 U40 F6000
+  - code: T1 P0
+  - code: G1 U60 F6000
+  - code: M400
+  - code: G1 Y10 F6000
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[3].machinePosition
+  - note: the same without stopping between the two moves
+  - code: T-1 P0
+  - code: G1 X40 U40 F6000
+  - code: T1 P0
+  - code: G1 U60 F6000
+  - code: G1 Y20 F6000
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[3].machinePosition
+  - code: T-1 P0
+  - code: T0 P0
+  - code: G1 X50 Y10 F6000
+  - code: G2 X60 Y20 I10 J0 U30 F6000
+  - code: M400
+  - code: echo move.axes[0].userPosition, move.axes[3].machinePosition
+```
+
+Options:
+
+- **(a)** Let `G92` set an axis by its own letter whatever the tool maps onto it, as a `G1` moves it, and file an RRF issue.
+- **(b)** The same without an RRF issue.
+- **(c)** Follow RRF: transform every axis, and home the axes named.
+- **(d)** Refuse a code that sets the user position of an axis the tool maps X, Y or Z onto, when it names that axis by its own letter.
+
+Decision: (d). X, Y and Z are always accepted and go through the tool's map. Any other letter is refused if its axis is in the tool's X, Y or Z map.
+
+- It applies to every code that sets a user position: `G0`, `G1`, `G2`, `G3`, `G38.2` to `G38.5` and `G92`.
+- A code that names such an axis along with others is refused whole and changes nothing.
+- The error says why and what to do instead: "Axis U is controlled by X while tool 0 is selected. Use X instead, or deselect the tool".
+- `G1 H1` to `H4` and `G28` are not affected, because they do not go through the tool's map. Homing and parking macros use them.
+- `G92` homes the axes whose machine position it set, so `G92 X` with X mapped onto U alone homes U and not X.
+
+The homing of `G92`, and its leaving alone the axes it does not name, are implemented. The refusal is not: [G92Tests.G92RefusesAnAxisTheToolMapsALetterOnto](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L777), [MappedAxisLetterTests.AMoveNamingAMappedAxisIsRefused](../../src/SystemTests/Scenarios/Behaviour/Moves/MappedAxisLetterTests.cs#L49), [MappedAxisLetterTests.ARelativeMoveNamingAMappedAxisIsRefused](../../src/SystemTests/Scenarios/Behaviour/Moves/MappedAxisLetterTests.cs#L66) and [G38Tests.G38RefusesAnAxisTheToolMapsALetterOnto](../../src/SystemTests/Scenarios/Codes/Probes/G38Tests.cs#L57) are known gaps. It is a small change, one check on the axes a code names that each of these codes makes before it sets anything, and not fragile. It breaks macros that rely on `G1 U` while a tool maps X onto U, such as the `G1 U200` in the homez.g of Duet's IDEX guide when it runs with the second tool selected.
+
+Three RRF issues are drafted, to be linked here once they are filed: `G92` with a mapped axis, `G92` moving the datum of the axes it does not name, and a request for the same rule in RRF's moves.
+
 ## 30. RRF's G92 converts a rotary axis from inches under G20
 
 RRF reads every `G92` value with `GetDistance`, which multiplies by 25.4 under `G20` whatever the axis ([GCodes3.cpp#L95](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L95)). Its moves take a rotary axis in degrees whatever `G20` says ([GCodes.cpp#L2400-L2409](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2400-L2409)), so `G92 A1` under `G20` makes A 25.4°, and a following `G1 A2` turns A back by 23.4°. RRF's `G10 L2` and `G10 L20` do the same with a rotary axis' origin, and DSF already takes those in degrees ([G10Tests.G10L2FollowsTheDistanceUnits](../../src/SystemTests/Scenarios/Codes/Tools/G10Tests.cs#L300)).

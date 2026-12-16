@@ -910,7 +910,7 @@ internal sealed class MoveInterpreter(
     /// RepRapFirmware's <c>GCodes::SetPositions</c> once it has read the code: the tool transform, the limits, and
     /// <c>MovementState::SetNewPositionOfOwnedAxes</c>, which puts the position through skew and mesh compensation on
     /// its way to the motors. Only the axes the named coordinates decide take a new machine coordinate, where
-    /// RepRapFirmware transforms every axis again (rrf-differences.md, QUESTIONS.md 29).
+    /// RepRapFirmware transforms every axis again (rrf-differences.md, DECISIONS.md 29).
     /// </para>
     /// <para>
     /// The caller must hold the object model write lock and the planner lock, and pushes the result to the engine and
