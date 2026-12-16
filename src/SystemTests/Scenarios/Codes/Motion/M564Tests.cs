@@ -112,9 +112,9 @@ public class M564Tests : BenchFixture
 
     /// <summary>With M564 S1, an absolute move past an axis limit is refused, and nothing moves</summary>
     /// <remarks>
-    /// RRF truth: DoStraightMove (GCodes.cpp) limits the homed axes the move names, and throws when the target had to be
-    /// adjusted and the move is absolute. Seen on the emulation bench with X limited to 0..200: G1 X250 and G1 X-10 are
-    /// errors, and X stays at 0
+    /// RRF truth: DoStraightMove (GCodes.cpp) limits the homed axes the move names, and throws TargetUnreachableText when the
+    /// target had to be adjusted and the move is absolute. Seen on the emulation bench with X limited to 0..200: G1 X250
+    /// and G1 X-10 are "G1: target position outside machine limits", and X stays at 0
     /// </remarks>
     [TestCase("G1 X250 F6000")]
     [TestCase("G1 X-10 F6000")]
@@ -127,24 +127,9 @@ public class M564Tests : BenchFixture
 
         Assert.Multiple(() =>
         {
-            Assert.That(reply, Reply.IsError());
+            Assert.That(reply, Reply.IsError(CodeErrors.TargetUnreachable));
             Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
         });
-    }
-
-    /// <summary>A move refused for passing an axis limit says the target is outside the machine limits</summary>
-    /// <remarks>
-    /// RRF truth: DoStraightMove (GCodes.cpp) throws TargetUnreachableText, "target position outside machine limits".
-    /// Regression: m564-reject-out-of-range-move, "Error: G1: target position outside machine limits". Seen on the
-    /// emulation bench
-    /// </remarks>
-    [Test]
-    [Category("KnownGap")]
-    public async Task ARefusedMoveSaysItsTargetIsOutsideTheMachineLimits()
-    {
-        await using Bench bench = await StartAsync("M564 S1");
-
-        Assert.That(await bench.Host.ExecuteCodeAsync("G1 X250 F6000"), Reply.IsError("target position outside machine limits"));
     }
 
     /// <summary>With M564 S1, a relative move past an axis limit stops at the limit, and the next one starts from there</summary>
@@ -195,7 +180,7 @@ public class M564Tests : BenchFixture
 
         Assert.Multiple(() =>
         {
-            Assert.That(reply, Reply.IsError("target position outside machine limits"));
+            Assert.That(reply, Reply.IsError(CodeErrors.TargetUnreachable));
             Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
         });
     }
@@ -265,7 +250,7 @@ public class M564Tests : BenchFixture
             Assert.That(yOnly, Reply.IsEmpty);
             Assert.That(x, Is.EqualTo(250.0).Within(1e-3), "X stays where it was");
             Assert.That(y, Is.EqualTo(10.0).Within(1e-3));
-            Assert.That(xToo, Reply.IsError(), "a move naming X is limited again");
+            Assert.That(xToo, Reply.IsError(CodeErrors.TargetUnreachable), "a move naming X is limited again");
         });
     }
 
@@ -292,24 +277,10 @@ public class M564Tests : BenchFixture
 
         Assert.Multiple(() =>
         {
-            Assert.That(reply, Reply.IsError());
+            Assert.That(reply, Reply.IsError(CodeErrors.InsufficientAxesHomed));
             Assert.That(x, Is.EqualTo(0.0).Within(1e-3), "X did not move");
             Assert.That(y, Is.EqualTo(0.0).Within(1e-3), "Y did not move");
         });
-    }
-
-    /// <summary>A move refused for an unhomed axis says that not enough axes are homed</summary>
-    /// <remarks>
-    /// RRF truth: DoStraightMove (GCodes.cpp) throws "insufficient axes homed". Seen on the emulation bench:
-    /// "G1: insufficient axes homed"
-    /// </remarks>
-    [Test]
-    [Category("KnownGap")]
-    public async Task ARefusedMoveSaysInsufficientAxesAreHomed()
-    {
-        await using Bench bench = await StartAsync("M564 H1", homed: false);
-
-        Assert.That(await bench.Host.ExecuteCodeAsync("G1 X10 F6000"), Reply.IsError("insufficient axes homed"));
     }
 
     /// <summary>With M564 H1, a move of individual motors still runs before homing</summary>
@@ -343,6 +314,6 @@ public class M564Tests : BenchFixture
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 H0", "M665 L300 R150 B120 H350");
 
-        Assert.That(await bench.Host.ExecuteCodeAsync("G1 Z10 F600"), Reply.IsError());
+        Assert.That(await bench.Host.ExecuteCodeAsync("G1 Z10 F600"), Reply.IsError(CodeErrors.InsufficientAxesHomed));
     }
 }
