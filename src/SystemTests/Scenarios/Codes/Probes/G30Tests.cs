@@ -1711,6 +1711,36 @@ public class G30Tests : BenchFixture
     }
 
     /// <summary>
+    /// Whether the head starts above where the slow taps start is judged once the deploy macro has run, so a macro that
+    /// raises the head brings the fast tap back
+    /// </summary>
+    /// <remarks>
+    /// As <see cref="FastThenSlowProbingSkipsTheFastTapBelowWhereTheSlowTapsStart"/>; RepRapFirmware makes the fast tap
+    /// wherever the head is (decision 37, rrf-differences.md section 5.2)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    public async Task FastThenSlowProbingTapsFastWhenTheDeployMacroRaisesTheHead()
+    {
+        const float startZ = SecondDiveHeight + TriggerHeight;
+        await using Bench bench = await StartBenchAsync(FastThenSlowProbe,
+                                                        sd => sd.WriteSys("deployprobe0.g", Invariant($"G1 Z{StartHeight} F{TravelSpeed}\n")));
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X0 Y0 Z{startZ}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await ProbeBedAsync(bench, "G30", Bed, startZ: startZ);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(Dives(bench, before).Select(dive => MoveCapture.MmPerSecond(dive.Header.TopSpeed)),
+                        Is.EqualTo(new[] { FastSpeed / 60.0f, SlowSpeed / 60.0f }).Within(0.01f),
+                        "the macro left the head above where the slow taps start, so the fast tap comes first");
+        });
+    }
+
+    /// <summary>
     /// Once a tap has found the bed, the next dives go no further than the second dive height below the trigger height
     /// </summary>
     /// <remarks>

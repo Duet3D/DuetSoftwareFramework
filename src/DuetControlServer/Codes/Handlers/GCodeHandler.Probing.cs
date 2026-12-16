@@ -131,11 +131,6 @@ internal sealed partial class GCodeHandler
         PointProbe point = new(IsGrid: false, SetsDatum: pointIndex < 0 && action == G30Action.SetZDatum,
                                HeightOffset: heightOffset, PointIndex: pointIndex);
 
-        // A G30 P point never starts with a fast tap (RRF's probingAtPoint1)
-        ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance,
-                             pointIndex < 0 && settings.FastThenSlow && await FastTapNeededAsync(settings, cancellationToken),
-                             heightOffset);
-
         // A BLTouch is deployed before every tap instead
         if (!settings.IsBLTouch)
         {
@@ -145,6 +140,12 @@ internal sealed partial class GCodeHandler
         bool retract = true;
         try
         {
+            // A G30 P point never starts with a fast tap (RRF's probingAtPoint1). Otherwise the fast tap depends on where
+            // the head is once the deploy macro, which may move it, has run
+            ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance,
+                                 pointIndex < 0 && settings.FastThenSlow && await FastTapNeededAsync(settings, cancellationToken),
+                                 heightOffset);
+
             if (pointIndex >= 0)
             {
                 await MoveToProbePointAsync(pointIndex, settings, cancellationToken);
