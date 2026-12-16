@@ -104,39 +104,6 @@ public class ProbeTapsTests
     }
 
     [Test]
-    public void AFailedTapHasNoHeightError()
-    {
-        ProbeTaps taps = new(maxTaps: 1, tolerance: 0.03f, fastThenSlow: false);
-        taps.Tapped();
-        taps.Failed();
-        taps.CheckIfMoreTapsNeeded();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(taps.HadProbingError, Is.True);
-            Assert.That(taps.HeightError, Is.Zero);
-            Assert.That(taps.AcceptReading, Is.True);
-        });
-    }
-
-    [Test]
-    public void AFailedTapIsRememberedAfterLaterTapsTrigger()
-    {
-        ProbeTaps taps = new(maxTaps: 2, tolerance: 0.03f, fastThenSlow: false);
-        taps.Tapped();
-        taps.Failed();
-        taps.CheckIfMoreTapsNeeded();
-        taps.NextTap();
-        Tap(taps, 0.2f);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(taps.HadProbingError, Is.False, "the last tap triggered");
-            Assert.That(taps.AnyTapFailed, Is.True, "the first did not");
-        });
-    }
-
-    [Test]
     public void BeforeTheBedIsFoundTheLiftIsMeasuredFromZ0AndDivesAreNotLimited()
     {
         ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: false);
@@ -150,27 +117,11 @@ public class ProbeTapsTests
         });
     }
 
-    [Test]
-    public void ADatumSetFromATapPutsTheBedAtZ0()
-    {
-        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: true);
-        Tap(taps, 7.0f);
-        taps.DatumSet();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(taps.BedFound, Is.True);
-            Assert.That(taps.LiftHeight([5.0f, 2.0f], 1.5f), Is.EqualTo(3.5f).Within(1e-6f), "the second dive height above the trigger height");
-            Assert.That(taps.LowestDive([5.0f, 2.0f], 1.5f), Is.EqualTo(-0.5f).Within(1e-6f), "the second dive height below the trigger height");
-        });
-    }
-
     /// <summary>
-    /// Taps that leave the datum alone lift and dive from where it would have put Z0, as taps that set it do from
-    /// Z0, whatever the datum says
+    /// Once a tap has found the bed, lifts and dives are measured from it, whatever the datum says
     /// </summary>
     [Test]
-    public void TapsThatFindTheBedWithoutSettingTheDatumMeasureFromWhereItWouldBe()
+    public void TapsThatFindTheBedMeasureLiftsAndDivesFromIt()
     {
         const float zero = 13.5f, trigger = 1.5f;
         ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: true);
@@ -208,7 +159,8 @@ public class ProbeTapsTests
         const float heightOffset = 2.0f, trigger = 1.0f;
         ProbeTaps taps = new(maxTaps: 3, tolerance: 0.01f, fastThenSlow: false, heightOffset);
         Tap(taps, 0.0f);
-        taps.DatumSet();
+        taps.FoundBed(0.0f);
+        Assert.That(taps.HeightError, Is.EqualTo(-heightOffset).Within(1e-6f), "from the first tap on");
         taps.NextTap();
         Tap(taps, 0.5f);
 
@@ -221,19 +173,18 @@ public class ProbeTapsTests
         });
     }
 
+    /// <summary>Taps at the same height agree however large G30 H is, since it is taken off all of them</summary>
     [Test]
-    public void AFailedTapAfterTheBedIsFoundLiftsFromTheBed()
+    public void TheHeightOffsetDoesNotKeepTapsFromAgreeing()
     {
-        const float zero = 13.5f;
-        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: false);
-        Tap(taps, zero);
-        taps.FoundBed(zero);
+        const float heightOffset = 2.0f;
+        ProbeTaps taps = new(maxTaps: 2, tolerance: 0.01f, fastThenSlow: false, heightOffset);
+        Tap(taps, 0.5f);
+        taps.FoundBed(0.5f);
         taps.NextTap();
-        taps.Tapped();
-        taps.Failed();
-        taps.CheckIfMoreTapsNeeded();
 
-        Assert.That(taps.LiftHeight([5.0f, 2.0f], 1.5f), Is.EqualTo(zero + 3.5f).Within(1e-5f), "never below where the dive ended");
+        Assert.That(Tap(taps, 0.5f), Is.False, "the readings are consistent");
+        Assert.That(taps.HeightError, Is.EqualTo(0.5f - heightOffset).Within(1e-6f));
     }
 
     [TestCase(true, 5.0f, 2.0f, 0.3f, 6.5f)]

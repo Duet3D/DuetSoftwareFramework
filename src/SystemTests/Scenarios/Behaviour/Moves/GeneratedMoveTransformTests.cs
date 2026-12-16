@@ -30,7 +30,7 @@ namespace SystemTests.Scenarios.Behaviour.Moves;
 /// <c>g30-probe-point-with-axis-skew</c>, <c>g30-probe-point-with-tool-axis-mapping</c>,
 /// <c>m24-resume-with-axis-skew</c>, <c>m24-resume-with-tool-axis-mapping</c> and
 /// <c>g29-probe-on-mapped-tool-carriage</c>. Speeds are raised where they only decide how long a
-/// scenario takes. Nothing triggers the probe, so every probing code ends with its dive run to the
+/// scenario takes. Unless a scenario triggers the probe, every probing code ends with its dive run to the
 /// end and the not-triggered error, as on the bench
 /// </para>
 /// </remarks>
@@ -50,7 +50,7 @@ public class GeneratedMoveTransformTests : BenchFixture
 
     /// <summary>
     /// X, Y and Z on board 1 with the regression bench's travel, which puts Z's minimum 100 mm below
-    /// the origin, and a probe on board 1 that nothing triggers: dive height 1 mm, trigger height 0.
+    /// the origin, and a probe on board 1: dive height 1 mm, trigger height 0.
     /// Z's reduced acceleration is set apart from its own, so a probing move shows which it was given
     /// </summary>
     private static readonly string XyzMachine = $"""
@@ -83,7 +83,7 @@ public class GeneratedMoveTransformTests : BenchFixture
 
         """;
 
-    /// <summary>What every probing code here replies, since nothing triggers the probe</summary>
+    /// <summary>What a probing code replies when nothing triggers the probe</summary>
     private const string NotTriggered = "Probe was not triggered during probing move";
 
     /// <summary>Run each line of a block of codes in turn</summary>
@@ -146,7 +146,7 @@ public class GeneratedMoveTransformTests : BenchFixture
     /// so the head reports X 10.1, Y 5.05 at motors that did not move. G29 claims X and Y as well
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L396-L400">GCodes::ProbeGrid</see>),
     /// so its dive does follow the skew. DSF moves X and Y with every move of G30 as G29 does, −808 and
-    /// −404 steps over Z's −101 mm, and back with the lift to Z 1, so the head stays on the line skew
+    /// −404 steps over a dive of −101 mm, and back with the lift, so the head stays on the line skew
     /// compensation calls vertical and reads X 0, Y 0 (rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
@@ -156,21 +156,26 @@ public class GeneratedMoveTransformTests : BenchFixture
         await using Bench bench = await Bench.StartAsync(XyzMachine + "\nM556 S100 X0 Y5 Z10");
         await RunAsync(bench, "G90\nG92 X0 Y0 Z0");
 
-        (string reply, IReadOnlyList<ScheduledMove> moves) = await RunCodeAsync(bench, "G30 S-1");
+        const float bed = -2.0f;
+        int before = bench.CanMaster.ScheduledMoves().Count;
 
+        string reply = await ProbeSetup.TapBedAsync(bench, bench.Host.ExecuteCodeAsync("G30 S-1", timeoutMs: 60_000), before, 0.0f, _ => bed);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        ScheduledMove[] moves = bench.CanMaster.ScheduledMoves().Skip(before).ToArray();
         Assert.Multiple(async () =>
         {
-            Assert.That(reply, Reply.IsError(NotTriggered));
+            Assert.That(reply, Reply.IsSuccess("Stopped at height -2.000 mm"));
             Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { true, false }),
                         "the dive, from where the head is, then the lift");
             Assert.That(ArmedOnTheProbe(moves[0]), Is.True, "the dive watches the probe on every driver");
             float alongZ = 1.0f / MathF.Sqrt(1.0f + (0.1f * 0.1f) + (0.05f * 0.05f));
             Assert.That(Acceleration(moves[0]), Is.EqualTo(ZReducedAcceleration / alongZ).Within(0.5f),
                         "the dive is limited by Z, at Z's reduced acceleration");
-            Assert.That(StepsOf(moves[0], ZDriver), Is.EqualTo(-40400), "the dive takes Z to −101");
+            Assert.That(StepsOf(moves[0], ZDriver), Is.EqualTo(-40400), "the dive is aimed at Z −101");
             Assert.That(StepsOf(moves[0], XDriver), Is.EqualTo(-808), "X by tanXZ × −101 mm");
             Assert.That(StepsOf(moves[0], YDriver), Is.EqualTo(-404), "Y by tanYZ × −101 mm");
-            Assert.That(StepsOf(moves[1], ZDriver), Is.EqualTo(40800), "the lift takes Z to the dive height, 1");
+            Assert.That(StepsOf(moves[1], ZDriver), Is.EqualTo(1 * ZStepsPerMm).Within(1), "the lift takes Z to the dive height above the bed");
             foreach (ScheduledMove move in moves)
             {
                 int z = StepsOf(move, ZDriver);
@@ -179,12 +184,12 @@ public class GeneratedMoveTransformTests : BenchFixture
                 Assert.That(StepsOf(move, YDriver), Is.EqualTo(z * 0.05f * XyuStepsPerMm / ZStepsPerMm).Within(1),
                             $"move {move.MoveId} moves Y with its own Z");
             }
-            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.StepPos), Is.EqualTo(8));
-            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.StepPos), Is.EqualTo(4));
+            Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.StepPos), Is.EqualTo(-8).Within(1));
+            Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.StepPos), Is.EqualTo(-4).Within(1));
             Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f),
                         "the head is reported where it is");
             Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f));
-            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(1.0f).Within(1e-3f));
+            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(bed + 1.0f).Within(1e-3f));
         });
     }
 
@@ -474,9 +479,13 @@ public class GeneratedMoveTransformTests : BenchFixture
     }
 
     /// <summary>
-    /// G30 P with skew: the lift to the dive height, the travel to the point with the correction, the
-    /// dive and the return, as <c>g30-probe-point-with-axis-skew</c> recorded them
+    /// G30 P with skew: the lift to the dive height, the travel to the point with the correction and the
+    /// dive, as <c>g30-probe-point-with-axis-skew</c> recorded them
     /// </summary>
+    /// <remarks>
+    /// The case also records a return after the dive, from before <see href="https://github.com/Duet3D/RepRapFirmware/commit/b88a5b6e3e6ec5d570b88a319ffc159da589cbe6">RepRapFirmware#1302</see>
+    /// made a tap that does not trigger the last move
+    /// </remarks>
     [Test]
     public async Task G30PTravelsToThePointWithTheSkewCorrection()
     {
@@ -486,15 +495,15 @@ public class GeneratedMoveTransformTests : BenchFixture
         (string reply, IReadOnlyList<ScheduledMove> moves) = await RunCodeAsync(bench, "G30 P0 X0 Y50 Z-99999");
 
         Assert.That(reply, Reply.IsError(NotTriggered));
-        Assert.That(moves, Has.Count.EqualTo(4), "lift, travel, dive and return");
+        Assert.That(moves, Has.Count.EqualTo(3), "lift, travel and dive");
         Assert.Multiple(async () =>
         {
             Assert.That(moves.Select(move => (StepsOf(move, XDriver), StepsOf(move, YDriver), StepsOf(move, ZDriver))),
-                        Is.EqualTo(new[] { (0, 0, 400), (40, 4000, 0), (0, 0, -40800), (0, 0, 40800) }));
-            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { false, false, true, false }));
+                        Is.EqualTo(new[] { (0, 0, 400), (40, 4000, 0), (0, 0, -40800) }));
+            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { false, false, true }));
             Assert.That(await bench.Host.ReadAxisAsync('X', axis => axis.UserPosition), Is.EqualTo(0.0f).Within(1e-3f));
             Assert.That(await bench.Host.ReadAxisAsync('Y', axis => axis.UserPosition), Is.EqualTo(50.0f).Within(1e-3f));
-            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(1.0f).Within(1e-3f));
+            Assert.That(await bench.Host.ReadAxisAsync('Z', axis => axis.UserPosition), Is.EqualTo(-101.0f).Within(1e-3f));
         });
     }
 
@@ -719,22 +728,21 @@ public class GeneratedMoveTransformTests : BenchFixture
         (string reply, IReadOnlyList<ScheduledMove> moves) = await RunCodeAsync(bench, "G30 P0 X20 Y0 Z-99999");
 
         Assert.That(reply, Reply.IsError(NotTriggered));
-        Assert.That(moves, Has.Count.EqualTo(4), "lift, travel, dive and return");
+        Assert.That(moves, Has.Count.EqualTo(3), "lift, travel and dive");
         Assert.Multiple(() =>
         {
             Assert.That(moves.Select(move => (StepsOf(move, XDriver), StepsOf(move, ZDriver), StepsOf(move, UBoard, UDriver))),
-                        Is.EqualTo(new[] { (0, 400, 0), (1600, 0, 0), (0, -40800, 0), (0, 40800, 0) }),
+                        Is.EqualTo(new[] { (0, 400, 0), (1600, 0, 0), (0, -40800, 0) }),
                         "X moves to 20 and U stays where it is");
         });
     }
 
     /// <summary>
-    /// G30 without P probes from where the head is, so the code is the dive and the lift after it
+    /// G30 without P probes from where the head is, so the first move is the dive
     /// </summary>
     /// <remarks>
     /// RepRapFirmware's <c>ExecuteG30</c> goes straight to <c>probingAtPoint2a</c> for G30 without P,
-    /// and every <c>g30-dive-*</c> reference records the dive as its first frame. Those references use S-1, which
-    /// RepRapFirmware does not lift after; DSF lifts after the taps of every G30 (rrf-differences.md section 6.1)
+    /// and every <c>g30-dive-*</c> reference records the dive as its first frame
     /// </remarks>
     [Test]
     public async Task G30WithoutPDivesFromWhereTheHeadIs()
@@ -747,9 +755,9 @@ public class GeneratedMoveTransformTests : BenchFixture
         Assert.Multiple(() =>
         {
             Assert.That(reply, Reply.IsError(NotTriggered));
-            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { true, false }),
-                        "the dive, with no move before it, then the lift");
-            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { -40400, 40800 }));
+            Assert.That(moves.Select(move => move.Has(ScheduleMoveFlags.CheckEndstops)), Is.EqualTo(new[] { true }),
+                        "the dive, with no move before it");
+            Assert.That(moves.Select(move => StepsOf(move, ZDriver)), Is.EqualTo(new[] { -40400 }));
         });
     }
 

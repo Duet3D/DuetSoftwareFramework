@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -124,5 +125,66 @@ internal static class ProbeSetup
         bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(probeNumber), active: true);
         bench.CanMaster.InjectMotionStopped(whenTriggered, dive.MoveId,
                                             dive.Drivers.Select(driver => (driver.BoardAddress, driver.DriverNumber)).ToArray());
+    }
+
+    /// <summary>Steps one move gives a driver of the driver board, zero for one it does not name</summary>
+    internal static int StepsOf(ScheduledMove move, byte driver) => move.DriverFor(Machines.DriverBoard, driver)?.Steps ?? 0;
+
+    /// <summary>The probing moves scheduled since a count of moves, in order</summary>
+    internal static ScheduledMove[] Dives(Bench bench, int before)
+        => bench.CanMaster.ScheduledMoves().Skip(before).Where(move => move.Has(ScheduleMoveFlags.CheckEndstops)).ToArray();
+
+    /// <summary>Every move scheduled since a count of moves</summary>
+    internal static ScheduledMove[] MovesSince(Bench bench, int before) => bench.CanMaster.ScheduledMoves().Skip(before).ToArray();
+
+    /// <summary>
+    /// Run a probing code against a bed: every dive that reaches the bed is stopped where it does, and
+    /// the probe is let go of again once the tap has been judged
+    /// </summary>
+    /// <param name="bench">The bench</param>
+    /// <param name="code">The code, already started</param>
+    /// <param name="before">The number of moves scheduled before the code started</param>
+    /// <param name="startZ">Z's machine position when the code started</param>
+    /// <param name="bed">Where the bed is for each tap, by its index, in the machine coordinates the code started with</param>
+    /// <param name="probeNumber">The probe that triggers</param>
+    /// <returns>The code's reply</returns>
+    /// <remarks>
+    /// Z is located from the steps of the moves since the code started, a stopped dive counting the
+    /// steps it made before the stop, so the bed stays put however the code moves the head or
+    /// redefines Z. A tap is judged before anything after it is queued, so
+    /// the probe is released once the next move is scheduled or the code has finished
+    /// </remarks>
+    internal static async Task<string> TapBedAsync(Bench bench, Task<string> code, int before, float startZ,
+                                                   Func<int, float> bed, int probeNumber = 0)
+    {
+        int tapped = 0;
+        Dictionary<uint, int> stoppedSteps = [];
+        while (true)
+        {
+            await bench.CanMaster.WaitUntilAsync(() => code.IsCompleted || Dives(bench, before).Length > tapped, 60_000,
+                                                 $"dive {tapped + 1} or the end of the code");
+            ScheduledMove[] dives = Dives(bench, before);
+            if (dives.Length <= tapped)
+            {
+                return (await code).Trim();
+            }
+
+            ScheduledMove dive = dives[tapped];
+            float zAtStart = startZ + (MovesSince(bench, before).TakeWhile(move => move.MoveId != dive.MoveId)
+                                                                .Sum(move => stoppedSteps.GetValueOrDefault(move.MoveId, StepsOf(move, Machines.ZDriver))) / Machines.ZStepsPerMm);
+            float fraction = (zAtStart - bed(tapped)) / (Math.Abs(StepsOf(dive, Machines.ZDriver)) / Machines.ZStepsPerMm);
+            tapped++;
+            if (fraction > 1.0f)
+            {
+                continue;                       // this dive never reaches the bed and runs to its end
+            }
+
+            stoppedSteps[dive.MoveId] = (int)MathF.Round(fraction * StepsOf(dive, Machines.ZDriver));
+            int movesBefore = bench.CanMaster.ScheduledMoves().Count;
+            await TriggerProbeAtAsync(bench, dive, fraction * dive.Header.TotalDistance, probeNumber);
+            await bench.CanMaster.WaitUntilAsync(() => code.IsCompleted || bench.CanMaster.ScheduledMoves().Count > movesBefore, 60_000,
+                                                 $"tap {tapped} being judged");
+            bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(probeNumber), active: false);
+        }
     }
 }

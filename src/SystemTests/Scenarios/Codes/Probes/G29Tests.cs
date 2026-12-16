@@ -156,4 +156,47 @@ public class G29Tests : BenchFixture
                         "G29 S0 saves the map, so move.compensation.file names it (RRF GCodes4.cpp gridProbing7, TrySaveHeightMap(DefaultHeightMapFile))");
         });
     }
+
+    /// <summary>
+    /// G29 stops at a grid point whose taps never agree within M558 S, with no height map loaded or saved and the probe
+    /// retracted
+    /// </summary>
+    /// <remarks>
+    /// RepRapFirmware records the mean of the taps as the point's height, probes the rest of the grid and uses and saves
+    /// the map (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L1022-L1031">CheckIfMoreTapsNeeded</see>,
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1047-L1063">gridProbing5</see>); up to 3.4 it stopped. DSF stops, as both do at a
+    /// point where the probe does not trigger (decision 40, rrf-differences.md section 5.2)
+    /// </remarks>
+    [Test]
+    [Category("LongRunning")]
+    [RrfDifference]
+    public async Task G29StopsAtAPointWhoseReadingsNeverAgree()
+    {
+        const float diveHeight = 5.0f, triggerHeight = 0.7f, startHeight = diveHeight + triggerHeight, bed = 0.5f;
+        const int badTap = 3;
+        string? mapPath = null;
+        await using Bench bench = await StartBenchAsync(
+            FormattableString.Invariant($"{ProbeLine} H{diveHeight} F300 T6000 A2 S0.01\nG31 K0 Z{triggerHeight} P500\nM557 X20:40 Y20:40 S20\nglobal retractRan = 0"),
+            sd =>
+            {
+                sd.WriteSys("retractprobe0.g", "set global.retractRan = global.retractRan + 1\n");
+                mapPath = Path.Combine(sd.Root, "sys", "heightmap.csv");
+            });
+        await bench.Host.ExecuteCodeAsync(FormattableString.Invariant($"G92 X0 Y0 Z{startHeight}"));
+        int before = bench.CanMaster.ScheduledMoves().Count;
+
+        string reply = await TapBedAsync(bench, bench.Host.ExecuteCodeAsync("G29 S0", timeoutMs: 120_000), before, startHeight,
+                                           tap => tap == badTap ? bed + 0.5f : bed);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError("Z probe readings not consistent"));
+            Assert.That(Dives(bench, before), Has.Length.EqualTo(badTap + 1), "the second point's two taps are the last");
+            Assert.That(MovesSince(bench, before)[^1].Has(ScheduleMoveFlags.CheckEndstops), Is.False, "the head lifts after the last tap");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Compensation.Type), Is.EqualTo(MoveCompensationType.None));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Compensation.File), Is.Null);
+            Assert.That(File.Exists(mapPath), Is.False, "no height map is saved");
+            Assert.That(await bench.Host.GlobalAsync("retractRan"), Is.EqualTo(1));
+        });
+    }
 }

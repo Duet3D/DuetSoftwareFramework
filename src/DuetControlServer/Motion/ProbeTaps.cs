@@ -50,12 +50,6 @@ public sealed class ProbeTaps
     /// <summary>Sum of the height errors of the counted taps</summary>
     public float HeightErrorSum { get; private set; }
 
-    /// <summary>Whether the last tap failed to trigger the probe</summary>
-    public bool HadProbingError { get; private set; }
-
-    /// <summary>Whether any tap so far failed to trigger the probe</summary>
-    public bool AnyTapFailed { get; private set; }
-
     /// <summary>Whether the taps so far are enough, set by <see cref="CheckIfMoreTapsNeeded"/></summary>
     public bool AcceptReading { get; private set; }
 
@@ -71,8 +65,8 @@ public sealed class ProbeTaps
     public bool BedFound { get; private set; }
 
     /// <summary>
-    /// The machine Z that lifts and later dives are measured from: where the Z datum set from a tap puts Z0, or
-    /// would put it if the taps do not set the datum, and 0 until a tap has found the bed
+    /// The machine Z that lifts and later dives are measured from: where a Z datum set from the tap that found the bed
+    /// would put Z0, and 0 until a tap has found it
     /// </summary>
     public float Zero { get; private set; }
 
@@ -83,19 +77,7 @@ public sealed class ProbeTaps
     public int SpeedIndex => TapsDone < 0 ? 0 : 1;
 
     /// <summary>Count a tap that has just been made, whatever its outcome</summary>
-    public void Tapped()
-    {
-        TapsDone++;
-        HadProbingError = false;
-    }
-
-    /// <summary>The tap did not trigger the probe: it counts, with no height error</summary>
-    public void Failed()
-    {
-        HadProbingError = AnyTapFailed = true;
-        HeightError = HeightErrorSum = 0.0f;
-        _lastHeightError = Zero;
-    }
+    public void Tapped() => TapsDone++;
 
     /// <summary>
     /// The tap triggered the probe: its height error is counted, unless it was the fast tap
@@ -111,16 +93,9 @@ public sealed class ProbeTaps
         }
     }
 
-    /// <summary>The Z datum has just been set from this tap, so there is no longer any height error</summary>
-    public void DatumSet()
-    {
-        HeightError = HeightErrorSum = 0.0f;
-        FoundBed(0.0f);
-    }
-
     /// <summary>
-    /// This tap found the bed without the Z datum being set from it: lifts and later dives are measured from
-    /// where the datum would have put Z0, as if it had been set
+    /// This tap found the bed: lifts and later dives are measured from where a Z datum set from it would put Z0, while
+    /// the datum itself stays as it is
     /// </summary>
     /// <param name="zero">The machine Z the datum would have made Z0: where the probe stopped, less its trigger height</param>
     public void FoundBed(float zero)

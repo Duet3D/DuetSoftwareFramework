@@ -128,8 +128,7 @@ internal sealed partial class GCodeHandler
             return new Message(MessageType.Error, settings.ProbingRefusal);
         }
 
-        PointProbe point = new(IsGrid: false, SetsDatum: pointIndex < 0 && action == G30Action.SetZDatum,
-                               HeightOffset: heightOffset, PointIndex: pointIndex);
+        PointProbe point = new(IsGrid: false, HeightOffset: heightOffset, PointIndex: pointIndex);
 
         // A BLTouch is deployed before every tap instead
         if (!settings.IsBLTouch)
@@ -151,37 +150,36 @@ internal sealed partial class GCodeHandler
                 await MoveToProbePointAsync(pointIndex, settings, cancellationToken);
             }
 
-            (PointOutcome outcome, string? error, float triggerHeight) =
+            (string? error, float triggerHeight) =
                 await ProbeAtPointAsync(code, probeNumber, settings, taps, point, cancellationToken);
             settings = settings with { TriggerHeight = triggerHeight };
-            if (outcome == PointOutcome.Abandoned)
+
+            // A BLTouch was retracted after the last of taps that ran to their end
+            retract = !(settings.IsBLTouch && taps.AcceptReading);
+
+            // A G30 that fails applies nothing (rrf-differences.md section 5.2)
+            if (error is not null)
             {
-                return new Message(MessageType.Error, error!);
+                if (pointIndex >= 0)
+                {
+                    // Calibration refuses a point recorded as a probing error
+                    probePoints.SetZ(pointIndex, settings.DiveHeight(taps.TapsDone), wasXyCorrected: true, wasError: true);
+                }
+                return new Message(MessageType.Error, error);
             }
 
-            // A BLTouch was retracted after its last tap
-            retract = !settings.IsBLTouch;
-            if (pointIndex < 0 && action != G30Action.SetZDatum)
+            if (pointIndex >= 0)
             {
-                // Nothing is applied after a tap that did not trigger or from readings that never agreed (decision 39)
-                if (error is not null)
-                {
-                    return new Message(MessageType.Error, error);
-                }
+                probePoints.SetZ(pointIndex, taps.HeightError, wasXyCorrected: true, wasError: false);
+                return await FinishProbePointAsync(pointS, taps, settings, cancellationToken);
+            }
+            if (action != G30Action.SetZDatum)
+            {
                 return await ApplyReadingAsync(probeNumber, action, settings.TriggerHeight + taps.HeightError, settings,
                                                cancellationToken);
             }
-
-            await AcceptPointAsync(pointIndex, taps, settings, cancellationToken);
-            if (pointIndex >= 0)
-            {
-                Message result = await FinishProbePointAsync(pointS, taps, settings, cancellationToken);
-                if (error is null)
-                {
-                    return result;
-                }
-            }
-            return error is not null ? new Message(MessageType.Error, error) : new Message();
+            await SetZDatumAsync(settings, taps.HeightError, homeZ: true, cancellationToken);
+            return new Message();
         }
         finally
         {
@@ -444,11 +442,10 @@ internal sealed partial class GCodeHandler
     /// <summary>
     /// What the taps at a point are for
     /// </summary>
-    /// <param name="IsGrid">Whether the point is a G29 grid point, whose dive is measured from Z0 and which stops at a tap that does not trigger</param>
-    /// <param name="SetsDatum">Whether the first tap sets the Z datum (G30 without P or S)</param>
+    /// <param name="IsGrid">Whether the point is a G29 grid point, whose dive is measured from Z0</param>
     /// <param name="HeightOffset">G30 H, taken off every stopped height the probe records</param>
     /// <param name="PointIndex">The G30 P point, or −1</param>
-    private readonly record struct PointProbe(bool IsGrid, bool SetsDatum, float HeightOffset, int PointIndex)
+    private readonly record struct PointProbe(bool IsGrid, float HeightOffset, int PointIndex)
     {
         /// <summary>
         /// Whether the first tap that triggers is where the later taps lift and dive from (G30 without P), rather
@@ -457,18 +454,9 @@ internal sealed partial class GCodeHandler
         public bool FindsBed => !IsGrid && PointIndex < 0;
     }
 
-    /// <summary>How the taps at a point ended</summary>
-    private enum PointOutcome
-    {
-        /// <summary>The probe could not be used, so nothing after the taps is to be done</summary>
-        Abandoned,
-
-        /// <summary>The taps are enough and the head has lifted after the last</summary>
-        Accepted
-    }
-
     /// <summary>
-    /// Tap at the point the head is over until the readings are accepted, lifting after each tap
+    /// Tap at the point the head is over until the readings are accepted, lifting after each tap, or stop at the first
+    /// tap that does not trigger the probe
     /// </summary>
     /// <param name="code">The code that asked for it, for the macros</param>
     /// <param name="probeNumber">Probe number</param>
@@ -477,21 +465,19 @@ internal sealed partial class GCodeHandler
     /// <param name="point">What the taps are for</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>
-    /// How the taps ended, the first error, which does not stop the taps unless they are abandoned, and the trigger
-    /// height the last tap was measured with
+    /// What went wrong, or null if the readings were accepted, and the trigger height the last tap was measured with
     /// </returns>
     /// <remarks>
     /// RepRapFirmware's <c>probingAtPoint2a</c> to <c>probingAtPoint5</c> and <c>gridProbing2a</c> to
     /// <c>gridProbing5</c>. A BLTouch is deployed before each tap and retracted after it; the caller deploys
-    /// any other probe first and retracts it afterwards, and retracts a BLTouch whose taps did not end in
-    /// <see cref="PointOutcome.Accepted"/>. The trigger height is compensated for temperature again before each tap, as
-    /// RepRapFirmware's <c>ZProbe::PrepareForUse</c> does when a probing move is set up
+    /// any other probe first and retracts it afterwards, and retracts a BLTouch whose taps stopped before
+    /// <see cref="ProbeTaps.AcceptReading"/> was set. The trigger height is compensated for temperature again before
+    /// each tap, as RepRapFirmware's <c>ZProbe::PrepareForUse</c> does when a probing move is set up
     /// </remarks>
-    private async ValueTask<(PointOutcome Outcome, string? Error, float TriggerHeight)> ProbeAtPointAsync(
+    private async ValueTask<(string? Error, float TriggerHeight)> ProbeAtPointAsync(
         Commands.Code code, int probeNumber, ProbeSettings settings, ProbeTaps taps, PointProbe point,
         CancellationToken cancellationToken)
     {
-        string? error = null;
         while (true)
         {
             if (settings.IsBLTouch)
@@ -523,17 +509,13 @@ internal sealed partial class GCodeHandler
                 if (!settings.IsStallProbe &&
                     await IsProbeTriggeredAsync(probeNumber, settings.ZAxis, cancellationToken))
                 {
-                    if (point.PointIndex >= 0)
-                    {
-                        probePoints.SetZ(point.PointIndex, settings.DiveHeight(taps.TapsDone), wasXyCorrected: true, wasError: true);
-                    }
-                    return (PointOutcome.Abandoned, error ?? "Probe already triggered before probing move started", settings.TriggerHeight);
+                    return ("Probe already triggered before probing move started", settings.TriggerHeight);
                 }
 
                 diving = true;
                 if (!await DiveAsync(probeNumber, settings, point, taps, cancellationToken))
                 {
-                    return (PointOutcome.Abandoned, error ?? "Failed to arm the Z probe", settings.TriggerHeight);
+                    return ("Failed to arm the Z probe", settings.TriggerHeight);
                 }
             }
             finally
@@ -547,35 +529,18 @@ internal sealed partial class GCodeHandler
             taps.Tapped();
             if (!await IsProbeTriggeredAsync(probeNumber, settings.ZAxis, cancellationToken))
             {
-                error ??= "Probe was not triggered during probing move";
-                taps.Failed();
-                if (point.IsGrid)
-                {
-                    return (PointOutcome.Abandoned, error, settings.TriggerHeight);
-                }
-            }
-            else
-            {
-                float stopped = await GetMachineZAsync(settings.ZAxis, cancellationToken);
-                await RecordStoppedHeightAsync(probeNumber, stopped - point.HeightOffset, cancellationToken);
-                taps.Triggered(stopped - settings.TriggerHeight);
+                // With Z not homed, a lift from where the failed dive left it could drive it to the other end of its travel
+                return ("Probe was not triggered during probing move", settings.TriggerHeight);
             }
 
-            if (point.FindsBed && taps.TapsDone <= 1 && !taps.HadProbingError)
+            float stopped = await GetMachineZAsync(settings.ZAxis, cancellationToken);
+            await RecordStoppedHeightAsync(probeNumber, stopped - point.HeightOffset, cancellationToken);
+            taps.Triggered(stopped - settings.TriggerHeight);
+            if (point.FindsBed && taps.TapsDone <= 1)
             {
-                if (point.SetsDatum)
-                {
-                    // The probe is trusted and the Z axis is not, so Z is redefined: the point the probe stopped at is
-                    // the trigger height. Later taps measure their height error from this datum
-                    await SetZDatumAsync(settings, _ => settings.TriggerHeight, homeZ: true, cancellationToken);
-                    taps.DatumSet();
-                }
-                else
-                {
-                    // G30 S-1, S-2 and S-3 leave the datum alone but lift and dive from the bed as a plain G30 does
-                    // (rrf-differences.md section 6.1)
-                    taps.FoundBed(await GetMachineZAsync(settings.ZAxis, cancellationToken) - settings.TriggerHeight);
-                }
+                // Every G30 without P lifts and dives from the bed, and leaves the datum alone until its readings are
+                // accepted (rrf-differences.md section 5.2)
+                taps.FoundBed(stopped - settings.TriggerHeight);
             }
 
             if (settings.IsBLTouch)
@@ -583,10 +548,7 @@ internal sealed partial class GCodeHandler
                 await RetractProbeAsync(code, probeNumber, cancellationToken);
             }
 
-            if (taps.CheckIfMoreTapsNeeded())
-            {
-                error ??= "Z probe readings not consistent";
-            }
+            bool inconsistent = taps.CheckIfMoreTapsNeeded();
 
             // Back up before tapping again, or before whatever comes next
             await MoveToZAsync(settings.ZAxis, taps.LiftHeight(settings.DiveHeights!, settings.TriggerHeight),
@@ -594,7 +556,7 @@ internal sealed partial class GCodeHandler
 
             if (taps.AcceptReading)
             {
-                return (PointOutcome.Accepted, error, settings.TriggerHeight);
+                return (inconsistent ? "Z probe readings not consistent" : null, settings.TriggerHeight);
             }
             taps.NextTap();
         }
@@ -637,13 +599,13 @@ internal sealed partial class GCodeHandler
             }
 
             // A grid point's dive is measured from Z0. Otherwise an unhomed Z is probed as a homing move, far
-            // enough to reach the bed from anywhere. Once a tap has found the bed, the next dive goes no further
-            // below it than the second dive height (rrf-differences.md section 5.2)
+            // enough to reach the bed from anywhere. Once a tap has found the bed, the next dive is measured from
+            // it and goes no further below it than the second dive height (rrf-differences.md section 5.2)
             float target = MathF.Max(
                 point.IsGrid
                     ? -settings.DiveHeight(-1) + settings.TriggerHeight
-                    : zHomed
-                        ? settings.ZMin - settings.DiveHeight(-1) + settings.TriggerHeight
+                    : zHomed || taps.BedFound
+                        ? taps.Zero + settings.ZMin - settings.DiveHeight(-1) + settings.TriggerHeight
                         : -UnhomedDiveFactor * settings.ZLength,
                 taps.LowestDive(settings.DiveHeights!, settings.TriggerHeight));
 
@@ -898,10 +860,10 @@ internal sealed partial class GCodeHandler
     }
 
     /// <summary>
-    /// Move the Z datum so that the bed where the probe is reads as zero
+    /// Move the Z datum by the height error of an accepted reading, so that the bed where the probe is reads as zero
     /// </summary>
     /// <param name="settings">What the probe is configured to do</param>
-    /// <param name="machineZ">Z's new machine position, given the one it has</param>
+    /// <param name="heightError">The height error to take off Z</param>
     /// <param name="homeZ">Whether Z is homed by this</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>An awaitable task</returns>
@@ -909,42 +871,20 @@ internal sealed partial class GCodeHandler
     /// RepRapFirmware's <c>SetNewPositionOfOwnedAxes</c> after a G30 tap. Its <c>Move::SetZeroHeightError</c> has
     /// nothing to do here, because G30 refuses to probe with a height map loaded (rrf-differences.md section 5.2)
     /// </remarks>
-    private async ValueTask SetZDatumAsync(ProbeSettings settings, Func<float, float> machineZ, bool homeZ,
+    private async ValueTask SetZDatumAsync(ProbeSettings settings, float heightError, bool homeZ,
                                            CancellationToken cancellationToken)
     {
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             using (planner.Lock())
             {
-                RedefineMachinePosition(settings.ZAxis, machineZ(planner.Builder.StartCoordinates[settings.ZAxis]));
+                RedefineMachinePosition(settings.ZAxis, planner.Builder.StartCoordinates[settings.ZAxis] - heightError);
             }
             if (homeZ)
             {
                 model.Move.Axes[settings.ZAxis].Homed = true;
                 homing.ProbeSetZDatum();
             }
-        }
-    }
-
-    /// <summary>
-    /// Use the accepted reading of a point: record a G30 P point's height error, or take the height error off Z
-    /// </summary>
-    /// <param name="pointIndex">The G30 P point, or −1</param>
-    /// <param name="taps">The taps at the point</param>
-    /// <param name="settings">What the probe is configured to do</param>
-    /// <param name="cancellationToken">Cancellation token</param>
-    /// <returns>An awaitable task</returns>
-    /// <remarks>RepRapFirmware's <c>probingAtPoint5</c></remarks>
-    private async ValueTask AcceptPointAsync(int pointIndex, ProbeTaps taps, ProbeSettings settings,
-                                             CancellationToken cancellationToken)
-    {
-        if (pointIndex >= 0)
-        {
-            probePoints.SetZ(pointIndex, taps.HeightError, wasXyCorrected: true, taps.HadProbingError);
-        }
-        else
-        {
-            await SetZDatumAsync(settings, z => z - taps.HeightError, homeZ: false, cancellationToken);
         }
     }
 
@@ -963,7 +903,7 @@ internal sealed partial class GCodeHandler
     {
         if (sValue == SetZDatumAtPoint)
         {
-            await SetZDatumAsync(settings, z => z - taps.HeightError, homeZ: false, cancellationToken);
+            await SetZDatumAsync(settings, taps.HeightError, homeZ: false, cancellationToken);
             return new Message();
         }
         // TODO once auto-calibration exists: a calibration that succeeds sets the Z datum, marks it set by probing
@@ -1126,7 +1066,8 @@ internal sealed partial class GCodeHandler
     /// The points are walked in a serpentine so that the head does not fly back across the bed
     /// between rows, which is what RepRapFirmware does. Points outside a circular grid's radius are
     /// skipped and then filled in from the ones that were probed, because the interpolation needs all
-    /// four corners of whichever cell it lands in
+    /// four corners of whichever cell it lands in. A point that fails, or whose readings never agree, ends the probing
+    /// with no map (rrf-differences.md section 5.2)
     /// </remarks>
     private async ValueTask<Message> ProbeGridAsync(Commands.Code code, CancellationToken cancellationToken)
     {
@@ -1193,7 +1134,6 @@ internal sealed partial class GCodeHandler
             await DeployProbeAsync(code, probeNumber, cancellationToken);
         }
 
-        string? firstError = null;
         try
         {
             for (int index1 = 0; index1 < map.Nums[1]; index1++)
@@ -1213,16 +1153,15 @@ internal sealed partial class GCodeHandler
 
                     // Grid probing never does fast-then-slow probing
                     ProbeTaps taps = new(settings.MaxTaps, settings.Tolerance, fastThenSlow: false);
-                    (PointOutcome outcome, string? error, float triggerHeight) = await ProbeAtPointAsync(
+                    (string? error, float triggerHeight) = await ProbeAtPointAsync(
                         code, probeNumber, settings, taps,
-                        new PointProbe(IsGrid: true, SetsDatum: false, HeightOffset: 0.0f, PointIndex: -1),
+                        new PointProbe(IsGrid: true, HeightOffset: 0.0f, PointIndex: -1),
                         cancellationToken);
                     settings = settings with { TriggerHeight = triggerHeight };
-                    if (outcome == PointOutcome.Abandoned)
+                    if (error is not null)
                     {
-                        return new Message(MessageType.Error, error!);
+                        return new Message(MessageType.Error, error);
                     }
-                    firstError ??= error;
                     map.SetHeight(index0, index1, taps.HeightError);
                 }
             }
@@ -1234,11 +1173,6 @@ internal sealed partial class GCodeHandler
 
         map.ExtrapolateMissing();
         await bedCompensation.AdoptAsync(map, cancellationToken);
-
-        if (firstError is not null)
-        {
-            return new Message(MessageType.Error, firstError);
-        }
 
         (float mean, float deviation, float minError, float maxError) = map.GetStatistics();
         return new Message(MessageType.Success, string.Create(CultureInfo.InvariantCulture,
