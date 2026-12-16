@@ -47,6 +47,14 @@ internal static class CodeErrors
     /// <summary>Zero or less for a value that has to be positive</summary>
     public const string NotGreaterThanZero = "value must be greater than zero";
 
+    /// <summary>A move naming an axis that has to be homed first and is not</summary>
+    /// <remarks>RepRapFirmware's words are "insufficient axes homed"; DSF names the axes</remarks>
+    public const string InsufficientAxesHomed = "Insufficient axes homed";
+
+    /// <summary>A move whose target is outside the axis limits</summary>
+    /// <remarks>RepRapFirmware's words are "target position outside machine limits"</remarks>
+    public const string TargetUnreachable = "Target position not reachable";
+
     /// <summary>A code, or form of a code, that nothing handles</summary>
     public const string NotSupported = "Command is not supported";
 
