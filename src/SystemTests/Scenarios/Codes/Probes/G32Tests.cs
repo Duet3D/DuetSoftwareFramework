@@ -210,6 +210,102 @@ public class G32Tests : BenchFixture
         });
     }
 
+    /// <summary>In a macro, G32 waits for a feed hold to be released and then runs bed.g</summary>
+    /// <remarks>
+    /// RRF truth (3.7): CheckMovementNotHeld answers notFinished rather than an error when the code comes from a macro, so
+    /// G32 is tried again until the hold ends. The hold comes from M25.1 and is released by M24 from another input
+    /// (GCodes2.cpp case 24, ReleaseFeedHold). The emulation bench sends every step on one channel, so this rests on the
+    /// source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task InAMacroG32WaitsForAFeedHoldToBeReleased()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed, "global ran = 0")
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("bed.g", "set global.ran = global.ran + 1\n");
+                                                 sd.WriteSys("level.g", "G32\n");
+                                             })
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M25.1");
+
+        Task<string> macro = bench.Host.ExecuteCodeAsync("M98 P\"level.g\"");
+        await Task.Delay(StandstillWaits.Settle);
+        int ranWhileHeld = await bench.Host.GlobalAsync("ran");
+        bool finishedWhileHeld = macro.IsCompleted;
+        string release = await bench.Host.ExecuteCodeAsync("M24", DuetAPI.CodeChannel.Telnet);
+        string reply = await macro.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(ranWhileHeld, Is.Zero, "bed.g did not run while the hold was active");
+            Assert.That(finishedWhileHeld, Is.False, "and the macro waited rather than failing");
+            Assert.That(release, Reply.IsNotError, "M24 released the hold");
+            Assert.That(reply, Reply.IsNotError);
+            Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(1), "bed.g ran once the hold was released");
+        });
+    }
+
+    /// <summary>In a job, G32 is not refused during a feed hold and runs bed.g</summary>
+    /// <remarks>
+    /// RRF truth (3.7): CheckMovementNotHeld passes codes from the file being printed (gb.IsFileChannel), so the job's G32
+    /// goes on to wait for standstill, which a machine at rest has reached, and runs bed.g. Only bed.g's moves would be
+    /// held. The hold comes from M25.1, which is refused inside the job itself, so it is set from the HTTP input before the
+    /// job starts. The emulation bench does not run jobs here, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task InAJobG32IsNotRefusedDuringAFeedHold()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed, "global ran = 0\nglobal seen = -1\n")
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("bed.g", "set global.ran = global.ran + 1\n");
+                                                 sd.WriteGCode("job.gcode", "G32\nset global.seen = global.ran\n");
+                                             })
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M25.1");
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForGlobalAsync("seen", 1);
+
+        Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(1), "bed.g ran once although the hold was active");
+    }
+
+    /// <summary>A job paused while bed.g runs goes back to its G32 on resuming, and bed.g runs again from its start</summary>
+    /// <remarks>
+    /// RRF truth: DoFileMacro saves the file position of a macro started straight from the job (SavePrintingFilePosition),
+    /// and an asynchronous pause in that macro takes the saved position as the point to resume from and pops the macro
+    /// (DoAsynchronousPause), as bed.g cannot be restarted where it stopped. The pause comes from an M581.1 pause trigger
+    /// while bed.g waits in a loop for a global. The emulation bench does not run jobs here, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task APauseInBedGResumesAtG32()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed,
+                                                   "global ran = 0\nglobal hold = true\nglobal fire = false\nglobal seen = -1\n")
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("bed.g", "set global.ran = global.ran + 1\nwhile global.hold && iterations < 100000\n  set global.seen = -1\n");
+                                                 sd.WriteGCode("job.gcode", "G32\nset global.seen = global.ran\n");
+                                             })
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M581.1 T1 P\"global.fire\" R0");
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForGlobalAsync("ran", 1);
+        await bench.Host.ExecuteCodeAsync("set global.fire = true", DuetAPI.CodeChannel.Telnet);
+        await bench.Host.WaitForStatusAsync(MachineStatus.Paused);
+        await bench.Host.ExecuteCodeAsync("set global.fire = false", DuetAPI.CodeChannel.Telnet);
+        await bench.Host.ExecuteCodeAsync("set global.hold = false", DuetAPI.CodeChannel.Telnet);
+        await bench.Host.ExecuteCodeAsync("M24", DuetAPI.CodeChannel.Telnet);
+        await bench.Host.WaitForGlobalAsync("seen", 2);
+
+        Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(2), "bed.g ran again from its start, and the line after G32 ran after it");
+    }
+
     /// <summary>A bed.g of G30 probe points with S-1 reports the heights it recorded</summary>
     /// <remarks>
     /// RRF truth: bed.g's G30 P lines record a height per point, and the last with S-1 reports them as "G32 bed probe
