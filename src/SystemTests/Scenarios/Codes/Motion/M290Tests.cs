@@ -266,6 +266,37 @@ public class M290Tests : BenchFixture
         });
     }
 
+    /// <summary>M290 sent straight after a move never loses that move, however soon it follows</summary>
+    /// <remarks>
+    /// RRF truth: case 290 only changes the offsets and pushes the babystep into the queued moves; it never discards a
+    /// move. A move command followed at once by M290 has to run in full, every time. The race this guards against is
+    /// timing-dependent, so the pair is sent several times on one bench, with no pause between the two codes, and every
+    /// move is checked
+    /// </remarks>
+    [Test]
+    public async Task M290StraightAfterAMoveNeverLosesIt()
+    {
+        const int moves = 8;
+        const float stepMm = 5.0f;
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        for (int i = 0; i < moves; i++)
+        {
+            await bench.Host.ExecuteCodeAsync(Invariant($"G1 X{stepMm} F6000"));
+            await bench.Host.ExecuteCodeAsync("M290 S0.01");
+        }
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(moves * stepMm * Machines.XyStepsPerMm),
+                        "every X move was sent");
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, moves * stepMm),
+                        Is.EqualTo(moves * stepMm).Within(1e-3), "and the machine is where they took it");
+        });
+    }
+
     /// <summary>A babystep sent while a move runs does not disturb that move, and the next move takes up the offset</summary>
     /// <remarks>
     /// RRF truth: case 290 pushes what it can into the queued moves (Move::PushBabyStepping) and adds the rest to the

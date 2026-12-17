@@ -2529,12 +2529,10 @@ internal partial class MCodeHandler
             }
         }
 
-        if (!seen)
-        {
-            return new Message(MessageType.Success, report!);
-        }
-
-        return await planner.ReconfigureAsync(cancellationToken) ? new Message() : MotionConfigRejected;
+        // Nothing to push to the engine: every move built from here on reads the offsets through the
+        // tool transform. ReconfigureAsync is for codes that change what a microstep means, at
+        // standstill; with moves queued it would throw away the ones not yet sent
+        return seen ? new Message() : new Message(MessageType.Success, report!);
     }
 
     /// <summary>
