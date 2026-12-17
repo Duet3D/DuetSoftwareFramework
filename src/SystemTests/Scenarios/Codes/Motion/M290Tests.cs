@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI;
@@ -485,6 +486,163 @@ public class M290Tests : BenchFixture
             Assert.That(bench.CanMaster.ScheduledSteps(Machines.ADriver), Is.EqualTo(0.5 * Machines.AStepsPerDegree).Within(1),
                         "A turned half a degree");
             Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[3].UserPosition), Is.EqualTo(0.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>R without an axis reports the offsets, as M290 alone does</summary>
+    /// <remarks>
+    /// RRF truth: case 290 reports whenever no axis was mentioned, whatever R says. Seen on the emulation bench: M290 R0 and
+    /// M290 R1 each answer "Baby stepping offsets (mm): X:0.000 Y:0.000 Z:0.100" after M290 R0 S0.1
+    /// </remarks>
+    [TestCase("M290 R0")]
+    [TestCase("M290 R1")]
+    public async Task RWithoutAnAxisReports(string code)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M290 R0 S0.1");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(code), Reply.IsSuccess("Baby stepping offsets (mm): X:0.000 Y:0.000 Z:0.100"));
+    }
+
+    /// <summary>An amount that is missing or not a number is refused</summary>
+    /// <remarks>
+    /// RRF truth: case 290 reads the amount with GetFValue. Seen on the emulation bench: M290 S and M290 S"abc" are both
+    /// "expected number after 'S'". Only the refusal is checked: that wording comes from RRF's parser, and DSF may word it
+    /// its own way
+    /// </remarks>
+    [TestCase("M290 S")]
+    [TestCase("M290 S\"abc\"")]
+    public async Task AnAmountThatIsNotANumberIsRefused(string code)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync(code), Reply.IsError(), "the amount is refused");
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.0).Within(1e-4));
+    }
+
+    /// <summary>A hidden axis cannot be babystepped: its letter is ignored, and with no other axis M290 reports</summary>
+    /// <remarks>
+    /// RRF truth: case 290 walks only the visible axes. Seen on the emulation bench with U hidden by M584 P3: M290 U0.4
+    /// answers with the report "Baby stepping offsets (mm): X:0.000 Y:0.000 Z:0.000", and U's offset stays 0
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AHiddenAxisCannotBeBabystepped()
+    {
+        string hiddenU = Invariant($"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)} P3\nM92 U{Machines.XyStepsPerMm}");
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, hiddenU, Machines.Xyz.Homed);
+
+        string reply = await bench.Host.ExecuteCodeAsync("M290 U0.4");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsSuccess("Baby stepping offsets (mm): X:0.000 Y:0.000 Z:0.000"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[3].Babystep), Is.EqualTo(0.0).Within(1e-4));
+        });
+    }
+
+    /// <summary>The babystep is not scaled by M579: it is added after the scaling</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::ToolOffsetTransform computes user × scale + babystep. Seen on the emulation bench with M579 X2:
+    /// after M290 X0.5, G1 X10 ends with X's user position at 10.000 and machine position at 20.500. This scenario also
+    /// needs M579
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task TheBabystepIsNotScaled()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M579 X2", Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M290 X0.5");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 X10 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, 20.5), Is.EqualTo(20.5).Within(1e-3));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition), Is.EqualTo(10.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>A G53 move still carries the babystep, and so does a move in an offset workplace</summary>
+    /// <remarks>
+    /// RRF truth: G53 drops the workplace and tool offsets from the target (GCodes.cpp, g53Active), but the babystep is
+    /// added afterwards in ToolOffsetTransform; a workplace offset adds to it. Seen on the emulation bench: after M290 S0.1,
+    /// G53 G1 Z5 ends with Z's machine position at 5.100; after G10 L2 P1 Z3 and G54, G1 Z5 ends at 8.100 with the user
+    /// position 5.000
+    /// </remarks>
+    [Test]
+    public async Task G53AndWorkplaceMovesCarryTheBabystep()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M290 S0.1");
+        await bench.Host.ExecuteCodeAsync("M400");
+        await bench.Host.ExecuteCodeAsync("G90");
+
+        await bench.Host.ExecuteCodeAsync("G53 G1 Z5 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+        double g53 = await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, 5.1);
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 Z3");
+        await bench.Host.ExecuteCodeAsync("G54");
+        await bench.Host.ExecuteCodeAsync("G1 Z5 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(g53, Is.EqualTo(5.1).Within(1e-3), "G53 G1 Z5");
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, 8.1), Is.EqualTo(8.1).Within(1e-3),
+                        "G1 Z5 with a workplace Z offset of 3");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].UserPosition), Is.EqualTo(5.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>The move a babystep makes at once runs at the default feed rate, not at the last F given</summary>
+    /// <remarks>
+    /// RRF truth: case 290 sets the babystep move's feed rate to DefaultFeedRate, 3000 mm/min (Configuration.h), whatever
+    /// F the input last used. The emulation bench gives no move speeds, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task TheImmediateMoveRunsAtTheDefaultFeedRate()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G91");
+        await bench.Host.ExecuteCodeAsync("G1 Y1 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("M290 R0 X10");
+        await bench.Host.ExecuteCodeAsync("M400");
+        ScheduledMove[] babystepMoves = [.. bench.CanMaster.ScheduledMoves().Where(m => m.DriverFor(Machines.DriverBoard, Machines.XDriver) is not null)];
+
+        Assert.That(babystepMoves, Has.Length.EqualTo(1), "one babystep move of X");
+        Assert.That(MoveCapture.MmPerSecond(babystepMoves[0].Header.TopSpeed), Is.EqualTo(3000.0f / 60).Within(1e-2f),
+                    "at 50 mm/s, not the 10 mm/s of the last F");
+    }
+
+    /// <summary>In a job, M290 between moves changes the offset at once, and the moves after it carry it</summary>
+    /// <remarks>
+    /// RRF truth: M290 is not among the codes held back behind moves (GCodeQueue::ShouldQueueMCode), so in a job it runs
+    /// when it is read, pushing the babystep into the moves already queued. Running a job on the emulation bench is not
+    /// possible here, so this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task InAJobTheMovesAfterM290CarryTheOffset()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed)
+                                             .WithSd(sd => sd.WriteGCode("job.gcode", "G90\nG1 X20 F600\nM290 S0.1\nG1 Z5 F600\n"))
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/job.gcode", "the job to end");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.1).Within(1e-4));
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, 5.1), Is.EqualTo(5.1).Within(1e-3));
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(20 * Machines.XyStepsPerMm), "the X move went to 20");
         });
     }
 
