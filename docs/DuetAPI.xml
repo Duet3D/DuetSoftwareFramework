@@ -17834,6 +17834,24 @@
             <param name="value">String value</param>
             <exception cref="T:System.ArgumentException">Driver ID could not be parsed</exception>
         </member>
+        <member name="F:DuetAPI.Utility.DriverId.MaxBoard">
+            <summary>
+            Highest board address RepRapFirmware accepts in a driver ID
+            </summary>
+        </member>
+        <member name="F:DuetAPI.Utility.DriverId.MaxPort">
+            <summary>
+            Highest driver number RepRapFirmware accepts in a driver ID
+            </summary>
+        </member>
+        <member name="M:DuetAPI.Utility.DriverId.ParsePort(System.String)">
+            <summary>
+            Parse the driver number of a driver ID
+            </summary>
+            <param name="value">String value</param>
+            <returns>Driver number</returns>
+            <exception cref="T:System.ArgumentException">Driver number could not be parsed or is out of range</exception>
+        </member>
         <member name="P:DuetAPI.Utility.DriverId.Board">
             <summary>
             Board of this driver identifier
