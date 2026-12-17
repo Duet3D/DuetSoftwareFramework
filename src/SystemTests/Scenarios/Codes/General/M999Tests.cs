@@ -171,12 +171,14 @@ public class M999Tests : BenchFixture
     /// <summary>M999 A naming an enabled PanelDue port resets the PanelDue and leaves the machine running</summary>
     /// <remarks>
     /// RRF truth: when the port A names is enabled, case 999 sends the PanelDue {"controlCommand":"reset"}, or with
-    /// P"ERASE" the command that also erases its firmware, and breaks before the main board's reset. Seen on the emulation
-    /// bench: after M575 P2 S1 B57600, M999 A2 and M999 A2 P"ERASE" answer nothing and the board's up time carries on; M999
-    /// A3, the port the emulator itself talks on, answers with the reset command
+    /// P"ERASE" the command that also erases its firmware, and breaks before the main board's reset. Any other P sends the
+    /// PanelDue nothing, and still breaks there. Seen on the emulation bench: after M575 P2 S1 B57600, M999 A2, M999 A2
+    /// P"ERASE" and M999 A2 P"FOO" answer nothing and the board's up time carries on; on A3, the port the emulator itself
+    /// talks on, M999 A3 answers with the reset command and M999 A3 P"FOO" with nothing
     /// </remarks>
     [TestCase("M999 A2")]
     [TestCase("M999 A2 P\"ERASE\"")]
+    [TestCase("M999 A2 P\"FOO\"")]
     [Category("KnownGap")]
     public async Task AnEnabledPanelDuePortIsResetInsteadOfTheMachine(string code)
     {
