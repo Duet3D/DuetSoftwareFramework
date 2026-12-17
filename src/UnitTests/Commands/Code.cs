@@ -1230,6 +1230,21 @@ public class Code
     }
 
     [Test]
+    public void ParseInvalidDriverIds()
+    {
+        string[] invalid = ["M584 E", "M584 X0: Y1", "M584 E0::1", "M569 P1.256", "M915 P127.0", "M584 X256"];
+        foreach (string line in invalid)
+        {
+            Assert.Throws<CodeParserException>(() => _ = new DuetAPI.Commands.Code(line), line);
+            Assert.ThrowsAsync<CodeParserException>(async () =>
+            {
+                using MemoryStream memoryStream = new(Encoding.UTF8.GetBytes(line));
+                await DuetAPI.Commands.Code.ParseAsync(memoryStream, new DuetAPI.Commands.Code(), new CodeParserBuffer(128, true));
+            }, line);
+        }
+    }
+
+    [Test]
     public void ParseOutOfRangeNumbers()
     {
         string nines = new('9', 50);

@@ -980,6 +980,11 @@ public partial class Code
             string[] parameters = parameter.StringValue.Split(':') ?? [];
             foreach (string value in parameters)
             {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    throw new CodeParserException($"Missing driver number in {parameter.Letter} parameter", this);
+                }
+
                 try
                 {
                     DriverId id = new(value);

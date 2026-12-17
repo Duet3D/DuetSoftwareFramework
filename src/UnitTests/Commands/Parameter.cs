@@ -70,9 +70,16 @@ public class Parameter
     {
         Assert.Throws<ArgumentException>(() => new DriverId("1.2.3"));
         Assert.Throws<ArgumentException>(() => new DriverId("foo"));
+        Assert.Throws<ArgumentException>(() => new DriverId("256"));
+        Assert.Throws<ArgumentException>(() => new DriverId("1.256"));
+        Assert.Throws<ArgumentException>(() => new DriverId("127.0"));
 
         DriverId valid = new("1.2");
         Assert.That(valid.Board, Is.EqualTo(1));
         Assert.That(valid.Port, Is.EqualTo(2));
+
+        DriverId highest = new("126.255");
+        Assert.That(highest.Board, Is.EqualTo(126));
+        Assert.That(highest.Port, Is.EqualTo(255));
     }
 }
