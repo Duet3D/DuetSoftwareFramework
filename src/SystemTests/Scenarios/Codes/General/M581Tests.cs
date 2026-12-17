@@ -726,11 +726,11 @@ public class M581Tests : BenchFixture
         });
     }
 
-    /// <summary>A pause trigger pauses a running job</summary>
+    /// <summary>A pause trigger pauses a running job, and raises an alert saying so</summary>
     /// <remarks>
     /// RRF truth: GCodes::CheckTriggers starts an asynchronous pause for a pause action while printing, which runs pause.g,
-    /// and sends the alert "Print paused by external trigger". The emulation bench does not run jobs here, so this rests
-    /// on the source
+    /// and raises the alert "Print paused by external trigger" titled "Printing paused" (RepRap::SendSimpleAlert, a
+    /// message box). The emulation bench does not run jobs here, so this rests on the source
     /// </remarks>
     [Test]
     [Category("KnownGap")]
@@ -752,7 +752,13 @@ public class M581Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("set global.fire = true");
         await timeline.WhileRunningAsync(() => bench.Host.WaitForStatusAsync(MachineStatus.Paused));
 
-        Assert.That(await bench.Host.GlobalAsync("paused"), Is.EqualTo(1), "pause.g ran");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.GlobalAsync("paused"), Is.EqualTo(1), "pause.g ran");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.MessageBox?.Message), Is.EqualTo("Print paused by external trigger"),
+                        "the alert RepRap::SendSimpleAlert raises");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.MessageBox?.Title), Is.EqualTo("Printing paused"));
+        });
     }
 
     /// <summary>A feed-hold-and-abort trigger aborts a running job</summary>
@@ -857,6 +863,245 @@ public class M581Tests : BenchFixture
         bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
 
         await bench.Host.WaitForGlobalAsync("ran", 1);
+    }
+
+    #endregion
+
+    #region More on edges, feed holds, simulation and start-up
+
+    /// <summary>S-1 with an axis letter removes that axis's endstop from a trigger</summary>
+    /// <remarks>
+    /// RRF truth: a negative S clears the named axes from both edge sets. Seen on the emulation bench: after M581 T5 X Y S1
+    /// and M581 T5 X S-1 the report is "fires on a rising edge of endstops/inputs Y"; after M581 T5 Y S-1, "is not
+    /// configured"
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task SMinus1RemovesAnEndstop()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+        await bench.Host.ExecuteCodeAsync("M581 T5 X Y S1");
+
+        await bench.Host.ExecuteCodeAsync("M581 T5 X S-1");
+        string yOnly = await bench.Host.ExecuteCodeAsync("M581 T5");
+        await bench.Host.ExecuteCodeAsync("M581 T5 Y S-1");
+        string none = await bench.Host.ExecuteCodeAsync("M581 T5");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(yOnly, Reply.IsSuccess("Trigger 5 (K2, run macro) fires on a rising edge of endstops/inputs Y"));
+            Assert.That(none, Reply.IsSuccess("Trigger 5 (K2, run macro) is not configured"));
+        });
+    }
+
+    /// <summary>An endstop already active when its trigger is configured does not fire it</summary>
+    /// <remarks>
+    /// RRF truth: TriggerItem::Configure runs Check to record the watched states when the trigger changes, so only a
+    /// later edge fires. The emulation bench cannot change an endstop's state, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AnEndstopAlreadyActiveDoesNotFire()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"", "global ran = 0")
+                                             .WithSd(sd => sd.WriteSys("trigger5.g", "set global.ran = global.ran + 1\n"))
+                                             .StartAsync();
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.Endstops[0]!.Triggered, true, "the X endstop active");
+
+        await bench.Host.ExecuteCodeAsync("M581 T5 X S1 R0");
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: false);
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+        await bench.Host.WaitForGlobalAsync("ran", 1);
+        await Task.Delay(StandstillWaits.Settle);
+
+        Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(1), "only the edge after configuring fired");
+    }
+
+    /// <summary>Enabling a disabled trigger takes its input as it is then, so an input that rose while disabled does not fire it</summary>
+    /// <remarks>
+    /// RRF truth: a disabled trigger is not checked (TriggerItem::Check returns at once for a negative condition), so its
+    /// recorded states go stale; giving R again counts as a change, and Configure clears the input states and checks
+    /// them afresh without firing. Only a later edge fires. The emulation bench cannot change an input's state, so this
+    /// rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task EnablingATriggerTakesItsInputAsItIs()
+    {
+        await using Bench bench = await Bench.With(Inputs, "global ran = 0")
+                                             .WithSd(sd => sd.WriteSys("trigger2.g", "set global.ran = global.ran + 1\n"))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M581 T2 P3 S1 R-1");
+        SetInput(bench, 3, active: true);
+        await bench.Host.WaitForModelAsync(model => model.Sensors.GpIn[3]?.Value, 1, "input 3 active");
+
+        await bench.Host.ExecuteCodeAsync("M581 T2 R0");
+        SetInput(bench, 3, active: false);
+        SetInput(bench, 3, active: true);
+        await bench.Host.WaitForGlobalAsync("ran", 1);
+        await Task.Delay(StandstillWaits.Settle);
+
+        Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(1), "the rise while disabled did not fire it on enabling");
+    }
+
+    /// <summary>A feed-hold trigger holds the motion, M24 cannot release it while the trigger is still active, and can once it is not</summary>
+    /// <remarks>
+    /// RRF truth (3.7): GCodes::CheckTriggers carries out K3 with Move::FeedHold, and M24 refuses to release a feed hold
+    /// while a feed hold trigger's level is still active (GCodes2.cpp case 24). Seen on the emulation bench: with
+    /// M581.1 T6 K3 P"global.fire" R0, after G1 X300 F600 and global.fire set true the status was "held" and X stopped
+    /// short; M24 was "Cannot release the feed hold while a feed hold trigger is still active"; after global.fire was set
+    /// false, M24 answered nothing and the move went on. The refusal is checked only as an error, the hold by X not
+    /// reaching its target
+    /// </remarks>
+    [Test]
+    [Category("LongRunning")]
+    [Category("KnownGap")]
+    public async Task AFeedHoldTriggerHoldsTheMotionUntilReleased()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed, "global fire = false")
+                                             .SteppedBy(timeline)
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M581.1 T6 K3 P\"global.fire\" R0");
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
+        await bench.Host.ExecuteCodeAsync("G1 X100 F600");
+        await bench.RunToPositionAsync(timeline, axis: 0, position: 10);
+
+        await bench.Host.ExecuteCodeAsync("set global.fire = true");
+        timeline.Advance(TimeSpan.FromSeconds(12));
+        double heldX = await bench.Host.MachinePositionAsync(0);
+        string whileActive = await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M24"));
+        timeline.Advance(TimeSpan.FromSeconds(2));
+        double stillHeldX = await bench.Host.MachinePositionAsync(0);
+        await bench.Host.ExecuteCodeAsync("set global.fire = false");
+        string released = await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M24"));
+        await bench.RunToPositionAsync(timeline, axis: 0, position: 100);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(heldX, Is.LessThan(100.0), "the hold stopped X short of its target, long after the move would have ended");
+            Assert.That(whileActive, Reply.IsError(), "M24 cannot release the hold while the trigger is active");
+            Assert.That(stillHeldX, Is.LessThan(100.0), "and the hold stayed");
+            Assert.That(released, Reply.IsEmpty, "once the trigger is inactive, M24 releases the hold");
+        });
+    }
+
+    /// <summary>A pause trigger is ignored while a feed hold is active</summary>
+    /// <remarks>
+    /// RRF truth (3.7): GCodes::CheckTriggers drops a pause action when the feed hold is active, as when not printing. A
+    /// macro trigger on the same expression shows when the pause trigger has been dealt with. The emulation bench does not
+    /// run jobs here, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task APauseTriggerIsIgnoredDuringAFeedHold()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Segmented, Machines.Xyz.Homed,
+                                                   "global hold = false\nglobal pause = false\nglobal paused = 0\nglobal control = 0\n")
+                                             .SteppedBy(timeline)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("pause.g", "set global.paused = global.paused + 1\n");
+                                                 sd.WriteSys("trigger9.g", "set global.control = global.control + 1\n");
+                                                 sd.WriteGCode("job.gcode", "G91\nG1 X300 F600\n");
+                                             })
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M581.1 T6 K3 P\"global.hold\" R0");
+        await bench.Host.ExecuteCodeAsync("M581.1 T1 P\"global.pause\" R0");
+        await bench.Host.ExecuteCodeAsync("M581.1 T9 P\"global.pause\" R0");
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await bench.RunToPositionAsync(timeline, axis: 0, position: 10);
+        await bench.Host.ExecuteCodeAsync("set global.hold = true");
+        timeline.Advance(TimeSpan.FromSeconds(1));
+
+        await bench.Host.ExecuteCodeAsync("set global.pause = true");
+        await timeline.WhileRunningAsync(() => bench.Host.WaitForGlobalAsync("control", 1));
+        timeline.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.GlobalAsync("paused"), Is.Zero, "pause.g did not run");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.State.Status), Is.Not.EqualTo(MachineStatus.Paused));
+        });
+    }
+
+    /// <summary>During a simulation, feed-hold and feed-hold-and-abort triggers do nothing, and the simulation finishes</summary>
+    /// <remarks>
+    /// RRF truth (3.7): GCodes::CheckTriggers carries out K3 and K4 only when not simulating. The file itself sets the
+    /// global that fires the trigger, part way through. The emulation bench does not run jobs here, so this rests on the
+    /// source
+    /// </remarks>
+    [TestCase(3)]
+    [TestCase(4)]
+    public async Task DuringASimulationFeedHoldTriggersDoNothing(int action)
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed, "global fire = false")
+                                             .WithSd(sd => sd.WriteGCode("sim.gcode",
+                                                 "G90\nG1 X10 F3000\nset global.fire = true\nG1 X20 F3000\n" + JobDriving.FillerMoves(pairs: 20, feed: 3000)))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync($"M581.1 T6 K{action} P\"global.fire\" R0");
+
+        await bench.Host.ExecuteCodeAsync("M37 P\"0:/gcodes/sim.gcode\" F0");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Idle, timeoutMs: 60_000);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.SettledValueAsync(model => model.Job.LastFileSimulated, true), Is.True, "the simulation ran");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Job.LastFileAborted), Is.False, "to its end, not aborted");
+        });
+    }
+
+    /// <summary>A trigger's macro runs while a job's move is still in progress, without waiting for it</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::CheckTriggers runs the macro on the trigger input (DoFileMacro on TriggerGCode), apart from the
+    /// job's input, so it does not wait for the job's motion. The timeline is held, so the job's move cannot finish. The
+    /// emulation bench does not run jobs here, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ATriggerMacroRunsWithoutWaitingForTheJob()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed, "global fire = false\nglobal ran = 0\n")
+                                             .SteppedBy(timeline)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("trigger2.g", "set global.ran = global.ran + 1\n");
+                                                 sd.WriteGCode("job.gcode", "G91\nG1 X300 F600\n");
+                                             })
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M581.1 T2 P\"global.fire\" R0");
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await bench.Host.WaitForStatusAsync(MachineStatus.Processing);
+
+        await bench.Host.ExecuteCodeAsync("set global.fire = true");
+        await bench.Host.WaitForGlobalAsync("ran", 1);
+
+        Assert.That(await bench.Host.MachinePositionAsync(0), Is.LessThan(300.0), "the job's move was still in progress");
+    }
+
+    /// <summary>A trigger that fires while config.g is running runs its macro only after config.g has finished</summary>
+    /// <remarks>
+    /// RRF truth: config.g runs on the trigger input, and GCodes::CheckTriggers starts a trigger macro only when that
+    /// input is idle (TriggerGCode()->GetState() == normal and not IsTriggerBusy), keeping the trigger pending until then.
+    /// The macro records whether config.g's last line had run. The emulation bench cannot run config.g's codes as a
+    /// session's steps, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ATriggerFiredDuringConfigRunsAfterIt()
+    {
+        await using Bench bench = await Bench.With(
+                                                 "global fire = false\nglobal configDone = 0\nglobal sawDone = -1\n" +
+                                                 "M581.1 T2 P\"global.fire\" R0\nset global.fire = true\nG4 P200\nset global.configDone = 1\n")
+                                             .WithSd(sd => sd.WriteSys("trigger2.g", "set global.sawDone = global.configDone\n"))
+                                             .StartAsync();
+
+        await bench.Host.WaitForModelAsync(model => ModelReads.GlobalValue(model, "sawDone").GetInt32() >= 0, isReady => isReady, "trigger2.g to run");
+
+        Assert.That(await bench.Host.GlobalAsync("sawDone"), Is.EqualTo(1), "trigger2.g ran after config.g's last line");
     }
 
     #endregion
