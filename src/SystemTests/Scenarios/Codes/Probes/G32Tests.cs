@@ -306,6 +306,107 @@ public class G32Tests : BenchFixture
         Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(2), "bed.g ran again from its start, and the line after G32 ran after it");
     }
 
+    /// <summary>A job paused by M25 while bed.g runs pauses once bed.g has finished, and does not run it again</summary>
+    /// <remarks>
+    /// RRF truth: M25 (GCodes2.cpp case 25) defers the pause while the job is in a macro that cannot be restarted, which
+    /// bed.g is, and CheckForDeferredPause runs it when the macro ends, before the job's next line. So the job pauses at the
+    /// line after G32 and carries on from there. bed.g waits in a loop for a global while M25 is sent. The emulation bench
+    /// does not run jobs here, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task M25DuringBedGPausesAfterG32()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed, "global ran = 0\nglobal hold = true\nglobal seen = -1\n")
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("bed.g", "set global.ran = global.ran + 1\nwhile global.hold && iterations < 100000\n  set global.ran = global.ran\n");
+                                                 sd.WriteGCode("job.gcode", "G32\nset global.seen = global.ran\n");
+                                             })
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForGlobalAsync("ran", 1);
+        string pause = await bench.Host.ExecuteCodeAsync("M25");
+        await Task.Delay(StandstillWaits.Settle);
+        MachineStatus statusWhileBedGRan = await bench.Host.ReadModelAsync(model => model.State.Status);
+        await bench.Host.ExecuteCodeAsync("set global.hold = false");
+        await bench.Host.WaitForStatusAsync(MachineStatus.Paused);
+        int seenWhilePaused = await bench.Host.GlobalAsync("seen");
+        await bench.Host.ExecuteCodeAsync("M24");
+        await bench.Host.WaitForGlobalAsync("seen", 1);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(pause, Reply.IsNotError);
+            Assert.That(statusWhileBedGRan, Is.Not.EqualTo(MachineStatus.Paused), "the pause waited for bed.g to finish");
+            Assert.That(seenWhilePaused, Is.EqualTo(-1), "the job paused before the line after G32");
+            Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(1), "resuming did not run bed.g again");
+        });
+    }
+
+    /// <summary>An error in bed.g ends it there, and G32 reports the error</summary>
+    /// <remarks>
+    /// RRF truth: an error in a macro aborts the macro and is reported against the code that started it. Seen on the
+    /// emulation bench: with a bed.g whose second line reads an unknown variable, G32 is "in file bed.g line 2 column 17:
+    /// meta command: unknown variable 'nope'", and the line after it does not run. Only the refusal is checked, as the
+    /// wording is the expression parser's
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AnErrorInBedGEndsItAndG32ReportsIt()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed, "global ran = 0\nglobal after = 0\n")
+                                             .WithSd(sd => sd.WriteSys("bed.g", "set global.ran = 1\necho global.nope\nset global.after = 1\n"))
+                                             .StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync("G32");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(1), "bed.g started");
+            Assert.That(await bench.Host.GlobalAsync("after"), Is.Zero, "and stopped at the error");
+        });
+    }
+
+    /// <summary>G32 waits while another input holds the movement lock, and runs bed.g once it lets go</summary>
+    /// <remarks>
+    /// RRF truth: case 32 calls LockCurrentMovementSystemAndWaitForStandstill, which waits for the lock. G28 takes the
+    /// movement lock before running homeall.g and keeps it until homing ends, so G32 from another input waits for that.
+    /// homeall.g waits in a loop for a global, which a third input clears. The emulation bench sends every step on one
+    /// channel, so this rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G32WaitsForAnotherInputToReleaseTheMovementLock()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, "global ran = 0\nglobal homing = 0\nglobal hold = true\n")
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("homeall.g", "set global.homing = 1\nwhile global.hold && iterations < 100000\n  set global.homing = 1\nG92 X0 Y0 Z0\n");
+                                                 sd.WriteSys("bed.g", "set global.ran = global.ran + 1\n");
+                                             })
+                                             .StartAsync();
+
+        Task<string> homing = bench.Host.ExecuteCodeAsync("G28", DuetAPI.CodeChannel.Telnet);
+        await bench.Host.WaitForGlobalAsync("homing", 1);
+        Task<string> g32 = bench.Host.ExecuteCodeAsync("G32");
+        await Task.Delay(StandstillWaits.Settle);
+        int ranWhileHoming = await bench.Host.GlobalAsync("ran");
+        await bench.Host.ExecuteCodeAsync("set global.hold = false", DuetAPI.CodeChannel.USB);
+        string homed = await homing.WaitAsync(TimeSpan.FromSeconds(20));
+        string reply = await g32.WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(ranWhileHoming, Is.Zero, "bed.g did not run while G28 held the movement lock");
+            Assert.That(homed, Reply.IsNotError);
+            Assert.That(reply, Reply.IsNotError);
+            Assert.That(await bench.Host.GlobalAsync("ran"), Is.EqualTo(1), "bed.g ran once homing had ended");
+        });
+    }
+
     /// <summary>A bed.g of G30 probe points with S-1 reports the heights it recorded</summary>
     /// <remarks>
     /// RRF truth: bed.g's G30 P lines record a height per point, and the last with S-1 reports them as "G32 bed probe
