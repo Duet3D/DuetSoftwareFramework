@@ -621,28 +621,168 @@ public class M290Tests : BenchFixture
                     "at 50 mm/s, not the 10 mm/s of the last F");
     }
 
-    /// <summary>In a job, M290 between moves changes the offset at once, and the moves after it carry it</summary>
+    /// <summary>In a job, M290 read while the move before it is still queued changes the offset without losing that move</summary>
     /// <remarks>
     /// RRF truth: M290 is not among the codes held back behind moves (GCodeQueue::ShouldQueueMCode), so in a job it runs
-    /// when it is read, pushing the babystep into the moves already queued. Running a job on the emulation bench is not
-    /// possible here, so this rests on the source
+    /// when it is read, pushing the babystep into the moves already queued; the queued move still runs to its target, and
+    /// the moves after it carry the offset. The timeline is held while the X move is queued, so M290 is read before it
+    /// runs. Running a job on the emulation bench is not possible here, so this rests on the source
     /// </remarks>
     [Test]
-    public async Task InAJobTheMovesAfterM290CarryTheOffset()
+    public async Task InAJobM290KeepsTheQueuedMoveAndTheMovesAfterCarryTheOffset()
     {
+        using SteppedTimeline timeline = new();
         await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed)
+                                             .SteppedBy(timeline)
                                              .WithSd(sd => sd.WriteGCode("job.gcode", "G90\nG1 X20 F600\nM290 S0.1\nG1 Z5 F600\n"))
                                              .StartAsync();
 
-        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
-        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/job.gcode", "the job to end");
-        await bench.Host.WaitForStatusAsync(MachineStatus.Idle);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await bench.Host.WaitForModelAsync(model => model.Move.Axes[2].Babystep, 0.1f, "M290 to be read with the timeline held");
+        await timeline.WhileRunningAsync(() => bench.Host.WaitForStatusAsync(MachineStatus.Idle, 120_000));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.1).Within(1e-4));
-            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, 5.1), Is.EqualTo(5.1).Within(1e-3));
             Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(20 * Machines.XyStepsPerMm), "the X move went to 20");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(5.1 * Machines.ZStepsPerMm).Within(1),
+                        "the Z move carries the offset");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition), Is.EqualTo(20.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>
+    /// A tool that maps X onto another axis uses that axis's babystep, not X's, and a tool that maps X onto two axes gives
+    /// each its own
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: ToolOffsetTransform adds, for each machine axis the tool's X map names, that axis's own babystep. Seen on
+    /// the emulation bench with U added, tool 0 mapping X to U (M563 P0 D0 X3) and tool 1 mapping X to X and U
+    /// (M563 P1 D0 X0:3): after M290 R0 X0.3 U0.5, G1 X10 with T0 ends with U's machine position at 10.500; G1 X20 with
+    /// T1 then ends with X at 20.300 and U at 20.500
+    /// </remarks>
+    [Test]
+    public async Task AToolMappingXUsesTheMappedAxesBabysteps()
+    {
+        const int uAxis = 3;
+        string uAxisConfig = Invariant($"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 U{Machines.XyStepsPerMm}");
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, uAxisConfig, "M563 P0 D0 X3", "M563 P1 D0 X0:3",
+                                                         Machines.Xyze.Homed, "G92 U0");
+        await bench.Host.ExecuteCodeAsync("T0");
+        await bench.Host.ExecuteCodeAsync("M290 R0 X0.3 U0.5");
+        await bench.Host.ExecuteCodeAsync("M400");
+        await bench.Host.ExecuteCodeAsync("G90");
+
+        await bench.Host.ExecuteCodeAsync("G1 X10 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+        double uWithT0 = await bench.Host.SettledNumberAsync(model => model.Move.Axes[uAxis].MachinePosition, 10.5);
+        await bench.Host.ExecuteCodeAsync("T1");
+        await bench.Host.ExecuteCodeAsync("G1 X20 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(uWithT0, Is.EqualTo(10.5).Within(1e-3), "T0 drives U with U's babystep");
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, 20.3), Is.EqualTo(20.3).Within(1e-3),
+                        "T1 drives X with X's babystep");
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[uAxis].MachinePosition, 20.5), Is.EqualTo(20.5).Within(1e-3),
+                        "and U with U's");
+        });
+    }
+
+    /// <summary>A firmware retraction's Z hop adds to the babystep, and the unretraction leaves the babystep in place</summary>
+    /// <remarks>
+    /// RRF truth: ToolOffsetTransform adds the tool's active Z hop to the babystep for the axes the tool's Z map names.
+    /// Seen on the emulation bench with M207 S1 Z0.5: after G1 Z5 and M290 S0.1, G10 takes Z's machine position to 5.600
+    /// and G11 brings it back to 5.100. This scenario also needs G10 and G11 firmware retraction
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AZHopAddsToTheBabystep()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, Machines.OneTool, "M207 S1 Z0.5 F3000", Machines.Xyze.Homed);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 Z5 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+        await bench.Host.ExecuteCodeAsync("M290 S0.1");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("G10");
+        await bench.Host.ExecuteCodeAsync("M400");
+        int hopped = bench.CanMaster.ScheduledSteps(Machines.ZDriver);
+        await bench.Host.ExecuteCodeAsync("G11");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hopped, Is.EqualTo(5.6 * Machines.ZStepsPerMm).Within(1), "5 plus the 0.1 babystep plus the 0.5 hop");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(5.1 * Machines.ZStepsPerMm).Within(1),
+                        "the hop undone, the babystep kept");
+        });
+    }
+
+    /// <summary>With mesh compensation on, the babystep and the mesh correction add up</summary>
+    /// <remarks>
+    /// RRF truth: the babystep is added in ToolOffsetTransform, before the bed compensation adds the mesh height. Seen on the
+    /// emulation bench with a height map reading 0.1 everywhere (G29 S1): G1 X100 Y100 Z5 gives a Z count of 2040; after
+    /// M290 S0.2 it is 2120, and after G1 Z6 it is 2520, that is 6 + 0.2 + 0.1 mm at 400 steps/mm. This scenario also needs
+    /// G29 S1
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithMeshCompensationTheBabystepAndTheMeshAddUp()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed)
+                                             .WithSd(sd => sd.WriteSys("heightmap.csv", Compensation.XyzSetup.HeightMapCsv))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("G29 S1");
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 X100 Y100 Z5 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+        await bench.Host.ExecuteCodeAsync("M290 S0.2");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("G1 Z6 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver),
+                    Is.EqualTo((6 + 0.2 + Compensation.XyzSetup.HeightMapError) * Machines.ZStepsPerMm).Within(1),
+                    "Z ends at 6 plus the 0.2 babystep plus the 0.1 mesh correction");
+    }
+
+    /// <summary>A babystep given while a job is paused applies when it resumes</summary>
+    /// <remarks>
+    /// RRF truth: the pause keeps the restore point in user coordinates, and the resume moves back to it through
+    /// ToolOffsetTransform with the babystep as it is then (GCodes4.cpp, resuming states). So a babystep given during the
+    /// pause is carried by the job's moves after the resume. The emulation bench cannot pause a job at a chosen point, so
+    /// this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task ABabystepGivenDuringAPauseAppliesAfterTheResume()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Segmented, Machines.Xyz.Homed)
+                                             .SteppedBy(timeline)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("pause.g", "; no parking move\n");
+                                                 sd.WriteGCode("job.gcode", "G90\nG1 X400 F6000\n");
+                                             }).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await bench.RunToPositionAsync(timeline, axis: 0, position: 100);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M25"));
+        await timeline.WhileRunningAsync(() => bench.Host.WaitForStatusAsync(MachineStatus.Paused));
+
+        string reply = await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M290 S0.2"));
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M24"));
+        await timeline.WhileRunningAsync(() => bench.Host.WaitForStatusAsync(MachineStatus.Idle, 120_000));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(400 * Machines.XyStepsPerMm), "the job's move finished");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(0.2 * Machines.ZStepsPerMm).Within(1),
+                        "Z carries the babystep given during the pause");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].UserPosition), Is.EqualTo(0.0).Within(1e-3));
         });
     }
 
