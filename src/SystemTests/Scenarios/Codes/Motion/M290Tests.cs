@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using DuetAPI;
 using DuetAPI.ObjectModel;
 using NUnit.Framework;
+using static System.FormattableString;
 
 namespace SystemTests.Scenarios.Codes.Motion;
 
@@ -57,6 +58,305 @@ public class M290Tests : BenchFixture
                         "M290 without parameters reports the offsets (RRF GCodes2.cpp case 290)");
             Assert.That(report, Reply.IsSuccess("Z:0.010"),
                         "the M290 report is consistent with move.axes[2].babystep (RRF GCodes2.cpp case 290)");
+        });
+    }
+
+    /// <summary>The report lists every visible axis, an axis beyond X, Y and Z included</summary>
+    /// <remarks>
+    /// RRF truth: case 290 walks every visible axis, both to take its letter and to report it. Regression:
+    /// m290-baby-step-extra-axis, where M290 U0.4 is reported as "X:0.000 Y:0.000 Z:0.000 U:0.400"
+    /// </remarks>
+    [Test]
+    public async Task M290BabystepsAnExtraAxis()
+    {
+        string uAxis = Invariant($"M584 U{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 U{Machines.XyStepsPerMm}");
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, uAxis, Machines.Xyz.Homed);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M290 U0.4"), Reply.IsEmpty);
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[3].Babystep), Is.EqualTo(0.4).Within(1e-4));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M290"),
+                        Reply.IsSuccess("Baby stepping offsets (mm): X:0.000 Y:0.000 Z:0.000 U:0.400"));
+        });
+    }
+
+    /// <summary>With both Z and S given, Z is used</summary>
+    /// <remarks>
+    /// RRF truth: case 290 tests Seen('Z') before Seen('S'), so S is read only when Z is absent. Seen on the emulation
+    /// bench: after M290 R0 Z0.2 S0.5 the report shows Z:0.200
+    /// </remarks>
+    [Test]
+    public async Task WithZAndSZIsUsed()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        await bench.Host.ExecuteCodeAsync("M290 R0 Z0.2 S0.5");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.2).Within(1e-4));
+    }
+
+    /// <summary>Only R0 makes the amounts absolute: R1 and any other R add to the offsets</summary>
+    /// <remarks>
+    /// RRF truth: absolute is <c>gb.Seen('R') &amp;&amp; gb.GetIValue() == 0</c>. Seen on the emulation bench: from Z:0.200,
+    /// M290 R1 S0.1 and M290 R2 S0.1 leave Z:0.400
+    /// </remarks>
+    [Test]
+    public async Task OnlyR0MakesTheAmountsAbsolute()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M290 R0 S0.2");
+
+        await bench.Host.ExecuteCodeAsync("M290 R1 S0.1");
+        await bench.Host.ExecuteCodeAsync("M290 R2 S0.1");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.4).Within(1e-4));
+    }
+
+    /// <summary>An amount can be an expression</summary>
+    /// <remarks>Seen on the emulation bench: M290 R0 S{0.05*2} leaves Z:0.100</remarks>
+    [Test]
+    public async Task AnAmountCanBeAnExpression()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M290 R0 S{0.05*2}"), Reply.IsEmpty);
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.1).Within(1e-4));
+    }
+
+    /// <summary>The report gives each offset to three decimals</summary>
+    /// <remarks>RRF truth: the report prints each axis with %.3f. Seen on the emulation bench: 0.1 plus S0.12345 reads 0.223</remarks>
+    [Test]
+    public async Task TheReportGivesThreeDecimals()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M290 R0 S0.1");
+        await bench.Host.ExecuteCodeAsync("M290 S0.12345");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M290"), Reply.IsSuccess(" Z:0.223"));
+    }
+
+    /// <summary>A relative amount is limited to 10 mm a command; an absolute one is not</summary>
+    /// <remarks>
+    /// RRF truth: relative amounts are constrained to ±MaxRelativeBabystepping, which is 10 mm (Configuration.h, raised from
+    /// 1 mm for an OEM printing 40 mm layers); R0 amounts are not constrained. Seen on the emulation bench: M290 S15 leaves
+    /// Z:10.000, and M290 R0 S15 leaves Z:15.000
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ARelativeAmountIsLimitedTo10Mm()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        await bench.Host.ExecuteCodeAsync("M290 S15");
+        double? relative = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep);
+        await bench.Host.ExecuteCodeAsync("M290 R0 S15");
+        double? absolute = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(relative, Is.EqualTo(10.0).Within(1e-4), "a relative step of 15 mm is cut to 10 mm");
+            Assert.That(absolute, Is.EqualTo(15.0).Within(1e-4), "an absolute offset of 15 mm is taken as it is");
+        });
+    }
+
+    /// <summary>When an unhomed axis must be homed before it moves, a relative babystep on it is refused and an absolute one is taken without moving</summary>
+    /// <remarks>
+    /// RRF truth: case 290 runs CheckEnoughAxesHomed on the axes mentioned. If any must be homed first, a relative amount is
+    /// refused ("insufficient axes homed"), while an absolute one still sets the offset; nothing moves, because only homed
+    /// axes are babystepped. Seen on the emulation bench without homing (M564 H1): M290 S0.1 is "insufficient axes homed",
+    /// and M290 R0 S0.1 sets Z:0.100 with the machine position still 0
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WhenAxesMustBeHomedAnUnhomedAxisTakesOnlyAnAbsoluteAmount()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 H1");
+
+        string relative = await bench.Host.ExecuteCodeAsync("M290 S0.1");
+        double? afterRelative = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep);
+        string absolute = await bench.Host.ExecuteCodeAsync("M290 R0 S0.1");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(relative, Reply.IsError(), "a relative babystep of an unhomed axis is refused");
+            Assert.That(afterRelative, Is.EqualTo(0.0).Within(1e-4), "and changes nothing");
+            Assert.That(absolute, Reply.IsEmpty);
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.1).Within(1e-4));
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.Zero, "the unhomed axis did not move");
+        });
+    }
+
+    /// <summary>When axes may move unhomed, an unhomed axis takes a relative babystep but does not move until the next move</summary>
+    /// <remarks>
+    /// RRF truth: with M564 H0, CheckEnoughAxesHomed finds nothing that must be homed, so the amount is taken, but only
+    /// homed axes are moved at once (IsAxisHomed). The offset then applies to the next move. Seen on the emulation bench
+    /// with M564 H0 and no homing: after M290 S0.1, Z is still at 0; after G1 Z5 the user position is 5.000 and the
+    /// machine position 5.100
+    /// </remarks>
+    [Test]
+    public async Task AnUnhomedAxisMovesItsBabystepWithTheNextMove()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M290 S0.1"), Reply.IsEmpty);
+        await bench.Host.ExecuteCodeAsync("M400");
+        int stepsAfterBabystep = bench.CanMaster.ScheduledSteps(Machines.ZDriver);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 Z5 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stepsAfterBabystep, Is.Zero, "the unhomed Z did not move for the babystep");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(5.1 * Machines.ZStepsPerMm).Within(1),
+                        "the next move took Z to 5.1");
+        });
+    }
+
+    /// <summary>With nothing moving, a babystep of a homed axis moves it at once, leaving the user position where it was</summary>
+    /// <remarks>
+    /// RRF truth: when the babystep could not be pushed into queued moves and nothing is moving, case 290 makes a
+    /// single-segment move of the amount (NewSingleSegmentMoveAvailable). Seen on the emulation bench: after M290 S0.1 and
+    /// M400, Z's user position is 0.00 and its machine position 0.100
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithNothingMovingABabystepMovesTheAxisAtOnce()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M290 S0.1"), Reply.IsEmpty);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(0.1 * Machines.ZStepsPerMm).Within(1),
+                        "Z moved 0.1 mm");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].UserPosition), Is.EqualTo(0.0).Within(1e-3),
+                        "the user position did not change");
+        });
+    }
+
+    /// <summary>After a babystep, a move goes to its target plus the offset, and the user position is the target</summary>
+    /// <remarks>
+    /// RRF truth: the offset is added between user and machine coordinates (GCodes::ToolOffsetTransform,
+    /// currentBabyStepOffsets). Seen on the emulation bench: after M290 S0.1 and G1 Z5, the user position is 5.000, the
+    /// machine position 5.100, and M114 gives Z:5.000 with Count 2040 for Z
+    /// </remarks>
+    [Test]
+    public async Task AfterABabystepAMoveGoesToTheTargetPlusTheOffset()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M290 S0.1");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 Z5 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(5.1 * Machines.ZStepsPerMm).Within(1),
+                        "Z ends at 5.1");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].UserPosition), Is.EqualTo(5.0).Within(1e-3));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M114"), Does.StartWith("X:0.000 Y:0.000 Z:5.000 "));
+        });
+    }
+
+    /// <summary>A babystep sent while a move runs does not disturb that move, and the next move takes up the offset</summary>
+    /// <remarks>
+    /// RRF truth: case 290 pushes what it can into the queued moves (Move::PushBabyStepping) and adds the rest to the
+    /// position the next move starts from, without stopping the move in progress. Seen on the emulation bench: M290 S0.1
+    /// sent while G1 X100 F600 runs answers at once, X ends at 100.000, and the following G1 Z5 ends with Z's machine
+    /// position at 5.100. Likewise M290 X0.5 during that move leaves X at 100.000, and a following G1 X110 ends at 110.500
+    /// </remarks>
+    [Test]
+    public async Task ABabystepDuringAMoveDoesNotDisturbIt()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed).SteppedBy(timeline).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
+        await bench.Host.ExecuteCodeAsync("G1 X100 F600");
+
+        Task<string> babystep = bench.Host.ExecuteCodeAsync("M290 S0.1");
+        await Task.Delay(StandstillWaits.Settle);
+        bool answeredWhileMoving = babystep.IsCompleted;
+        string reply = await timeline.WhileRunningAsync(() => babystep);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M400"));
+        int xSteps = bench.CanMaster.ScheduledSteps(Machines.XDriver);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G1 Z5 F600"));
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M400"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answeredWhileMoving, Is.True, "M290 did not wait for the move");
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(xSteps, Is.EqualTo(100 * Machines.XyStepsPerMm), "the X move went to 100 as commanded");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(5.1 * Machines.ZStepsPerMm).Within(1),
+                        "the next move took up the offset");
+        });
+    }
+
+    /// <summary>M290 waits while another input holds the movement lock</summary>
+    /// <remarks>
+    /// RRF truth: case 290 calls LockMovement before it changes an offset, so while another input holds the lock, as an
+    /// M400 waiting for a move does, M290 waits for it. The emulation bench sends every step on one channel, so this rests
+    /// on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task M290WaitsWhileAnotherInputHoldsTheMovementLock()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed).SteppedBy(timeline).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
+        await bench.Host.ExecuteCodeAsync("G1 X10 F600");
+        Task<string> m400 = bench.Host.ExecuteCodeAsync("M400");
+        await Task.Delay(StandstillWaits.Settle);
+
+        Task<string> babystep = bench.Host.ExecuteCodeAsync("M290 S0.1", DuetAPI.CodeChannel.Telnet);
+        await Task.Delay(StandstillWaits.Settle);
+        bool answeredWhileLocked = babystep.IsCompleted;
+        await timeline.WhileRunningAsync(() => m400);
+        string reply = await timeline.WhileRunningAsync(() => babystep);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(answeredWhileLocked, Is.False, "M290 on Telnet waited for HTTP's M400 to let go of movement");
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.1).Within(1e-4));
+        });
+    }
+
+    /// <summary>After an X and Y babystep, an arc keeps its radius: its centre is offset as its end points are</summary>
+    /// <remarks>
+    /// RRF truth: the arc centre is converted with the babystep offsets added (GCodes.cpp, arcCentre), as the end points
+    /// are, so the radius check passes. Seen on the emulation bench: after G1 X50 Y50, M290 X0.5 Y0.5 and M400,
+    /// G2 X60 Y50 I5 J0 succeeds and ends with X's user position at 60.000 and machine position at 60.500, and Y's machine
+    /// position at 50.500. This scenario also needs G2
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AfterAnXyBabystepAnArcKeepsItsRadius()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 X50 Y50 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+        await bench.Host.ExecuteCodeAsync("M290 X0.5 Y0.5");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        string arc = await bench.Host.ExecuteCodeAsync("G2 X60 Y50 I5 J0 F6000");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(arc, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(60.5 * Machines.XyStepsPerMm).Within(1));
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.YDriver), Is.EqualTo(50.5 * Machines.XyStepsPerMm).Within(1));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition), Is.EqualTo(60.0).Within(1e-3));
         });
     }
 }
