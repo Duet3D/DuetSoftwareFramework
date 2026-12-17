@@ -788,7 +788,7 @@ public partial class Code
             throw new CodeParserException("Too many parameters (> 255)", result);
         }
 
-        // M569, M584, and M915 use driver identifiers
+        // M569, M584, M915 and M970.3 use driver identifiers
         result.ConvertDriverIds();
     }
 
@@ -945,6 +945,7 @@ public partial class Code
             {
                 case 569:
                 case 915:
+                case 970 when MinorNumber == 3:
                     foreach (CodeParameter parameter in Parameters)
                     {
                         if (!parameter.IsExpression && char.ToUpperInvariant(parameter.Letter) == 'P')

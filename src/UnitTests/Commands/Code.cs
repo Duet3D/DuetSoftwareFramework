@@ -273,6 +273,23 @@ public class Code
     }
 
     [Test]
+    public void ParseM970Point3()
+    {
+        foreach (DuetAPI.Commands.Code code in Parse("M970.3 P1.2 S1"))
+        {
+            Assert.That(code.MajorNumber, Is.EqualTo(970));
+            Assert.That(code.MinorNumber, Is.EqualTo(3));
+            Assert.That(code.Parameters[0].Letter, Is.EqualTo('P'));
+            Assert.That((DriverId)code.Parameters[0], Is.EqualTo(new DriverId(1, 2)));
+        }
+
+        foreach (DuetAPI.Commands.Code code in Parse("M970.1 P1.2"))
+        {
+            Assert.That(code.Parameters[0].IsDriverId, Is.False);
+        }
+    }
+
+    [Test]
     public void ParseM569Array()
     {
         foreach (DuetAPI.Commands.Code code in Parse("M569 P1.2:3.4 S1 T0.5"))
@@ -1232,7 +1249,7 @@ public class Code
     [Test]
     public void ParseInvalidDriverIds()
     {
-        string[] invalid = ["M584 E", "M584 X0: Y1", "M584 E0::1", "M569 P1.256", "M915 P127.0", "M584 X256"];
+        string[] invalid = ["M584 E", "M584 X0: Y1", "M584 E0::1", "M569 P1.256", "M915 P127.0", "M584 X256", "M970.3 P258", "M970.3 P300.1"];
         foreach (string line in invalid)
         {
             Assert.Throws<CodeParserException>(() => _ = new DuetAPI.Commands.Code(line), line);
