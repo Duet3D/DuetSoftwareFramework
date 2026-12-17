@@ -1,10 +1,12 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using DuetAPI;
 using DuetAPI.ObjectModel;
+using DuetControlServer.Motion;
 using NUnit.Framework;
 
 namespace SystemTests.Scenarios.Codes.Motion;
@@ -136,6 +138,103 @@ public class M400Tests : BenchFixture
         {
             Assert.That(answeredAtOnce, Is.True, "nothing to wait for, so the frozen timeline does not hold M400 back");
             Assert.That(reply, Reply.IsEmpty);
+        });
+    }
+
+    /// <summary>While M400 waits, a move another channel sends is held back until M400 has answered</summary>
+    /// <remarks>
+    /// RRF truth: LockMovementSystemAndWaitForStandstill (GCodes.cpp) takes the motion system's movement lock before it
+    /// waits, so no other input can add moves until M400 is done. The emulation bench sends every step on one channel, so
+    /// this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task WhileM400WaitsAnotherChannelCannotAddAMove()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed).SteppedBy(timeline).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90", DuetAPI.CodeChannel.Telnet));
+        await bench.Host.ExecuteCodeAsync("G1 X10 F600");
+
+        Task<string> m400 = bench.Host.ExecuteCodeAsync("M400");
+        await Task.Delay(StandstillWaits.Settle);
+        Task<string> telnetMove = bench.Host.ExecuteCodeAsync("G1 Y10 F600", DuetAPI.CodeChannel.Telnet);
+        await Task.Delay(StandstillWaits.Settle);
+        bool m400AnsweredWhileMoving = m400.IsCompleted;
+        int yStepsWhileM400Waits = bench.CanMaster.ScheduledSteps(Machines.YDriver);
+
+        string reply = await timeline.WhileRunningAsync(() => m400);
+        string telnetReply = await timeline.WhileRunningAsync(() => telnetMove);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M400"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(m400AnsweredWhileMoving, Is.False, "M400 waited for the X move");
+            Assert.That(yStepsWhileM400Waits, Is.Zero, "the Telnet move was not sent while M400 waited");
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(telnetReply, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.YDriver), Is.EqualTo(10 * Machines.XyStepsPerMm),
+                        "the Telnet move ran once M400 had answered");
+        });
+    }
+
+    /// <summary>In a job, M400 waits for a code that is held back until the move before it has been made</summary>
+    /// <remarks>
+    /// RRF truth: in a job, M106 is queued to run when the move before it ends (GCodeQueue::ShouldQueueMCode, called from
+    /// GCodes2.cpp HandleMcode), and LockMovementSystemAndWaitForStandstill also waits until the code queue is idle. So when
+    /// the move after the M400 is sent, the fan has been set. The emulation bench cannot hold a move part way, so this rests
+    /// on the source
+    /// </remarks>
+    [Test]
+    public async Task InAJobM400WaitsForACodeHeldBackBehindAMove()
+    {
+        const string job = "G91\nG1 X20 F600\nM106 S1\nM400\nG1 Y20 F600\nG90\n";
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, $"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 3)}\" Q500", Machines.Xyz.Homed)
+                                             .WithSd(sd => sd.WriteGCode("job.gcode", job))
+                                             .SteppedBy(timeline)
+                                             .StartAsync();
+
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await timeline.RunUntilAsync(() => Task.FromResult(bench.CanMaster.ScheduledSteps(Machines.YDriver) != 0),
+                                     "the move after M400 being sent");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]!.RequestedValue), Is.EqualTo(1.0).Within(1e-3),
+                    "M106 had taken effect before the move after M400 was sent");
+    }
+
+    /// <summary>After a move that a switch stopped short, M400 leaves the position where the axis stopped</summary>
+    /// <remarks>
+    /// RRF truth: a move that watches endstops sets positionMayBeInaccurate (GCodes.cpp), and once the machine has stopped,
+    /// LockMovementSystemAndWaitForStandstill reads the position back from the motors, so what follows M400 sees where the
+    /// axis stopped, not the target. The emulation bench has no switch to fire part way along a move, so this rests on the
+    /// source
+    /// </remarks>
+    [Test]
+    public async Task AfterAMoveStoppedShortM400LeavesThePositionWhereItStopped()
+    {
+        const float firedAt = 10.0f;
+        await using Bench bench = await Bench.With(Machines.Xyze, Machines.OneTool, $"M574 X1 S1 P\"{Expansion.GpioIn(Machines.DriverBoard, 0)}\"")
+                                             .StartRelativeAsync();
+        Task<string> stopping = bench.Host.ExecuteCodeAsync("G1 H4 X-100 F3000");
+
+        await bench.CanMaster.WaitUntilAsync(
+            () => bench.CanMaster.ScheduledMoves().Any(m => m.Has(ScheduleMoveFlags.CheckEndstops)), 20_000, "the move arriving armed");
+        ScheduledMove move = bench.CanMaster.ScheduledMoves().First(m => m.Has(ScheduleMoveFlags.CheckEndstops));
+        uint fired = move.WhenReaching(firedAt);
+        await bench.CanMaster.WaitUntilAsync(() => (int)(bench.CanMaster.Clock.MasterClock - fired) > 0, 20_000,
+                                             $"the move reaching {firedAt} mm");
+        bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteEndstops.HandleFor(0), active: true);
+        bench.CanMaster.InjectMotionStopped(fired, move.MoveId, move.Drivers.Select(d => (d.BoardAddress, d.DriverNumber)).ToArray());
+
+        string reply = await bench.Host.ExecuteCodeAsync("M400");
+        float? userX = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await stopping, Reply.IsEmpty);
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(userX, Is.EqualTo(-firedAt).Within(1.0 / Machines.XyStepsPerMm), "X is where the switch stopped it");
         });
     }
 
