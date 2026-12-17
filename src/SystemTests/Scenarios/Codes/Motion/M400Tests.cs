@@ -476,9 +476,10 @@ public class M400Tests : BenchFixture
 
     /// <summary>M400 refuses an S above 1, and a negative one</summary>
     /// <remarks>
-    /// RRF truth: TryGetLimitedUIValue('S', ..., 2) refuses 2 and above as too high, and reads S as unsigned, so a minus sign
-    /// is not a number. Seen on the emulation bench: M400 S2 is "parameter 'S' too high" and M400 S-1 is "expected number
-    /// after 'S'"
+    /// RRF truth: TryGetLimitedUIValue('S', ..., 2) refuses 2 and above as too high. It reads S with StrToU32, which takes
+    /// no sign, so S-1 is refused as well. Seen on the emulation bench: M400 S2 is "parameter 'S' too high" and M400 S-1 is
+    /// "expected number after 'S'". That second wording comes from the parser stopping at the minus sign, not from a
+    /// judgement that -1 is not a number, so only the refusal is checked: DSF may word it as a range error
     /// </remarks>
     [Test]
     [Category("KnownGap")]
@@ -492,7 +493,7 @@ public class M400Tests : BenchFixture
         Assert.Multiple(() =>
         {
             Assert.That(tooHigh, Reply.IsError(CodeErrors.ParameterTooHigh('S')));
-            Assert.That(negative, Reply.IsError(CodeErrors.ExpectedNumber('S')));
+            Assert.That(negative, Reply.IsError(), "a negative S is refused");
         });
     }
 }
