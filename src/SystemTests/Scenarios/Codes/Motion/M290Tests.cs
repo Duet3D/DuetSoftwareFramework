@@ -274,6 +274,7 @@ public class M290Tests : BenchFixture
     /// position at 5.100. Likewise M290 X0.5 during that move leaves X at 100.000, and a following G1 X110 ends at 110.500
     /// </remarks>
     [Test]
+    [Category("LongRunning")]
     public async Task ABabystepDuringAMoveDoesNotDisturbIt()
     {
         using SteppedTimeline timeline = new();
