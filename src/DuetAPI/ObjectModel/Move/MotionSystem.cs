@@ -73,7 +73,6 @@ public partial class MotionSystem : ModelObject, IStaticModelObject
     /// <summary>
     /// Parameters for centre rotation
     /// </summary>
-    [Live]
     public MoveRotation Rotation { get; } = new MoveRotation();
 
     /// <summary>
