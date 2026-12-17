@@ -17,8 +17,8 @@ namespace SystemTests.Scenarios.Codes.General;
 /// RRF truth (GCodes2.cpp case 999, 3.7-dev): B naming another board sends it a reset request; A naming an enabled PanelDue
 /// port resets the PanelDue; anything else, B naming the main board included, answers, waits a second for the reply to get
 /// out, then resets the main board (with P"ERASE", into its bootloader). On the SBC the main board's reset is the reset
-/// request across the link, after which this program stops and is restarted. Resetting a PanelDue needs a PanelDue port
-/// enabled by M575, which the bench has no serial port for, so that branch is not covered
+/// request across the link, after which this program stops and is restarted. The bench has no serial port, so what a
+/// PanelDue receives is not seen; that the machine is left running is
 /// </remarks>
 [TestFixture]
 [GCode("M999")]
@@ -75,6 +75,23 @@ public class M999Tests : BenchFixture
                 Assert.That(stopping.IsCompleted, Is.False, "and this program carries on");
             });
         }
+    }
+
+    /// <summary>M999 B answers with what the board said before it went</summary>
+    /// <remarks>
+    /// RRF truth: ExpansionManager::ResetRemote returns CanInterface::SendRequestAndGetStandardReply, which copies the text
+    /// of the board's standard reply into the code's reply. Regression: m999-restart-expansion-6hc, where board 1 answers
+    /// the reset with result ok and "Board 1 resetting". The emulation bench has no expansion board to ask
+    /// </remarks>
+    [Test]
+    public async Task TheBoardsAnswerIsPassedOn()
+    {
+        await using Bench bench = await Bench.StartAsync();
+        bench.CanMaster.AnswerWith<CanMessageReset>(_ => (CodeResult.Ok, $"Board {Machines.DriverBoard} resetting"));
+
+        string reply = await bench.Host.ExecuteCodeAsync($"M999 B{Machines.DriverBoard}");
+
+        Assert.That(reply, Reply.IsSuccess($"Board {Machines.DriverBoard} resetting"));
     }
 
     /// <summary>A board that does not answer the reset request is reported as a timeout</summary>
@@ -149,6 +166,35 @@ public class M999Tests : BenchFixture
 
         (byte board, _) = bench.CanMaster.LastCanMessage<CanMessageReset>();
         Assert.That(board, Is.EqualTo(CanId.Exp3HCFirmwareUpdateAddress));
+    }
+
+    /// <summary>M999 A naming an enabled PanelDue port resets the PanelDue and leaves the machine running</summary>
+    /// <remarks>
+    /// RRF truth: when the port A names is enabled, case 999 sends the PanelDue {"controlCommand":"reset"}, or with
+    /// P"ERASE" the command that also erases its firmware, and breaks before the main board's reset. Seen on the emulation
+    /// bench: after M575 P2 S1 B57600, M999 A2 and M999 A2 P"ERASE" answer nothing and the board's up time carries on; M999
+    /// A3, the port the emulator itself talks on, answers with the reset command
+    /// </remarks>
+    [TestCase("M999 A2")]
+    [TestCase("M999 A2 P\"ERASE\"")]
+    [Category("KnownGap")]
+    public async Task AnEnabledPanelDuePortIsResetInsteadOfTheMachine(string code)
+    {
+        (Bench bench, Task stopping) = await StartWatchingStopAsync();
+        await using (bench)
+        {
+            await bench.Host.ExecuteCodeAsync("M575 P2 S1 B57600");
+
+            string reply = await bench.Host.ExecuteCodeAsync(code);
+            await Task.Delay(TimeSpan.FromSeconds(2));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(reply, Reply.IsEmpty);
+                Assert.That(bench.CanMaster.SbcPackets(SbcRequest.Reset), Is.Empty, "the main board was not reset");
+                Assert.That(stopping.IsCompleted, Is.False, "and this program carries on");
+            });
+        }
     }
 
     /// <summary>
