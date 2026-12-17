@@ -8,6 +8,7 @@ using DuetAPI;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Motion;
 using NUnit.Framework;
+using SystemTests.Scenarios.Codes.Heat;
 
 namespace SystemTests.Scenarios.Codes.Motion;
 
@@ -235,6 +236,151 @@ public class M400Tests : BenchFixture
             Assert.That(await stopping, Reply.IsEmpty);
             Assert.That(reply, Reply.IsEmpty);
             Assert.That(userX, Is.EqualTo(-firedAt).Within(1.0 / Machines.XyStepsPerMm), "X is where the switch stopped it");
+        });
+    }
+
+    /// <summary>After a pause stops a job part way along a move, M400 leaves the position where the machine stopped</summary>
+    /// <remarks>
+    /// RRF truth: a pause sets positionMayBeInaccurate (GCodes::DoPause, GCodes.cpp), and once the machine has stopped,
+    /// LockMovementSystemAndWaitForStandstill reads the position back from the motors, so what follows M400 sees where the
+    /// machine stopped, not the end of the interrupted move. The pause.g here does not park, so that position is still the
+    /// one to read. The emulation bench cannot pause at a chosen point, so this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task AfterAPauseM400LeavesThePositionWhereTheMachineStopped()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.Segmented, Machines.Xye.Homed)
+                                             .SteppedBy(timeline)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("pause.g", "; no parking move\n");
+                                                 sd.WriteGCode("job.gcode", "G90\nG1 X400 F6000\n");
+                                             }).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await bench.RunToPositionAsync(timeline, axis: 0, position: 100);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M25"));
+        await timeline.WhileRunningAsync(() => bench.Host.WaitForStatusAsync(MachineStatus.Paused));
+
+        string reply = await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M400"));
+        float? userX = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition);
+        double rest = await bench.Host.SettledNumberAsync(model => model.Move.Axes[0].MachinePosition, userX ?? double.NaN, tolerance: 0.05);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(userX, Is.EqualTo(rest).Within(0.05), "X is where the machine stopped");
+            Assert.That(rest, Is.InRange(100.0, 399.0), "and the pause stopped it inside the move, not at its end");
+        });
+    }
+
+    /// <summary>An emergency stop ends an M400 that is waiting for a move</summary>
+    /// <remarks>
+    /// RRF truth: M112 runs GCodes::EmergencyStop, which aborts every input (AbortPrint for each GCodeBuffer) and stops the
+    /// motion, so nothing is left for M400 to wait for. The emulation bench cannot hold a move part way, so this rests on the
+    /// source
+    /// </remarks>
+    [Test]
+    public async Task AnEmergencyStopEndsAWaitingM400()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed).SteppedBy(timeline).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("G90"));
+        await bench.Host.ExecuteCodeAsync("G1 X10 F600");
+
+        Task<string> m400 = bench.Host.ExecuteCodeAsync("M400");
+        await Task.Delay(StandstillWaits.Settle);
+        bool answeredWhileMoving = m400.IsCompleted;
+        await bench.Host.ExecuteCodeAsync("M112", DuetAPI.CodeChannel.Telnet);
+        Task ended = m400.ContinueWith(_ => { }, TaskScheduler.Default);
+        bool endedAfterTheStop = await Task.WhenAny(ended, Task.Delay(TimeSpan.FromSeconds(10))) == ended;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(answeredWhileMoving, Is.False, "M400 was waiting for the move");
+            Assert.That(endedAfterTheStop, Is.True, "M112 ended the wait, with the move still frozen part way");
+        });
+    }
+
+    /// <summary>A job paused while its M400 waits can be cancelled, and nothing after the M400 runs</summary>
+    /// <remarks>
+    /// RRF truth: a pause discards the job's queued moves and its codes from the first one not yet done, which includes a
+    /// waiting M400 (GCodes::DoPause), and M0 while paused stops the print (GCodes::StopPrint). The emulation bench cannot
+    /// pause at a chosen point, so this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task AJobPausedAtItsM400CanBeCancelled()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.Segmented, Machines.Xye.Homed)
+                                             .SteppedBy(timeline)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("pause.g", "; no parking move\n");
+                                                 sd.WriteGCode("job.gcode", "G90\nG1 X400 F6000\nM400\nG1 Y10 F6000\n");
+                                             }).StartAsync();
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await bench.RunToPositionAsync(timeline, axis: 0, position: 100);
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M25"));
+        await timeline.WhileRunningAsync(() => bench.Host.WaitForStatusAsync(MachineStatus.Paused));
+
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M0"));
+        await timeline.WhileRunningAsync(() => bench.Host.WaitForStatusAsync(MachineStatus.Idle));
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Job.LastFileCancelled), Is.True, "the job was cancelled");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.YDriver), Is.Zero, "the move after the M400 never ran");
+        });
+    }
+
+    /// <summary>In a macro a job calls, M400 waits for a code that is held back until the move before it has been made</summary>
+    /// <remarks>
+    /// RRF truth: codes are queued behind moves whenever the input is running a file (GCodeBuffer::CanQueueCodes), a macro
+    /// as much as the job, and LockMovementSystemAndWaitForStandstill waits until the code queue is idle. The emulation
+    /// bench cannot hold a move part way, so this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task InAMacroAJobCallsM400WaitsForACodeHeldBackBehindAMove()
+    {
+        using SteppedTimeline timeline = new();
+        await using Bench bench = await Bench.With(Machines.Xyz, $"M950 F0 C\"{Expansion.Out(Machines.DriverBoard, 3)}\" Q500", Machines.Xyz.Homed)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteMacro("sub.g", "G91\nG1 X20 F600\nM106 S1\nM400\nG1 Y20 F600\nG90\n");
+                                                 sd.WriteGCode("job.gcode", "M98 P\"0:/macros/sub.g\"\n");
+                                             })
+                                             .SteppedBy(timeline)
+                                             .StartAsync();
+
+        await timeline.WhileRunningAsync(() => bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\""));
+        await timeline.RunUntilAsync(() => Task.FromResult(bench.CanMaster.ScheduledSteps(Machines.YDriver) != 0),
+                                     "the move after M400 being sent");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Fans[0]!.RequestedValue), Is.EqualTo(1.0).Within(1e-3),
+                    "M106 had taken effect before the move after M400 was sent");
+    }
+
+    /// <summary>M400 waits for motion only, not for heaters to reach their targets</summary>
+    /// <remarks>
+    /// RRF truth: ExecuteM400 waits for the motion system to stop and nothing else; waiting for temperatures is M109, M116
+    /// and M190's job. This rests on the source
+    /// </remarks>
+    [Test]
+    public async Task M400DoesNotWaitForHeaters()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, HeatSetup.HeatConfig, "T0", Machines.Xyz.Homed);
+        Assert.That(await bench.Host.ExecuteCodeAsync("M104 S200"), Reply.IsEmpty);
+
+        Task<string> m400 = bench.Host.ExecuteCodeAsync("M400");
+        bool answered = await Task.WhenAny(m400, Task.Delay(TimeSpan.FromSeconds(5))) == m400;
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(answered, Is.True, "M400 did not wait for the tool heater");
+            Assert.That(await m400, Reply.IsEmpty);
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Heat.Heaters[1]!.Current), Is.LessThan(200.0),
+                        "the heater was still below its target");
         });
     }
 
