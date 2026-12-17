@@ -96,8 +96,9 @@ public class M999Tests : BenchFixture
     /// <summary>B must name a CAN address</summary>
     /// <remarks>
     /// RRF truth: GCodeBuffer::GetCanAddress reads B with GetLimitedUIValue('B', MaxCanAddress + 1), MaxCanAddress being
-    /// 126, and reads it as unsigned. So B127 is too high and B-1 is not a number. The second is checked only as an
-    /// error, as its wording is the parser's
+    /// 126, and reads it as unsigned. So B127 is too high and B-1 is not a number. Seen on the emulation bench: M999 B127
+    /// is "parameter 'B' too high" and M999 B-1 is "expected number after 'B'", and the machine stays idle. The second
+    /// is checked only as an error, as its wording is the parser's
     /// </remarks>
     [Test]
     [Category("KnownGap")]
@@ -109,6 +110,26 @@ public class M999Tests : BenchFixture
         {
             Assert.That(await bench.Host.ExecuteCodeAsync("M999 B127"), Reply.IsError(CodeErrors.ParameterTooHigh('B')));
             Assert.That(await bench.Host.ExecuteCodeAsync("M999 B-1"), Reply.IsError());
+            Assert.That(bench.CanMaster.SbcPackets(SbcRequest.Reset), Is.Empty, "nothing was reset");
+        });
+    }
+
+    /// <summary>A must name a PanelDue port</summary>
+    /// <remarks>
+    /// RRF truth: case 999 reads A with GetLimitedUIValue('A', FirstAuxChannel, NumSerialChannels); on a Duet 3 MB6HC the
+    /// PanelDue ports are serial channels 2 and 3. Seen on the emulation bench: M999 A1 is "parameter 'A' too low" and
+    /// M999 A4 is "parameter 'A' too high", and the machine stays idle
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AMustNameAPanelDuePort()
+    {
+        await using Bench bench = await Bench.StartAsync();
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync("M999 A1"), Reply.IsError(CodeErrors.ParameterTooLow('A')));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M999 A4"), Reply.IsError(CodeErrors.ParameterTooHigh('A')));
             Assert.That(bench.CanMaster.SbcPackets(SbcRequest.Reset), Is.Empty, "nothing was reset");
         });
     }
@@ -164,7 +185,8 @@ public class M999Tests : BenchFixture
     /// <remarks>
     /// RRF truth: B is acted on only when it names another board; P"ERASE" changes only the reset reason, sending the board
     /// to its bootloader; any other parameter is not read. Each of these reaches the main board's reset. M999 A2 names a
-    /// PanelDue port that no M575 has enabled, and case 999 then goes on to the main board's reset as well
+    /// PanelDue port (the first of channels 2 and 3 on an MB6HC) that no M575 has enabled, and case 999 then goes on to the
+    /// main board's reset as well
     /// </remarks>
     [TestCase("M999 B0")]
     [TestCase("M999 P\"ERASE\"")]
