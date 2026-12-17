@@ -299,6 +299,195 @@ public class M290Tests : BenchFixture
         });
     }
 
+    /// <summary>X and Y take babysteps as Z does, each in its own offset</summary>
+    /// <remarks>
+    /// RRF truth: case 290 handles every axis letter the same way, through that axis's slot of currentBabyStepOffsets.
+    /// Regression: m290-baby-step-xy, where after M290 X0.05 Y-0.05 and M290 R0 X0.2 Y0.2 the report is
+    /// "X:0.200 Y:0.200 Z:0.000"
+    /// </remarks>
+    [Test]
+    public async Task XAndYTakeBabystepsAsZDoes()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        await bench.Host.ExecuteCodeAsync("M290 X0.05 Y-0.05");
+        double x = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].Babystep);
+        double y = await bench.Host.ReadModelAsync(model => model.Move.Axes[1].Babystep);
+        await bench.Host.ExecuteCodeAsync("M290 R0 X0.2 Y0.2");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(x, Is.EqualTo(0.05).Within(1e-4));
+            Assert.That(y, Is.EqualTo(-0.05).Within(1e-4));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M290"), Reply.IsSuccess("Baby stepping offsets (mm): X:0.200 Y:0.200 Z:0.000"));
+        });
+    }
+
+    /// <summary>A negative relative amount is limited to -10 mm</summary>
+    /// <remarks>
+    /// RRF truth: relative amounts are constrained to ±MaxRelativeBabystepping (10 mm). Seen on the emulation bench: M290
+    /// S-15 leaves Z:-10.000
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ANegativeRelativeAmountIsLimitedTo10Mm()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        await bench.Host.ExecuteCodeAsync("M290 S-15");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(-10.0).Within(1e-4));
+    }
+
+    /// <summary>The object model gives the offset to three decimals</summary>
+    /// <remarks>
+    /// RRF truth: move.axes[].babystep is published with three decimal places (Move.cpp, OBJECT_MODEL_FUNC_NOSELF(..., 3)).
+    /// Seen on the emulation bench: after M290 S0.12345, move.axes[2].babystep is 0.123
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task TheObjectModelGivesThreeDecimals()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        await bench.Host.ExecuteCodeAsync("M290 S0.12345");
+
+        Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep), Is.EqualTo(0.123).Within(1e-6));
+    }
+
+    /// <summary>An absolute babystep of a homed axis moves it by the change in offset</summary>
+    /// <remarks>
+    /// RRF truth: with R0 the amount moved is the new offset less the old (differences[axis] = fval - offset), moved at once
+    /// when nothing else is moving. Seen on the emulation bench: M290 R0 S0.2 takes Z's machine position to 0.200, and
+    /// M290 R0 S0 brings it back to 0, the user position staying 0 throughout
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AnAbsoluteBabystepMovesByTheChangeInOffset()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+
+        await bench.Host.ExecuteCodeAsync("M290 R0 S0.2");
+        await bench.Host.ExecuteCodeAsync("M400");
+        int up = bench.CanMaster.ScheduledSteps(Machines.ZDriver);
+        await bench.Host.ExecuteCodeAsync("M290 R0 S0");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(up, Is.EqualTo(0.2 * Machines.ZStepsPerMm).Within(1), "R0 S0.2 moved Z up 0.2 mm");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.Zero.Within(1), "R0 S0 moved it back");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].UserPosition), Is.EqualTo(0.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>A babystep adds to the tool's offset</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::ToolOffsetTransform adds currentBabyStepOffsets less the tool's offset. Seen on the emulation bench
+    /// with a tool offset of Z-2: G1 Z10 puts Z's machine position at 12.000; after M290 S0.3, G1 Z12 puts it at 14.300 with
+    /// the user position at 12.000, and M114 gives Count 5720 for Z
+    /// </remarks>
+    [Test]
+    public async Task ABabystepAddsToTheToolOffset()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, Machines.OneTool, "G10 P0 Z-2", Machines.Xyze.Homed);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 Z10 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+        await bench.Host.ExecuteCodeAsync("M290 S0.3");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        await bench.Host.ExecuteCodeAsync("G1 Z12 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            // The machine position rather than the steps sent: the homing G92 runs with the tool already selected, so Z
+            // starts at a machine position of 2, not 0
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, 14.3), Is.EqualTo(14.3).Within(1e-3),
+                        "Z ends at 12 plus the 2 mm tool offset plus the 0.3 mm babystep");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[2].UserPosition), Is.EqualTo(12.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>Homing keeps the babystep offset</summary>
+    /// <remarks>
+    /// RRF truth: currentBabyStepOffsets is cleared only when GCodes is initialised; homing does not touch it. Seen on the
+    /// emulation bench with homez.g doing G92 Z0: after M290 R0 S0.2 and G28 Z the offset is still 0.200 and the machine
+    /// position 0.200; G1 Z5 then ends with the machine position at 5.200
+    /// </remarks>
+    [Test]
+    public async Task HomingKeepsTheOffset()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed)
+                                             .WithSd(sd => sd.WriteSys("homez.g", "G92 Z0\n"))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M290 R0 S0.2");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        string homing = await bench.Host.ExecuteCodeAsync("G28 Z");
+        double afterHoming = await bench.Host.ReadModelAsync(model => model.Move.Axes[2].Babystep);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 Z5 F600");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(homing, Reply.IsEmpty);
+            Assert.That(afterHoming, Is.EqualTo(0.2).Within(1e-4), "G28 left the offset alone");
+            Assert.That(await bench.Host.SettledNumberAsync(model => model.Move.Axes[2].MachinePosition, 5.2), Is.EqualTo(5.2).Within(1e-3),
+                        "and the next move still carries it");
+        });
+    }
+
+    /// <summary>On a delta, a Z babystep moves every tower</summary>
+    /// <remarks>
+    /// RRF truth: the babystep is a Cartesian Z offset, so the immediate babystep move goes through the delta kinematics and
+    /// turns all three towers. Seen on the emulation bench with M665 L300 R150 B120 H350 at X80 Y80 Z400 steps/mm, homed by
+    /// G92 X0 Y0 Z100: M290 S0.5 adds 40, 40 and 200 steps to the three towers' counts, and the machine Z becomes 100.503
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task OnADeltaAZBabystepMovesEveryTower()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M665 L300 R150 B120 H350", "G92 X0 Y0 Z100");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M290 S0.5"), Reply.IsEmpty);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(0.5 * Machines.XyStepsPerMm).Within(1), "tower X");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.YDriver), Is.EqualTo(0.5 * Machines.XyStepsPerMm).Within(1), "tower Y");
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ZDriver), Is.EqualTo(0.5 * Machines.ZStepsPerMm).Within(1), "tower Z");
+        });
+    }
+
+    /// <summary>A rotary axis takes a babystep in degrees and moves at once</summary>
+    /// <remarks>
+    /// RRF truth: case 290 takes any visible axis, and the immediate babystep move marks rotary axes as such
+    /// (rotationalAxesMentioned). Seen on the emulation bench with A rotary at 10 steps/degree: M290 A5 leaves A's offset
+    /// at 5.000, its user position at 0 and its machine position at 5.000, and M114 gives Count 50 for A. The scenario uses
+    /// half a degree, so that no limit on a relative amount affects it
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ARotaryAxisTakesABabystep()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.RotaryA, Machines.Xyz.Homed, "G92 A0");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M290 A0.5"), Reply.IsEmpty);
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[3].Babystep), Is.EqualTo(0.5).Within(1e-4));
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.ADriver), Is.EqualTo(0.5 * Machines.AStepsPerDegree).Within(1),
+                        "A turned half a degree");
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[3].UserPosition), Is.EqualTo(0.0).Within(1e-3));
+        });
+    }
+
     /// <summary>M290 waits while another input holds the movement lock</summary>
     /// <remarks>
     /// RRF truth: case 290 calls LockMovement before it changes an offset, so while another input holds the lock, as an
