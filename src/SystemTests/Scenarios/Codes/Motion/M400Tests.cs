@@ -384,6 +384,78 @@ public class M400Tests : BenchFixture
         });
     }
 
+    /// <summary>After an ordinary move, M400 keeps the exact commanded position rather than one rounded to whole motor steps</summary>
+    /// <remarks>
+    /// RRF truth: LockMovementSystemAndWaitForStandstill (GCodes.cpp) reads the position back from the motors only when the
+    /// last move may have stopped short; after an ordinary move the commanded coordinates are exact, and reading them back
+    /// would round them to motor steps (which in CNC mode makes a following G2/G3 fail its arc radius check). Seen on the
+    /// emulation bench at 80 steps/mm: after G1 X10.003 and M400, move.axes[0].userPosition is 10.003 and M114 reports
+    /// X:10.003
+    /// </remarks>
+    [Test]
+    public async Task AfterAnOrdinaryMoveM400KeepsTheExactCommandedPosition()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 X10.003 F6000");
+
+        string reply = await bench.Host.ExecuteCodeAsync("M400");
+        float? userX = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition);
+        string m114 = await bench.Host.ExecuteCodeAsync("M114");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(userX, Is.EqualTo(10.003).Within(1e-4), "not rounded to the 10.000 of 800 whole steps");
+            Assert.That(m114, Does.StartWith("X:10.003 "));
+        });
+    }
+
+    /// <summary>Once M400 has answered, the reported machine position is where the motors are, without waiting for an update</summary>
+    /// <remarks>
+    /// RRF truth: LockMovementSystemAndWaitForStandstill calls RefreshMachineCoordinates(true), because the coordinates
+    /// reported at standstill must be exact rather than up to an update old. Seen on the emulation bench at 80 steps/mm: an
+    /// echo straight after G1 X10.003 and M400 reports a machine position of 10.000, the 800 whole steps the motors made
+    /// </remarks>
+    [Test]
+    public async Task AfterM400TheMachinePositionIsCurrentAtOnce()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 X10.003 F6000");
+
+        await bench.Host.ExecuteCodeAsync("M400");
+        float? machineX = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].MachinePosition);
+
+        Assert.That(machineX, Is.EqualTo(10.0).Within(1e-3), "the 800 steps made, read straight after M400");
+    }
+
+    /// <summary>M400 waits for every segment of a segmented move, not only those already sent</summary>
+    /// <remarks>
+    /// RRF truth: LockMovementSystemAndWaitForStandstill first waits until the last move has been fully passed to the
+    /// movement queue (segmentsLeft is 0), then for the queue to empty. Seen on the emulation bench with M669 S50 T0.2
+    /// (this scenario segments at 100 a second): after G1 X200 F6000 and M400, the user and machine positions of X are
+    /// both 200
+    /// </remarks>
+    [Test]
+    public async Task M400WaitsForEverySegmentOfASegmentedMove()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Segmented, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G90");
+        await bench.Host.ExecuteCodeAsync("G1 X200 F6000");
+
+        string reply = await bench.Host.ExecuteCodeAsync("M400");
+        int steps = bench.CanMaster.ScheduledSteps(Machines.XDriver);
+        float? userX = await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(steps, Is.EqualTo(200 * Machines.XyStepsPerMm), "every segment had been sent when M400 answered");
+            Assert.That(userX, Is.EqualTo(200.0).Within(1e-3));
+        });
+    }
+
     /// <summary>M400 takes S0 and S1, and ignores a parameter it does not use</summary>
     /// <remarks>
     /// RRF truth: ExecuteM400 reads S with TryGetLimitedUIValue('S', ..., 2), so 0 and 1 are taken, and a fraction is read as its
