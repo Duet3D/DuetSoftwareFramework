@@ -25,7 +25,7 @@ public class G32Tests : BenchFixture
     /// <summary>G32 runs bed.g</summary>
     /// <remarks>
     /// RRF truth: case 32 runs bed.g through DoFileMacroWithParameters. Regression: g32-run-bed-macro, where G32 runs a
-    /// bed.g of two G30 probe points
+    /// bed.g of two G30 probe points. Seen on the emulation bench: G32 answers nothing and bed.g has run once
     /// </remarks>
     [Test]
     [Category("KnownGap")]
@@ -46,8 +46,10 @@ public class G32Tests : BenchFixture
 
     /// <summary>Without bed.g, G32 warns that the macro is missing</summary>
     /// <remarks>
-    /// RRF truth: DoFileMacro with reportMissing reports "Macro file bed.g not found" as a warning. The check is on the
-    /// file's name, as the rest of the wording is the macro runner's
+    /// RRF truth: DoFileMacro with reportMissing reports "Macro file bed.g not found" as a warning. For a code from the
+    /// SBC it pushes the warning into that code's response (GCodes.cpp, PushFlag), which is the case DSF stands for. The
+    /// emulation bench runs RRF standalone, where the warning goes out as a message of its own and G32 answers nothing.
+    /// The check is on the file's name, as the rest of the wording is the macro runner's
     /// </remarks>
     [Test]
     [Category("KnownGap")]
@@ -89,7 +91,10 @@ public class G32Tests : BenchFixture
     }
 
     /// <summary>bed.g sees G32's parameters as param.&lt;letter&gt;</summary>
-    /// <remarks>RRF truth: DoFileMacroWithParameters adds each parameter of G32 to the macro's variables (GCodeBuffer::AddParameters)</remarks>
+    /// <remarks>
+    /// RRF truth: DoFileMacroWithParameters adds each parameter of G32 to the macro's variables (GCodeBuffer::AddParameters).
+    /// Seen on the emulation bench: after G32 S5 X10, bed.g had set the globals to 5 and 10
+    /// </remarks>
     [Test]
     [Category("KnownGap")]
     public async Task BedGSeesG32sParameters()
@@ -110,7 +115,8 @@ public class G32Tests : BenchFixture
     /// <summary>A parameter whose value is not a number, string or expression is refused, and bed.g does not run</summary>
     /// <remarks>
     /// RRF truth: StringParser::AddParameters throws "invalid value for parameter" when a value starts with anything but a
-    /// digit, quote, brace, point or sign. Only the refusal is checked, as the wording is the parser's
+    /// digit, quote, brace, point or sign. Seen on the emulation bench: G32 Xa is "invalid value for parameter ''" and
+    /// bed.g does not run. Only the refusal is checked, as the wording is the parser's
     /// </remarks>
     [Test]
     public async Task AnInvalidParameterValueIsRefused()
@@ -208,8 +214,8 @@ public class G32Tests : BenchFixture
     /// <remarks>
     /// RRF truth: bed.g's G30 P lines record a height per point, and the last with S-1 reports them as "G32 bed probe
     /// heights: ..." without calibrating (G30Tests covers G30 itself). Here the heights are given, so nothing is probed.
-    /// Regression: g32-run-bed-macro, a bed.g of two G30 points ending in S-1. A code in a macro may report through the
-    /// code that started the macro or as a message, so either is accepted
+    /// Regression: g32-run-bed-macro, a bed.g of two G30 points ending in S-1. Seen on the emulation bench: G32 answers
+    /// "G32 bed probe heights: 0.300 -0.200, mean 0.050, deviation from mean 0.250"
     /// </remarks>
     [Test]
     [Category("KnownGap")]
@@ -220,18 +226,6 @@ public class G32Tests : BenchFixture
                                              .WithSd(sd => sd.WriteSys("bed.g", "G30 P0 X10 Y20 Z0.3\nG30 P1 X30 Y40 Z-0.2 S-1\n"))
                                              .StartAsync();
 
-        string reply = await bench.Host.ExecuteCodeAsync("G32");
-        bool reported = reply.Contains(report, StringComparison.Ordinal);
-        if (!reported)
-        {
-            await bench.Host.WaitForMessageAsync(MessageType.Success, report);
-            reported = true;
-        }
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(reply, Reply.IsNotError);
-            Assert.That(reported, Is.True);
-        });
+        Assert.That(await bench.Host.ExecuteCodeAsync("G32"), Reply.IsSuccess(report));
     }
 }
