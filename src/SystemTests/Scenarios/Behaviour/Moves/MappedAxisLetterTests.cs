@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using NUnit.Framework;
 using SystemTests.Scenarios.Codes.Probes;
+using static System.FormattableString;
 
 namespace SystemTests.Scenarios.Behaviour.Moves;
 
@@ -18,8 +19,11 @@ namespace SystemTests.Scenarios.Behaviour.Moves;
 [GCode("G0", "G1", "G2", "G3", "G28")]
 public class MappedAxisLetterTests : BenchFixture
 {
+    /// <summary>The machine positions of X, Y, Z and U that <see cref="Start"/> sets</summary>
+    private static readonly double[] StartPositions = [50.0, 10.0, 30.0, 40.0];
+
     /// <summary>Where every scenario starts, set before the tool is selected: X and U apart, and nothing at 0</summary>
-    private const string Start = "G92 X50 Y10 Z30 U40";
+    private static readonly string Start = Invariant($"G92 X{StartPositions[0]} Y{StartPositions[1]} Z{StartPositions[2]} U{StartPositions[Machines.UAxis]}");
 
     /// <summary>The steps U takes from where <see cref="Start"/> puts it to 30</summary>
     private const int StepsTo30 = -10 * (int)Machines.XyStepsPerMm;
@@ -146,6 +150,11 @@ public class MappedAxisLetterTests : BenchFixture
     /// <summary>Check that a code naming U is refused because of the tool's map, and that it moves and changes nothing</summary>
     private static async Task AssertRefusedAsync(Bench bench, string code, char mappedBy)
     {
+        // The model reports the start's machine positions some time after the step positions
+        for (int axis = 0; axis < StartPositions.Length; axis++)
+        {
+            await bench.WaitForMachinePositionAsync(axis, StartPositions[axis]);
+        }
         string[] before = await bench.Host.AxisStatesAsync();
 
         string reply = await bench.Host.ExecuteCodeAsync(code);
