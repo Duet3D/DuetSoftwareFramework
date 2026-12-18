@@ -14,78 +14,37 @@ Options:
 
 Recommended: (c), because after a part-way failure the outputs are in an unknown mix, and stopped is the only state DSF can both record and try to make true. Assumed meanwhile: (a), left open by the maintainer, with a `TODO` in `SpindleManager.DriveAsync`. (b) and (c) are each a small change to `DriveAsync`, which every spindle code shares. (b) is fragile, since the outputs written before the refusal stay changed and the restored model can be wrong. (c) is not fragile, apart from a board that refuses the stop writes too, where the model says stopped without DSF knowing it.
 
-## 29. RRF's G92 with a tool that maps an axis letter
+## 46. Setting a workplace origin by the letter of a mapped axis
 
-RRF's `G92` writes the user positions it is given and then runs every axis back through `ToolOffsetTransform` with no axis named explicitly ([GCodes3.cpp#L116](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L116), [ToolOffsetTransform](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4994-L5029)), then sets every motor from the result ([MovementState::SetNewPositionOfOwnedAxes](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/RawMove.cpp#L439-L457)). It marks as homed the axes the code names ([GCodes3.cpp#L127](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L127)). With no tool, or a tool that maps each letter to its own axis, that is the same as setting the named axes. With a tool that maps a letter onto other axes it is not:
+[Decision 29](DECISIONS.md) refuses a code that sets the user position of an axis the selected tool maps X, Y or Z onto, when it names the axis by its own letter. `G10 L2`, `G10 L20` and `M206` set an axis' origin rather than its position, so that decision does not cover them.
 
-- With a duplication tool (`M563 P0 X0:3`) and the two carriages apart, a `G92` naming any axis gives both carriages the tool's X, which is the mean of the two, without moving either. Every later move is off by the difference on both carriages.
-- With a tool that maps X onto U alone, `G92 U20` changes U's reported user position and leaves its motor where it was, because the transform takes U's coordinate from X. The next `G1 U…` is measured from the old position. `G1 U…` itself reads U's own coordinate, because `DoStraightMove` passes the axes it names as explicit ([GCodes.cpp#L2633](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2633)).
-- With the same tool, `G92 X60` sets U and marks X homed. X's motor position did not change and U's, which it did set, is not marked homed.
-
-DSF sets the machine positions of the axes the code names and of the axes the named letters map onto, reading a named axis from its own coordinate as a `G1` does, and homes those axes ([ToolTransform.AxesPositionedBy](../../src/DuetControlServer/Motion/ToolTransform.cs#L203), [MoveInterpreter.SetPosition](../../src/DuetControlServer/Motion/MoveInterpreter.cs#L920-L948), [GCodeHandler.cs#L651](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.cs#L651)). Without a mapping tool this is RRF's behaviour. [G92Tests.G92LeavesTheAxesOfAToolsMapAloneWhenItDoesNotNameThem](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L818), [G92Tests.G92SetsAnAxisAToolMapsXOntoByItsOwnLetter](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L787) and [G92Tests.G92HomesTheAxisAToolMapsXOnto](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L764) pin it, and `rrf-differences.md` lists it under this question's number.
-
-The emulation bench reproduces all three (`scripts/emulate.py run g92-mapped-tool.yaml --stack rrf`):
+`G10 L20` works the origin out from the axis' own user position ([GetSetWorkplaceCoordinates](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L182)), which does not follow the moves of X while X is mapped onto the axis. On the emulation bench, with X mapped onto U alone and U at 70 after `G1 X70`, RRF's `G10 L20 P2 U0` stores an origin of 50 for U, where U was when its own position was last brought into step ([RepRapFirmware#1386](https://github.com/Duet3D/RepRapFirmware/issues/1386) reports this alongside its request). DSF does the same calculation from the same position ([GCodeHandler.Tools.cs#L206](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Tools.cs#L206)). No scenario covers it.
 
 ```yaml
-name: g92-mapped-tool
+name: G10 L20 of an axis the tool maps X onto
 boards:
   1: EXP3HC
 config: |
   M584 X1.0 Y1.1 U1.2
   M92 X80 Y80 U80
   M208 X0:200 Y0:200 U0:200
-  M564 S0 H0
+  M563 P0 S"map" X3
+  G92 X10 Y0 U50
 steps:
-  - code: G92 X10 Y0 U50
-  - note: tool 0 drives X and U together, selected without its macros
-  - code: M563 P0 S"dup" X0:3
   - code: T0 P0
-  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
-  - code: G92 Y5
-  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
-  - code: G1 X40 F6000
+  - code: G1 X70 F6000
   - code: M400
-  - code: echo move.axes[0].machinePosition, move.axes[3].machinePosition
-  - note: tool 1 maps X onto U alone
-  - code: T-1 P0
-  - code: G92 X10 U50
-  - code: M563 P1 S"map" X3
-  - code: T1 P0
-  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
-  - code: G92 U20
-  - code: echo move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
-  - code: G1 U30 F6000
-  - code: M400
-  - code: echo move.axes[0].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
-  - note: which axes G92 X homes with X mapped onto U
-  - code: M18
-  - code: echo move.axes[0].homed, move.axes[3].homed
-  - code: G92 X60
-  - code: echo move.axes[0].homed, move.axes[3].homed, move.axes[0].machinePosition, move.axes[3].machinePosition
+  - code: G10 L20 P2 U0
+  - code: echo move.axes[3].machinePosition, move.axes[3].workplaceOffsets[1]
 ```
 
-RRF's capture. After `G92 Y5`, X and U are both at 30 though neither moved, and `G1 X40` moves each by 10 mm. `G92 U20` leaves U's machine position at 50, and `G1 U30` moves U 20 mm down. `G92 X60` homes X, whose machine position stays 10, and not U:
-
-```
-    3.460000 < 30.000 10.000 50.000 50.000
-    3.540000 > G92 Y5
-    3.720000 < 30.000 30.000 50.000 30.000
-    3.800000 > G1 X40 F6000
-    3.810000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":800,...},{"Steps":0,...},{"Steps":800,...},...],...}
-    4.940000 < 50.000 10.000 50.000 50.000
-    5.020000 > G92 U20
-    5.200000 < 50.000 10.000 20.000 50.000
-    5.280000 > G1 U30 F6000
-    5.290000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,...},{"Steps":0,...},{"Steps":-1600,...},...],...}
-    6.060000 < false false
-    6.140000 > G92 X60
-    6.320000 < true false 10.000 60.000
-```
+`G10 L2` and `M206` store the value they are given, which is right whatever the tool maps, and takes effect once the tool is deselected.
 
 Options:
 
-- **(a)** Keep DSF's behaviour and file an RRF issue to link from its `rrf-differences.md` bullet.
-- **(b)** Keep DSF's behaviour without an RRF issue.
-- **(c)** Follow RRF: transform every axis, and home the axes named.
+- **(a)** Refuse `G10 L20` as decision 29 refuses a move, and keep `G10 L2` and `M206`.
+- **(b)** Follow RRF: accept all three, with the origin `G10 L20` stores depending on when U's own position was last brought into step.
+- **(c)** Refuse all three.
+- **(d)** Accept all three, and have `G10 L20` work U's origin out from where U is.
 
-Recommended: (a). Assumed meanwhile: (b). (a) is a documentation change. (c) is a small change to `MoveInterpreter.SetPosition` and the handler and not fragile in itself, but it loses the position of a carriage the code did not name.
+Recommended: (a), because `G10 L20 U` asks what U's position is to be called, and while the tool maps X onto U that is X's to say. Assumed meanwhile: (b), which is what DSF does. (a) is a small change that reuses decision 29's check, and not fragile. (c) is the same size, but refuses two codes that work. (d) is a small change too, but another place that has to undo the tool's offset and babystepping, so more fragile than (a).

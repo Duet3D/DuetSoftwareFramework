@@ -51,6 +51,14 @@ internal static class ModelReads
     public static Task<T> ReadAxisAsync<T>(this DcsTestHost host, char letter, Func<Axis, T> read)
         => host.ReadModelAsync(model => read(model.Move.Axes.First(axis => axis.Letter == letter)));
 
+    /// <summary>
+    /// Each axis' positions and whether it is homed, one line per axis, to compare before and after a code that must
+    /// not change any of them
+    /// </summary>
+    public static Task<string[]> AxisStatesAsync(this DcsTestHost host)
+        => host.ReadModelAsync(model => model.Move.Axes.Select(
+            axis => FormattableString.Invariant($"{axis.Letter}: user {axis.UserPosition:F3}, machine {axis.MachinePosition:F3}, steps {axis.StepPos}, homed {axis.Homed}")).ToArray());
+
     /// <summary>Read a global holding a number, such as a macro run counter</summary>
     public static Task<int> GlobalAsync(this DcsTestHost host, string name)
         => host.ReadModelAsync(model => GlobalValue(model, name).GetInt32());
