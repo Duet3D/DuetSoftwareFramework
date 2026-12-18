@@ -587,7 +587,7 @@ public class M563Tests : BenchFixture
     /// ToolOffsetTransform leaves X, Y or Z alone unless its own letter is in its map
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5010-L5013">GCodes::ToolOffsetTransform</see>), so the map does
     /// nothing: on the emulation bench, with "M563 P0 X1 Y0" selected, "G1 X10" moves no axis. DSF refuses the map, as
-    /// it refuses two letters mapped to one axis (DECISIONS.md 47)
+    /// it refuses two letters mapped to one axis (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1387">RepRapFirmware#1387</see>, DECISIONS.md 47)
     /// </remarks>
     [TestCase("X1 Y0", 'X', 'Y', Description = "X and Y swapped")]
     [TestCase("X1 Y3", 'X', 'Y')]
