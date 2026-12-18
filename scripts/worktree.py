@@ -43,7 +43,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     complete_with(remove_parser.add_argument('names', nargs='+', metavar='name',
                                              help="a worktree's folder, path or branch"), names)
     remove_parser.add_argument('--keep-branch', '-k', action='store_true', help='remove only the worktree')
-    remove_parser.add_argument('--force', action='store_true', help='discard work that is nowhere else')
+    remove_parser.add_argument('--force', '-f', action='store_true', help='discard work that is nowhere else')
 
     prune_parser = commands.add_parser('prune', help='remove the worktrees whose pull requests have been merged')
     prune_parser.add_argument('--branches', action='store_true',
