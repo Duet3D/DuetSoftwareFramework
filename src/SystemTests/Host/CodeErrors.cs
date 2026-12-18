@@ -58,6 +58,13 @@ internal static class CodeErrors
     public static string AxisIsMapped(char letter, char mappedBy, int tool)
         => $"Axis {letter} is controlled by {mappedBy} while tool {tool} is selected. Use {mappedBy} instead, or deselect the tool";
 
+    /// <summary>An M563 axis map of X, Y or Z that includes another of those three axes</summary>
+    /// <remarks>RepRapFirmware accepts such a map, so the wording is DSF's own (rrf-differences.md, DECISIONS.md 47)</remarks>
+    /// <param name="letter">X, Y or Z, whichever map is refused</param>
+    /// <param name="onto">The letter of the axis it may not be mapped onto</param>
+    public static string MapOntoAnotherOfXyz(char letter, char onto)
+        => $"Cannot map {letter} to the {onto} axis, because X, Y and Z can only be mapped to their own axes and to axes other than X, Y and Z";
+
     /// <summary>A board that did not answer a request, and the type of the request if the scenario names it</summary>
     /// <remarks>The request id that ends the line is the transmission token, which differs from run to run, so it is left out</remarks>
     public static string CanResponseTimeout(int board, CanMessageType? request = null)

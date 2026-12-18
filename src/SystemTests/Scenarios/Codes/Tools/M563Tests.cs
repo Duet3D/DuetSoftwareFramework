@@ -577,6 +577,43 @@ public class M563Tests : BenchFixture
         });
     }
 
+    /// <summary>
+    /// A map of X, Y or Z that includes another of those three axes is refused, keeping the tool it was replacing, still
+    /// selected and with nothing sent
+    /// </summary>
+    /// <remarks>
+    /// RRF accepts such a map as long as no axis is in two maps
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4205-L4209">GCodes::ManageTool</see>), but its
+    /// ToolOffsetTransform leaves X, Y or Z alone unless its own letter is in its map
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5010-L5013">GCodes::ToolOffsetTransform</see>), so the map does
+    /// nothing: on the emulation bench, with "M563 P0 X1 Y0" selected, "G1 X10" moves no axis. DSF refuses the map, as
+    /// it refuses two letters mapped to one axis (DECISIONS.md 47)
+    /// </remarks>
+    [TestCase("X1 Y0", 'X', 'Y', Description = "X and Y swapped")]
+    [TestCase("X1 Y3", 'X', 'Y')]
+    [TestCase("X0:1 Y3", 'X', 'Y', Description = "X onto its own axis and Y's")]
+    [TestCase("Y2 Z1", 'Y', 'Z')]
+    [TestCase("X2 Z3", 'X', 'Z')]
+    [TestCase("X3 Z0", 'Z', 'X')]
+    [RrfDifference]
+    [Category("KnownGap")]
+    public async Task M563RefusesAMapOfXYOrZOntoAnotherOfThem(string maps, char letter, char onto)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, UAxisConfig, "M563 P0 S\"Old\"\nT0");
+        DcsTestHost host = bench.Host;
+
+        string reply = await host.ExecuteCodeAsync($"M563 P0 {maps}");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.MapOntoAnotherOfXyz(letter, onto)));
+            Assert.That(await host.ReadModelAsync(model => model.Tools.Count > 0 ? model.Tools[0]?.Name : null), Is.EqualTo("Old"), "tool 0 is kept");
+            Assert.That(await host.ReadModelAsync(model => model.Tools[0]!.Axes), Is.EqualTo(new[] { new[] { 0 }, new[] { 1 }, new[] { 2 } }), "with its maps");
+            Assert.That(await host.ReadModelAsync(model => model.State.CurrentTool), Is.EqualTo(0), "tool 0 stays selected");
+            Assert.That(bench.CanMaster.CanMessages(), Is.Empty, "nothing is sent");
+        });
+    }
+
     /// <summary>Redefining the selected tool deselects it, as deleting it does</summary>
     /// <remarks>
     /// GCodes::ManageTool runs SelectTool(-1) for every movement state whose current tool has the

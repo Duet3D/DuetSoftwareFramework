@@ -1045,3 +1045,45 @@ Options:
 - **(c)** Keep RRF's behaviour. With decision 44, a `G30 H` with `M558 A2` and H above `M558 S` would then always fail.
 
 Decision: (a), asked for in the review of the `G30` port. Decision 44's change implements it, since the first tap no longer resets the height error. [G30Tests.G30HMovesTheDatumWhateverTheNumberOfTaps](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) and [ProbeTapsTests.TheHeightOffsetDoesNotKeepTapsFromAgreeing](../../src/UnitTests/Motion/ProbeTapsTests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, and not fragile. Reported as [RepRapFirmware#1383](https://github.com/Duet3D/RepRapFirmware/issues/1383).
+
+## 47. A tool may not map X, Y or Z onto another of those three
+
+`M563` accepts a tool that maps X, Y or Z onto another of those axes, such as `M563 P0 X1 Y0` to swap X and Y, as long as no axis is in two maps. RRF's `ToolOffsetTransform` leaves X, Y or Z unchanged unless its own letter maps onto it ([GCodes.cpp#L5010-L5013](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5010-L5013)), so such a map silently does nothing: with that tool `G1 X10` moves no axis and replies with nothing, and `G92 X60` leaves both machine positions alone. DSF's transform has the same rule ([ToolTransform.Apply](../../src/DuetControlServer/Motion/ToolTransform.cs#L80)) and does the same on the bench, except that `G92 X60` homes Y, the axis X is mapped onto, where RRF homes X. No scenario covers it.
+
+```yaml
+name: a tool that swaps X and Y
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1
+  M584 Z1.2
+  M92 X80 Y80 Z400
+  M208 X0:200 Y0:200 Z0:200
+  M564 H0 S0
+  M563 P0 S"swap" X1 Y0
+steps:
+  - code: T0 P0
+  - code: G1 X10 F6000
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[1].machinePosition
+  - code: G92 X60
+  - code: echo move.axes[0].homed, move.axes[1].homed, move.axes[0].machinePosition, move.axes[1].machinePosition
+```
+
+RRF's capture:
+
+```
+    3.280000 > G1 X10 F6000
+    3.320000 < (empty)
+    3.560000 < 0.00 0.00
+    3.640000 > G92 X60
+    3.820000 < true false 0.00 0.00
+```
+
+Options:
+
+- **(a)** Make such a map work: an axis takes the coordinate of the letter mapped onto it, whichever axis it is, and is left alone only when no letter maps onto it. File an RRF issue.
+- **(b)** Have `M563` refuse a tool that maps X, Y or Z onto another of those three, and file an RRF issue.
+- **(c)** Follow RRF: accept the map and do nothing.
+
+Decision: (b). A map of X, Y or Z may include its own axis and axes other than X, Y and Z, and nothing else: `X0:3` and `Z3` are accepted, `X1 Y0` and `X0:1` are refused. It is refused with the other map refusals that come before the old tool is deleted, so the old tool is kept. The error says which map and why: "Cannot map X to the Y axis, because X, Y and Z can only be mapped to their own axes and to axes other than X, Y and Z". [M563Tests.M563RefusesAMapOfXYOrZOntoAnotherOfThem](../../src/SystemTests/Scenarios/Codes/Tools/M563Tests.cs#L600) pins it, as a known gap until `M563` refuses it, and `rrf-differences.md` lists it under this decision's number. It is a small change next to the overlap check in [HandleDefineToolAsync](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Tools.cs#L149), and not fragile. An RRF issue asking for the same refusal is drafted, to be linked here once it is filed.
