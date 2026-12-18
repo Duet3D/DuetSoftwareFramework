@@ -457,7 +457,10 @@ public class G53Tests : BenchFixture
         });
     }
 
-    /// <summary>With X mapped onto U, G53 U names U itself and reaches its machine position</summary>
+    /// <summary>
+    /// With X mapped onto U, G53 U names U itself and reaches its machine position, rather than being refused as a G1 U
+    /// is (DECISIONS.md 29 and 33)
+    /// </summary>
     /// <remarks>On the emulation bench, with "M563 P1 X3" and "G10 P1 X5 U7" selected, "G53 G1 U30" makes move.axes[3].machinePosition 30</remarks>
     [Test]
     public async Task G53UWithXMappedOntoUReachesTheMachinePosition()

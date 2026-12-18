@@ -140,7 +140,11 @@ internal sealed class MoveInterpreter(
 
         if (moveType == MoveType.Normal)
         {
-            ToolTransform.RefuseMappedAxesNamed(tool, model.Move, axesMentioned);
+            // An absolute G53 move names machine axes, which the tool's map does not apply to (DECISIONS.md 33)
+            if (!machineCoordinates || input.AxesRelative)
+            {
+                ToolTransform.RefuseMappedAxesNamed(tool, model.Move, axesMentioned);
+            }
 
             // The move starts where the last one left the axes, which is RepRapFirmware's ms.initialCoords
             // taken from ms.raw.coords. A transform that has changed since, such as M290 during a print,

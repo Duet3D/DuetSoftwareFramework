@@ -42,7 +42,6 @@ public class MappedAxisLetterTests : BenchFixture
     [TestCase("Y3", "G1 U30 F6000", 'Y')]
     [TestCase("Z3", "G1 U30 F600", 'Z')]
     [TestCase("X0:3", "G1 U30 F6000", 'X')]
-    [TestCase("X3", "G53 G1 U30 F6000", 'X')]
     [TestCase("X3", "G1 X40 U30 F6000", 'X', Description = "named with the letter that controls it")]
     [TestCase("X3", "G1 Y20 U30 F6000", 'X', Description = "named with another axis")]
     [RrfDifference]
@@ -75,16 +74,19 @@ public class MappedAxisLetterTests : BenchFixture
     /// RRF accepts "G1 U" after G91 as it does after G90
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2429-L2432">GCodes::DoStraightMove</see>), and moves U from
     /// its own user position. DSF refuses it, because the letter mapped onto the axis decides where it is
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29)
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29).
+    /// G53 has no effect under G91, so the absolute G53 move's exemption (DECISIONS.md 33) does not apply
     /// </remarks>
-    [Test]
+    /// <param name="code">The relative move</param>
+    [TestCase("G1 U5 F6000")]
+    [TestCase("G53 G1 U5 F6000", Description = "G53 has no effect under G91")]
     [RrfDifference]
-    public async Task ARelativeMoveNamingAMappedAxisIsRefused()
+    public async Task ARelativeMoveNamingAMappedAxisIsRefused(string code)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, Start, Machines.ToolMapping("X3"));
         await bench.Host.ExecuteCodeAsync("G91");
 
-        await AssertRefusedAsync(bench, "G1 U5 F6000", mappedBy: 'X');
+        await AssertRefusedAsync(bench, code, mappedBy: 'X');
     }
 
     /// <summary>G1 H2 moves the motor of an axis by its own letter whatever the tool maps onto it, as parking a carriage does</summary>
