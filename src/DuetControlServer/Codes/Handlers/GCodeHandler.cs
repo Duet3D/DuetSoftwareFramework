@@ -45,6 +45,10 @@ namespace DuetControlServer.Codes.Handlers;
 /// <param name="moveInterpreter">Turns a movement code into the move the engine is asked to run</param>
 /// <param name="eventLogger">Writes out what a board said while a code was still running</param>
 /// <param name="configOverride">Which probes M500 writes, which a G31 from config-override.g marks</param>
+/// <param name="heatManager">Suspends the heaters around a probing move</param>
+/// <param name="sensorManager">The temperature sensors, read for a probe's trigger height compensation</param>
+/// <param name="probePoints">The bed probe points G30 P records</param>
+/// <param name="homing">Marks axes not homed and records whether a probe set Z's datum</param>
 /// <param name="timeProvider">Clock that dwells and waits are timed on</param>
 /// <param name="debugFlags">The M111 debug flags, which decide whether homing and probing are logged</param>
 /// <param name="logger">Logger</param>
@@ -62,6 +66,10 @@ internal sealed partial class GCodeHandler(
     MoveInterpreter moveInterpreter,
     Utility.EventLogger eventLogger,
     Files.ConfigOverrideTracker configOverride,
+    Heat.HeatManager heatManager,
+    Heat.SensorManager sensorManager,
+    ProbePointSet probePoints,
+    HomingState homing,
     TimeProvider timeProvider,
     Utility.DebugFlags debugFlags,
     ILogger<GCodeHandler> logger) : ICodeHandler
@@ -656,7 +664,11 @@ internal sealed partial class GCodeHandler(
                                 model.Move.Axes[axis].Homed = true;
                             }
                         }
-                        // TODO naming Z clears RRF's zDatumSetByProbing, which M375 and G29 S1 warn about when it is unset
+                        int zAxis = AxisIndices.IndexOf(model.Move, 'Z');
+                        if (zAxis >= 0 && (axesIncluded & (1u << zAxis)) != 0)
+                        {
+                            homing.ZPositionNamed();
+                        }
                     }
                 }
 

@@ -385,7 +385,7 @@ internal sealed partial class GCodeHandler
             {
                 if ((toBeHomed & (1u << axis)) != 0)
                 {
-                    model.Move.Axes[axis].Homed = false;
+                    homing.MarkNotHomed(model.Move.Axes[axis]);
                 }
             }
         }

@@ -7,7 +7,15 @@
 #include <Motion/SegmentBuilder.h>
 #include <Motion/MoveTiming.h>
 
+#include <cmath>
+
 using Duet::Sbc::Motion::DriveTracker;
+
+namespace
+{
+	// How close to a whole step a drive's last segment has to end for its float rounding error to be taken off
+	constexpr motioncalc_t wholeStepTolerance = 0.05;
+}
 
 void DriveTracker::Init(size_t logicalDrive) noexcept
 {
@@ -18,7 +26,6 @@ void DriveTracker::Init(size_t logicalDrive) noexcept
 	m_distanceCarriedForwards = 0;
 	m_currentMotorPosition = 0;
 	m_positionAtSegmentStart = 0;
-	m_netStepsThisSegment = 0;
 	m_movementAccumulator = 0;
 	m_segmentFlags.Init();
 	m_enteredCurrentSegment = false;
@@ -71,12 +78,36 @@ void DriveTracker::EnterCurrentSegment() noexcept
 	m_segmentFlags = seg->GetFlags();
 	m_u = seg->CalcU();
 	m_positionAtSegmentStart = m_currentMotorPosition;
+	m_enteredCurrentSegment = true;
+}
 
+void DriveTracker::FinishCurrentSegment(MoveSegment* seg) noexcept
+{
 	// Truncation, not rounding, and the leftover is carried into the next segment. A drive only
 	// ever moves whole microsteps, so the fractional part has to go somewhere or a long run of
 	// moves would accumulate an error in the reported position.
-	m_netStepsThisSegment = (int32_t)(seg->GetLength() + m_distanceCarriedForwards);
-	m_enteredCurrentSegment = true;
+	const motioncalc_t endPosition = seg->GetLength() + m_distanceCarriedForwards;
+	int32_t netSteps = (int32_t)endPosition;
+	m_distanceCarriedForwards = endPosition - (motioncalc_t)netSteps;
+
+	// An axis that stops must end on a whole step, but the segment lengths carry float rounding error
+	// (RepRapFirmware's DriveMovement::NewSegment). Decided here rather than on entry because a move
+	// queued while the segment runs means the axis does not stop after it.
+	if (seg->GetNext() == nullptr && !m_segmentFlags.isExtruder)
+	{
+		const auto roundedSteps = (int32_t)std::lrint(endPosition);
+		if (std::fabs(endPosition - (motioncalc_t)roundedSteps) < wholeStepTolerance)
+		{
+			netSteps = roundedSteps;
+			m_distanceCarriedForwards = 0;
+		}
+	}
+
+	m_currentMotorPosition = m_positionAtSegmentStart + netSteps;
+	m_movementAccumulator += netSteps;
+	m_segments = seg->GetNext();
+	RetireSegment(seg);
+	m_enteredCurrentSegment = false;
 }
 
 void DriveTracker::RetireSegment(MoveSegment* segment) noexcept
@@ -115,14 +146,7 @@ void DriveTracker::Advance(uint32_t now) noexcept
 			return; // still running; GetCurrentPosition interpolates it
 		}
 
-		// Finished. Take its whole travel, and carry the fraction of a step it could not deliver.
-		m_currentMotorPosition = m_positionAtSegmentStart + m_netStepsThisSegment;
-		m_movementAccumulator += m_netStepsThisSegment;
-		m_distanceCarriedForwards = seg->GetLength() + m_distanceCarriedForwards - (motioncalc_t)m_netStepsThisSegment;
-
-		m_segments = seg->GetNext();
-		RetireSegment(seg);
-		m_enteredCurrentSegment = false;
+		FinishCurrentSegment(seg);
 	}
 }
 
@@ -179,7 +203,6 @@ void DriveTracker::ClearMovementPending() noexcept
 		MoveSegment::Release(m_retiredSegment);
 		m_retiredSegment = nullptr;
 	}
-	m_netStepsThisSegment = 0;
 	m_u = 0;
 	m_segmentFlags.Init();
 	m_enteredCurrentSegment = false;

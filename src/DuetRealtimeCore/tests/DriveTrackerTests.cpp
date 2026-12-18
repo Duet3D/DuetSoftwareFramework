@@ -101,6 +101,53 @@ static void TestMoveEndsOnExactPosition()
 	CHECK(t.GetMotorPosition() == steps, "the drive ends on exactly the commanded step count");
 }
 
+// Segment lengths carry float rounding error, so a move's segments can add up to a hair short of its
+// whole step count. Truncating each segment would then leave the drive a step short at the end, which
+// is what RepRapFirmware's DriveMovement::NewSegment rounds away for an axis about to stop.
+static void TestAxisEndsOnAWholeStepDespiteRoundingError()
+{
+	const MoveProfile profile = TrapezoidProfile(1000, 2000, 1000, 10.0, 0.1, 0.1);
+
+	DriveTracker axis;
+	axis.Init(0);
+	axis.AddMove(1000, profile, (motioncalc_t)-807.99, PlainFlags());
+	axis.Advance(1000 + profile.TotalClocks());
+	CHECK(axis.GetMotorPosition() == -808, "an axis a fraction of a step short of a whole step ends on it");
+	CHECK_NEAR(axis.GetCurrentPosition(1000 + profile.TotalClocks()), -808.0, 1e-3, "and reports it, with nothing carried");
+
+	DriveTracker half;
+	half.Init(0);
+	half.AddMove(1000, profile, (motioncalc_t)100.5, PlainFlags());
+	half.Advance(1000 + profile.TotalClocks());
+	CHECK(half.GetMotorPosition() == 100, "a move that really ends between steps is not rounded");
+
+	DriveTracker extruder;
+	extruder.Init(0);
+	extruder.AddMove(1000, profile, (motioncalc_t)-807.99, PlainFlags().AddIsExtruder());
+	extruder.Advance(1000 + profile.TotalClocks());
+	CHECK(extruder.GetMotorPosition() == -807, "nor is an extruder, whose fraction carries into its next move");
+}
+
+// A move queued while an axis's last segment is running makes that segment no longer the last, so it
+// must not keep a rounding that was only right while nothing followed it.
+static void TestRoundingIsDroppedWhenAMoveIsQueuedBehindTheLastSegment()
+{
+	const MoveProfile profile = TrapezoidProfile(1000, 2000, 1000, 10.0, 0.1, 0.1);
+	constexpr uint32_t firstStart = 1000;
+	const uint32_t secondStart = firstStart + profile.TotalClocks() + 1000;
+
+	DriveTracker t;
+	t.Init(0);
+	t.AddMove(firstStart, profile, (motioncalc_t)100.97, PlainFlags());
+	t.Advance(firstStart + profile.TotalClocks() - 500); // into the first move's last segment
+	t.AddMove(secondStart, profile, (motioncalc_t)49.96, PlainFlags());
+
+	t.Advance(secondStart + profile.TotalClocks());
+	CHECK(!t.MotionPending(), "both moves retired");
+	CHECK(t.GetMotorPosition() == 150, "150.93 steps in all is not within rounding of 151");
+	CHECK_NEAR(t.GetCurrentPosition(secondStart + profile.TotalClocks()), 150.93, 1e-3, "and the fraction is carried");
+}
+
 // Positions during the move must match the closed form for the phase being executed.
 static void TestInterpolatesWithinSegments()
 {
@@ -273,6 +320,8 @@ int main()
 	TestIdleDriveIsStationary();
 	TestPositionBeforeMoveStarts();
 	TestMoveEndsOnExactPosition();
+	TestAxisEndsOnAWholeStepDespiteRoundingError();
+	TestRoundingIsDroppedWhenAMoveIsQueuedBehindTheLastSegment();
 	TestInterpolatesWithinSegments();
 	TestDoesNotExtrapolatePastSegmentEnd();
 	TestNoDriftOverManyMoves();

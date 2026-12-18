@@ -350,3 +350,562 @@ Options:
 - **(c)** Follow RRF: set each axis as it is read.
 
 Decision: (b). DSF reads every value before setting any and no RRF issue is filed; `rrf-differences.md` lists the difference under this decision's number. Nothing further to implement and not fragile.
+
+## 36. The heaters are resumed after a probe's board refuses to watch the probe
+
+With `M558 B1`, RRF suspends every heater before a tap: `probingAtPoint2b` ([GCodes4.cpp#L1342](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1342)) for G30, `gridProbing2b` ([GCodes4.cpp#L938](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L938)) for G29. It resumes them when the probe is already triggered ([GCodes4.cpp#L1372](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1372), [#L966](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L966)) and after the probing move ([GCodes4.cpp#L1413](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1413), [#L1001](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1001)). When the board refuses `SetProbing(true)`, RRF only sets "failed to enable probe" and retracts the probe ([GCodes4.cpp#L1385-L1390](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1390), [#L976-L981](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L976-L981)), so the heaters stay suspended until something else resumes them. DSF resumes the heaters however the tap ended: `ProbeAtPointAsync`, which G30 and G29 share, does it in a `finally` until the probing move starts ([GCodeHandler.Probing.cs#L475](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L475)), and `DiveAsync` in its own from then on ([GCodeHandler.Probing.cs#L598](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L598)).
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-refused-probe-heaters.yaml`). Resetting the probe's board with `M999 B1` makes it forget the probe's input monitor, so the board refuses the `ChangeInputMonitor` that `SetProbing(true)` sends. The heater is on another board, which is not reset:
+
+```yaml
+name: g30-refused-probe-heaters
+boards:
+  1: EXP3HC
+  2: EXP3HC
+beforeConfig:
+  - thermistor: { board: 2, port: temp0, celsius: 25 }
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X0:200 Y0:200 Z-50:20
+  M308 S0 P"2.temp0" Y"thermistor"
+  M950 H0 C"2.out0" T0
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 B1
+  G31 K0 P500 X0 Y0 Z0.7
+steps:
+  - code: G92 X0 Y0 Z10
+  - note: reset the probe's board, which forgets the probe's input monitor
+  - code: M999 B1
+  - wait: 10s
+  - note: G30 asks board 1 to watch a probe it no longer has
+  - code: G30
+    timeout: 30s
+  - wait: 2s
+  - code: echo heat.heaters[0].state
+```
+
+RRF sends `SetHeaterTemperature` command 4 (suspend) to board 2, is refused by board 1, and never sends command 5 (resume):
+
+```
+   13.460000 > G30
+   13.460000 CAN 0->2 SetHeaterTemperatureV1 {"SetPoint":0,"HeaterNumber":0,"Function":0,"Command":4,...}
+   13.462000 CAN 0->1 ChangeInputMonitorV1 {"Handle":{"All":12288,...},"Param":2,"Action":4,...}
+   13.463000 CAN 1->0 StandardReply (response) {"TextString":"Board 1 does not have input handle 3000","ResultCode":"Error",...}
+   13.500000 < error: G30: failed to enable probe
+   15.660000 > echo heat.heaters[0].state
+```
+
+DSF sends the same suspend and gets the same refusal, then resumes the heater:
+
+```
+   12.131000 CAN 0->2 SetHeaterTemperatureV1 {"SetPoint":0,"HeaterNumber":0,"Function":0,"Command":4,...}
+   12.146000 CAN 1->0 StandardReply (response) {"TextString":"Board 1 does not have input handle 3000","ResultCode":"Error",...}
+   12.159000 CAN 0->2 SetHeaterTemperatureV1 {"SetPoint":0,"HeaterNumber":0,"Function":0,"Command":5,...}
+   12.168000 < error: G30: Board 1 does not have input handle 3000
+```
+
+The suspension does not show in the object model: `heat.heaters[0].state` reads `off` on both stacks, as the heater was off.
+
+Options:
+
+- **(a)** Always resume the heaters, in G30 and G29 alike.
+- **(b)** Follow RRF: leave the heaters suspended when the board refuses.
+
+Decision: (a). It is listed in `rrf-differences.md` and pinned for G30 and G29 by [M558Tests.M558B1ResumesTheHeatersWhenTheBoardRefusesToWatchTheProbe](../../src/SystemTests/Scenarios/Codes/Probes/M558Tests.cs#L924). Already implemented, in the `finally` blocks of the tap both codes share, and not fragile: any way out of a tap passes through one of them, a cancelled one included ([M558Tests.M558B1ResumesTheHeatersWhenTheTapIsCancelled](../../src/SystemTests/Scenarios/Codes/Probes/M558Tests.cs#L965)). RepRapFirmware's behaviour is a bug. Reported as [RepRapFirmware#1362](https://github.com/Duet3D/RepRapFirmware/issues/1362), linked from the `rrf-differences.md` bullet.
+
+## 37. `G30 P` with a height and no S, or an S below −1, deploys the probe in RRF
+
+`G30 P<n> X Y Z<height>` records the height for the point without probing. RRF's `ExecuteG30` returns at once only when S is −1 or more ([GCodes6.cpp#L77-L85](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L77-L85)). With no S, or S below −1, it falls through to `DeployZProbe` with the state left at normal ([GCodes6.cpp#L115-L119](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L115-L119)), so `deployprobe.g` runs and nothing ever runs `retractprobe.g`. It looks like a missing `return` rather than a choice. DSF returns before the deploy whatever S is ([GCodeHandler.Probing.cs#L102-L106](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L102-L106)), so it neither deploys nor retracts. [G30Tests.G30PWithAHeightRunsNoProbeMacro](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1527) pins that, and `rrf-differences.md` lists it under this decision's number.
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-p-height-deploy.yaml`):
+
+```yaml
+name: g30-p-height-deploy
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X0:200 Y0:200 Z-50:20
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200
+  G31 K0 P500 X0 Y0 Z0.7
+  global deployRan = 0
+  global retractRan = 0
+files:
+  sys/deployprobe.g: |
+    set global.deployRan = global.deployRan + 1
+  sys/retractprobe.g: |
+    set global.retractRan = global.retractRan + 1
+steps:
+  - code: G92 X0 Y0 Z10
+  - note: S-1, which returns before deploying
+  - code: G30 P0 X10 Y20 Z0.3 S-1
+  - code: echo global.deployRan, global.retractRan
+  - note: no S
+  - code: G30 P0 X10 Y20 Z0.3
+  - code: echo global.deployRan, global.retractRan
+  - note: S-3
+  - code: G30 P1 X30 Y40 Z-0.2 S-3
+  - code: echo global.deployRan, global.retractRan
+  - code: M400
+  - code: echo global.deployRan, global.retractRan
+```
+
+RRF deploys the probe once for each code without S or with S-3, and never retracts it, even after `M400`:
+
+```
+    3.160000 > G30 P0 X10 Y20 Z0.3 S-1
+    3.200000 < G32 bed probe heights: 0.300, mean 0.300, deviation from mean 0.000
+    3.320000 < 0 0
+    3.400000 > G30 P0 X10 Y20 Z0.3
+    3.440000 < (empty)
+    3.540000 OM global.deployRan: 0 -> 1
+    3.620000 < 1 0
+    3.700000 > G30 P1 X30 Y40 Z-0.2 S-3
+    3.740000 < (empty)
+    3.840000 OM global.deployRan: 1 -> 2
+    3.920000 < 2 0
+    4.000000 > M400
+    4.160000 < 2 0
+```
+
+DSF runs neither macro, and every `echo` replies `0 0`.
+
+Options:
+
+- **(a)** Keep DSF's behaviour and file an RRF issue to link from its `rrf-differences.md` bullet.
+- **(b)** Keep DSF's behaviour without an RRF issue.
+- **(c)** Follow RRF: deploy the probe and leave it deployed.
+
+Decision: (a). RepRapFirmware's behaviour is a bug. Already implemented, and not fragile: the code returns before the deploy whatever S is. Reported as [RepRapFirmware#1361](https://github.com/Duet3D/RepRapFirmware/issues/1361), linked from the `rrf-differences.md` bullet.
+
+## 38. RRF's G30 counts the height map twice when it sets the Z datum
+
+A plain `G30` with a height map loaded sets Z to the trigger height where the probe stopped. RRF sets the machine position through the map as it is ([GCodes4.cpp#L1461-L1464](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1461-L1464)) and only then shifts the map so that it reads zero where the probe is ([GCodes4.cpp#L1465](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1465), [Move::SetZeroHeightError](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/Move3.cpp#L153-L169)). The map's height under the nozzle, plus whatever shift an earlier `G30` left, goes into the machine position, and the shift then takes the map's height at the probe off every move as well. Every later move is off by that amount: after the first `G30` on a newly loaded map, by the map's height under the nozzle. It does not show when `G30` is run where the map reads zero, which is the usual case when the map was probed after a `G30` at the same point. `G30 P… S1` ([GCodes4.cpp#L1540-L1544](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1540-L1544)) and the end of a plain `G30` ([GCodes4.cpp#L1519-L1521](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1519-L1521)) only move the datum by the measured height error, which is the bed's machine Z under the probe whatever the map, so they are not affected.
+
+When the question was asked, DSF shifted the map first and then set the machine position, so that the probe's machine Z was its height above the bed under it.
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-datum-with-mesh.yaml`). The map rises 0.05 mm for every mm of X, so it reads 1.0 mm at X20, and the probe has no offset. The probe triggers once Z has come down 5 mm from machine Z 10, so it stops at machine Z 5 in the frame `G92` set, the bed is at 4 there, and Z0 is on the bed at 4:
+
+```yaml
+name: g30-datum-with-mesh
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:20
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 A1
+  G31 K0 P500 X0 Y0 Z1
+files:
+  sys/slope.csv: |
+    RepRapFirmware height map file v2 generated at 2025-01-01 00:00, min error 0.000, max error 0.000, mean 0.000, deviation 0.000
+    axis0,axis1,min0,max0,min1,max1,radius,spacing0,spacing1,num0,num1
+    X,Y,-50.00,50.00,-50.00,50.00,-1.00,50.00,50.00,3,3
+     -2.500,  0.000,  2.500
+     -2.500,  0.000,  2.500
+     -2.500,  0.000,  2.500
+steps:
+  - code: G90
+  - code: G92 X20 Y0 Z10
+  - code: M375 P"slope.csv"
+  - code: echo move.axes[2].userPosition, move.axes[2].machinePosition
+  - note: the probe triggers once Z has gone 5 mm down, at machine Z 5, where the map reads 1.0 mm
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - code: G30
+    timeout: 30s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].userPosition, move.axes[2].machinePosition
+  - note: Z0 at the probed point
+  - code: G1 Z0 F600
+  - code: M400
+  - code: echo move.axes[2].userPosition, move.axes[2].machinePosition
+```
+
+RRF stops the dive after 2000 steps, at 5 mm, and sets Z there to 2 mm rather than to the trigger height of 1 mm. So it lifts only 4 mm (1600 steps) to what it calls Z 6, and `G1 Z0` then comes down 6 mm (2400 steps) to 3 mm, 1 mm into the bed:
+
+```
+    3.640000 > G30
+    3.642000 CAN 0->1 MovementLinearShaped {"PerDrive":[{"Steps":0},{"Steps":0},{"Steps":-25200},...],...}
+    4.218000 CAN 0->1 StopMovement {"WhichDrives":4}
+    4.280000 CAN 0->1 MovementLinearShaped {"PerDrive":[{"Steps":0},{"Steps":0},{"Steps":1600},...],...}
+    4.660000 < (empty)
+    4.900000 < 6.000 6.000
+    4.980000 > G1 Z0 F600
+    4.990000 CAN 0->1 MovementLinearShaped {"PerDrive":[{"Steps":0},{"Steps":0},{"Steps":-2400},...],...}
+```
+
+Options:
+
+- **(a)** Keep DSF's behaviour and file an RRF issue to link from its `rrf-differences.md` bullet.
+- **(b)** Keep DSF's behaviour without an RRF issue.
+- **(c)** Follow RRF: set the machine position through the map before shifting it.
+- **(d)** Refuse to probe with `G30` while a height map is loaded, saying to disable it with `G29 S2`, and file an RRF issue for RepRapFirmware's double count.
+
+Decision: (d). Every height `G30` measures is then measured against the bed itself, and DSF needs no map shift at all, so `BedCompensation` lost its `zShift`. The refusal comes before the probe is deployed or anything moves ([GCodeHandler.Probing.cs#L114-L117](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L114-L117)); `G30 P` with a height still records it, and `G29 S0` clears the map before probing, as RepRapFirmware does. [G30Tests.G30WithAHeightMapLoadedIsRefused](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1206) pins it and `rrf-differences.md` lists it under this decision's number. A machine whose `config.g` loads a map before homing Z with `G30` cannot home until the map is disabled; that is accepted. Implemented as one check, and not fragile. Reported as [RepRapFirmware#1363](https://github.com/Duet3D/RepRapFirmware/issues/1363), linked from the `rrf-differences.md` bullet.
+
+## 39. RRF's G30 S-2 ignores the one tap it makes with fast-then-slow probing
+
+With fast-then-slow probing (`M558 F` with a second speed lower than the first), `G30 S-1`, `S-2` and `S-3` make only the fast tap. RRF does not count the fast tap's height error ([GCodes4.cpp#L1439-L1443](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1439-L1443)), so `S-2` sets the tool's Z offset to minus whatever height error an earlier probe left, 0 after a reset ([GCodes4.cpp#L1576-L1587](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1576-L1587)), and marks it probed. `S-1` and `S-3` use the fast tap's stopped height ([GCodes4.cpp#L1567-L1574](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1567-L1574)). When the question was asked, DSF set the offset from the fast tap's stopped height, as `S-3` sets the trigger height from it.
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-s2-fast-then-slow.yaml`). The tool's Z offset of −0.4 puts machine Z at 10.4 after `G92 Z10`, and the probe triggers once Z has come down 5 mm:
+
+```yaml
+name: g30-s2-fast-then-slow
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:20
+  M558 K0 P8 C"1.io2.in" H5 F600:120 T1200 A1
+  G31 K0 P500 X0 Y0 Z1
+  M558 K1 P0 H5 F600 T1200
+  M563 P0 S"probe tool"
+  G10 P0 Z-0.4
+steps:
+  - code: G90
+  - code: T0
+  - code: G92 X0 Y0 Z10
+  - note: the probe triggers once Z has gone 5 mm down, 4 mm above the trigger height
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - code: G30 S-2
+    timeout: 30s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo sensors.probes[0].lastStopHeight, tools[0].offsets[2]
+  - note: a G30 P point with its height given, on the manual probe
+  - code: G30 K1 P0 X10 Y20 Z0.3 S-1
+```
+
+RRF stops at 5.4 mm, 4.4 mm above the trigger height, and sets the offset to 0 rather than −4.4:
+
+```
+    3.540000 > G30 S-2
+    3.542000 CAN 0->1 MovementLinearShaped {"PerDrive":[{"Steps":0},{"Steps":0},{"Steps":-25760},...],...}
+    4.118000 CAN 0->1 StopMovement {"WhichDrives":4}
+    4.200000 < (empty)
+    4.280000 OM sensors.probes[0].lastStopHeight: 0 -> 5.4
+    4.280000 OM tools[0].offsets[2]: -0.4 -> 2.874e-16
+    4.280000 OM tools[0].offsetsProbed: 0 -> 4
+    4.440000 < 5.400 2.874e-16
+```
+
+Options:
+
+- **(a)** Set the offset from the stopped height, as `S-3` sets the trigger height, and file an RRF issue to link from its `rrf-differences.md` bullet.
+- **(b)** The same without an RRF issue.
+- **(c)** Refuse `G30 S-2` with fast-then-slow probing.
+- **(d)** Follow RRF: use the height error an earlier probe left.
+- **(e)** Tap for `S-1`, `S-2` and `S-3` as for every other `G30`: the uncounted fast tap, then up to `M558 A` taps until two agree, a lift after every tap, and the accepted mean as the height they report or apply. File an RRF issue for RepRapFirmware to do the same.
+
+Decision: (e). Every S value then goes through the one tap loop, so the fast tap is never the one applied. `S-1`, `S-2` and `S-3` apply nothing if a tap did not trigger, and apply the mean with "Z probe readings not consistent" when the taps never agree, as a plain `G30` sets the datum ([GCodeHandler.Probing.cs#L928](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L928)). [G30Tests.TheSParametersTapAndLiftAsAPlainG30Does](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1060) and [G30Tests.G30S2WithFastThenSlowProbingSetsTheOffsetFromTheSlowTap](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1218) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, simpler than the tap-once path it replaced, and not fragile. Reported as [RepRapFirmware#1364](https://github.com/Duet3D/RepRapFirmware/issues/1364), linked from the `rrf-differences.md` bullet. Decision 43 later stopped `S-1`, `S-2` and `S-3` applying readings that never agree, and decision 44 ends every `G30` at a tap that does not trigger, with no lift.
+
+## 40. Where G30 S-1, S-2 and S-3 lift to when the Z datum is wrong
+
+Decision 39 made `G30 S-1`, `S-2` and `S-3` lift after every tap as a plain `G30` does, to the probe's dive height above Z0 ([ProbeTaps.StartingHeight](../../src/DuetControlServer/Motion/ProbeTaps.cs#L178), RRF's [ZProbe::GetStartingHeight](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Endstops/ZProbe.cpp#L222-L226) as [probingAtPoint4a](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1489) uses it). A plain `G30` has just made the stop the trigger height, so its lift always goes up by the dive height. The S values leave the datum alone, so the lift is measured from a Z0 that may be wrong. If the probe stops more than the dive height above Z0, the "lift" moves the head down, into the bed. `G30 S-1` is often run to find out how far the bed is from where Z says it is, which is when the datum is most likely to be wrong. RRF's `G30 P` and `G29` points lift the same way, but they are run once Z has been set by probing. [G30Tests.TheSParametersTapAndLiftAsAPlainG30Does](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs#L1060) covered only a datum that is right.
+
+The emulation bench shows it (`scripts/emulate.py run g30-s1-wrong-datum.yaml`): the datum is 15 mm out, so the probe stops at Z15 with the bed at Z14.
+
+```yaml
+name: g30 s-1 lift with a wrong datum
+stacks: [rrf, dsf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:50
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 A1
+  G31 K0 P500 X0 Y0 Z1
+steps:
+  - code: G90
+  - code: G92 X0 Y0 Z30
+  - note: the datum is 15 mm out, so the probe triggers at Z15, well above the dive height
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6000 } }
+  - code: G30 S-1
+    timeout: 30s
+  - code: M400
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+```
+
+RRF leaves the head at Z15. DSF, when the question was asked, moved it 3600 steps (9 mm) down to Z6, 8 mm into the bed:
+
+```
+    2.238000 > G30 S-1
+    2.257000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,"Extrusion":0},{"Steps":0,"Extrusion":0},{"Steps":-33600,"Extrusion":"NaN"},...],...}
+    3.830000 CAN 0->1 StopMovement {"WhichDrives":4}
+    3.919000 CAN 0->1 MovementLinearShaped {...,"PerDrive":[{"Steps":0,"Extrusion":0},{"Steps":0,"Extrusion":0},{"Steps":-3600,"Extrusion":"NaN"},...],...}
+    4.518000 < Stopped at height 15.000 mm
+    4.618000 > echo move.axes[2].machinePosition
+    4.618000 < 6
+```
+
+Options:
+
+- **(a)** Measure the lift of `G30 S-1`, `S-2` and `S-3` from where the probe stopped: the head rises by the dive height (the second dive height between taps, when it is the lower), the distance a plain `G30` rises. After a tap that did not trigger, it lifts to the dive height above Z0 as now, which is up from the end of the dive.
+- **(b)** Never move down: lift to the dive height above Z0, or stay where the probe stopped if that is higher. With a datum that far out, the head stays on the bed, and a second tap finds the probe already triggered.
+- **(c)** Keep the lift to the dive height above Z0, as RRF's `G30 P` and `G29` lift.
+
+Decision: (a). The tap that would have set the datum records where it would have put Z0 ([ProbeTaps.FoundBed](../../src/DuetControlServer/Motion/ProbeTaps.cs#L101)), and every lift is measured from it ([ProbeTaps.LiftHeight](../../src/DuetControlServer/Motion/ProbeTaps.cs#L154)), so `S-1`, `S-2` and `S-3` move the head as a plain `G30` does, while the height they report or apply is still measured from the datum. `G30 P` and `G29` lift as RRF does. [G30Tests.G30S1WithAWrongDatumLiftsFromWhereTheProbeStopped](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pins it, and `rrf-differences.md` lists it under this decision's number. Implemented, a small change, and not fragile. Reported as part of [RepRapFirmware#1364](https://github.com/Duet3D/RepRapFirmware/issues/1364).
+
+## 41. Fast-then-slow probing makes its fast tap only when it is needed, and later dives stop short of the full depth
+
+With fast-then-slow probing (`M558 F` with a second speed lower than the first), RRF's `G30` makes the uncounted fast tap whatever the head's height ([GCodes6.cpp#L106](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L106)), so a head already close to the bed makes a fast impact that tells it nothing a slow tap would not. Every tap of a homed Z, the fast one and the slow ones, dives to `AxisMinimum - GetDiveHeight(-1) + trigger height` ([GCodes4.cpp#L1395-L1397](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1395-L1397)), so a slow tap whose probe fails to trigger runs the first dive height below Z0 even though the tap before it has just found the bed. Agreed in the session that ported `G30`, after the plain `G30` sequence was walked through:
+
+- **(a)** Make the fast tap only when Z is not homed, or when the head starts above where the slow taps start (the probe's second dive height above the trigger height, or its first if that is lower). The first tap of a `G30` dives as far as it does now, so skipping the fast tap costs time and never reach: a datum set wrongly with `G92` leaves the bed out of reach whether the tap is fast or slow, as it does in RRF.
+- **(b)** Once a tap of a `G30` without `P` has found the bed, dive no lower than the second dive height below the trigger point it found, and never lower than RRF's target. The limit comes from a tap that touched the bed, so a wrong datum does not shorten it; a fast tap that triggered early (debris, noise) can make the next slow tap end short of the bed, which fails as "Probe was not triggered" with the head above the bed.
+- **(c)** Keep RRF's behaviour.
+
+Decision: (a) and (b), for plain `G30` and `G30 S-1`, `S-2` and `S-3`, which measure from where the bed was found as decision 40 has them lift. `G30 P` has no fast tap, and it and `G29` dive as RRF does. [GCodeHandler.FastTapNeededAsync](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L225) and [ProbeTaps.LowestDive](../../src/DuetControlServer/Motion/ProbeTaps.cs#L164) implement it; [G30Tests.FastThenSlowProbingSkipsTheFastTapBelowWhereTheSlowTapsStart](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs), [G30Tests.TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) and [G30Tests.G30S1TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, small, and not fragile. Reported as part of [RepRapFirmware#1364](https://github.com/Duet3D/RepRapFirmware/issues/1364).
+
+## 42. RRF's G30 H lowers the lift between taps by H
+
+`G30 H` is a height correction. RRF takes it off every tap's stopped height ([GCodes4.cpp#L1438-L1443](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1438-L1443)), and between taps it lifts to `GetStartingHeight` with that height error ([GCodes4.cpp#L1489](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1489)), so the head rises H less than the second dive height above where the probe stopped. With H above the second dive height, the "lift" drives the triggered probe further into the bed. This affects every `G30` with H that taps more than once: plain `G30`, `G30 P`, and `G30 S-1`, `S-2` and `S-3`, which DSF taps as a plain `G30` does (decision 39). When this was found in review, DSF lifted as RRF does ([ProbeTaps.LiftHeight](../../src/DuetControlServer/Motion/ProbeTaps.cs#L154)).
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-h-lift.yaml`). The first tap triggers 15 mm down and sets Z to the trigger height, 1. The probe clears during the 1 mm lift, and the second tap triggers 0.46 mm after it starts:
+
+```yaml
+name: g30 h lift
+stacks: [rrf, dsf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:50
+  M558 K0 P8 C"1.io2.in" H5:1 F600 T1200 A3 S0.01
+  G31 K0 P500 X0 Y0 Z1
+steps:
+  - code: G90
+  - code: G92 X0 Y0 Z30
+  - note: the first tap triggers 15 mm down and sets Z to the trigger height, 1; the probe clears during the 1 mm lift and the second tap triggers soon after it starts
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 6300 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6600 } }
+  - code: G30 H2
+    timeout: 30s
+  - code: M400
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+```
+
+RRF's second tap stops at Z 1.54, records a stopped height of 1.54 − 2 = −0.46, and then moves 400 steps (1 mm) down to Z 0.54 with the probe still triggered. The third tap then finds it already triggered:
+
+```
+    3.520000 > G30 H2
+    3.522000 CAN 0->1 MovementLinearShaped {... Z steps -33600 ...}
+    5.097001 INPUT 1.io2.in high (scripted)
+    5.098000 CAN 0->1 StopMovement {"WhichDrives":4}
+    5.160000 CAN 0->1 MovementLinearShaped {... Z steps 400 ...}
+    5.297570 INPUT 1.io2.in low (scripted)
+    5.354000 CAN 0->1 MovementLinearShaped {... Z steps -22400 ...}
+    5.475001 INPUT 1.io2.in high (scripted)
+    5.476000 CAN 0->1 StopMovement {"WhichDrives":4}
+    5.538000 CAN 0->1 MovementLinearShaped {... Z steps -400 ...}
+    5.760000 < error: G30: probe already triggered before probing move started
+    5.840000 OM sensors.probes[0].lastStopHeight: 0 -> -0.460
+    6.120000 < 0.540
+```
+
+Options:
+
+- **(a)** Take H off the height each tap measures, which is what is reported, applied or used to set the datum, but not off where the head lifts to. Every lift between taps then rises by the second dive height, as without H.
+- **(b)** Keep RRF's behaviour.
+
+Decision: (a), asked for in the review of the `G30` port. [ProbeTaps](../../src/DuetControlServer/Motion/ProbeTaps.cs) takes H and keeps each tap's height error without it for the lifts. [ProbeTapsTests.TheHeightOffsetIsTakenOffTheReadingButNotTheLift](../../src/UnitTests/Motion/ProbeTapsTests.cs) and [G30Tests.G30HIsNotTakenOffTheLiftBetweenTaps](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. On the same bench, DSF's second tap now lifts 400 steps up, to Z 2.54. Implemented, small, and not fragile. Reported as part of [RepRapFirmware#1383](https://github.com/Duet3D/RepRapFirmware/issues/1383).
+
+## 43. G30 S-2 and S-3 apply nothing from readings that never agree
+
+Decision 39 has `G30 S-1`, `S-2` and `S-3` tap as a plain `G30` does, until two taps agree within `M558 S` or `M558 A` runs out. When they run out, a plain `G30` sets the datum from the mean and fails with "Z probe readings not consistent", as RRF does ([GCodes6.cpp#L1021-L1029](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L1021-L1029)). `S-2` and `S-3` did the same with the tool's Z offset and the probe's trigger height, so a user who saw only the error would not know either had changed. RRF taps once for them, so its readings cannot disagree.
+
+Options:
+
+- **(a)** Apply nothing, as after a tap that does not trigger, and fail with "Z probe readings not consistent".
+- **(b)** Apply the mean, and put the error and the message saying what was set in one reply.
+
+Decision: (a), asked for in the review of the `G30` port. `S-1` reports nothing then either: the reply is the error, and `sensors.probes[].lastStopHeight` holds the last tap's stopped height rather than the mean. [GCodeHandler.HandleProbeAsync](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L161) implements it; [G30Tests.G30S2AndS3WithReadingsThatNeverAgreeChangeNothing](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pins it, and `rrf-differences.md` lists it under this decision's number. Implemented, a one-line change, and not fragile. Decision 44 later made a plain `G30` and `G30 P` apply nothing either. Reported in a [comment on RepRapFirmware#1364](https://github.com/Duet3D/RepRapFirmware/issues/1364#issuecomment-7842509679).
+
+## 44. A `G30` that fails changes nothing, and `G29` stops at a point whose readings never agree
+
+RRF's plain `G30` sets the Z datum and homes Z from the first tap that triggers, the uncounted fast tap included ([GCodes4.cpp#L1459-L1471](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1471)), and nothing that happens afterwards undoes it: a later tap that does not trigger, or a probe already triggered before one. When no two taps agree within `M558 S` after `M558 A` taps, it reports "Z probe readings not consistent" as an error but accepts their mean ([GCodes6.cpp#L1021-L1031](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L1021-L1031)): a plain `G30` and `G30 P` with S1 set the datum from it, `G30 P` records it as a good point ([GCodes4.cpp#L1512-L1522](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1512-L1522)), and `G29` stores it in the height map, which it then uses and saves ([GCodes4.cpp#L1047-L1063](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1047-L1063)). So `G28 Z` with a `G30` in `homez.g` reports an error and leaves Z homed. When the question was asked, DSF did the same.
+
+`G30` averaging is deliberate: 1.21RC2 changed it from a probing error to a warning ([14481210](https://github.com/Duet3D/RepRapFirmware/commit/144812104)), and `SetError` later made the warning an error. `G29` stopped with the error up to 3.4, until [7e44e6b3](https://github.com/Duet3D/RepRapFirmware/commit/7e44e6b31895e65217286ef6218a447a70896a7e) (3.5.0) merged its check with that of `G30`.
+
+The emulation bench reproduces both. `scripts/emulate.py run g30-inconsistent.yaml`:
+
+```yaml
+name: g30 readings never agree
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:20
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 A2 S0.1
+  G31 K0 P500 X0 Y0 Z1
+files:
+  sys/homez.g: |
+    G30
+steps:
+  - code: G90
+  - code: G92 X0 Y0
+  - code: echo move.axes[2].homed, move.axes[2].machinePosition
+  - note: homez.g runs G30. The first tap triggers 5 mm down; the probe clears during the 5 mm lift, and the second tap triggers 6 mm below that
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 3000 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6416 } }
+  - code: G28 Z
+    timeout: 60s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].homed, move.axes[2].machinePosition
+  - note: the same two taps with G30 P and S1, which also sets the datum
+  - code: G92 Z6
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 3000 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6416 } }
+  - code: G30 P0 X0 Y0 Z-99999 S1
+    timeout: 60s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+```
+
+```
+    3.640000 > G28 Z
+    5.900000 < error: G30: Z probe readings not consistent
+    6.140000 > echo move.axes[2].homed, move.axes[2].machinePosition
+    6.180000 < true 6.500
+    6.640000 > G30 P0 X0 Y0 Z-99999 S1
+    8.900000 < error: G30: Z probe readings not consistent
+    9.080000 > echo move.axes[2].machinePosition
+    9.120000 < 6.500
+```
+
+`scripts/emulate.py run g29-inconsistent.yaml`:
+
+```yaml
+name: g29 readings never agree at one point
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:20
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 A2 S0.1
+  G31 K0 P500 X0 Y0 Z1
+  M557 X0:20 Y0:20 S20
+steps:
+  - code: G90
+  - code: G92 X0 Y0 Z6
+  - note: four points of two taps each. Every tap triggers 5 mm down except the second tap at the second point, which triggers 6 mm down
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 3000 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6016 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 7016 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 10032 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 11032 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 14448 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 15448 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 18864 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 19864 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 22880 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 23880 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 26896 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 27896 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 30912 } }
+  - code: G29
+    timeout: 120s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.compensation.type, move.compensation.file, move.compensation.meshDeviation.mean, move.compensation.meshDeviation.deviation
+```
+
+```
+    4.480000 > G29
+   16.220000 < error: G29: Z probe readings not consistent
+   16.300000 OM move.compensation.file: null -> "0:/sys/heightmap.csv"
+   16.300000 OM move.compensation.type: "none" -> "mesh"
+```
+
+Options:
+
+- **(a)** A `G30` that ends with an error changes neither the datum nor the homed flag, and a `G30 P` point that fails is a probing error. `G29` stops at the point, with no height map loaded or saved.
+- **(b)** As (a) for `G30`, but `G29` still uses the mean, so that one noisy point does not lose the whole map.
+- **(c)** Keep RRF's behaviour.
+
+Decision: (a), asked for in the review of the `G30` port. `M558 S0` still averages every tap without an error. The datum is set once the readings have been accepted ([GCodeHandler.HandleProbeAsync](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L181)), and until then every `G30` without `P` lifts and dives from where the first tap found the bed, as decision 40 had `S-1`, `S-2` and `S-3` do, so nothing has to be put back when it fails. Two consequences: `sensors.probes[].lastStopHeight` is measured from the old datum for every tap, where RRF's is measured from the new one after the first, and the macros of a BLTouch run between the taps of an unhomed Z while Z is still not homed. A machine whose probe is noisier than `M558 S` no longer homes until the tolerance is raised. [G30Tests.AFailedG30LeavesTheDatumOfAHomedZ](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs), [G30Tests.G28FailsWhenItsG30DoesAfterTheFirstTap](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs), [G30Tests.AG30PPointWhoseReadingsNeverAgreeIsAProbingError](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) and [G29Tests.G29StopsAtAPointWhoseReadingsNeverAgree](../../src/SystemTests/Scenarios/Codes/Probes/G29Tests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, simpler than what it replaced, and not fragile. Reported as [RepRapFirmware#1382](https://github.com/Duet3D/RepRapFirmware/issues/1382) for `G30` and [RepRapFirmware#1381](https://github.com/Duet3D/RepRapFirmware/issues/1381) for `G29`.
+
+`G30` also stops at the first tap that does not trigger, whatever `S` or `P` asks for: no lift, no more taps, the probe retracted and a `G30 P` point recorded as a probing error. RRF does the same since [b88a5b6e](https://github.com/Duet3D/RepRapFirmware/commit/b88a5b6e3e6ec5d570b88a319ffc159da589cbe6) ([RepRapFirmware#1302](https://github.com/Duet3D/RepRapFirmware/issues/1302)), which is newer than the commit the submodule pins, where `G30` lifts and taps again: with Z not homed, the lift was worked out from a Z 1.1 times the axis length below where the head started, and drove the axis to the other end of its travel. It is therefore not listed in `rrf-differences.md`, and regression references recorded before that commit show a lift after the missed tap that DSF does not make. [G30Tests.G30StopsWhereTheDiveEndedWhenTheProbeDoesNotTrigger](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) and [G30Tests.G30WithZNotHomedStopsWhenTheProbeDoesNotTrigger](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) pin it.
+
+## 45. `G30 H` without `P` counts on every tap
+
+RRF takes H off every tap's stopped height, but the first tap of a plain `G30` then sets Z to the trigger height without H and zeroes the height error ([GCodes4.cpp#L1438-L1443](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1438-L1443), [GCodes4.cpp#L1459-L1471](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1471)). H is lost from that tap and kept by the later ones, so the result depends on the number of taps. `G30 P` has no such reset and counts H on every tap. The wiki documents H for `G30 P` only, as a correction for a trigger height that varies with the probe point. When the question was asked, DSF did as RRF does.
+
+The emulation bench reproduces it (`scripts/emulate.py run g30-h-taps.yaml`). The probe triggers at the same height on every tap and the lift ends 5 mm above it, so Z should read 5 + 1 + 0.6 = 6.6 each time:
+
+```yaml
+name: g30 h by tap count
+stacks: [rrf]
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2
+  M92 X80 Y80 Z400
+  M208 X-100:100 Y-100:100 Z-50:20
+  M558 K0 P8 C"1.io2.in" H5 F600 T1200 A1 S0.8
+  G31 K0 P500 X0 Y0 Z1
+steps:
+  - code: G90
+  - note: one tap, which triggers 5 mm down
+  - code: G92 X0 Y0 Z6
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - code: G30 H0.6
+    timeout: 60s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+  - note: two taps at the same height, with a tolerance above H
+  - code: M558 K0 A2 S0.8
+  - code: G92 Z6
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 3000 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6016 } }
+  - code: G30 H0.6
+    timeout: 60s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+  - note: two taps at the same height, with a tolerance below H
+  - code: M558 K0 A2 S0.1
+  - code: G92 Z6
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 3000 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6016 } }
+  - code: G30 H0.6
+    timeout: 60s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+  - note: the same two taps with G30 P and S1, which sets the datum too
+  - code: G92 Z6
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 2000 } }
+  - drive: { board: 1, port: io2.in, level: low, afterSteps: { driver: 2, steps: 3000 } }
+  - drive: { board: 1, port: io2.in, level: high, afterSteps: { driver: 2, steps: 6016 } }
+  - code: G30 P0 X0 Y0 Z-99999 H0.6 S1
+    timeout: 60s
+  - drive: { board: 1, port: io2.in, level: low }
+  - code: echo move.axes[2].machinePosition
+```
+
+| Taps | `M558 S` | Code | Reply | Z after the lift |
+|---:|---:|---|---|---:|
+| 1 | 0.8 | `G30 H0.6` | (empty) | 6.000 |
+| 2 | 0.8 | `G30 H0.6` | (empty) | 6.300 |
+| 2 | 0.1 | `G30 H0.6` | error: G30: Z probe readings not consistent | 6.300 |
+| 2 | 0.1 | `G30 P0 X0 Y0 Z-99999 H0.6 S1` | (empty) | 6.600 |
+
+Options:
+
+- **(a)** Take H off every tap, so that Z reads the trigger height plus H where the probe stopped.
+- **(b)** Refuse H without `P`, where it is not documented.
+- **(c)** Keep RRF's behaviour. With decision 44, a `G30 H` with `M558 A2` and H above `M558 S` would then always fail.
+
+Decision: (a), asked for in the review of the `G30` port. Decision 44's change implements it, since the first tap no longer resets the height error. [G30Tests.G30HMovesTheDatumWhateverTheNumberOfTaps](../../src/SystemTests/Scenarios/Codes/Probes/G30Tests.cs) and [ProbeTapsTests.TheHeightOffsetDoesNotKeepTapsFromAgreeing](../../src/UnitTests/Motion/ProbeTapsTests.cs) pin it, and `rrf-differences.md` lists it under this decision's number. Implemented, and not fragile. Reported as [RepRapFirmware#1383](https://github.com/Duet3D/RepRapFirmware/issues/1383).

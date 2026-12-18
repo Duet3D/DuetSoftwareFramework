@@ -104,19 +104,87 @@ public class ProbeTapsTests
     }
 
     [Test]
-    public void AFailedTapHasNoHeightError()
+    public void BeforeTheBedIsFoundTheLiftIsMeasuredFromZ0AndDivesAreNotLimited()
     {
-        ProbeTaps taps = new(maxTaps: 1, tolerance: 0.03f, fastThenSlow: false);
-        taps.Tapped();
-        taps.Failed();
-        taps.CheckIfMoreTapsNeeded();
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: false);
+        Tap(taps, 0.3f);
 
         Assert.Multiple(() =>
         {
-            Assert.That(taps.HadProbingError, Is.True);
-            Assert.That(taps.HeightError, Is.Zero);
-            Assert.That(taps.AcceptReading, Is.True);
+            Assert.That(taps.BedFound, Is.False);
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], 1.5f), Is.EqualTo(3.8f).Within(1e-6f), "the second dive height above the last tap");
+            Assert.That(taps.LowestDive([5.0f, 2.0f], 1.5f), Is.EqualTo(float.NegativeInfinity));
         });
+    }
+
+    /// <summary>
+    /// Once a tap has found the bed, lifts and dives are measured from it, whatever the datum says
+    /// </summary>
+    [Test]
+    public void TapsThatFindTheBedMeasureLiftsAndDivesFromIt()
+    {
+        const float zero = 13.5f, trigger = 1.5f;
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.03f, fastThenSlow: true);
+        Tap(taps, zero);                                    // the fast tap, stopped at zero + trigger
+        taps.FoundBed(zero);
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], trigger), Is.EqualTo(zero + 3.5f).Within(1e-5f), "up by the second dive height");
+            Assert.That(taps.LowestDive([5.0f, 2.0f], trigger), Is.EqualTo(zero - 0.5f).Within(1e-5f));
+        });
+
+        taps.NextTap();
+        Tap(taps, zero + 0.1f);                             // the first slow tap, which counts
+        taps.FoundBed(zero + 0.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.HeightError, Is.EqualTo(zero + 0.1f).Within(1e-5f), "the reading is still measured from Z0");
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], trigger), Is.EqualTo(zero + 3.6f).Within(1e-5f));
+        });
+
+        taps.NextTap();
+        Tap(taps, zero + 0.11f);                            // agrees with the first slow tap
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.AcceptReading, Is.True);
+            Assert.That(taps.LiftHeight([5.0f, 2.0f], trigger), Is.EqualTo(zero + 0.1f + 6.5f).Within(1e-5f),
+                        "the first dive height above the trigger height");
+        });
+    }
+
+    /// <summary>G30 H is taken off the height the taps measure, not off where the probe stopped, so the lifts ignore it</summary>
+    [Test]
+    public void TheHeightOffsetIsTakenOffTheReadingButNotTheLift()
+    {
+        const float heightOffset = 2.0f, trigger = 1.0f;
+        ProbeTaps taps = new(maxTaps: 3, tolerance: 0.01f, fastThenSlow: false, heightOffset);
+        Tap(taps, 0.0f);
+        taps.FoundBed(0.0f);
+        Assert.That(taps.HeightError, Is.EqualTo(-heightOffset).Within(1e-6f), "from the first tap on");
+        taps.NextTap();
+        Tap(taps, 0.5f);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taps.AcceptReading, Is.False);
+            Assert.That(taps.HeightError, Is.EqualTo(0.5f - heightOffset).Within(1e-6f), "the reading has H taken off");
+            Assert.That(taps.LiftHeight([5.0f, 1.0f], trigger), Is.EqualTo(0.5f + 1.0f + trigger).Within(1e-6f),
+                        "the second dive height above where the probe stopped");
+        });
+    }
+
+    /// <summary>Taps at the same height agree however large G30 H is, since it is taken off all of them</summary>
+    [Test]
+    public void TheHeightOffsetDoesNotKeepTapsFromAgreeing()
+    {
+        const float heightOffset = 2.0f;
+        ProbeTaps taps = new(maxTaps: 2, tolerance: 0.01f, fastThenSlow: false, heightOffset);
+        Tap(taps, 0.5f);
+        taps.FoundBed(0.5f);
+        taps.NextTap();
+
+        Assert.That(Tap(taps, 0.5f), Is.False, "the readings are consistent");
+        Assert.That(taps.HeightError, Is.EqualTo(0.5f - heightOffset).Within(1e-6f));
     }
 
     [TestCase(true, 5.0f, 2.0f, 0.3f, 6.5f)]
