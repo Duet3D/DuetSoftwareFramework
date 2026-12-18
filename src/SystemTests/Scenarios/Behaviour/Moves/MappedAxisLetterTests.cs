@@ -29,8 +29,7 @@ public class MappedAxisLetterTests : BenchFixture
     /// and no axis' position changes
     /// </summary>
     /// <remarks>
-    /// On the emulation bench, RRF accepts all of these. With "M563 P0 X3", "G1 X40 U30" moves U to 30 and ignores X, and
-    /// "G2 X60 Y20 I10 J0 U30" runs the arc with U following X and then jumps U back in the last segment. With
+    /// On the emulation bench, RRF accepts all of these. With "M563 P0 X3", "G1 X40 U30" moves U to 30 and ignores X. With
     /// "M563 P0 X0:3", "G1 U60" moves U alone, and the next move of Y moves U again. DSF refuses them, because the letter
     /// mapped onto the axis decides where it is (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29)
     /// </remarks>
@@ -42,15 +41,29 @@ public class MappedAxisLetterTests : BenchFixture
     [TestCase("X3", "G53 G1 U30 F6000", 'X')]
     [TestCase("X3", "G1 X40 U30 F6000", 'X', Description = "named with the letter that controls it")]
     [TestCase("X3", "G1 Y20 U30 F6000", 'X', Description = "named with another axis")]
-    [TestCase("X3", "G2 X60 Y20 I10 J0 U30 F6000", 'X')]
-    [TestCase("X3", "G3 X60 Y20 I0 J10 U30 F6000", 'X')]
     [RrfDifference]
-    [Category("KnownGap")]
     public async Task AMoveNamingAMappedAxisIsRefused(string map, string code, char mappedBy)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, Start, Machines.ToolMapping(map));
 
         await AssertRefusedAsync(bench, code, mappedBy);
+    }
+
+    /// <summary>An arc that names an axis the tool maps a letter onto is refused whole, as a straight move is</summary>
+    /// <remarks>
+    /// On the emulation bench, RRF accepts it: with "M563 P0 X3", "G2 X60 Y20 I10 J0 U30" runs the arc with U following X
+    /// and then jumps U back in the last segment. DSF refuses it, because the letter mapped onto the axis decides where it is
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29)
+    /// </remarks>
+    [TestCase("G2 X60 Y20 I10 J0 U30 F6000")]
+    [TestCase("G3 X60 Y20 I0 J10 U30 F6000")]
+    [RrfDifference]
+    [Category("KnownGap")]
+    public async Task AnArcNamingAMappedAxisIsRefused(string code)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, Start, Machines.ToolMapping("X3"));
+
+        await AssertRefusedAsync(bench, code, mappedBy: 'X');
     }
 
     /// <summary>A relative move that names an axis the tool maps a letter onto is refused as an absolute one is</summary>
@@ -62,7 +75,6 @@ public class MappedAxisLetterTests : BenchFixture
     /// </remarks>
     [Test]
     [RrfDifference]
-    [Category("KnownGap")]
     public async Task ARelativeMoveNamingAMappedAxisIsRefused()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, Start, Machines.ToolMapping("X3"));

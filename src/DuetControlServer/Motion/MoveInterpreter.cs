@@ -140,6 +140,8 @@ internal sealed class MoveInterpreter(
 
         if (moveType == MoveType.Normal)
         {
+            ToolTransform.RefuseMappedAxesNamed(tool, model.Move, axesMentioned);
+
             // The move starts where the last one left the axes, which is RepRapFirmware's ms.initialCoords
             // taken from ms.raw.coords. A transform that has changed since, such as M290 during a print,
             // is therefore spread across this move's segments rather than landing on the first.

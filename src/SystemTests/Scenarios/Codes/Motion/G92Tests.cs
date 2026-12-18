@@ -773,7 +773,6 @@ public class G92Tests : BenchFixture
     [TestCase("X3", "G92 Y5 U20", 'X', Description = "named with another axis")]
     [TestCase("X3", "G92 U20 E5", 'X', Description = "named with the extruder")]
     [RrfDifference]
-    [Category("KnownGap")]
     public async Task G92RefusesAnAxisTheToolMapsALetterOnto(string map, string code, char mappedBy)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, Machines.ToolMapping(map));

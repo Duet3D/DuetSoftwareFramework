@@ -596,7 +596,6 @@ public class M563Tests : BenchFixture
     [TestCase("X2 Z3", 'X', 'Z')]
     [TestCase("X3 Z0", 'Z', 'X')]
     [RrfDifference]
-    [Category("KnownGap")]
     public async Task M563RefusesAMapOfXYOrZOntoAnotherOfThem(string maps, char letter, char onto)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, UAxisConfig, "M563 P0 S\"Old\"\nT0");

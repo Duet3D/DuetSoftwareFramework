@@ -626,6 +626,13 @@ internal sealed partial class GCodeHandler(
             }
             bool setsExtruder = code.TryGetFloat('E', out float extruderPosition);
 
+            uint axesNamed = 0;
+            foreach ((int axis, _) in positions)
+            {
+                axesNamed |= 1u << axis;
+            }
+            ToolTransform.RefuseMappedAxesNamed(toolManager.Current, model.Move, axesNamed);
+
             using (planner.Lock())
             {
                 MovementState state = planner.State;
