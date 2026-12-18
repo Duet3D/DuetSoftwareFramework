@@ -273,86 +273,187 @@ public class G53Tests : BenchFixture
         });
     }
 
-    /// <summary>Babystepping still applies under G53: the machine position is the coordinate plus the babystep</summary>
+    /// <summary>The babysteps M290 gives X and Z, mm</summary>
+    private const float XBabystep = 0.3f, ZBabystep = 0.5f;
+
+    /// <summary>
+    /// G53 ignores babystepping: the machine position is the coordinate named, and the user position is what the inverse
+    /// transform makes of it, so a later move back to that user position does not move the axis
+    /// </summary>
     /// <remarks>
-    /// RRF GCodes::DoStraightMove cancels only the tool offset, and ToolOffsetTransform adds currentBabyStepOffsets
-    /// (QUESTIONS.md 32); on the emulation bench, with tool 0's Z offset -12.228 and "M290 S0.5", "G53 G1 Z5" makes
-    /// move.axes[2].machinePosition 5.5 and its userPosition -7.228
+    /// RRF <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2433-L2436">GCodes::DoStraightMove</see>
+    /// cancels only the tool offset, and
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5015-L5019">ToolOffsetTransform</see>
+    /// adds every axis' babystep; on the emulation bench, with "M290 X0.3 Z0.5", "G53 G1 X10 Z5" makes
+    /// move.axes[0].machinePosition 10.3 and move.axes[2].machinePosition 5.5. DSF reaches the machine position named,
+    /// because G53 says where the machine is to go and a babystep is an adjustment of user coordinates (DECISIONS.md 32)
     /// </remarks>
     [Test]
-    public async Task G53KeepsTheBabystep()
+    [RrfDifference]
+    [Category("KnownGap")]
+    public async Task G53IgnoresTheBabystep()
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
-        await MoveAsync(bench, "M290 S0.5");
+        await MoveAsync(bench, Invariant($"M290 X{XBabystep} Z{ZBabystep}"));
 
-        await MoveAsync(bench, "G53 G1 Z5 F600");
+        await MoveAsync(bench, "G53 G1 X10 Z5 F600");
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 2, 5.5, ZStep), Is.EqualTo(5.5).Within(ZStep), "move.axes[2].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0, XyStep), Is.EqualTo(10.0).Within(XyStep), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 2, 5.0, ZStep), Is.EqualTo(5.0).Within(ZStep), "move.axes[2].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f + ToolXOffset - XBabystep).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset - ZBabystep).Within(1e-3f), "move.axes[2].userPosition");
         });
     }
 
-    /// <summary>The Z hop of a retracted tool still applies under G53: the machine position is the coordinate plus the hop</summary>
+    /// <summary>Tool 0's Z hop, mm (M207 Z)</summary>
+    private const float ZHop = 2.0f;
+
+    /// <summary>Firmware retraction for tool 0, with a Z hop</summary>
+    private static readonly ConfigPart Retraction = Invariant($"M207 S1 F600 Z{ZHop}");
+
+    /// <summary>Whether tool 0 is firmware-retracted</summary>
+    private static Task<bool> IsRetractedAsync(Bench bench) => bench.Host.ReadModelAsync(model => model.Tools[0]!.IsRetracted);
+
+    /// <summary>
+    /// G53 ignores the Z hop of a retracted tool and takes the hop off the axis it moves, so G11 leaves that axis where
+    /// G53 put it
+    /// </summary>
     /// <remarks>
-    /// RRF GCodes::DoStraightMove cancels only the tool offset, and ToolOffsetTransform adds Tool::GetActualZHop
-    /// (QUESTIONS.md 32); on the emulation bench, with tool 0's Z offset -12.228 and "M207 S1 F600 Z2", after G10 "G53 G1
-    /// Z5" leaves move.axes[2].machinePosition 7, and G11 brings it down to 5
+    /// RRF GCodes::DoStraightMove cancels only the tool offset, and ToolOffsetTransform adds Tool::GetActualZHop to every
+    /// axis of the tool's Z map; on the emulation bench, with tool 0's Z offset -12.228 and "M207 S1 F600 Z2", after G10
+    /// "G53 G1 Z5" leaves move.axes[2].machinePosition 7, and G11 brings it down to 5. DSF reaches the machine position
+    /// named, and since Z is then no longer lifted, G11 has no hop to undo on it (DECISIONS.md 32 and 48)
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
-    public async Task G53KeepsTheZHopOfARetractedTool()
+    [RrfDifference]
+    [Category("KnownGap")]
+    public async Task G53IgnoresTheZHopAndTakesItOff()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyze, OffsetTool(" D0"), "M207 S1 F600 Z2", Machines.Xyze.Homed);
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, OffsetTool(" D0"), Retraction, Machines.Xyze.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
         await MoveAsync(bench, "G53 G1 Z5 F600");
         await MoveAsync(bench, "G10");
+        Assert.That(await MachinePositionAsync(bench, 2, 5.0 + ZHop), Is.EqualTo(5.0 + ZHop).Within(1e-3), "G10 lifts Z by the hop");
 
         await MoveAsync(bench, "G53 G1 Z5");
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 2, 7.0), Is.EqualTo(7.0).Within(1e-3), "move.axes[2].machinePosition keeps the hop");
+            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[2].machinePosition");
             Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await IsRetractedAsync(bench), Is.True, "the filament stays retracted");
         });
 
         await MoveAsync(bench, "G11");
-        Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "G11 takes the hop off");
-    }
-
-    /// <summary>The X and U offsets of the tools that map X onto U, mm (G10)</summary>
-    private const float MappedXOffset = 5.0f, MappedUOffset = 7.0f;
-
-    /// <summary>Tool 0 with X mapped onto the given axes and offsets in X and U, not selected</summary>
-    /// <param name="xMap">The axes X drives, as M563 X takes them</param>
-    private static ConfigPart MappedTool(string xMap)
-        => Invariant($"M563 P0 S\"map\" X{xMap}\nG10 P0 X{MappedXOffset} U{MappedUOffset}");
-
-    /// <summary>
-    /// With X mapped onto U alone, G53 X cancels the tool's X offset rather than its U offset, so U is off the named
-    /// machine position by the difference
-    /// </summary>
-    /// <remarks>
-    /// RRF GCodes::DoStraightMove adds GetCurrentToolOffset of the named axis, X, and
-    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4994-L5029">ToolOffsetTransform</see>
-    /// subtracts U's offset from the coordinate it gives U (QUESTIONS.md 33); on the emulation bench, with "M563 P1 X3"
-    /// and "G10 P1 X5 U7" selected, "G53 G1 X20" makes move.axes[3].machinePosition 18 and leaves X's at 0
-    /// </remarks>
-    [Test]
-    public async Task G53XWithXMappedOntoUCancelsTheXOffset()
-    {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool("3"));
-        await bench.Host.ExecuteCodeAsync("T0 P0");
-
-        await MoveAsync(bench, "G53 G1 X20 F6000");
-
-        double machineU = 20.0 + MappedXOffset - MappedUOffset;
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 3, machineU), Is.EqualTo(machineU).Within(1e-3), "move.axes[3].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 0, 0.0), Is.EqualTo(0.0).Within(1e-3), "move.axes[0].machinePosition is unchanged");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(20.0f + MappedXOffset).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "G11 does not lower Z again");
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await IsRetractedAsync(bench), Is.False, "tools[0].isRetracted");
+        });
+    }
+
+    /// <summary>An extruder on <see cref="Machines.Xyzu"/>, with cold extrusion allowed</summary>
+    private static readonly ConfigPart XyzuExtruder = Invariant($"""
+        M569 P{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)} S1
+        M584 E{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)}
+        M92 E{Machines.EStepsPerMm}
+        M302 P1
+        """);
+
+    /// <summary>
+    /// With a tool that hops Z and U, G53 naming U takes the hop off U alone, so G11 lowers Z and leaves U where G53 put
+    /// it
+    /// </summary>
+    /// <remarks>
+    /// RRF hops every axis of the tool's Z map by the one Tool::GetActualZHop
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1791-L1806">GCodes::RunStateMachine</see>)
+    /// and ToolOffsetTransform adds it to each of them; on the emulation bench, with "M563 P0 D0 Z2:3" and "M207 S1 F600
+    /// Z2", Z and U at 10, G10 lifts both to 12, "G53 G1 U5" sends U to 7, and G11 brings Z to 10 and U to 5. DSF sends U
+    /// to 5 and leaves it there, because G53 ignores the hop and an axis G53 has moved is no longer lifted
+    /// (DECISIONS.md 32 and 48)
+    /// </remarks>
+    [Test]
+    [RrfDifference]
+    [Category("KnownGap")]
+    public async Task G53TakesTheZHopOffOnlyTheAxesItNames()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, XyzuExtruder, Invariant($"M563 P0 S\"hop\" D0 Z2:{Machines.UAxis}"),
+                                                         Retraction, Machines.Xyzu.Homed);
+        await bench.Host.ExecuteCodeAsync("T0 P0");
+        await MoveAsync(bench, "G53 G1 Z10 U10 F600");
+        await MoveAsync(bench, "G10");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 2, 10.0 + ZHop), Is.EqualTo(10.0 + ZHop).Within(1e-3), "G10 lifts Z by the hop");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 10.0 + ZHop), Is.EqualTo(10.0 + ZHop).Within(1e-3), "and U, which the tool's Z map includes");
+        });
+
+        await MoveAsync(bench, "G53 G1 U5");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[3].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 2, 10.0 + ZHop), Is.EqualTo(10.0 + ZHop).Within(1e-3), "Z stays lifted");
+        });
+
+        await MoveAsync(bench, "G11");
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 2, 10.0), Is.EqualTo(10.0).Within(1e-3), "G11 lowers Z");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 5.0), Is.EqualTo(5.0).Within(1e-3), "and leaves U where G53 put it");
+            Assert.That(await IsRetractedAsync(bench), Is.False, "tools[0].isRetracted");
+        });
+    }
+
+    /// <summary>The X and U offsets of the tools that map a letter onto U, mm (G10)</summary>
+    private const float MappedXOffset = 5.0f, MappedUOffset = 7.0f;
+
+    /// <summary>Tool 0 with the given axis map and offsets in X and U, not selected</summary>
+    /// <param name="map">The map, as M563 takes it, such as "X3"</param>
+    private static ConfigPart MappedTool(string map)
+        => Invariant($"M563 P0 S\"map\" {map}\nG10 P0 X{MappedXOffset} U{MappedUOffset}");
+
+    /// <summary>
+    /// G53 ignores the selected tool's axis map: it moves the axis carrying the letter it names to that machine position
+    /// and leaves the axes the letter is mapped onto alone, and the next ordinary move follows the map again
+    /// </summary>
+    /// <param name="map">The tool's map</param>
+    /// <param name="letter">The letter G53 names</param>
+    /// <param name="axis">The index of the axis carrying <paramref name="letter"/></param>
+    /// <param name="axisAfterMove">Where that axis is once an ordinary move sends the letter to 10</param>
+    /// <remarks>
+    /// RRF GCodes::DoStraightMove adds the named letter's tool offset, and
+    /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4994-L5029">ToolOffsetTransform</see>
+    /// gives every axis of the letter's map that coordinate less its own offset; on the emulation bench, with "M563 P0
+    /// X3" and "G10 P0 X5 U7" selected, "G53 G1 X20" sends U to 18 and leaves X alone, and with "M563 P1 X0:3" it sends
+    /// X to 20 and U to 18. DSF moves only the axis lettered X, because G53 names a machine axis and a tool change macro
+    /// on an IDEX machine has to be able to park each carriage by its own letter (DECISIONS.md 33)
+    /// </remarks>
+    [TestCase("X3", 'X', 0, 20.0, Description = "X mapped onto U alone")]
+    [TestCase("X0:3", 'X', 0, 10.0 - MappedXOffset, Description = "X driving X and U")]
+    [TestCase("Z3", 'Z', 2, 20.0, Description = "Z mapped onto U alone")]
+    [RrfDifference]
+    [Category("KnownGap")]
+    public async Task G53IgnoresTheToolsAxisMap(string map, char letter, int axis, double axisAfterMove)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool(map));
+        await bench.Host.ExecuteCodeAsync("T0 P0");
+
+        await MoveAsync(bench, Invariant($"G53 G1 {letter}20 F600"));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, axis, 20.0), Is.EqualTo(20.0).Within(1e-3), $"G53 moves the axis lettered {letter}");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 0.0), Is.EqualTo(0.0).Within(1e-3), "and leaves U alone");
+        });
+
+        await MoveAsync(bench, Invariant($"G1 {letter}10"));
+        double machineU = 10.0 - MappedUOffset;
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, machineU), Is.EqualTo(machineU).Within(1e-3), $"G1 {letter}10 moves U through the map");
+            Assert.That(await MachinePositionAsync(bench, axis, axisAfterMove), Is.EqualTo(axisAfterMove).Within(1e-3), $"move.axes[{axis}].machinePosition");
         });
     }
 
@@ -361,40 +462,15 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53UWithXMappedOntoUReachesTheMachinePosition()
     {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool("3"));
+        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool("X3"));
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
         await MoveAsync(bench, "G53 G1 U30 F6000");
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 3, 30.0), Is.EqualTo(30.0).Within(1e-3), "move.axes[3].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 3), Is.EqualTo(30.0f + MappedUOffset).Within(1e-3f), "move.axes[3].userPosition");
-        });
-    }
-
-    /// <summary>
-    /// With X driving X and U together, G53 X reaches the machine position on X, and U is off it by the difference of the
-    /// offsets
-    /// </summary>
-    /// <remarks>
-    /// As <see cref="G53XWithXMappedOntoUCancelsTheXOffset"/> (QUESTIONS.md 33); on the emulation bench, with "M563 P2
-    /// X0:3" and "G10 P2 X5 U7" selected, "G53 G1 X20" makes move.axes[0].machinePosition 20 and
-    /// move.axes[3].machinePosition 18
-    /// </remarks>
-    [Test]
-    public async Task G53XWithADuplicationToolCancelsTheXOffset()
-    {
-        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool("0:3"));
-        await bench.Host.ExecuteCodeAsync("T0 P0");
-
-        await MoveAsync(bench, "G53 G1 X20 F6000");
-
-        double machineU = 20.0 + MappedXOffset - MappedUOffset;
-        Assert.Multiple(async () =>
-        {
-            Assert.That(await MachinePositionAsync(bench, 0, 20.0), Is.EqualTo(20.0).Within(1e-3), "move.axes[0].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 3, machineU), Is.EqualTo(machineU).Within(1e-3), "move.axes[3].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 30.0), Is.EqualTo(30.0).Within(1e-3), "move.axes[3].machinePosition");
+            Assert.That(await UserPositionAsync(bench, Machines.UAxis), Is.EqualTo(30.0f + MappedUOffset).Within(1e-3f), "move.axes[3].userPosition");
         });
     }
 }

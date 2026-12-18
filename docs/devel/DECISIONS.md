@@ -487,6 +487,141 @@ Options:
 
 Decision: (b). DSF reads every value before setting any and no RRF issue is filed; `rrf-differences.md` lists the difference under this decision's number. Nothing further to implement and not fragile.
 
+## 32. `G53` ignores babystepping and the Z hop of a retracted tool
+
+RRF's `G53` adds the selected tool's offset for each named axis to the user position ([GCodes.cpp#L2433-L2436](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2433-L2436), [MovementState::GetCurrentToolOffset](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/Movement/RawMove.cpp#L409-L412)), so that `ToolOffsetTransform`'s subtraction of the offset cancels. The transform also adds the babystep of every axis and the Z hop of a retracted tool to its Z axes ([GCodes.cpp#L5015-L5019](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5015-L5019)), and `G53` cancels neither, so a `G53` move ends that far from the machine position it names. The wiki says `G53` ignores "any coordinate offset of the workplace coordinate system currently in use, and also ... any tool offsets", which leaves babystepping and the Z hop open. Both are adjustments of where the machine goes that every move carries, rather than offsets of a coordinate system, so RRF's behaviour may be intended.
+
+DSF does the same: the `G53` branch adds only the tool offset ([MoveInterpreter.cs#L173-L178](../../src/DuetControlServer/Motion/MoveInterpreter.cs#L173-L178)) and [ToolTransform.Apply](../../src/DuetControlServer/Motion/ToolTransform.cs#L89-L93) adds the babystep and Z hop.
+
+The emulation bench reproduces both (`scripts/emulate.py run g53-babystep-zhop.yaml --stack rrf`):
+
+```yaml
+name: g53-babystep-zhop
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Z1.1 E1.2
+  M92 X80 Z400 E420
+  M302 P1
+  M564 H0 S0
+  M563 P0 D0 S"tool"
+  G10 P0 Z-12.228
+  M207 S1 F600 Z2
+  G92 X0 Z20
+steps:
+  - code: T0 P0
+  - code: G53 G1 Z5 F600
+  - code: M400
+  - code: echo move.axes[2].userPosition, move.axes[2].machinePosition
+  - note: babystepping
+  - code: M290 S0.5
+  - code: G53 G1 Z5
+  - code: M400
+  - code: echo move.axes[2].babystep, move.axes[2].userPosition, move.axes[2].machinePosition
+  - code: M290 R0 S0
+  - note: the Z hop of a retracted tool
+  - code: G10
+  - code: G53 G1 Z5
+  - code: M400
+  - code: echo tools[0].isRetracted, move.axes[2].userPosition, move.axes[2].machinePosition
+  - code: G11
+  - code: M400
+  - code: echo move.axes[2].userPosition, move.axes[2].machinePosition
+```
+
+RRF's capture. `G53 G1 Z5` reaches machine Z5 with the tool's Z offset cancelled, but with a babystep of 0.5 it reaches 5.5, and with the tool retracted under a 2 mm hop it reaches 7 until `G11`:
+
+```
+    4.900000 > echo move.axes[2].userPosition, move.axes[2].machinePosition
+    4.940000 < -7.228 5.000
+    5.160000 > G53 G1 Z5
+    5.400000 > echo move.axes[2].babystep, move.axes[2].userPosition, move.axes[2].machinePosition
+    5.440000 < 0.500 -7.228 5.500
+    5.780000 > G53 G1 Z5
+    6.140000 > echo tools[0].isRetracted, move.axes[2].userPosition, move.axes[2].machinePosition
+    6.180000 < true -7.228 7.000
+    6.260000 > G11
+    6.760000 > echo move.axes[2].userPosition, move.axes[2].machinePosition
+    6.800000 < -7.228 5.000
+```
+
+Options:
+
+- **(a)** Follow RRF: `G53` cancels the tool offset only, and babystepping and the Z hop apply as to any move.
+- **(b)** `G53` cancels babystepping and the Z hop as well, reaching the machine position it names exactly.
+- **(c)** `G53` cancels babystepping but keeps the Z hop, which `G11` takes off again.
+
+Decision: (b), for every axis: a `G53` move reaches the machine position it names whatever the babystep of that axis, and whatever Z hop applies to it, which is every axis of the tool's Z map rather than Z alone. The user position is what the inverse transform makes of that machine position, so the babystep stays in force for the next ordinary move. An axis a `G53` move takes out of the hop is no longer hopped (decision 48). [G53Tests.G53IgnoresTheBabystep](../../src/SystemTests/Scenarios/Codes/Motion/G53Tests.cs#L294), [G53Tests.G53IgnoresTheZHopAndTakesItOff](../../src/SystemTests/Scenarios/Codes/Motion/G53Tests.cs#L333) and [G53Tests.G53TakesTheZHopOffOnlyTheAxesItNames](../../src/SystemTests/Scenarios/Codes/Motion/G53Tests.cs#L381) pin it, as known gaps until `G53` does it (and, for the Z hop, until DSF has firmware retraction), and `rrf-differences.md` lists it under this decision's number. Ignoring the babystep is a small change to the `G53` branch of `MoveInterpreter.BuildRawMove`, which subtracts the axis' babystep along with adding its tool offset, and is not fragile. An RRF issue is drafted, to be linked here once it is filed.
+
+## 33. `G53` ignores the selected tool's axis map
+
+RRF's `G53` adds the selected tool's offset for the axis the code names to the user position ([GCodes.cpp#L2433-L2436](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2433-L2436)). `ToolOffsetTransform` gives each axis of the letter's map the letter's coordinate less that axis' own offset ([GCodes.cpp#L5015-L5025](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5015-L5025)). Where a tool maps a letter onto another axis, the two offsets differ and `G53` does not reach the machine position it names:
+
+- With a tool that maps X onto U alone, `G53 G1 X20` sends U to 20 plus the tool's X offset less its U offset, and leaves the axis lettered X alone. An IDEX machine's second tool usually has its offset in U and none in X, so a `G53 G1 X…` in its tool change macro misses by the U offset, which is the bug this fix is about on a single-carriage machine.
+- With a duplication tool (`M563 P1 X0:3`), `G53 G1 X20` sends X to 20 and U to 20 plus the X offset less the U offset.
+- `G53 G1 U…` names U itself and reaches its machine position, because the code names U explicitly and its own offset is cancelled.
+
+The wiki says `G53` ignores "any tool offsets" ([G-code dictionary](https://docs.duet3d.com/User_manual/Reference/Gcodes#g53-use-machine-coordinates)), which RRF does only where each letter drives its own axis; [WIKI_INACCURACIES.md](WIKI_INACCURACIES.md#g53-use-machine-coordinates) records it.
+
+DSF does the same ([MoveInterpreter.cs#L173-L178](../../src/DuetControlServer/Motion/MoveInterpreter.cs#L173-L178), [ToolTransform.Apply](../../src/DuetControlServer/Motion/ToolTransform.cs#L89-L105)). Decision 29 is the same mismatch between a letter and the axes its map drives, for `G92`.
+
+The emulation bench reproduces it (`scripts/emulate.py run g53-mapped-tool.yaml --stack rrf`):
+
+```yaml
+name: g53-mapped-tool
+boards:
+  1: EXP3HC
+config: |
+  M584 X1.0 Y1.1 U1.2
+  M92 X80 Y80 U80
+  M564 H0 S0
+  M563 P0 S"map" X3
+  G10 P0 X5 U7
+  M563 P1 S"dup" X0:3
+  G10 P1 X5 U7
+steps:
+  - code: G92 X0 Y0 U50
+  - note: tool 0 maps X onto U
+  - code: T0 P0
+  - code: G53 G1 X20 F6000
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[3].machinePosition
+  - code: G53 G1 U30
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[3].machinePosition
+  - note: tool 1 drives X and U together
+  - code: T-1 P0
+  - code: G53 G1 X0 U50
+  - code: M400
+  - code: T1 P0
+  - code: G53 G1 X20
+  - code: M400
+  - code: echo move.axes[0].machinePosition, move.axes[3].machinePosition
+```
+
+RRF's capture. With tool 0, `G53 G1 X20` sends U to 18 and `G53 G1 U30` sends it to 30; with tool 1, `G53 G1 X20` sends X to 20 and U to 18:
+
+```
+    3.300000 > G53 G1 X20 F6000
+    3.900000 > echo move.axes[0].machinePosition, move.axes[3].machinePosition
+    3.940000 < 0.00 18.000
+    4.020000 > G53 G1 U30
+    4.420000 > echo move.axes[0].machinePosition, move.axes[3].machinePosition
+    4.460000 < 0.00 30.000
+    5.340000 > G53 G1 X20
+    5.940000 > echo move.axes[0].machinePosition, move.axes[3].machinePosition
+    5.980000 < 20.000 18.000
+```
+
+Options:
+
+- **(a)** Follow RRF: `G53` cancels the named letter's offset, whichever axes the letter drives.
+- **(b)** `G53` cancels each driven axis' own offset, so every axis the letter maps onto reaches the named machine position: the tool transform is told which axes `G53` positions and leaves their tool offsets out. The user position then has no single value for a duplication tool whose carriages have different offsets, and would be the mean as `ToolOffsetInverseTransform` reports it, as in decision 29.
+- **(c)** `G53` ignores the tool's map as well as its offsets, so `G53 G1 X20` moves the axis lettered X to 20, as with no tool selected.
+- **(d)** As (a), and file an RRF issue asking which of (b) and (c) RRF intends.
+
+Decision: (c). `G53` names machine axes, so `G53 G1 X20` moves the axis lettered X to machine 20 and leaves the axes the tool maps X onto where they are, whether or not the map includes X itself, as with no tool selected. The tool's map applies again to the next ordinary move. A tool change macro on an IDEX machine can then park either carriage by its own letter. [G53Tests.G53IgnoresTheToolsAxisMap](../../src/SystemTests/Scenarios/Codes/Motion/G53Tests.cs#L439) pins it for X onto U, X onto X and U, and Z onto U, as a known gap until `G53` does it, and [G53Tests.G53UWithXMappedOntoUReachesTheMachinePosition](../../src/SystemTests/Scenarios/Codes/Motion/G53Tests.cs#L463) pins `G53 U`, which RRF already gets right. `rrf-differences.md` lists it under this decision's number. It is a moderate change to `MoveInterpreter.BuildRawMove`: the axes a `G53` move names take their machine coordinate directly rather than through the tool's map, and the axes it does not name keep their machine position. It is somewhat fragile, because the interpreter's user position for a letter whose map leaves out the letter's own axis no longer says where that axis is, so code that reads one back from the other has to take care, as decision 29 already requires of `G92`. An RRF issue is drafted, to be linked here once it is filed.
+
 ## 36. The heaters are resumed after a probe's board refuses to watch the probe
 
 With `M558 B1`, RRF suspends every heater before a tap: `probingAtPoint2b` ([GCodes4.cpp#L1342](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1342)) for G30, `gridProbing2b` ([GCodes4.cpp#L938](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L938)) for G29. It resumes them when the probe is already triggered ([GCodes4.cpp#L1372](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1372), [#L966](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L966)) and after the probing move ([GCodes4.cpp#L1413](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1413), [#L1001](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1001)). When the board refuses `SetProbing(true)`, RRF only sets "failed to enable probe" and retracts the probe ([GCodes4.cpp#L1385-L1390](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1390), [#L976-L981](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L976-L981)), so the heaters stay suspended until something else resumes them. DSF resumes the heaters however the tap ended: `ProbeAtPointAsync`, which G30 and G29 share, does it in a `finally` until the probing move starts ([GCodeHandler.Probing.cs#L475](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L475)), and `DiveAsync` in its own from then on ([GCodeHandler.Probing.cs#L598](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Probing.cs#L598)).
@@ -1087,3 +1222,71 @@ Options:
 - **(c)** Follow RRF: accept the map and do nothing.
 
 Decision: (b). A map of X, Y or Z may include its own axis and axes other than X, Y and Z, and nothing else: `X0:3` and `Z3` are accepted, `X1 Y0` and `X0:1` are refused. It is refused with the other map refusals that come before the old tool is deleted, so the old tool is kept. The error says which map and why: "Cannot map X to the Y axis, because X, Y and Z can only be mapped to their own axes and to axes other than X, Y and Z". [RefuseMapOntoAnotherOfXyz](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Tools.cs#L178) makes the check, after the overlap check in [HandleDefineToolAsync](../../src/DuetControlServer/Codes/Handlers/MCodeHandler.Tools.cs#L149). [M563Tests.M563RefusesAMapOfXYOrZOntoAnotherOfThem](../../src/SystemTests/Scenarios/Codes/Tools/M563Tests.cs#L599) pins it, and `rrf-differences.md` lists it under this decision's number. It is not fragile. RRF issue: [RepRapFirmware#1387](https://github.com/Duet3D/RepRapFirmware/issues/1387).
+
+## 48. A `G53` move takes the Z hop off the axes it names
+
+With firmware retraction, `G10` lifts every axis of the selected tool's Z map by the tool's Z hop, and `G11` lowers them all by it again ([GCodes4.cpp#L1791-L1806](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1791-L1806), [GCodes.cpp#L4623-L4633](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4623-L4633)). The tool records one hop for all of them (`Tool::GetActualZHop`). Once a `G53` move ignores the hop (decision 32), an axis it moves is at the machine position it names and is no longer lifted, so a `G11` that lowered it by the hop would put it below where `G53` sent it. RRF's `G53` keeps the hop, so the question does not arise there.
+
+Asked by the maintainer with decisions 32 and 33: "`G53 G1 ...` of an axis that is currently hopped should unhop that axis (generalised for when tool zhop isn't just in Z)".
+
+The emulation bench shows RRF's behaviour with a tool whose Z map is Z and U (`scripts/emulate.py run g53-hop-babystep.yaml --stack rrf`):
+
+```yaml
+name: g53-hop-babystep
+boards:
+  1: EXP3HC
+  2: EXP3HC
+config: |
+  M584 X1.0 Y1.1 Z1.2 U2.0 E2.1
+  M92 X80 Y80 Z400 U400 E420
+  M302 P1
+  M564 H0 S0
+  M563 P0 D0 S"hop" Z2:3
+  G10 P0 X3 Z-1 U-1
+  M207 S1 F600 Z2
+  G92 X0 Y0 Z10 U10
+steps:
+  - code: T0 P0
+  - note: babystepping on X and Z
+  - code: M290 X0.3 Z0.5
+  - code: G53 G1 X10 Z5 U5 F3000
+  - code: M400
+  - code: echo move.axes[0].babystep, move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[2].babystep, move.axes[2].userPosition, move.axes[2].machinePosition
+  - code: M290 R0 X0 Z0
+  - code: M400
+  - note: the Z hop applies to Z and U, the tool's Z map
+  - code: G53 G1 Z10 U10
+  - code: M400
+  - code: G10
+  - code: M400
+  - code: echo tools[0].isRetracted, move.axes[2].userPosition, move.axes[2].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+  - code: G53 G1 U5
+  - code: M400
+  - code: echo move.axes[2].userPosition, move.axes[2].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+  - code: G11
+  - code: M400
+  - code: echo tools[0].isRetracted, move.axes[2].userPosition, move.axes[2].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+```
+
+RRF's capture. Babystepping puts X at 10.3 and Z at 5.5 after `G53 G1 X10 Z5`; `G10` lifts Z and U to 12, `G53 G1 U5` sends U to 7, and `G11` lowers Z to 10 and U to 5:
+
+```
+    3.840000 > echo move.axes[0].babystep, move.axes[0].userPosition, move.axes[0].machinePosition, move.axes[2].babystep, move.axes[2].userPosition, move.axes[2].machinePosition
+    3.880000 < 0.300 13.000 10.300 0.500 4.000 5.500
+    5.260000 > echo tools[0].isRetracted, move.axes[2].userPosition, move.axes[2].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+    5.300000 < true 9.000 12.000 9.000 12.000
+    5.380000 > G53 G1 U5
+    5.700000 > echo move.axes[2].userPosition, move.axes[2].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+    5.740000 < 9.000 12.000 4.000 7.000
+    5.820000 > G11
+    6.320000 > echo tools[0].isRetracted, move.axes[2].userPosition, move.axes[2].machinePosition, move.axes[3].userPosition, move.axes[3].machinePosition
+    6.360000 < false 6.500 10.000 4.000 5.000
+```
+
+Options:
+
+- **(a)** A `G53` move takes the hop off each axis of the tool's Z map that it names. `G11` lowers only the axes still lifted, and the filament stays retracted until `G11`.
+- **(b)** A `G53` move naming any axis of the Z map takes the hop off the tool, so `G11` lowers none of the axes, including those still lifted.
+- **(c)** Leave the hop in force, so `G11` lowers the axis below where `G53` sent it.
+
+Decision: (a). [G53Tests.G53IgnoresTheZHopAndTakesItOff](../../src/SystemTests/Scenarios/Codes/Motion/G53Tests.cs#L333) pins it for a tool that hops Z alone, and [G53Tests.G53TakesTheZHopOffOnlyTheAxesItNames](../../src/SystemTests/Scenarios/Codes/Motion/G53Tests.cs#L381) for one that hops Z and U, as known gaps until DSF has firmware retraction and `G53` does it. `rrf-differences.md` lists it under this decision's number. It needs the tool to record which axes are still lifted, where `tools[].retraction.actualZHop` records one hop for all of them; once firmware retraction exists it is a small change to it, the tool transform and `G11`, and not fragile. The same RRF issue as decision 32 covers it.
