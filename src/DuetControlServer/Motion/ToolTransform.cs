@@ -1,4 +1,5 @@
 using System;
+using DuetAPI;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Motion.Native;
 
@@ -247,6 +248,46 @@ internal static class ToolTransform
             }
         }
         return bitmap;
+    }
+
+    /// <summary>
+    /// Refuse a code that names an axis by its own letter while the tool's X, Y or Z map drives that axis
+    /// </summary>
+    /// <param name="tool">The selected tool, or null for none</param>
+    /// <param name="move">The move model</param>
+    /// <param name="namedAxes">The axes the code names by their own letters</param>
+    /// <exception cref="GCodeException">A named axis other than X, Y or Z is in one of the tool's maps</exception>
+    /// <remarks>
+    /// Such an axis takes its coordinate from the map's letter, so a value given for it by its own letter would
+    /// leave its user position and its machine position disagreeing (rrf-differences.md, DECISIONS.md 29).
+    /// X, Y and Z are always accepted, because they go through the map. The first named axis is reported,
+    /// with the first map that drives it
+    /// </remarks>
+    public static void RefuseMappedAxesNamed(Tool? tool, Move move, uint namedAxes)
+    {
+        if (tool is null)
+        {
+            return;
+        }
+
+        for (int axis = 0; axis < move.Axes.Count && axis < MotionLimits.MaxAxes; axis++)
+        {
+            char letter = move.Axes[axis].Letter;
+            if ((namedAxes & (1u << axis)) == 0 || MapLetters.Contains(letter))
+            {
+                continue;
+            }
+
+            for (int which = 0; which < MapLetters.Length; which++)
+            {
+                if ((AxisMap(tool, move, which) & (1u << axis)) != 0)
+                {
+                    char mappedBy = MapLetters[which];
+                    throw new GCodeException(
+                        $"Axis {letter} is controlled by {mappedBy} while tool {tool.Number} is selected. Use {mappedBy} instead, or deselect the tool");
+                }
+            }
+        }
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using DuetAPI;
 using DuetAPI.ObjectModel;
 using DuetControlServer.Motion;
 using NUnit.Framework;
@@ -275,6 +276,68 @@ public class ToolTransformTests
             Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 3), Is.EqualTo(1u << 3), "U positions U");
             Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 0), Is.EqualTo((1u << 0) | (1u << 3)), "X positions both carriages");
             Assert.That(ToolTransform.AxesPositionedBy(tool, move, 1u << 1), Is.EqualTo(1u << 1), "Y positions neither");
+        });
+    }
+
+    [TestCase(0, 'X')]
+    [TestCase(1, 'Y')]
+    [TestCase(2, 'Z')]
+    public void NamingAnAxisAMapDrivesIsRefusedNamingTheMapsLetter(int which, char mappedBy)
+    {
+        Move move = NewMove(4);
+        Tool tool = NewTool();
+        tool.Number = 2;
+        tool.Axes.Add([0]);
+        tool.Axes.Add([1]);
+        tool.Axes.Add([2]);
+        tool.Axes[which] = [3];
+
+        GCodeException? refusal = Assert.Throws<GCodeException>(() => ToolTransform.RefuseMappedAxesNamed(tool, move, 1u << 3));
+        Assert.That(refusal!.Message,
+            Is.EqualTo($"Axis U is controlled by {mappedBy} while tool 2 is selected. Use {mappedBy} instead, or deselect the tool"));
+    }
+
+    [Test]
+    public void NamingAnAxisADuplicationMapDrivesIsRefused()
+    {
+        Move move = NewMove(4);
+        Tool tool = NewTool();
+        tool.Axes.Add([0, 3]);
+
+        Assert.Throws<GCodeException>(() => ToolTransform.RefuseMappedAxesNamed(tool, move, (1u << 1) | (1u << 3)));
+    }
+
+    [Test]
+    public void TheFirstNamedMappedAxisIsReported()
+    {
+        Move move = NewMove(5);
+        Tool tool = NewTool();
+        tool.Axes.Add([4]);
+        tool.Axes.Add([3]);
+
+        GCodeException? refusal = Assert.Throws<GCodeException>(() => ToolTransform.RefuseMappedAxesNamed(tool, move, (1u << 3) | (1u << 4)));
+        Assert.That(refusal!.Message, Does.StartWith("Axis U is controlled by Y"));
+    }
+
+    [Test]
+    public void XYAndZAndAxesNoMapDrivesAreAccepted()
+    {
+        Move move = NewMove(5);
+        Tool tool = NewTool();
+        tool.Axes.Add([0, 3]);
+
+        Assert.DoesNotThrow(() => ToolTransform.RefuseMappedAxesNamed(tool, move, 0b10111), "X, Y, Z and V");
+    }
+
+    [Test]
+    public void WithNoToolOrNoMapNothingIsRefused()
+    {
+        Move move = NewMove(4);
+
+        Assert.Multiple(() =>
+        {
+            Assert.DoesNotThrow(() => ToolTransform.RefuseMappedAxesNamed(null, move, 0b1111), "no tool");
+            Assert.DoesNotThrow(() => ToolTransform.RefuseMappedAxesNamed(NewTool(), move, 0b1111), "a tool that records no map");
         });
     }
 
