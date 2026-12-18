@@ -736,7 +736,7 @@ public class G92Tests : BenchFixture
     /// <remarks>
     /// RRF passes the axes the code names to Kinematics::AxesAssumedHomed
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L127">GCodes::SetPositions</see>), so with X mapped onto U, "G92 X60"
-    /// homes X, whose motor position it did not set, and leaves U, which it set to 60, not homed (DECISIONS.md 29).
+    /// homes X, whose motor position it did not set, and leaves U, which it set to 60, not homed (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1384">RepRapFirmware#1384</see>, DECISIONS.md 29).
     /// DSF homes the axes whose machine position the code set
     /// </remarks>
     [Test]
@@ -763,7 +763,7 @@ public class G92Tests : BenchFixture
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L116">GCodes::SetPositions</see>), which takes U's coordinate from X,
     /// so "G92 U20" sets U's reported user position, homes U and leaves its motor where it was. On the emulation bench,
     /// with U at 50 and X mapped onto U, "G92 U20" leaves move.axes[3].machinePosition 50, and "G1 U30" then moves U
-    /// 20 mm down. DSF refuses it, because the tool's X decides where U is (DECISIONS.md 29)
+    /// 20 mm down. DSF refuses it, because the tool's X decides where U is (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1384">RepRapFirmware#1384</see>, DECISIONS.md 29)
     /// </remarks>
     [TestCase("X3", "G92 U20", 'X')]
     [TestCase("Y3", "G92 U20", 'Y')]
@@ -814,7 +814,7 @@ public class G92Tests : BenchFixture
     /// <remarks>
     /// RRF runs every axis back through ToolOffsetTransform
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L116">GCodes::SetPositions</see>), which gives each axis of the X
-    /// map the tool's X, the mean of the carriages (DECISIONS.md 29). On the emulation bench, with X at 10, U at 50 and
+    /// map the tool's X, the mean of the carriages (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1385">RepRapFirmware#1385</see>, DECISIONS.md 29). On the emulation bench, with X at 10, U at 50 and
     /// "M563 P0 X0:3" selected, "G92 Y5" makes both machine positions 30 without moving either carriage. DSF sets the
     /// machine positions of the axes the code names and of those their letters map onto
     /// </remarks>
@@ -861,7 +861,7 @@ public class G92Tests : BenchFixture
     /// RRF homes only the axes the code names
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L127">GCodes::SetPositions</see>). On the emulation bench, with
     /// "M563 P0 X0:3" selected and neither axis homed, "G92 X60" puts both at 60 and homes X alone, and "G1 X70" is
-    /// refused with "insufficient axes homed". DSF homes the axes whose machine position the code set (DECISIONS.md 29)
+    /// refused with "insufficient axes homed". DSF homes the axes whose machine position the code set (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1384">RepRapFirmware#1384</see>, DECISIONS.md 29)
     /// </remarks>
     [Test]
     [RrfDifference]

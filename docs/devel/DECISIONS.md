@@ -397,7 +397,7 @@ Decision: (d). X, Y and Z are always accepted and go through the tool's map. Any
 
 The homing of `G92`, and its leaving alone the axes it does not name, are implemented. The refusal is not: [G92Tests.G92RefusesAnAxisTheToolMapsALetterOnto](../../src/SystemTests/Scenarios/Codes/Motion/G92Tests.cs#L777), [MappedAxisLetterTests.AMoveNamingAMappedAxisIsRefused](../../src/SystemTests/Scenarios/Behaviour/Moves/MappedAxisLetterTests.cs#L49), [MappedAxisLetterTests.ARelativeMoveNamingAMappedAxisIsRefused](../../src/SystemTests/Scenarios/Behaviour/Moves/MappedAxisLetterTests.cs#L66) and [G38Tests.G38RefusesAnAxisTheToolMapsALetterOnto](../../src/SystemTests/Scenarios/Codes/Probes/G38Tests.cs#L57) are known gaps. It is a small change, one check on the axes a code names that each of these codes makes before it sets anything, and not fragile. It breaks macros that rely on `G1 U` while a tool maps X onto U, such as the `G1 U200` in the homez.g of Duet's IDEX guide when it runs with the second tool selected.
 
-Three RRF issues are drafted, to be linked here once they are filed: `G92` with a mapped axis, `G92` moving the datum of the axes it does not name, and a request for the same rule in RRF's moves.
+RRF issues: [RepRapFirmware#1384](https://github.com/Duet3D/RepRapFirmware/issues/1384) for `G92` with a mapped axis, [RepRapFirmware#1385](https://github.com/Duet3D/RepRapFirmware/issues/1385) for `G92` moving the datum of the axes it does not name, and [RepRapFirmware#1386](https://github.com/Duet3D/RepRapFirmware/issues/1386) asking for the same rule in RRF's moves.
 
 ## 30. RRF's G92 converts a rotary axis from inches under G20
 

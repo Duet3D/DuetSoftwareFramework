@@ -32,7 +32,7 @@ public class MappedAxisLetterTests : BenchFixture
     /// On the emulation bench, RRF accepts all of these. With "M563 P0 X3", "G1 X40 U30" moves U to 30 and ignores X, and
     /// "G2 X60 Y20 I10 J0 U30" runs the arc with U following X and then jumps U back in the last segment. With
     /// "M563 P0 X0:3", "G1 U60" moves U alone, and the next move of Y moves U again. DSF refuses them, because the letter
-    /// mapped onto the axis decides where it is (DECISIONS.md 29)
+    /// mapped onto the axis decides where it is (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29)
     /// </remarks>
     [TestCase("X3", "G0 U30 F6000", 'X')]
     [TestCase("X3", "G1 U30 F6000", 'X')]
@@ -58,7 +58,7 @@ public class MappedAxisLetterTests : BenchFixture
     /// RRF accepts "G1 U" after G91 as it does after G90
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2429-L2432">GCodes::DoStraightMove</see>), and moves U from
     /// its own user position. DSF refuses it, because the letter mapped onto the axis decides where it is
-    /// (DECISIONS.md 29)
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29)
     /// </remarks>
     [Test]
     [RrfDifference]

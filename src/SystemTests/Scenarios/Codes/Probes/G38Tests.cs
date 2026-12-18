@@ -46,7 +46,7 @@ public class G38Tests : BenchFixture
     /// RRF takes the axis' target from X
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L688">GCodes::StraightProbe</see> names no axis to ToolOffsetTransform
     /// explicitly). On the emulation bench, with X mapped onto U and U at 50, "G38.3 U80" does not move and replies with
-    /// nothing. DSF refuses it, as it does a G1 (DECISIONS.md 29)
+    /// nothing. DSF refuses it, as it does a G1 (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29)
     /// </remarks>
     [TestCase(2)]
     [TestCase(3)]
