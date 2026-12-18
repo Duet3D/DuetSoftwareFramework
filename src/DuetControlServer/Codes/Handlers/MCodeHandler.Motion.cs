@@ -526,7 +526,7 @@ internal partial class MCodeHandler
 
                         // The position in microsteps no longer means what it did, and nothing has been
                         // measured since, so the axis is no longer known to be where it says it is
-                        axis.Homed = false;
+                        homing.MarkNotHomed(axis);
 
                         AddDrivers(toUpdate, axis.Drivers, axis.StepsPerMm, axis.Microstepping);
                         seen = true;
@@ -926,7 +926,7 @@ internal partial class MCodeHandler
                     ApplyDriverState(toUpdate, axis.Drivers, mode);
                     if (!enable)
                     {
-                        axis.Homed = false;
+                        homing.MarkNotHomed(axis);
                     }
                 }
             }
@@ -953,7 +953,7 @@ internal partial class MCodeHandler
                     ApplyDriverState(toUpdate, axis.Drivers, mode);
                     if (!enable)
                     {
-                        axis.Homed = false;
+                        homing.MarkNotHomed(axis);
                     }
                 }
                 foreach (Extruder extruder in move.Extruders)
@@ -2719,7 +2719,7 @@ internal partial class MCodeHandler
             // The geometry moved underneath the machine, so nothing is where it was
             foreach (Axis axis in model.Move.Axes)
             {
-                axis.Homed = false;
+                homing.MarkNotHomed(axis);
             }
         }
 

@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using DuetAPI.ObjectModel;
 using NUnit.Framework;
+using SystemTests.Scenarios.Codes.Probes;
 using static SystemTests.Scenarios.Codes.Compensation.XyzSetup;
 
 namespace SystemTests.Scenarios.Codes.Compensation;
@@ -33,6 +34,52 @@ public class M375Tests : BenchFixture
         Assert.That(await host.ReadModelAsync(model => model.Move.Compensation.LiveGrid!.Spacings[0]), Is.EqualTo(40).Within(1e-3),
                     "move.compensation.liveGrid.spacings[0] comes from the file's grid");
         Assert.That(loadReply, Reply.IsEmpty, "M375 loads the map silently with no probe configured (RRF GCodes::LoadHeightMap)");
+    }
+
+    /// <summary>
+    /// M375 with a probe configured warns when Z's datum was not set by probing, and loads the map all the same
+    /// </summary>
+    /// <remarks>
+    /// RRF truth: GCodes::LoadHeightMap returns a warning when <c>zDatumSetByProbing</c> is clear and probe 0 is not
+    /// of type none
+    /// </remarks>
+    [Test]
+    public async Task M375WarnsWhenZsDatumWasNotSetByProbing()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, $"{ProbeSetup.ProbeLine}\nG31 K0 Z1.5 P500")
+                                             .WithSd(sd => sd.WriteSys("heightmap.csv", HeightMapCsv))
+                                             .StartAsync();
+
+        string reply = await bench.Host.ExecuteCodeAsync("M375");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsWarning("Z=0 datum was not determined by probing"));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Compensation.Type), Is.EqualTo(MoveCompensationType.Mesh),
+                        "the map is loaded");
+        });
+    }
+
+    /// <summary>M375 after a G30 has set Z's datum does not warn</summary>
+    /// <remarks>RRF truth: probingAtPoint4 sets <c>zDatumSetByProbing</c> with the datum</remarks>
+    [Test]
+    public async Task M375AfterG30DoesNotWarn()
+    {
+        await using Bench bench = await ProbeSetup.StartProbedAsync();
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M375"), Reply.IsSuccess(), "M375 loads the map without a warning");
+    }
+
+    /// <summary>Z made not homed loses the datum a probe set, so M375 warns again</summary>
+    /// <remarks>RRF truth: <c>SetAxisNotHomed(Z_AXIS)</c>, which M18 Z calls, clears <c>zDatumSetByProbing</c></remarks>
+    [Test]
+    public async Task M375AfterZIsUnhomedWarnsAgain()
+    {
+        await using Bench bench = await ProbeSetup.StartProbedAsync();
+
+        await bench.Host.ExecuteCodeAsync("M18 Z");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M375"), Reply.IsWarning("Z=0 datum was not determined by probing"));
     }
 
     /// <summary>

@@ -32,10 +32,6 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
     /// <summary>Height above the bed at which the correction has faded to nothing, or zero for no taper</summary>
     private float _taperHeight;
 
-    /// <summary>Constant added to every height the map gives, so that one point of it reads zero</summary>
-    /// <remarks>RepRapFirmware's <c>Move::zShift</c> - see <see cref="SetZeroHeightError"/></remarks>
-    private float _zShift;
-
     /// <summary>Whether a height map is loaded and being applied</summary>
     public bool IsActive => _map is not null;
 
@@ -66,7 +62,6 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
         }
 
         _map = map;
-        _zShift = 0.0f;                         // the shift belonged to the map being replaced
         await PublishAsync(map!, fileName, cancellationToken);
         return null;
     }
@@ -115,7 +110,6 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
     public async ValueTask AdoptAsync(HeightMap map, CancellationToken cancellationToken)
     {
         _map = map;
-        _zShift = 0.0f;                         // the shift belonged to the map being replaced
         await PublishAsync(map, fileName: null, cancellationToken);
     }
 
@@ -151,10 +145,6 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
     {
         _map = null;
 
-        // As RepRapFirmware's SetIdentityTransform does. The shift normalises a particular map at a
-        // particular point, so it means nothing once that map is gone
-        _zShift = 0.0f;
-
         using (await model.AccessReadWriteAsync(cancellationToken))
         {
             MoveCompensation compensation = model.Move.Compensation;
@@ -172,30 +162,6 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
     public void SetTaperHeight(float taperHeight) => _taperHeight = taperHeight > 0.0f ? taperHeight : 0.0f;
 
     /// <summary>
-    /// Normalise the map so that it reads zero error at the point just probed
-    /// </summary>
-    /// <param name="axis0">Coordinate along the first axis of the grid, at the probe</param>
-    /// <param name="axis1">Coordinate along its second</param>
-    /// <remarks>
-    /// <para>
-    /// RepRapFirmware's <c>Move::SetZeroHeightError</c>, called by a G30 that redefines the Z origin.
-    /// The map says how far the bed deviates from flat, but "flat" is wherever Z was zeroed, and a
-    /// G30 has just moved that. Without the shift, a machine that probes at a point where the map
-    /// reads -0.1 mm sets Z to the trigger height and is then immediately corrected by that -0.1 mm
-    /// at the same point - so the map fights the operation that was supposed to define its datum.
-    /// </para>
-    /// <para>
-    /// The coordinates are the <em>probe's</em>, not the nozzle's, which is why the caller adds the
-    /// probe offsets before asking. That is the point the height was actually measured at
-    /// </para>
-    /// </remarks>
-    public void SetZeroHeightError(float axis0, float axis1)
-    {
-        HeightMap? map = _map;
-        _zShift = map is null ? 0.0f : -map.GetInterpolatedHeightError(axis0, axis1);
-    }
-
-    /// <summary>
     /// How far the bed deviates at a point, before the taper is applied
     /// </summary>
     /// <param name="map">The map</param>
@@ -204,11 +170,10 @@ public sealed class BedCompensation(Model.ObjectModel model, TimeProvider timePr
     /// <returns>The deviation in mm</returns>
     /// <remarks>
     /// RepRapFirmware's <c>ComputeHeightCorrection</c>, less the averaging over mapped axes that
-    /// needs a tool. Both directions of the transform go through it, so the shift cannot be applied
-    /// to one and forgotten in the other
+    /// needs a tool, and less its <c>zShift</c>, which only a G30 with a height map loaded sets
     /// </remarks>
-    private float ComputeHeightCorrection(HeightMap map, float axis0, float axis1)
-        => map.GetInterpolatedHeightError(axis0, axis1) + _zShift;
+    private static float ComputeHeightCorrection(HeightMap map, float axis0, float axis1)
+        => map.GetInterpolatedHeightError(axis0, axis1);
 
     /// <summary>The taper height in effect, or zero if the correction is not tapered</summary>
     public float TaperHeight => _taperHeight;

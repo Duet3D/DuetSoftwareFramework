@@ -303,6 +303,16 @@ internal partial class MCodeHandler
         {
             return new Message(MessageType.Error, $"Failed to load height map from file {fileName}: {error}");
         }
+
+        // RRF's LoadHeightMap asks probe 0, as its height map does not record which probe made it
+        using (await model.AccessReadOnlyAsync(cancellationToken))
+        {
+            if (!homing.ZDatumSetByProbing && model.Sensors.Probes.Count > 0 && model.Sensors.Probes[0] is Probe { Type: not ProbeType.None })
+            {
+                return new Message(MessageType.Warning,
+                    "the height map was loaded when the current Z=0 datum was not determined by probing. This may result in a height offset.");
+            }
+        }
         return new Message(MessageType.Success, $"Height map loaded from file {fileName}");
     }
 

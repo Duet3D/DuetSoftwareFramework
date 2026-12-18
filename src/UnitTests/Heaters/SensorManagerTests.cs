@@ -186,6 +186,33 @@ public class SensorManagerTests
         Assert.That(replacement.State, Is.EqualTo(TemperatureError.NotReady));
     }
 
+    /// <summary>A sensor has a temperature only while its last reading is valid, as RRF's <c>Heat::GetSensorTemperature</c> answers</summary>
+    [Test]
+    public void ASensorHasATemperatureOnlyWhileItsReadingIsValid()
+    {
+        Create(2, "1.temp0");
+        Assert.That(_sensors.TryGetTemperature(2, out _), Is.False, "a new sensor is not ready");
+
+        _sensors.ApplyRemoteReading(source: 1, 2, 23.5f, TemperatureError.Ok);
+        Assert.Multiple(() =>
+        {
+            Assert.That(_sensors.TryGetTemperature(2, out float temperature), Is.True);
+            Assert.That(temperature, Is.EqualTo(23.5f));
+        });
+
+        _sensors.ApplyRemoteReading(source: 1, 2, 2000.0f, TemperatureError.OpenCircuit);
+        Assert.That(_sensors.TryGetTemperature(2, out _), Is.False, "the last reading was an error");
+    }
+
+    [TestCase(-1)]
+    [TestCase(3)]
+    [TestCase(SensorManager.MaxSensors)]
+    public void ASensorThatDoesNotExistHasNoTemperature(int sensorNumber)
+    {
+        Create(2, "1.temp0");
+        Assert.That(_sensors.TryGetTemperature(sensorNumber, out _), Is.False);
+    }
+
     [TestCase("1.temp0", 1)]
     [TestCase("!12.io1.in", 12)]
     [TestCase(null, 0)]

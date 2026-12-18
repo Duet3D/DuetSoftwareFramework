@@ -108,6 +108,24 @@ public sealed class SensorManager : BackgroundService, IRemoteDeviceSet<AnalogSe
     public AnalogSensor? Find(int sensorNumber) => _model.Sensors.Analog.GetAt(sensorNumber);
 
     /// <summary>
+    /// The latest temperature of a sensor, if it is valid. The caller holds the object model lock
+    /// </summary>
+    /// <param name="sensorNumber">The number</param>
+    /// <param name="temperature">The temperature, if there is a valid one</param>
+    /// <returns>False if there is no such sensor or its last reading was an error</returns>
+    /// <remarks>RepRapFirmware's <c>Heat::GetSensorTemperature</c> with an <c>ok</c> result</remarks>
+    public bool TryGetTemperature(int sensorNumber, out float temperature)
+    {
+        if (sensorNumber >= 0 && Find(sensorNumber) is AnalogSensor { State: TemperatureError.Ok, LastReading: float reading })
+        {
+            temperature = reading;
+            return true;
+        }
+        temperature = 0.0f;
+        return false;
+    }
+
+    /// <summary>
     /// Put a new sensor in the object model, replacing any that held the number
     /// </summary>
     /// <param name="sensorNumber">The number</param>

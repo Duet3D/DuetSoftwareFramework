@@ -1055,35 +1055,6 @@ public class G92Tests : BenchFixture
         Assert.That(await HomedAsync(bench, 1), Is.False, "Y is not homed once the simulation has ended");
     }
 
-    /// <summary>The probe's trigger height (G31 Z)</summary>
-    private const float TriggerHeight = 1.5f;
-
-    /// <summary>
-    /// Start X, Y and Z with a probe and <see cref="XyzSetup.HeightMapCsv"/> on the card, and set Z's datum with a
-    /// G30 the probe triggers
-    /// </summary>
-    private static async Task<Bench> StartProbedAsync()
-    {
-        Bench bench = await Bench.With(Machines.Xyz, Invariant($"{ProbeSetup.ProbeLine} F300\nG31 K0 Z{TriggerHeight} P500"))
-                                 .WithSd(sd => sd.WriteSys("heightmap.csv", XyzSetup.HeightMapCsv))
-                                 .StartAsync();
-        try
-        {
-            await bench.Host.ExecuteCodeAsync("G92 X0 Y0");
-            Task<string> probing = bench.Host.ExecuteCodeAsync("G30");
-            var dive = await ProbeSetup.WaitForArmedMoveAsync(bench.CanMaster, 0, "the probing move arriving armed on the probe");
-            bench.CanMaster.InjectInputChange(Machines.DriverBoard, RemoteProbes.HandleFor(0), active: true);
-            ProbeSetup.StopMove(bench.CanMaster, dive);
-            Assert.That(await probing, Reply.IsEmpty, "G30 sets Z's datum by probing");
-            return bench;
-        }
-        catch
-        {
-            await bench.DisposeAsync();
-            throw;
-        }
-    }
-
     /// <summary>
     /// G92 naming Z replaces the datum the probe set, so loading a height map afterwards warns that the datum was not
     /// determined by probing
@@ -1092,11 +1063,10 @@ public class G92Tests : BenchFixture
     /// RRF GCodes3.cpp SetPositions clears zDatumSetByProbing when Z is named, and GCodes6.cpp LoadHeightMap, which
     /// M375 and G29 S1 both call, warns when it is clear and a probe is configured
     /// </remarks>
-    [Category("KnownGap")]
     [Test]
     public async Task G92NamingZReplacesTheProbedDatum()
     {
-        await using Bench bench = await StartProbedAsync();
+        await using Bench bench = await ProbeSetup.StartProbedAsync();
 
         await bench.Host.ExecuteCodeAsync("G92 Z10");
 
@@ -1109,7 +1079,7 @@ public class G92Tests : BenchFixture
     [Test]
     public async Task G92NotNamingZKeepsTheProbedDatum()
     {
-        await using Bench bench = await StartProbedAsync();
+        await using Bench bench = await ProbeSetup.StartProbedAsync();
 
         await bench.Host.ExecuteCodeAsync("G92 X10");
 
