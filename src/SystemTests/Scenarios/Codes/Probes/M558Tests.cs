@@ -916,7 +916,7 @@ public class M558Tests : BenchFixture
     /// resuming them (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1385-L1391">G30</see>,
     /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L976-L982">G29</see>), so the heaters stay suspended. DSF resumes them
     /// however the tap ended, as RepRapFirmware does after every tap that runs, so a refused probe cannot
-    /// leave the machine with its heaters off (DECISIONS.md 32, rrf-differences.md section 6.1)
+    /// leave the machine with its heaters off (DECISIONS.md 36, rrf-differences.md section 6.1)
     /// </remarks>
     [TestCase("G30")]
     [TestCase("G29 S0")]

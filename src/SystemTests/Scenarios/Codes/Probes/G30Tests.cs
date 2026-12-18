@@ -642,7 +642,7 @@ public class G30Tests : BenchFixture
     /// RepRapFirmware takes H off every tap's stopped height, but the first tap then sets Z to the trigger height and
     /// zeroes the height error (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1471">probingAtPoint4</see>), so H is lost from that
     /// tap: one tap ignores H, and two taps at the same height read H apart, so they agree only if H is within M558 S
-    /// and then apply half of it. DSF takes H off every tap, as both do for G30 P (decision 41, rrf-differences.md
+    /// and then apply half of it. DSF takes H off every tap, as both do for G30 P (decision 45, rrf-differences.md
     /// section 5.2)
     /// </remarks>
     [TestCase(1)]
@@ -680,7 +680,7 @@ public class G30Tests : BenchFixture
     /// and lifts to <c>GetStartingHeight</c> with that error
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1489">probingAtPoint4a</see>),
     /// so it lifts H less than the second dive height. With H above the second dive height, as here, the "lift" drives
-    /// the triggered probe H minus the second dive height into the bed. DSF takes H off the reading only (decision 38,
+    /// the triggered probe H minus the second dive height into the bed. DSF takes H off the reading only (decision 42,
     /// rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
@@ -771,8 +771,8 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RepRapFirmware taps once for S-2 and S-3
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>),
-    /// so its readings cannot disagree. DSF taps as a plain G30 does (decision 35), and applies nothing from readings
-    /// that never agreed, as it applies nothing from any G30 that fails (decisions 39 and 40, rrf-differences.md
+    /// so its readings cannot disagree. DSF taps as a plain G30 does (decision 39), and applies nothing from readings
+    /// that never agreed, as it applies nothing from any G30 that fails (decisions 43 and 44, rrf-differences.md
     /// section 6.1)
     /// </remarks>
     [TestCase(-2)]
@@ -1049,8 +1049,8 @@ public class G30Tests : BenchFixture
     /// RepRapFirmware sends S-1, S-2 and S-3 to probingAtPoint7 after their first tap, skipping CheckIfMoreTapsNeeded
     /// and the lift of probingAtPoint4a, so they tap once whatever M558 A says and leave the head where the probe
     /// stopped (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>). DSF taps for them as for every
-    /// other G30, so M558 A and S, fast-then-slow probing and the lift mean the same whatever S asks for (decisions 35
-    /// and 36, rrf-differences.md section 6.1). The bed is 2.5 mm above the datum's Z0 here, so the head ends 2.5 mm
+    /// other G30, so M558 A and S, fast-then-slow probing and the lift mean the same whatever S asks for (decisions 39
+    /// and 40, rrf-differences.md section 6.1). The bed is 2.5 mm above the datum's Z0 here, so the head ends 2.5 mm
     /// higher than a plain G30's would on the datum it sets
     /// </remarks>
     [TestCase(-1)]
@@ -1082,7 +1082,7 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RepRapFirmware taps once for S-1 and reports that tap
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1589-L1593">probingAtPoint7</see>). DSF takes the reading a plain G30
-    /// accepts: here the two taps agree within M558 S, so their mean (decision 35, rrf-differences.md section 6.1)
+    /// accepts: here the two taps agree within M558 S, so their mean (decision 39, rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1111,8 +1111,8 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RepRapFirmware does not lift after S-1 at all
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1448-L1457">probingAtPoint4</see>).
-    /// DSF lifts after every tap (decision 35), and measures the lift from where the probe found the bed, as a plain G30
-    /// measures it from the datum it has just set (decision 36, rrf-differences.md section 6.1). Here the probe stops at
+    /// DSF lifts after every tap (decision 39), and measures the lift from where the probe found the bed, as a plain G30
+    /// measures it from the datum it has just set (decision 40, rrf-differences.md section 6.1). Here the probe stops at
     /// Z 15, so a lift to the dive height above Z0 would move the head 8.5 mm down
     /// </remarks>
     [Test]
@@ -1211,7 +1211,7 @@ public class G30Tests : BenchFixture
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1438-L1444">probingAtPoint4</see>), so S-2 sets the offset to minus
     /// whatever <c>g30zHeightError</c> an earlier probe left, 0 after a reset
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1576-L1587">probingAtPoint7</see>). DSF taps fast then slow as for every
-    /// other G30, and the slow tap is the one counted (decision 35, rrf-differences.md section 6.1)
+    /// other G30, and the slow tap is the one counted (decision 39, rrf-differences.md section 6.1)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1321,7 +1321,7 @@ public class G30Tests : BenchFixture
     /// the map as it was and only afterwards shifts the map to read zero at the probe
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1465">probingAtPoint4</see>), so the map's height under the nozzle
     /// is counted twice and G1 Z0 goes that far into the bed. DSF refuses instead, so every height G30 measures is
-    /// measured against the bed itself (decision 34, rrf-differences.md section 5.2)
+    /// measured against the bed itself (decision 38, rrf-differences.md section 5.2)
     /// </remarks>
     [TestCase("G30")]
     [TestCase("G30 S-1")]
@@ -1473,7 +1473,7 @@ public class G30Tests : BenchFixture
     /// RepRapFirmware sets Z from the first tap (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1471">probingAtPoint4</see>), so the
     /// second tap's lastStopHeight is measured from the new datum. DSF sets Z only once the readings have been accepted,
     /// so that a G30 that fails changes nothing, and lastStopHeight is measured from the old datum however many taps are
-    /// made, as RepRapFirmware's is after one (decision 40, rrf-differences.md section 5.2)
+    /// made, as RepRapFirmware's is after one (decision 44, rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1507,7 +1507,7 @@ public class G30Tests : BenchFixture
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1459-L1471">probingAtPoint4</see>), and moves Z by the mean of taps that never agree
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L1022-L1031">CheckIfMoreTapsNeeded</see>,
     /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1516-L1522">probingAtPoint5</see>), although both end in an error. DSF applies nothing
-    /// from a G30 that fails, so that Z never reads from a height the probe did not confirm (decision 40,
+    /// from a G30 that fails, so that Z never reads from a height the probe did not confirm (decision 44,
     /// rrf-differences.md section 5.2)
     /// </remarks>
     [TestCase(Bed + 0.5f, "Z probe readings not consistent", new[] { true, false, true, false }, Bed + DiveHeight)]
@@ -1538,7 +1538,7 @@ public class G30Tests : BenchFixture
     /// <summary>A G30 that fails in homez.g after its first tap has triggered leaves Z not homed, so G28 fails</summary>
     /// <remarks>
     /// As <see cref="AFailedG30LeavesTheDatumOfAHomedZ"/>: RepRapFirmware's G28 reports the error and leaves Z homed
-    /// (decision 40, rrf-differences.md section 5.2)
+    /// (decision 44, rrf-differences.md section 5.2)
     /// </remarks>
     [TestCase(-2.0f)]
     [TestCase(NoBed)]
@@ -1564,7 +1564,7 @@ public class G30Tests : BenchFixture
     /// <summary>G30 P with S1 whose taps never agree leaves Z's datum alone</summary>
     /// <remarks>
     /// RepRapFirmware takes the mean off Z
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1536-L1545">probingAtPoint6</see>) and reports the error (decision 40,
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1536-L1545">probingAtPoint6</see>) and reports the error (decision 44,
     /// rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
@@ -1590,7 +1590,7 @@ public class G30Tests : BenchFixture
     /// <remarks>
     /// RepRapFirmware records the mean as the point's height without an error
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1512-L1515">probingAtPoint5</see>), so S-1 reports it and calibration uses it
-    /// (decision 40, rrf-differences.md section 5.2)
+    /// (decision 44, rrf-differences.md section 5.2)
     /// </remarks>
     [TestCase(-1, "G32 bed probe heights: probing failed", false)]
     [TestCase(0, "Compensation or calibration cancelled due to probing errors", true)]
@@ -1668,7 +1668,7 @@ public class G30Tests : BenchFixture
     /// RepRapFirmware makes the fast tap whatever the head's height
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L106">ExecuteG30</see>).
     /// From there the slow tap reaches the bed as quickly, so DSF skips the fast tap and the impact it makes
-    /// (decision 37, rrf-differences.md section 5.2)
+    /// (decision 41, rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1699,7 +1699,7 @@ public class G30Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// As <see cref="FastThenSlowProbingSkipsTheFastTapBelowWhereTheSlowTapsStart"/>; RepRapFirmware makes the fast tap
-    /// wherever the head is (decision 37, rrf-differences.md section 5.2)
+    /// wherever the head is (decision 41, rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1762,7 +1762,7 @@ public class G30Tests : BenchFixture
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1395-L1397">probingAtPoint3</see>),
     /// 7 mm below the start of the slow tap here. DSF limits a slow tap to the second dive height below where the probe
     /// should trigger, so a probe that stops working after the fast tap does not drive the nozzle as far into the bed
-    /// (decision 37, rrf-differences.md section 5.2)
+    /// (decision 41, rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1790,7 +1790,7 @@ public class G30Tests : BenchFixture
     /// </summary>
     /// <remarks>
     /// As <see cref="TapsAfterTheBedIsFoundDiveNoFurtherThanTheSecondDiveHeightBelowIt"/>, measured from where the
-    /// probe found the bed rather than from the datum, which S-1 leaves alone (decision 37, rrf-differences.md section 5.2)
+    /// probe found the bed rather than from the datum, which S-1 leaves alone (decision 41, rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -1900,7 +1900,7 @@ public class G30Tests : BenchFixture
     /// goes on to the code that starts a probe, with nothing to probe, and deploys the probe
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L115-L119">DeployZProbe</see>), which nothing then retracts. DSF
     /// records the height and runs neither macro, so the next travel cannot drag a deployed probe across
-    /// the bed (decision 33, rrf-differences.md section 6.1)
+    /// the bed (decision 37, rrf-differences.md section 6.1)
     /// </remarks>
     [TestCase("")]
     [TestCase(" S-3")]

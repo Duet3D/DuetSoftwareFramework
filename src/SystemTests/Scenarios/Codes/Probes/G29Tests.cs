@@ -165,7 +165,7 @@ public class G29Tests : BenchFixture
     /// RepRapFirmware records the mean of the taps as the point's height, probes the rest of the grid and uses and saves
     /// the map (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes6.cpp#L1022-L1031">CheckIfMoreTapsNeeded</see>,
     /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes4.cpp#L1047-L1063">gridProbing5</see>); up to 3.4 it stopped. DSF stops, as both do at a
-    /// point where the probe does not trigger (decision 40, rrf-differences.md section 5.2)
+    /// point where the probe does not trigger (decision 44, rrf-differences.md section 5.2)
     /// </remarks>
     [Test]
     [Category("LongRunning")]
