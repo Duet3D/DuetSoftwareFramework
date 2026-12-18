@@ -14,11 +14,11 @@ Options:
 
 Recommended: (c), because after a part-way failure the outputs are in an unknown mix, and stopped is the only state DSF can both record and try to make true. Assumed meanwhile: (a), left open by the maintainer, with a `TODO` in `SpindleManager.DriveAsync`. (b) and (c) are each a small change to `DriveAsync`, which every spindle code shares. (b) is fragile, since the outputs written before the refusal stay changed and the restored model can be wrong. (c) is not fragile, apart from a board that refuses the stop writes too, where the model says stopped without DSF knowing it.
 
-## 32. Setting a workplace origin by the letter of a mapped axis
+## 46. Setting a workplace origin by the letter of a mapped axis
 
 [Decision 29](DECISIONS.md) refuses a code that sets the user position of an axis the selected tool maps X, Y or Z onto, when it names the axis by its own letter. `G10 L2`, `G10 L20` and `M206` set an axis' origin rather than its position, so that decision does not cover them.
 
-`G10 L20` works the origin out from the axis' own user position ([GetSetWorkplaceCoordinates](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L182)), which does not follow the moves of X while X is mapped onto the axis. On the emulation bench, with X mapped onto U alone and U at 70 after `G1 X70`, RRF's `G10 L20 P2 U0` stores an origin of 50 for U, where U was when its own position was last brought into step. DSF does the same calculation from the same position ([GCodeHandler.Tools.cs#L206](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Tools.cs#L206)). No scenario covers it.
+`G10 L20` works the origin out from the axis' own user position ([GetSetWorkplaceCoordinates](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes3.cpp#L182)), which does not follow the moves of X while X is mapped onto the axis. On the emulation bench, with X mapped onto U alone and U at 70 after `G1 X70`, RRF's `G10 L20 P2 U0` stores an origin of 50 for U, where U was when its own position was last brought into step ([RepRapFirmware#1386](https://github.com/Duet3D/RepRapFirmware/issues/1386) reports this alongside its request). DSF does the same calculation from the same position ([GCodeHandler.Tools.cs#L206](../../src/DuetControlServer/Codes/Handlers/GCodeHandler.Tools.cs#L206)). No scenario covers it.
 
 ```yaml
 name: G10 L20 of an axis the tool maps X onto
@@ -49,7 +49,7 @@ Options:
 
 Recommended: (a), because `G10 L20 U` asks what U's position is to be called, and while the tool maps X onto U that is X's to say. Assumed meanwhile: (b), which is what DSF does. (a) is a small change that reuses decision 29's check, and not fragile. (c) is the same size, but refuses two codes that work. (d) is a small change too, but another place that has to undo the tool's offset and babystepping, so more fragile than (a).
 
-## 33. A tool that maps X, Y or Z onto another of those three
+## 47. A tool that maps X, Y or Z onto another of those three
 
 `M563` accepts a tool that maps X, Y or Z onto another of those axes, such as `M563 P0 X1 Y0` to swap X and Y, as long as no axis is in two maps. RRF's `ToolOffsetTransform` leaves X, Y or Z unchanged unless its own letter maps onto it ([GCodes.cpp#L5010-L5013](https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5010-L5013)), so such a map silently does nothing: with that tool `G1 X10` moves no axis and replies with nothing, and `G92 X60` leaves both machine positions alone. DSF's transform has the same rule ([ToolTransform.Apply](../../src/DuetControlServer/Motion/ToolTransform.cs#L80)) and does the same on the bench, except that `G92 X60` homes Y, the axis X is mapped onto, where RRF homes X. No scenario covers it.
 
