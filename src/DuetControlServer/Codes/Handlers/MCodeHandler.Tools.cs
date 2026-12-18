@@ -140,13 +140,19 @@ internal partial class MCodeHandler
         }
 
         ToolDefinition definition;
+        string? mapRefusal;
         using (await model.AccessReadOnlyAsync(cancellationToken))
         {
             definition = ReadToolDefinition(code, toolNumber);
+            mapRefusal = RefuseMapOntoAnotherOfXyz(definition);
         }
         if (Overlaps(definition.XMap, definition.YMap) || Overlaps(definition.XMap, definition.ZMap) || Overlaps(definition.YMap, definition.ZMap))
         {
             return new Message(MessageType.Error, "Cannot map two or more of X,Y,Z to the same axis");
+        }
+        if (mapRefusal is not null)
+        {
+            return new Message(MessageType.Error, mapRefusal);
         }
 
         // Deleted before CreateAsync validates the definition, so a definition it refuses leaves no tool
@@ -158,6 +164,31 @@ internal partial class MCodeHandler
         return new Message();
 
         static bool Overlaps(IReadOnlyList<int> first, IReadOnlyList<int> second) => first.Any(second.Contains);
+    }
+
+    /// <summary>
+    /// The refusal of a tool whose X, Y or Z map includes another of those three axes, or null if there is none
+    /// </summary>
+    /// <param name="definition">The tool definition</param>
+    /// <returns>The error naming the first such map and axis, in X, Y, Z order</returns>
+    /// <remarks>
+    /// The tool transform leaves X, Y or Z alone unless its own letter maps onto it, so such a map would move
+    /// nothing (rrf-differences.md, DECISIONS.md 47). The caller must hold the object model lock
+    /// </remarks>
+    private string? RefuseMapOntoAnotherOfXyz(ToolDefinition definition)
+    {
+        foreach ((char letter, IReadOnlyList<int> map) in new[] { ('X', definition.XMap), ('Y', definition.YMap), ('Z', definition.ZMap) })
+        {
+            foreach (int axis in map)
+            {
+                char onto = model.Move.Axes[axis].Letter;
+                if (onto != letter && onto is 'X' or 'Y' or 'Z')
+                {
+                    return $"Cannot map {letter} to the {onto} axis, because X, Y and Z can only be mapped to their own axes and to axes other than X, Y and Z";
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>
