@@ -87,39 +87,14 @@ public class MCodeHandler(
                     // Attempt to cancel the print from any channel other than File2
                     if (code.Channel != CodeChannel.File2)
                     {
-                        bool fileSelected, jobPaused, jobRunning;
                         using (await jobProcessor.LockAsync(cancellationToken))
                         {
-                            fileSelected = jobProcessor.IsFileSelected;
-                            jobPaused = jobProcessor.IsPaused;
-                            jobRunning = jobProcessor.IsJobRunning;
-                        }
-
-                        if (fileSelected)
-                        {
-                            // M0/M1/M2 is permitted from inside a job file, but only permitted from elsewhere if the job is already paused or a feed hold
-                            // has stopped it. Like RRF, a feed hold only counts while the job is running, not when the file is merely selected
-                            bool cancelledWhileHeld = false;
-                            if (!code.IsFromFileChannel && !jobPaused)
+                            // M0/M1/M2 from inside a job file ends it, and from elsewhere it cancels a paused job. Whether a running job can be cancelled
+                            // is up to RRF, which permits it only while a feed hold has stopped the job, so that case is completed once RRF has accepted the code
+                            if (jobProcessor.IsFileSelected && (code.IsFromFileChannel || jobProcessor.IsPaused))
                             {
-                                await model.WaitForFullUpdateAsync(cancellationToken);
-                                using (await model.AccessReadOnlyAsync(cancellationToken))
-                                {
-                                    if (model.State.Status != MachineStatus.Held || !jobRunning)
-                                    {
-                                        return new Message(MessageType.Error, "Pause the print before attempting to cancel it");
-                                    }
-                                }
-
-                                // A pause has already resolved what the job channels had in flight, a feed hold has not
-                                await linkInterface.InvalidateJobChannelsAsync(cancellationToken);
-                                cancelledWhileHeld = true;
-                            }
-
-                            // Invalidate the print file and make sure no more codes are read from it
-                            using (await jobProcessor.LockAsync(cancellationToken))
-                            {
-                                jobProcessor.Cancel(true, cancelledWhileHeld);
+                                // Invalidate the print file and make sure no more codes are read from it
+                                jobProcessor.Cancel(true);
                             }
                         }
                     }
@@ -1430,14 +1405,38 @@ public class MCodeHandler(
                         }
                     }
                 }
-                goto case 0;
+                goto case 32;
 
             // Stop or Unconditional stop
             // Sleep or Conditional stop
-            // Select file and start SD print
-            // Simulate file
+            // Program End
             case 0:
             case 1:
+            case 2:
+                if (!code.IsFromFileChannel)
+                {
+                    // RRF has cancelled the job, so the job must follow even if the macro that sent the code is aborted right after it
+                    code.ResetCancellationToken();
+                    cancellationToken = code.CancellationToken;
+
+                    // A running job that was not paused here has been cancelled out of a feed hold, which RRF reports as a pause
+                    using (await jobProcessor.LockAsync(cancellationToken))
+                    {
+                        if (jobProcessor.IsJobRunning && !jobProcessor.IsCancelled)
+                        {
+                            jobProcessor.Cancel(true, true);
+                        }
+                    }
+                }
+
+                if (code.MajorNumber == 2)
+                {
+                    break;
+                }
+                goto case 32;
+
+            // Select file and start SD print
+            // Simulate file
             case 32:
             case 37:
                 using (await jobProcessor.LockAsync(cancellationToken))

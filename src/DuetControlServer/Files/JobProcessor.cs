@@ -963,7 +963,8 @@ public class JobProcessor : BackgroundService, IAsyncDiagnostics
     /// <param name="pauseReason">Reason why the print has been paused</param>
     public void Pause(long? filePosition, long? filePosition2, PrintPausedReason pauseReason)
     {
-        if (IsFileSelected)
+        // RRF reports a cancellation out of a feed hold as a pause, which can arrive after the job has been cancelled here
+        if (IsFileSelected && !IsCancelled)
         {
             _cancellationTokenSource.Cancel();
             _cancellationTokenSource.Dispose();
