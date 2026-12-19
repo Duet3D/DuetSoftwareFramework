@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using NUnit.Framework;
 using SystemTests.Scenarios.Codes.Probes;
+using static System.FormattableString;
 
 namespace SystemTests.Scenarios.Behaviour.Moves;
 
@@ -18,8 +19,11 @@ namespace SystemTests.Scenarios.Behaviour.Moves;
 [GCode("G0", "G1", "G2", "G3", "G28")]
 public class MappedAxisLetterTests : BenchFixture
 {
+    /// <summary>The machine positions of X, Y, Z and U that <see cref="Start"/> sets</summary>
+    private static readonly double[] StartPositions = [50.0, 10.0, 30.0, 40.0];
+
     /// <summary>Where every scenario starts, set before the tool is selected: X and U apart, and nothing at 0</summary>
-    private const string Start = "G92 X50 Y10 Z30 U40";
+    private static readonly string Start = Invariant($"G92 X{StartPositions[0]} Y{StartPositions[1]} Z{StartPositions[2]} U{StartPositions[Machines.UAxis]}");
 
     /// <summary>The steps U takes from where <see cref="Start"/> puts it to 30</summary>
     private const int StepsTo30 = -10 * (int)Machines.XyStepsPerMm;
@@ -38,7 +42,6 @@ public class MappedAxisLetterTests : BenchFixture
     [TestCase("Y3", "G1 U30 F6000", 'Y')]
     [TestCase("Z3", "G1 U30 F600", 'Z')]
     [TestCase("X0:3", "G1 U30 F6000", 'X')]
-    [TestCase("X3", "G53 G1 U30 F6000", 'X')]
     [TestCase("X3", "G1 X40 U30 F6000", 'X', Description = "named with the letter that controls it")]
     [TestCase("X3", "G1 Y20 U30 F6000", 'X', Description = "named with another axis")]
     [RrfDifference]
@@ -71,16 +74,19 @@ public class MappedAxisLetterTests : BenchFixture
     /// RRF accepts "G1 U" after G91 as it does after G90
     /// (<see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L2429-L2432">GCodes::DoStraightMove</see>), and moves U from
     /// its own user position. DSF refuses it, because the letter mapped onto the axis decides where it is
-    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29)
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1386">RepRapFirmware#1386</see>, DECISIONS.md 29).
+    /// G53 has no effect under G91, so the absolute G53 move's exemption (DECISIONS.md 33) does not apply
     /// </remarks>
-    [Test]
+    /// <param name="code">The relative move</param>
+    [TestCase("G1 U5 F6000")]
+    [TestCase("G53 G1 U5 F6000", Description = "G53 has no effect under G91")]
     [RrfDifference]
-    public async Task ARelativeMoveNamingAMappedAxisIsRefused()
+    public async Task ARelativeMoveNamingAMappedAxisIsRefused(string code)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, Start, Machines.ToolMapping("X3"));
         await bench.Host.ExecuteCodeAsync("G91");
 
-        await AssertRefusedAsync(bench, "G1 U5 F6000", mappedBy: 'X');
+        await AssertRefusedAsync(bench, code, mappedBy: 'X');
     }
 
     /// <summary>G1 H2 moves the motor of an axis by its own letter whatever the tool maps onto it, as parking a carriage does</summary>
@@ -146,6 +152,11 @@ public class MappedAxisLetterTests : BenchFixture
     /// <summary>Check that a code naming U is refused because of the tool's map, and that it moves and changes nothing</summary>
     private static async Task AssertRefusedAsync(Bench bench, string code, char mappedBy)
     {
+        // The model reports the start's machine positions some time after the step positions
+        for (int axis = 0; axis < StartPositions.Length; axis++)
+        {
+            await bench.WaitForMachinePositionAsync(axis, StartPositions[axis]);
+        }
         string[] before = await bench.Host.AxisStatesAsync();
 
         string reply = await bench.Host.ExecuteCodeAsync(code);

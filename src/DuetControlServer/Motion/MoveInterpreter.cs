@@ -114,12 +114,18 @@ internal sealed class MoveInterpreter(
         float unitScale = UnitScale(input);
         Tool? tool = currentTool();
 
+        // An absolute G53 move names machine axes and where they are to go, so neither the workplace offset nor any
+        // part of the tool transform, the tool's axis map included, applies to it (DECISIONS.md 32 and 33)
+        bool namesMachineAxes = moveType == MoveType.Normal && !input.AxesRelative
+                                && code.Flags.HasFlag(CodeFlags.EnforceAbsolutePosition);
+        Tool? mappingTool = namesMachineAxes ? null : tool;
+
         RawMove raw = new()
         {
             IsCoordinated = isCoordinated,
             InverseTimeMode = input.InverseTimeMode,
-            XAxes = ToolTransform.AxisBitmap(tool, model.Move, 'X'),
-            YAxes = ToolTransform.AxisBitmap(tool, model.Move, 'Y'),
+            XAxes = ToolTransform.AxisBitmap(mappingTool, model.Move, 'X'),
+            YAxes = ToolTransform.AxisBitmap(mappingTool, model.Move, 'Y'),
 
             // H selected what kind of move this is. H1, H3 and H4 stop on the endstops - that is
             // homing, measuring an axis' length, and probing - and H2 is an individual motor move
@@ -132,15 +138,12 @@ internal sealed class MoveInterpreter(
         // move after a resume that stopped part-way through a code - see MoveFractionToSkip
         float moveFraction = 1.0f - MoveFractionToSkipFor(code);
 
-        // G53 asks for machine coordinates on this line only, so neither the workplace offset nor
-        // (once tools exist) the tool offset applies to it
-        bool machineCoordinates = code.Flags.HasFlag(CodeFlags.EnforceAbsolutePosition);
         bool runningSystemMacro = code.Flags.HasFlag(CodeFlags.IsFromSystemMacro);
         uint axesMentioned = AxesMentioned(code, numAxes);
 
         if (moveType == MoveType.Normal)
         {
-            ToolTransform.RefuseMappedAxesNamed(tool, model.Move, axesMentioned);
+            ToolTransform.RefuseMappedAxesNamed(mappingTool, model.Move, axesMentioned);
 
             // The move starts where the last one left the axes, which is RepRapFirmware's ms.initialCoords
             // taken from ms.raw.coords. A transform that has changed since, such as M290 during a print,
@@ -172,11 +175,9 @@ internal sealed class MoveInterpreter(
                     // that is already part done has only the rest of it left to ask for
                     state.CurrentUserPosition[axis] += moveArg * moveFraction;
                 }
-                else if (machineCoordinates)
+                else if (namesMachineAxes)
                 {
-                    // g53 ignores tool offsets as well as workplace coordinates
-                    // TODO add the current tool offset / axisScaleFactor
-                    state.CurrentUserPosition[axis] = moveArg;
+                    raw.Coords[axis] = moveArg;
                 }
                 else if (runningSystemMacro)
                 {
@@ -310,10 +311,18 @@ internal sealed class MoveInterpreter(
             }
             else
             {
-                // TODO support coordinate rotation
+                if (namesMachineAxes)
+                {
+                    // TODO take the named axes out of the tool's Z hop once firmware retraction exists (DECISIONS.md 48)
+                    SyncInterpreterToNamedAxes(raw, axesMentioned, numAxes);
+                }
+                else
+                {
+                    // TODO support coordinate rotation
 
-                // Apply the tool offsets, babystepping, Z hop and axis scaling
-                ToolTransform.Apply(tool, model.Move, state, raw.Coords, numAxes, axesMentioned);
+                    // Apply the tool offsets, babystepping, Z hop and axis scaling
+                    ToolTransform.Apply(tool, model.Move, state, raw.Coords, numAxes, axesMentioned);
+                }
 
                 // TODO supoort keepout zones, keep if move enters keepout zone
                 // TODO collision checker for multiple motion systems
@@ -966,6 +975,33 @@ internal sealed class MoveInterpreter(
     {
         raw.Coords.AsSpan(0, numAxes).CopyTo(state.CurrentUserPosition);
         ToolTransform.Remove(currentTool(), model.Move, state.CurrentUserPosition, numAxes);
+    }
+
+    /// <summary>
+    /// Bring the interpreter's position into step with the machine coordinates a move gives the axes it names
+    /// </summary>
+    /// <param name="raw">The move, with the named axes' machine coordinates set</param>
+    /// <param name="namedAxes">The axes the move names, as a bitmap</param>
+    /// <param name="numAxes">Number of axes to consider</param>
+    /// <remarks>
+    /// Unlike <see cref="SyncInterpreterToTarget"/>, the other axes keep their user position, so a babystep they have
+    /// not moved by yet is still applied by the next ordinary move
+    /// </remarks>
+    private void SyncInterpreterToNamedAxes(RawMove raw, uint namedAxes, int numAxes)
+    {
+        Tool? tool = currentTool();
+        Span<float> user = stackalloc float[MotionLimits.MaxAxes];
+        raw.Coords.AsSpan(0, numAxes).CopyTo(user);
+        ToolTransform.Remove(tool, model.Move, user, numAxes);
+
+        uint followed = ToolTransform.AxesReadFrom(tool, model.Move, namedAxes);
+        for (int axis = 0; axis < numAxes; axis++)
+        {
+            if ((followed & (1u << axis)) != 0)
+            {
+                state.CurrentUserPosition[axis] = user[axis];
+            }
+        }
     }
 
     /// <summary>

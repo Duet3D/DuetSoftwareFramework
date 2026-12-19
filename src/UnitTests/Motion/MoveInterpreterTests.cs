@@ -285,6 +285,28 @@ public class MoveInterpreterTests
     }
 
     [Test]
+    public void G53CancelsTheToolOffset()
+    {
+        Tool tool = NewTool();
+        tool.Offsets.Add(22.13f);
+        tool.Offsets.Add(42.12f);
+        tool.Offsets.Add(-12.228f);
+        Machine machine = NewMachine(tool);
+
+        Code g53 = G("G1 X-11.2 Y136.8 Z5");
+        g53.Flags |= CodeFlags.EnforceAbsolutePosition;
+        RawMove raw = Build(machine, g53, NewInput(), isCoordinated: true, MoveType.Normal);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw.Coords[0], Is.EqualTo(-11.2f).Within(1e-4f));
+            Assert.That(raw.Coords[1], Is.EqualTo(136.8f).Within(1e-4f));
+            Assert.That(raw.Coords[2], Is.EqualTo(5.0f).Within(1e-4f));
+            Assert.That(machine.State.CurrentUserPosition[0], Is.EqualTo(10.93f).Within(1e-4f), "the user position is the machine position plus the offset");
+        });
+    }
+
+    [Test]
     public void InchesScaleALinearAxisButNotARotationalOne()
     {
         Machine machine = NewMachine();
@@ -1289,6 +1311,56 @@ public class MoveInterpreterTests
         machine.Builder.SetAxisPosition(3, 20.0f);
         machine.State.Coords[3] = 20.0f;
         return machine;
+    }
+
+    [Test]
+    public void G53LeavesAnAxisItDoesNotNameToItsPendingBabystep()
+    {
+        const float targetX = 10.0f, targetY = 20.0f, xBabystep = 0.3f, zBabystep = 0.5f;
+        Machine machine = NewMachine();
+        machine.Model.Move.Axes[0].Babystep = xBabystep;
+        machine.Model.Move.Axes[2].Babystep = zBabystep;
+
+        Code g53 = G(FormattableString.Invariant($"G1 X{targetX}"));
+        g53.Flags |= CodeFlags.EnforceAbsolutePosition;
+        RawMove raw = Build(machine, g53, NewInput(), isCoordinated: true, MoveType.Normal);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw.Coords[0], Is.EqualTo(targetX), "X reaches the machine position named");
+            Assert.That(raw.Coords[2], Is.Zero, "Z does not move by its babystep");
+            Assert.That(machine.State.CurrentUserPosition[0], Is.EqualTo(targetX - xBabystep).Within(1e-4f));
+            Assert.That(machine.State.CurrentUserPosition[2], Is.Zero);
+        });
+
+        machine.State.CommitCoords(raw);
+        RawMove next = Build(machine, G(FormattableString.Invariant($"G1 Y{targetY}")), NewInput(), isCoordinated: true, MoveType.Normal);
+        Assert.Multiple(() =>
+        {
+            Assert.That(next.Coords[0], Is.EqualTo(targetX).Within(1e-4f), "the next ordinary move leaves X where G53 put it");
+            Assert.That(next.Coords[2], Is.EqualTo(zBabystep).Within(1e-4f), "and applies Z's babystep");
+        });
+    }
+
+    [Test]
+    public void G53MeasuresAMoveOfOneDuplicatedCarriageByItsOwnLength()
+    {
+        // The tool's X map is averaged when a move is measured, which would halve the square of a move of X alone
+        const float targetX = 10.0f;
+        Machine machine = DuplicatingMachine();
+        float startU = machine.State.Coords[3];
+
+        Code g53 = G(FormattableString.Invariant($"G1 X{targetX}"));
+        g53.Flags |= CodeFlags.EnforceAbsolutePosition;
+        RawMove raw = Build(machine, g53, NewInput(), isCoordinated: true, MoveType.Normal);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(raw.Coords[0], Is.EqualTo(targetX));
+            Assert.That(raw.Coords[3], Is.EqualTo(startU), "U stays where it was");
+            Assert.That(raw.XAxes, Is.EqualTo(1u << 0), "only the axis lettered X counts as X");
+            Assert.That(raw.YAxes, Is.EqualTo(1u << 1));
+        });
     }
 
     /// <summary>Queue a generated move as the planner would, moving the builder on to its end</summary>
