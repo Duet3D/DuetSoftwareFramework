@@ -66,9 +66,8 @@ internal sealed class TCodeHandler(ToolManager toolManager, Motion.MovePlanner p
         {
             toolNumber = fromParameter;
         }
-        else if (code.HasParameter('R'))
+        else if (Motion.RestorePoint.TryReadNumber(code, out int restorePoint))
         {
-            uint restorePoint = code.GetUInt('R', max: Motion.RestorePoint.NumVisible - 1);
             using (planner.Lock())
             {
                 toolNumber = planner.State.RestorePoints[restorePoint].ToolNumber;

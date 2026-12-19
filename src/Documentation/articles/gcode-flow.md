@@ -206,11 +206,7 @@ flowchart TD
     ANS -- "no" --> FALLBACK["Post interception,<br/>sys/&lt;code&gt;.g,<br/>then unsupported"]
 ```
 
-- **G-codes** are interpreted here in full: `G0`/`G1` become planned moves through
-  [MoveInterpreter and MovePlanner](rrf-differences.md#5-interpreter-and-move-path), `G28` runs the
-  machine's homing macros, `G29`/`G30`/`G31` probe and build the height map, `G10`/`G53`/`G92` move
-  the coordinate systems around, `G4` dwells after the machine has stopped, and only waits for it to
-  stop on a channel that commanded motion of its own.
+- **G-codes** are interpreted here in full: `G0`/`G1` become planned moves through [MoveInterpreter and MovePlanner](rrf-differences.md#5-interpreter-and-move-path) (with `R<n>`, the axes they name are offsets from restore point n, in the coordinates it was saved in, and the axes they do not name stay where they are), `G28` runs the machine's homing macros, `G29`/`G30`/`G31` probe and build the height map, `G10`/`G53`/`G92` move the coordinate systems around, `G4` dwells after the machine has stopped, and only waits for it to stop on a channel that commanded motion of its own.
 - **T-codes**: `TCodeHandler` selects the tool the number, a `T` parameter (`T T1`, `T{expression}`) or a restore point (`T R1`) names, and `ToolManager` runs `tfree`/`tpre`/`tpost` around the change as RepRapFirmware does: restore point 2 and `previousTool` are recorded first, no tool is selected while `tpre` runs, the user position follows each change of tool without the machine moving, and a simulated job only changes the selection.
 - **M-codes**: `MCodeHandler` is the largest of the four, split across a file per subsystem
   (`MCodeHandler.Motion.cs`, `.Heat.cs`, `.Fans.cs`, `.Tools.cs`, `.Probes.cs`, `.Spindles.cs`,

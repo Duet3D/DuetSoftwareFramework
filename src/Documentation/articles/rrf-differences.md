@@ -188,6 +188,7 @@ DSF accepts one thing RepRapFirmware does not: `M584 X` with no driver releases 
 - A request from an expansion board for a firmware block past the end of the file gets one answer, `ErrBadOffset`. [M997ExpansionBoardTests.AnOffsetPastTheEndIsAFailedUpdate](../../SystemTests/Scenarios/Codes/Firmware/M997ExpansionBoardTests.cs)
 - `M111` refuses a `P` that names no module with the values `P` takes, as every parameter that selects one of a set is refused. RepRapFirmware replies that `P` is too high. [M111Tests.AnUnknownModuleIsRefused](../../SystemTests/Scenarios/Codes/General/M111Tests.cs)
 - `M567` with fewer ratios than the tool has drives is an error, as too many are. RepRapFirmware replies with a message at success severity. [M567Tests.M567WithTooFewRatiosChangesNothing](../../SystemTests/Scenarios/Codes/Tools/M567Tests.cs)
+- `G0` and `G1` refuse an `R` that names no visible restore point as `T R` and `M106 R` do: past the last one `R` is too high, and below 0 it is too low. RepRapFirmware replies "bad restore point number" to the first and "expected number after 'R'" to the second. [G0G1Tests.RThatNamesNoVisibleRestorePointIsRefused](../../SystemTests/Scenarios/Codes/Motion/G0G1Tests.cs)
 - `M567` refuses a negative mix ratio. RepRapFirmware takes it, which runs that drive backwards and can make an extruder-only move's feed rate zero or negative. [M567Tests.M567WithANegativeRatioIsRefused](../../SystemTests/Scenarios/Codes/Tools/M567Tests.cs)
 
 ### 6.2 Replies
