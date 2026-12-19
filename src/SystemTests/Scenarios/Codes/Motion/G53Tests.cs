@@ -300,7 +300,6 @@ public class G53Tests : BenchFixture
     /// </remarks>
     [Test]
     [RrfDifference]
-    [Category("KnownGap")]
     public async Task G53IgnoresTheBabystep()
     {
         const float targetX = 10.0f, targetZ = 5.0f;
@@ -316,6 +315,13 @@ public class G53Tests : BenchFixture
             Assert.That(await MachinePositionAsync(bench, 2, targetZ, ZStep), Is.EqualTo(targetZ).Within(ZStep), "move.axes[2].machinePosition");
             Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(targetX + ToolXOffset - XBabystep).Within(1e-3f), "move.axes[0].userPosition");
             Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(targetZ + ToolZOffset - ZBabystep).Within(1e-3f), "move.axes[2].userPosition");
+        });
+
+        await MoveAsync(bench, Invariant($"G1 X{targetX + ToolXOffset - XBabystep} Z{targetZ + ToolZOffset - ZBabystep}"));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 0, targetX, XyStep), Is.EqualTo(targetX).Within(XyStep), "G1 to X's user position does not move it");
+            Assert.That(await MachinePositionAsync(bench, 2, targetZ, ZStep), Is.EqualTo(targetZ).Within(ZStep), "nor Z");
         });
     }
 
@@ -451,7 +457,6 @@ public class G53Tests : BenchFixture
     [TestCase("X0:3", 'X', 0, MappedUserTarget - MappedXOffset, Description = "X driving X and U")]
     [TestCase("Z3", 'Z', 2, MappedMachineTarget, Description = "Z mapped onto U alone")]
     [RrfDifference]
-    [Category("KnownGap")]
     public async Task G53IgnoresTheToolsAxisMap(string map, char letter, int axis, double axisAfterMove)
     {
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool(map));
@@ -475,13 +480,13 @@ public class G53Tests : BenchFixture
 
     /// <summary>
     /// With X mapped onto U, G53 U names U itself and reaches its machine position, rather than being refused as a G1 U
-    /// is (DECISIONS.md 29 and 33)
+    /// is (DECISIONS.md 29 and 33). X's user position follows U, so the next ordinary move leaves U there
     /// </summary>
     /// <remarks>On the emulation bench, with "M563 P1 X3" and "G10 P1 X5 U7" selected, "G53 G1 U30" makes move.axes[3].machinePosition 30</remarks>
     [Test]
     public async Task G53UWithXMappedOntoUReachesTheMachinePosition()
     {
-        const float targetU = 30.0f;
+        const float targetU = 30.0f, targetY = 10.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool("X3"));
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
@@ -491,6 +496,14 @@ public class G53Tests : BenchFixture
         {
             Assert.That(await MachinePositionAsync(bench, Machines.UAxis, targetU), Is.EqualTo(targetU).Within(1e-3), "move.axes[3].machinePosition");
             Assert.That(await UserPositionAsync(bench, Machines.UAxis), Is.EqualTo(targetU + MappedUOffset).Within(1e-3f), "move.axes[3].userPosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(targetU + MappedUOffset).Within(1e-3f), "move.axes[0].userPosition, which the tool takes from U");
+        });
+
+        await MoveAsync(bench, Invariant($"G1 Y{targetY}"));
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 1, targetY), Is.EqualTo(targetY).Within(1e-3), "G1 moves Y");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, targetU), Is.EqualTo(targetU).Within(1e-3), "and leaves U where G53 put it");
         });
     }
 }

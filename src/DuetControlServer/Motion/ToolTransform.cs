@@ -216,6 +216,35 @@ internal static class ToolTransform
     }
 
     /// <summary>
+    /// The axes whose user coordinates depend on the machine coordinates of the given axes
+    /// </summary>
+    /// <param name="tool">The selected tool, or null if none is</param>
+    /// <param name="move">The move model</param>
+    /// <param name="machineAxes">Axes whose machine coordinates changed, as a bitmap</param>
+    /// <returns>The axes <see cref="Remove"/> gives a coordinate taken from any of them, as a bitmap</returns>
+    /// <remarks>
+    /// X, Y and Z take theirs from the axes of the tool's map for that letter, or from themselves where the map is empty
+    /// </remarks>
+    public static uint AxesReadFrom(Tool? tool, Move move, uint machineAxes)
+    {
+        uint read = 0;
+        for (int axis = 0; axis < move.Axes.Count && axis < MotionLimits.MaxAxes; axis++)
+        {
+            char letter = move.Axes[axis].Letter;
+            uint sources = MapLetters.Contains(letter) ? AxisBitmap(tool, move, letter) : 0;
+            if (sources == 0)
+            {
+                sources = 1u << axis;
+            }
+            if ((sources & machineAxes) != 0)
+            {
+                read |= 1u << axis;
+            }
+        }
+        return read;
+    }
+
+    /// <summary>
     /// Bitmap of the axes a letter drives
     /// </summary>
     /// <param name="tool">The selected tool, or null if none is</param>

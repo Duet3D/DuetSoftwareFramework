@@ -279,6 +279,33 @@ public class ToolTransformTests
         });
     }
 
+    [TestCase(new[] { 3 }, 0, new int[0], Description = "X mapped onto U alone: X's motor decides no user coordinate")]
+    [TestCase(new[] { 3 }, 3, new[] { 0, 3 }, Description = "and U's motor decides X's as well as its own")]
+    [TestCase(new[] { 0, 3 }, 0, new[] { 0 }, Description = "X driving X and U")]
+    [TestCase(new[] { 0, 3 }, 3, new[] { 0, 3 })]
+    [TestCase(new[] { 0, 3 }, 1, new[] { 1 }, Description = "Y, which the tool does not map")]
+    [TestCase(new int[0], 0, new[] { 0 }, Description = "an empty X map")]
+    public void AUserCoordinateIsReadFromTheAxesOfItsLettersMap(int[] xMap, int machineAxis, int[] readAxes)
+    {
+        Move move = NewMove(4);
+        Tool tool = NewTool();
+        tool.Axes.Add([.. xMap]);
+
+        uint expected = 0;
+        foreach (int axis in readAxes)
+        {
+            expected |= 1u << axis;
+        }
+        Assert.That(ToolTransform.AxesReadFrom(tool, move, 1u << machineAxis), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void WithNoToolEachUserCoordinateIsReadFromItsOwnAxis()
+    {
+        const uint axes = (1u << 0) | (1u << 3);
+        Assert.That(ToolTransform.AxesReadFrom(null, NewMove(4), axes), Is.EqualTo(axes));
+    }
+
     [TestCase(0, 'X')]
     [TestCase(1, 'Y')]
     [TestCase(2, 'Z')]

@@ -204,8 +204,9 @@ internal sealed class RawMove
     /// <remarks>
     /// <para>
     /// RepRapFirmware's <c>Tool::GetXAxes(movementTool)</c>: the selected tool's X map for a G0 or G1,
-    /// and the axis lettered X for a move DSF generates itself, which has no movement tool. It decides
-    /// whether the move is XY movement and how its length is measured.
+    /// and the axis lettered X for an absolute G53 move, which ignores the map, and for a move DSF
+    /// generates itself, which has no movement tool. It decides whether the move is XY movement and how
+    /// its length is measured.
     /// </para>
     /// <para>
     /// Set wherever a move is built, from <see cref="ToolTransform.AxisBitmap"/>: there is no default,
