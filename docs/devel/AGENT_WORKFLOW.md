@@ -134,10 +134,10 @@ A change too big to review as one PR is split into a stack: a chain of branches,
 Pull requests into this repository are opened as drafts without approval, and marked ready once the contributor approves them, as [Pull requests](#pull-requests) describes. Anything else an agent submits to a shared service is published: a pull request into any other repository, an issue, or a comment or review on a pull request or issue, in this repository or any other. Before submitting it:
 
 1. Write the whole text as it will be published: the repository, the title and the body, including any report or log it attaches.
-2. Show it to the maintainer and have it approved, giving the path of the text file.
+2. Show it to the maintainer and have it approved, giving a link to the text file.
 3. Submit exactly the approved text. Any change to it, however small, is approved again first.
 
-When working without the maintainer, write the text to a file, give its path in your report and submit nothing until it is approved.
+When working without the maintainer, write the text to a file, link it in your report and submit nothing until it is approved.
 
 ## Questions to the maintainer
 
@@ -163,5 +163,6 @@ When working without the maintainer, write the text to a file, give its path in 
 ## Rules
 
 - **Test helpers** are imported only by tests and other test helpers, so they never reach shipped code.
+- **Files are shared as links.** A report or message that points the reader at a file gives a Markdown link to it (`[rrf-issue.md](/abs/path/rrf-issue.md)`, or a path relative to the repository for a file in it), never the bare path, so it opens with a click. This includes files outside the repository, such as drafts in a scratch folder.
 - **Markdown is never hard-wrapped.** Each paragraph, list item and table cell is one line; only real structure (blank lines, list items, headings, code blocks) gets line breaks. Code comments keep their normal wrapping. Code that writes Markdown writes it unwrapped too.
 - **Scripts are strictly typed Python, never shell scripts** (Makefile recipes and one-line hooks aren't scripts; compiled test helpers may stay in their own language): clean under pyright in strict mode, as `pyrightconfig.json` configures it and CI runs it.
