@@ -68,17 +68,18 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53ReachesTheMachinePositionWithAToolSelected()
     {
+        const float targetX = -11.2f, targetY = 136.8f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), PrinterLimits, Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        Assert.That(await MoveAsync(bench, "G53 G1 X-11.2 Y136.8 F6000"), Reply.IsEmpty, "G53 G1 X-11.2 Y136.8 is inside the limits");
+        Assert.That(await MoveAsync(bench, Invariant($"G53 G1 X{targetX} Y{targetY} F6000")), Reply.IsEmpty, "the machine position is inside the limits");
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 0, -11.2), Is.EqualTo(-11.2).Within(1e-3), "move.axes[0].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 1, 136.8), Is.EqualTo(136.8).Within(1e-3), "move.axes[1].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(-11.2f + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
-            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(136.8f + ToolYOffset).Within(1e-3f), "move.axes[1].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, targetX), Is.EqualTo(targetX).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 1, targetY), Is.EqualTo(targetY).Within(1e-3), "move.axes[1].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(targetX + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(targetY + ToolYOffset).Within(1e-3f), "move.axes[1].userPosition");
         });
     }
 
@@ -90,10 +91,11 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task WithoutG53TheToolOffsetApplies()
     {
+        const float targetX = -11.2f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), PrinterLimits, Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        Assert.That(await MoveAsync(bench, "G1 X-11.2 F6000"), Reply.IsError(), "machine X -33.33 is below the limit");
+        Assert.That(await MoveAsync(bench, Invariant($"G1 X{targetX} F6000")), Reply.IsError(), Invariant($"machine X {targetX - ToolXOffset} is below the limit"));
         Assert.That(await MachinePositionAsync(bench, 0, 0.0), Is.EqualTo(0.0).Within(1e-3), "move.axes[0].machinePosition is unchanged");
     }
 
@@ -106,22 +108,23 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53LastsForItsLineOnly()
     {
+        const float machineY = 196.8f, userY = 100.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        await MoveAsync(bench, "G53 G1 Y196.8 F6000");
+        await MoveAsync(bench, Invariant($"G53 G1 Y{machineY} F6000"));
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 1, 196.8), Is.EqualTo(196.8).Within(1e-3), "G53 G1 Y196.8 reaches machine Y196.8");
-            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(196.8f + ToolYOffset).Within(1e-3f), "move.axes[1].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 1, machineY), Is.EqualTo(machineY).Within(1e-3), "G53 reaches the machine position");
+            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(machineY + ToolYOffset).Within(1e-3f), "move.axes[1].userPosition");
         });
 
-        await MoveAsync(bench, "G1 Y100");
+        await MoveAsync(bench, Invariant($"G1 Y{userY}"));
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 1, 100.0 - ToolYOffset, XyStep), Is.EqualTo(100.0 - ToolYOffset).Within(XyStep),
-                        "G1 Y100 on the next line applies the offset");
-            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(100.0f).Within(1e-3f), "move.axes[1].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 1, userY - ToolYOffset, XyStep), Is.EqualTo(userY - ToolYOffset).Within(XyStep),
+                        "G1 on the next line applies the offset");
+            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(userY).Within(1e-3f), "move.axes[1].userPosition");
         });
     }
 
@@ -130,15 +133,16 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53CoversEveryCodeOnItsLine()
     {
+        const float firstX = 0.0f, secondX = 5.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        await MoveAsync(bench, "G53 G1 X0 F6000 G1 X5");
+        await MoveAsync(bench, Invariant($"G53 G1 X{firstX} F6000 G1 X{secondX}"));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 0, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[0].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(5.0f + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, secondX), Is.EqualTo(secondX).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(secondX + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
         });
     }
 
@@ -147,15 +151,16 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53OnAnAxisWithoutAToolOffset()
     {
+        const float targetU = 10.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, OffsetTool(), Machines.Xyzu.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        await MoveAsync(bench, "G53 G1 U10 F6000");
+        await MoveAsync(bench, Invariant($"G53 G1 U{targetU} F6000"));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 3, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[3].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 3), Is.EqualTo(10.0f).Within(1e-3f), "move.axes[3].userPosition");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, targetU), Is.EqualTo(targetU).Within(1e-3), "move.axes[3].machinePosition");
+            Assert.That(await UserPositionAsync(bench, Machines.UAxis), Is.EqualTo(targetU).Within(1e-3f), "move.axes[3].userPosition");
         });
     }
 
@@ -164,15 +169,16 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53CancelsTheToolsZOffset()
     {
+        const float targetZ = 5.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        await MoveAsync(bench, "G53 G1 Z5 F600");
+        await MoveAsync(bench, Invariant($"G53 G1 Z{targetZ} F600"));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[2].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, targetZ), Is.EqualTo(targetZ).Within(1e-3), "move.axes[2].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(targetZ + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
         });
     }
 
@@ -184,16 +190,17 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53IgnoresTheWorkplaceOffsetWithNoTool()
     {
+        const float targetX = 10.0f, targetY = 10.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, Workplace, Machines.Xyz.Homed);
 
-        await MoveAsync(bench, "G53 G1 X10 Y10 F6000");
+        await MoveAsync(bench, Invariant($"G53 G1 X{targetX} Y{targetY} F6000"));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[0].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 1, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[1].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f - WorkplaceXOffset).Within(1e-3f), "move.axes[0].userPosition");
-            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(10.0f - WorkplaceYOffset).Within(1e-3f), "move.axes[1].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, targetX), Is.EqualTo(targetX).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 1, targetY), Is.EqualTo(targetY).Within(1e-3), "move.axes[1].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(targetX - WorkplaceXOffset).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(targetY - WorkplaceYOffset).Within(1e-3f), "move.axes[1].userPosition");
         });
     }
 
@@ -206,20 +213,21 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53IgnoresTheWorkplaceAndToolOffsetsTogether()
     {
+        const float targetX = 10.0f, targetY = 10.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), Workplace, Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        await MoveAsync(bench, "G53 G1 X10 Y10 F6000");
+        await MoveAsync(bench, Invariant($"G53 G1 X{targetX} Y{targetY} F6000"));
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[0].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 1, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[1].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f + ToolXOffset - WorkplaceXOffset).Within(1e-3f), "move.axes[0].userPosition");
-            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(10.0f + ToolYOffset - WorkplaceYOffset).Within(1e-3f), "move.axes[1].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, targetX), Is.EqualTo(targetX).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 1, targetY), Is.EqualTo(targetY).Within(1e-3), "move.axes[1].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(targetX + ToolXOffset - WorkplaceXOffset).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(targetY + ToolYOffset - WorkplaceYOffset).Within(1e-3f), "move.axes[1].userPosition");
         });
 
-        await MoveAsync(bench, "G1 X10 Y10");
-        double machineX = 10.0 + WorkplaceXOffset - ToolXOffset, machineY = 10.0 + WorkplaceYOffset - ToolYOffset;
+        await MoveAsync(bench, Invariant($"G1 X{targetX} Y{targetY}"));
+        double machineX = targetX + WorkplaceXOffset - ToolXOffset, machineY = targetY + WorkplaceYOffset - ToolYOffset;
         Assert.Multiple(async () =>
         {
             Assert.That(await MachinePositionAsync(bench, 0, machineX, XyStep), Is.EqualTo(machineX).Within(XyStep), "move.axes[0].machinePosition");
@@ -235,17 +243,18 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task UnderG91G53HasNoEffect()
     {
+        const float startX = 5.0f, distance = 5.0f, endX = startX + distance;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
-        await MoveAsync(bench, "G53 G1 X5 F6000");
+        await MoveAsync(bench, Invariant($"G53 G1 X{startX} F6000"));
 
         await bench.Host.ExecuteCodeAsync("G91");
-        await MoveAsync(bench, "G53 G1 X5");
+        await MoveAsync(bench, Invariant($"G53 G1 X{distance}"));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3), "move.axes[0].machinePosition moves on by 5");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, endX), Is.EqualTo(endX).Within(1e-3), "move.axes[0].machinePosition moves on by the distance");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(endX + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
         });
     }
 
@@ -258,18 +267,19 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53InAToolChangeMacro()
     {
+        const float targetX = 50.0f, targetY = 60.0f;
         await using Bench bench = await Bench.With(Machines.Xyz, OffsetTool(), Machines.Xyz.Homed)
-                                             .WithSd(sd => sd.WriteSys("tpost0.g", "G53 G1 X50 Y60 F6000\nM400\n"))
+                                             .WithSd(sd => sd.WriteSys("tpost0.g", Invariant($"G53 G1 X{targetX} Y{targetY} F6000\nM400\n")))
                                              .StartAsync();
 
         Assert.That(await MoveAsync(bench, "T0"), Reply.IsEmpty, "T0 runs tpost0.g");
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 0, 50.0), Is.EqualTo(50.0).Within(1e-3), "move.axes[0].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 1, 60.0), Is.EqualTo(60.0).Within(1e-3), "move.axes[1].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(50.0f + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
-            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(60.0f + ToolYOffset).Within(1e-3f), "move.axes[1].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, targetX), Is.EqualTo(targetX).Within(1e-3), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 1, targetY), Is.EqualTo(targetY).Within(1e-3), "move.axes[1].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(targetX + ToolXOffset).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await UserPositionAsync(bench, 1), Is.EqualTo(targetY + ToolYOffset).Within(1e-3f), "move.axes[1].userPosition");
         });
     }
 
@@ -293,18 +303,19 @@ public class G53Tests : BenchFixture
     [Category("KnownGap")]
     public async Task G53IgnoresTheBabystep()
     {
+        const float targetX = 10.0f, targetZ = 5.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyz, OffsetTool(), Machines.Xyz.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
         await MoveAsync(bench, Invariant($"M290 X{XBabystep} Z{ZBabystep}"));
 
-        await MoveAsync(bench, "G53 G1 X10 Z5 F600");
+        await MoveAsync(bench, Invariant($"G53 G1 X{targetX} Z{targetZ} F600"));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 0, 10.0, XyStep), Is.EqualTo(10.0).Within(XyStep), "move.axes[0].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 2, 5.0, ZStep), Is.EqualTo(5.0).Within(ZStep), "move.axes[2].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(10.0f + ToolXOffset - XBabystep).Within(1e-3f), "move.axes[0].userPosition");
-            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset - ZBabystep).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 0, targetX, XyStep), Is.EqualTo(targetX).Within(XyStep), "move.axes[0].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 2, targetZ, ZStep), Is.EqualTo(targetZ).Within(ZStep), "move.axes[2].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 0), Is.EqualTo(targetX + ToolXOffset - XBabystep).Within(1e-3f), "move.axes[0].userPosition");
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(targetZ + ToolZOffset - ZBabystep).Within(1e-3f), "move.axes[2].userPosition");
         });
     }
 
@@ -332,25 +343,26 @@ public class G53Tests : BenchFixture
     [Category("KnownGap")]
     public async Task G53IgnoresTheZHopAndTakesItOff()
     {
+        const float targetZ = 5.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyze, OffsetTool(" D0"), Retraction, Machines.Xyze.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
-        await MoveAsync(bench, "G53 G1 Z5 F600");
+        await MoveAsync(bench, Invariant($"G53 G1 Z{targetZ} F600"));
         await MoveAsync(bench, "G10");
-        Assert.That(await MachinePositionAsync(bench, 2, 5.0 + ZHop), Is.EqualTo(5.0 + ZHop).Within(1e-3), "G10 lifts Z by the hop");
+        Assert.That(await MachinePositionAsync(bench, 2, targetZ + ZHop), Is.EqualTo(targetZ + ZHop).Within(1e-3), "G10 lifts Z by the hop");
 
-        await MoveAsync(bench, "G53 G1 Z5");
+        await MoveAsync(bench, Invariant($"G53 G1 Z{targetZ}"));
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[2].machinePosition");
-            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, targetZ), Is.EqualTo(targetZ).Within(1e-3), "move.axes[2].machinePosition");
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(targetZ + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
             Assert.That(await IsRetractedAsync(bench), Is.True, "the filament stays retracted");
         });
 
         await MoveAsync(bench, "G11");
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-3), "G11 does not lower Z again");
-            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(5.0f + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
+            Assert.That(await MachinePositionAsync(bench, 2, targetZ), Is.EqualTo(targetZ).Within(1e-3), "G11 does not lower Z again");
+            Assert.That(await UserPositionAsync(bench, 2), Is.EqualTo(targetZ + ToolZOffset).Within(1e-3f), "move.axes[2].userPosition");
             Assert.That(await IsRetractedAsync(bench), Is.False, "tools[0].isRetracted");
         });
     }
@@ -380,35 +392,39 @@ public class G53Tests : BenchFixture
     [Category("KnownGap")]
     public async Task G53TakesTheZHopOffOnlyTheAxesItNames()
     {
+        const float startZ = 10.0f, startU = 10.0f, targetU = 5.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, XyzuExtruder, Invariant($"M563 P0 S\"hop\" D0 Z2:{Machines.UAxis}"),
                                                          Retraction, Machines.Xyzu.Homed);
         await bench.Host.ExecuteCodeAsync("T0 P0");
-        await MoveAsync(bench, "G53 G1 Z10 U10 F600");
+        await MoveAsync(bench, Invariant($"G53 G1 Z{startZ} U{startU} F600"));
         await MoveAsync(bench, "G10");
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 2, 10.0 + ZHop), Is.EqualTo(10.0 + ZHop).Within(1e-3), "G10 lifts Z by the hop");
-            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 10.0 + ZHop), Is.EqualTo(10.0 + ZHop).Within(1e-3), "and U, which the tool's Z map includes");
+            Assert.That(await MachinePositionAsync(bench, 2, startZ + ZHop), Is.EqualTo(startZ + ZHop).Within(1e-3), "G10 lifts Z by the hop");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, startU + ZHop), Is.EqualTo(startU + ZHop).Within(1e-3), "and U, which the tool's Z map includes");
         });
 
-        await MoveAsync(bench, "G53 G1 U5");
+        await MoveAsync(bench, Invariant($"G53 G1 U{targetU}"));
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 5.0), Is.EqualTo(5.0).Within(1e-3), "move.axes[3].machinePosition");
-            Assert.That(await MachinePositionAsync(bench, 2, 10.0 + ZHop), Is.EqualTo(10.0 + ZHop).Within(1e-3), "Z stays lifted");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, targetU), Is.EqualTo(targetU).Within(1e-3), "move.axes[3].machinePosition");
+            Assert.That(await MachinePositionAsync(bench, 2, startZ + ZHop), Is.EqualTo(startZ + ZHop).Within(1e-3), "Z stays lifted");
         });
 
         await MoveAsync(bench, "G11");
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, 2, 10.0), Is.EqualTo(10.0).Within(1e-3), "G11 lowers Z");
-            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 5.0), Is.EqualTo(5.0).Within(1e-3), "and leaves U where G53 put it");
+            Assert.That(await MachinePositionAsync(bench, 2, startZ), Is.EqualTo(startZ).Within(1e-3), "G11 lowers Z");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, targetU), Is.EqualTo(targetU).Within(1e-3), "and leaves U where G53 put it");
             Assert.That(await IsRetractedAsync(bench), Is.False, "tools[0].isRetracted");
         });
     }
 
     /// <summary>The X and U offsets of the tools that map a letter onto U, mm (G10)</summary>
     private const float MappedXOffset = 5.0f, MappedUOffset = 7.0f;
+
+    /// <summary>Where <see cref="G53IgnoresTheToolsAxisMap"/> sends the letter with G53 and then with an ordinary move, mm</summary>
+    private const float MappedMachineTarget = 20.0f, MappedUserTarget = 10.0f;
 
     /// <summary>Tool 0 with the given axis map and offsets in X and U, not selected</summary>
     /// <param name="map">The map, as M563 takes it, such as "X3"</param>
@@ -422,7 +438,7 @@ public class G53Tests : BenchFixture
     /// <param name="map">The tool's map</param>
     /// <param name="letter">The letter G53 names</param>
     /// <param name="axis">The index of the axis carrying <paramref name="letter"/></param>
-    /// <param name="axisAfterMove">Where that axis is once an ordinary move sends the letter to 10</param>
+    /// <param name="axisAfterMove">Where that axis is once an ordinary move sends the letter to <see cref="MappedUserTarget"/></param>
     /// <remarks>
     /// RRF GCodes::DoStraightMove adds the named letter's tool offset, and
     /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L4994-L5029">ToolOffsetTransform</see>
@@ -431,9 +447,9 @@ public class G53Tests : BenchFixture
     /// X to 20 and U to 18. DSF moves only the axis lettered X, because G53 names a machine axis and a tool change macro
     /// on an IDEX machine has to be able to park each carriage by its own letter (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1388">RepRapFirmware#1388</see>, DECISIONS.md 33)
     /// </remarks>
-    [TestCase("X3", 'X', 0, 20.0, Description = "X mapped onto U alone")]
-    [TestCase("X0:3", 'X', 0, 10.0 - MappedXOffset, Description = "X driving X and U")]
-    [TestCase("Z3", 'Z', 2, 20.0, Description = "Z mapped onto U alone")]
+    [TestCase("X3", 'X', 0, MappedMachineTarget, Description = "X mapped onto U alone")]
+    [TestCase("X0:3", 'X', 0, MappedUserTarget - MappedXOffset, Description = "X driving X and U")]
+    [TestCase("Z3", 'Z', 2, MappedMachineTarget, Description = "Z mapped onto U alone")]
     [RrfDifference]
     [Category("KnownGap")]
     public async Task G53IgnoresTheToolsAxisMap(string map, char letter, int axis, double axisAfterMove)
@@ -441,18 +457,18 @@ public class G53Tests : BenchFixture
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool(map));
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        await MoveAsync(bench, Invariant($"G53 G1 {letter}20 F600"));
+        await MoveAsync(bench, Invariant($"G53 G1 {letter}{MappedMachineTarget} F600"));
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, axis, 20.0), Is.EqualTo(20.0).Within(1e-3), $"G53 moves the axis lettered {letter}");
+            Assert.That(await MachinePositionAsync(bench, axis, MappedMachineTarget), Is.EqualTo(MappedMachineTarget).Within(1e-3), $"G53 moves the axis lettered {letter}");
             Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 0.0), Is.EqualTo(0.0).Within(1e-3), "and leaves U alone");
         });
 
-        await MoveAsync(bench, Invariant($"G1 {letter}10"));
-        double machineU = 10.0 - MappedUOffset;
+        await MoveAsync(bench, Invariant($"G1 {letter}{MappedUserTarget}"));
+        double machineU = MappedUserTarget - MappedUOffset;
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, machineU), Is.EqualTo(machineU).Within(1e-3), $"G1 {letter}10 moves U through the map");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, machineU), Is.EqualTo(machineU).Within(1e-3), $"G1 {letter} moves U through the map");
             Assert.That(await MachinePositionAsync(bench, axis, axisAfterMove), Is.EqualTo(axisAfterMove).Within(1e-3), $"move.axes[{axis}].machinePosition");
         });
     }
@@ -465,15 +481,16 @@ public class G53Tests : BenchFixture
     [Test]
     public async Task G53UWithXMappedOntoUReachesTheMachinePosition()
     {
+        const float targetU = 30.0f;
         await using Bench bench = await Bench.StartAsync(Machines.Xyzu, MappedTool("X3"));
         await bench.Host.ExecuteCodeAsync("T0 P0");
 
-        await MoveAsync(bench, "G53 G1 U30 F6000");
+        await MoveAsync(bench, Invariant($"G53 G1 U{targetU} F6000"));
 
         Assert.Multiple(async () =>
         {
-            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, 30.0), Is.EqualTo(30.0).Within(1e-3), "move.axes[3].machinePosition");
-            Assert.That(await UserPositionAsync(bench, Machines.UAxis), Is.EqualTo(30.0f + MappedUOffset).Within(1e-3f), "move.axes[3].userPosition");
+            Assert.That(await MachinePositionAsync(bench, Machines.UAxis, targetU), Is.EqualTo(targetU).Within(1e-3), "move.axes[3].machinePosition");
+            Assert.That(await UserPositionAsync(bench, Machines.UAxis), Is.EqualTo(targetU + MappedUOffset).Within(1e-3f), "move.axes[3].userPosition");
         });
     }
 }
