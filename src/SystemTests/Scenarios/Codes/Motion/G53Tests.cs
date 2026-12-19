@@ -286,7 +286,7 @@ public class G53Tests : BenchFixture
     /// <see href="https://github.com/Duet3D/RepRapFirmware/blob/25ec27aec3420b730b2f558aa0564a40247503d2/src/GCodes/GCodes.cpp#L5015-L5019">ToolOffsetTransform</see>
     /// adds every axis' babystep; on the emulation bench, with "M290 X0.3 Z0.5", "G53 G1 X10 Z5" makes
     /// move.axes[0].machinePosition 10.3 and move.axes[2].machinePosition 5.5. DSF reaches the machine position named,
-    /// because G53 says where the machine is to go and a babystep is an adjustment of user coordinates (DECISIONS.md 32)
+    /// because G53 says where the machine is to go and a babystep is an adjustment of user coordinates (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1389">RepRapFirmware#1389</see>, DECISIONS.md 32)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -325,7 +325,7 @@ public class G53Tests : BenchFixture
     /// RRF GCodes::DoStraightMove cancels only the tool offset, and ToolOffsetTransform adds Tool::GetActualZHop to every
     /// axis of the tool's Z map; on the emulation bench, with tool 0's Z offset -12.228 and "M207 S1 F600 Z2", after G10
     /// "G53 G1 Z5" leaves move.axes[2].machinePosition 7, and G11 brings it down to 5. DSF reaches the machine position
-    /// named, and since Z is then no longer lifted, G11 has no hop to undo on it (DECISIONS.md 32 and 48)
+    /// named, and since Z is then no longer lifted, G11 has no hop to undo on it (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1389">RepRapFirmware#1389</see>, DECISIONS.md 32 and 48)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -373,7 +373,7 @@ public class G53Tests : BenchFixture
     /// and ToolOffsetTransform adds it to each of them; on the emulation bench, with "M563 P0 D0 Z2:3" and "M207 S1 F600
     /// Z2", Z and U at 10, G10 lifts both to 12, "G53 G1 U5" sends U to 7, and G11 brings Z to 10 and U to 5. DSF sends U
     /// to 5 and leaves it there, because G53 ignores the hop and an axis G53 has moved is no longer lifted
-    /// (DECISIONS.md 32 and 48)
+    /// (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1389">RepRapFirmware#1389</see>, DECISIONS.md 32 and 48)
     /// </remarks>
     [Test]
     [RrfDifference]
@@ -429,7 +429,7 @@ public class G53Tests : BenchFixture
     /// gives every axis of the letter's map that coordinate less its own offset; on the emulation bench, with "M563 P0
     /// X3" and "G10 P0 X5 U7" selected, "G53 G1 X20" sends U to 18 and leaves X alone, and with "M563 P1 X0:3" it sends
     /// X to 20 and U to 18. DSF moves only the axis lettered X, because G53 names a machine axis and a tool change macro
-    /// on an IDEX machine has to be able to park each carriage by its own letter (DECISIONS.md 33)
+    /// on an IDEX machine has to be able to park each carriage by its own letter (<see href="https://github.com/Duet3D/RepRapFirmware/issues/1388">RepRapFirmware#1388</see>, DECISIONS.md 33)
     /// </remarks>
     [TestCase("X3", 'X', 0, 20.0, Description = "X mapped onto U alone")]
     [TestCase("X0:3", 'X', 0, 10.0 - MappedXOffset, Description = "X driving X and U")]
