@@ -9,6 +9,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Text.Json;
@@ -78,6 +79,33 @@ public sealed class ModelObserver(IOptionsMonitor<Settings> settings, ILogger<Mo
     }
 
     /// <summary>
+    /// Rebuild the lookup table of third-party HTTP endpoints
+    /// </summary>
+    /// <param name="endpoints">HTTP endpoints from the object model</param>
+    private void RegisterEndpoints(StaticModelCollection<HttpEndpoint> endpoints)
+    {
+        lock (modelProvider.Endpoints)
+        {
+            HashSet<string> droppedPaths = [.. modelProvider.Endpoints.Keys];
+            modelProvider.Endpoints.Clear();
+            foreach (HttpEndpoint ep in endpoints)
+            {
+                string fullPath = (ep.Namespace == HttpEndpoint.RepRapFirmwareNamespace) ? $"{ep.EndpointType}/rr_{ep.Path}" : $"{ep.EndpointType}/machine/{ep.Namespace}/{ep.Path}";
+                modelProvider.Endpoints[fullPath] = ep;
+                if (!droppedPaths.Remove(fullPath))
+                {
+                    logger.LogInformation("Registered HTTP endpoint {endpoint}", fullPath);
+                }
+            }
+
+            foreach (string fullPath in droppedPaths)
+            {
+                logger.LogInformation("Unregistered HTTP endpoint {endpoint}", fullPath);
+            }
+        }
+    }
+
+    /// <summary>
     /// Synchronize all registered endpoints and user sessions
     /// </summary>
     protected override async Task ExecuteAsync(CancellationToken cancellationToken)
@@ -112,16 +140,7 @@ public sealed class ModelObserver(IOptionsMonitor<Settings> settings, ILogger<Mo
                     }
 
                     // Initialize HTTP endpoints
-                    lock (modelProvider.Endpoints)
-                    {
-                        modelProvider.Endpoints.Clear();
-                        foreach (HttpEndpoint ep in model.SBC!.DSF.HttpEndpoints)
-                        {
-                            string fullPath = (ep.Namespace == HttpEndpoint.RepRapFirmwareNamespace) ? $"{ep.EndpointType}/rr_{ep.Path}" : $"{ep.EndpointType}/machine/{ep.Namespace}/{ep.Path}";
-                            modelProvider.Endpoints[fullPath] = ep;
-                            logger.LogInformation("Registered HTTP endpoint {endpoint}", fullPath);
-                        }
-                    }
+                    RegisterEndpoints(model.SBC!.DSF.HttpEndpoints);
 
                     // Keep track of the web directory
                     _commandConnection = commandConnection;
@@ -166,20 +185,9 @@ public sealed class ModelObserver(IOptionsMonitor<Settings> settings, ILogger<Mo
                         }
 
                         // Check if the HTTP sessions have changed and rebuild them on demand
-                        if (jsonPatch.RootElement.TryGetProperty("sbc", out _))
+                        if (jsonPatch.RootElement.TryGetProperty("sbc", out JsonElement sbcElement) && sbcElement.TryGetProperty("dsf", out JsonElement dsfElement) && dsfElement.TryGetProperty("httpEndpoints", out _))
                         {
-                            logger.LogInformation("New number of custom HTTP endpoints: {numEndpoints}", model.SBC!.DSF.HttpEndpoints.Count);
-
-                            lock (modelProvider.Endpoints)
-                            {
-                                modelProvider.Endpoints.Clear();
-                                foreach (HttpEndpoint ep in model.SBC!.DSF.HttpEndpoints)
-                                {
-                                    string fullPath = $"{ep.EndpointType}/machine/{ep.Namespace}/{ep.Path}";
-                                    modelProvider.Endpoints[fullPath] = ep;
-                                    logger.LogInformation("Registered HTTP {endpoint} endpoint via /machine/{namespace}/{path}", ep.EndpointType, ep.Namespace, ep.Path);
-                                }
-                            }
+                            RegisterEndpoints(model.SBC!.DSF.HttpEndpoints);
                         }
                     }
                     while (!cancellationToken.IsCancellationRequested);

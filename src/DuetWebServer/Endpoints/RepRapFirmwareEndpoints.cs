@@ -90,7 +90,7 @@ public class RepRapFirmwareEndpoints
 
                 // See RepRapFirmware/src/Platform/Platform.cpp -> Platform::GetBoardString()
                 ObjectModel model = await connection.GetObjectModelAsync();
-                string boardString = model.Boards.First(board => board.CanAddress is null or 0)?.ShortName switch
+                string boardString = model.Boards.FirstOrDefault(board => board.CanAddress is null or 0)?.ShortName switch
                 {
                     "Mini5plus" => "duet5lcunknown",
                     "MB6HC" => "duet3mb6hc100",
