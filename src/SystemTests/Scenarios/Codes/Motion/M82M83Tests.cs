@@ -327,6 +327,56 @@ public class M82M83Tests : BenchFixture
         Assert.That(Extruded(bench), Is.EqualTo(1.0f).Within(1e-2f));
     }
 
+    /// <summary>Under M82, a new tool's target counts from the same position as the last tool's</summary>
+    /// <remarks>
+    /// RRF truth: the virtual extruder position belongs to the motion system, not to the tool. Seen on the emulation bench:
+    /// under M82 with tool 0 at E3, after T1 P0, G1 E7 moves tool 1's extruder 4 mm
+    /// </remarks>
+    [Test]
+    public async Task UnderM82ANewToolCountsFromTheSamePosition()
+    {
+        string twoTools = Invariant(
+            $"M584 E{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)}:{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 E{Machines.EStepsPerMm}:{Machines.EStepsPerMm}\nM563 P0 D0\nM563 P1 D1\nT0 P0");
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, twoTools);
+        await bench.Host.ExecuteCodeAsync("M82");
+        await MoveAsync(bench, "G1 E5 F600");
+        await MoveAsync(bench, "G1 E3");
+        await bench.Host.ExecuteCodeAsync("T1 P0");
+
+        await MoveAsync(bench, "G1 E7");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Extruded(bench, Machines.EDriver), Is.EqualTo(3.0f).Within(1e-2f), "tool 0's extruder stayed at 3");
+            Assert.That(Extruded(bench, Machines.ADriver), Is.EqualTo(4.0f).Within(1e-2f), "tool 1's extruder took the 4 from E3 to E7");
+        });
+    }
+
+    /// <summary>In a job under M82, the extrusion the job reports is the net of the moves, retractions taken off</summary>
+    /// <remarks>
+    /// RRF truth: rawExtruderTotal adds each move's requested amount, the difference from the last target under M82, and
+    /// job.rawExtrusion reports it while the job is printing (PrintMonitor.cpp, IsPrinting). The job waits at its end in a
+    /// loop so that it is still printing when the value is read. The emulation bench does not run jobs here, so this rests
+    /// on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task InAJobUnderM82TheReportedExtrusionIsTheNet()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.OneTool, Machines.Xye.Homed, "global hold = true\nglobal at = 0\n")
+                                             .WithSd(sd => sd.WriteGCode("job.gcode",
+                                                 "M82\nG1 X10 E5 F600\nG1 E3\nG1 X20 E8\nM400\nset global.at = 1\nwhile global.hold && iterations < 100000\n  set global.at = 1\n"))
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForGlobalAsync("at", 1);
+        double reported = await bench.Host.SettledNumberAsync(model => model.Job.RawExtrusion, 8.0, 1e-2);
+        await bench.Host.ExecuteCodeAsync("set global.hold = false", CodeChannel.Telnet);
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/job.gcode", "the job to end");
+
+        Assert.That(reported, Is.EqualTo(8.0).Within(1e-2), "5, less 2, plus 5");
+    }
+
     /// <summary>An M83 left at the end of a job is the mode the next job starts in</summary>
     /// <remarks>
     /// RRF truth: StartPrinting does not reset drivesRelative, and the job's input keeps its machine state between jobs.
