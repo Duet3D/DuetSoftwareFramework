@@ -139,6 +139,32 @@ public class G90G91Tests : BenchFixture
         });
     }
 
+    /// <summary>A G91 left at the end of a job is the mode the next job starts in</summary>
+    /// <remarks>
+    /// RRF truth: the job's input keeps its machine state from one job to the next, and StartPrinting resets volumetric
+    /// extrusion, the arc plane and inverse time mode but not axesRelative. Slicers set the mode at the start of a job, so
+    /// this is the behaviour as it stands rather than one to rely on. The emulation bench does not run jobs here, so this
+    /// rests on the source
+    /// </remarks>
+    [Test]
+    public async Task AJobStartsInTheModeTheLastJobLeft()
+    {
+        await using Bench bench = await Bench.With(Machines.Xyz, Machines.Xyz.Homed)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteGCode("first.gcode", "G91\n");
+                                                 sd.WriteGCode("second.gcode", "G1 X5 F6000\nG1 X5\n");
+                                             })
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/first.gcode\"");
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/first.gcode", "the first job to end");
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/second.gcode\"");
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/second.gcode", "the second job to end");
+
+        Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-2), "the second job's two X5 were relative");
+    }
+
     /// <summary>The rest of the line follows the new mode</summary>
     /// <remarks>Seen on the emulation bench: under G91 at X8, "G90 G1 X20" goes to X20</remarks>
     [Test]
@@ -233,6 +259,41 @@ public class G90G91Tests : BenchFixture
         {
             Assert.That(await MachinePositionAsync(bench, 0, 5.0), Is.EqualTo(5.0).Within(1e-2));
             Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition), Is.EqualTo(-15.0f).Within(1e-2f));
+        });
+    }
+
+    /// <summary>A relative move goes the distance given, whatever the tool offset</summary>
+    /// <remarks>
+    /// RRF truth: as for the workplace offset, the relative coordinate is added to the user position. Seen on the emulation
+    /// bench: with tool 1's X offset 5 selected, G91 G1 X5 from machine 0 goes to machine 5
+    /// </remarks>
+    [Test]
+    public async Task ARelativeMoveIgnoresTheToolOffset()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyze, "M563 P0 D0\nG10 P0 X5", Machines.Xyze.Homed);
+        await bench.Host.ExecuteCodeAsync("T0 P0");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        await MoveAsync(bench, "G1 X5 F6000");
+
+        Assert.That(await MachinePositionAsync(bench, 0, 5.0), Is.EqualTo(5.0).Within(1e-2));
+    }
+
+    /// <summary>G90.1 and G91.1 are not supported, and leave the mode as it was</summary>
+    /// <remarks>
+    /// Seen on the emulation bench: under G90, G91.1 and G90.1 each warn "Command is not supported" and
+    /// inputs[].axesRelative stays false
+    /// </remarks>
+    [TestCase("G90.1")]
+    [TestCase("G91.1")]
+    public async Task TheFractionalFormsAreNotSupported(string code)
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync(code), Reply.IsWarning("Command is not supported"));
+            Assert.That(await AxesRelativeAsync(bench, CodeChannel.HTTP), Is.False);
         });
     }
 
