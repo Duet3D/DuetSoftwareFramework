@@ -293,6 +293,64 @@ public class M82M83Tests : BenchFixture
         });
     }
 
+    /// <summary>More E values than the tool has extruders are refused, and nothing is extruded</summary>
+    /// <remarks>
+    /// RRF truth: GetFloatArray is given room for the tool's drive count. Seen on the emulation bench: under M83 with a
+    /// one-extruder tool, G1 E1:2 is "array too long for parameter 'E'"
+    /// </remarks>
+    [Test]
+    public async Task MoreEValuesThanTheToolHasExtrudersAreRefused()
+    {
+        await using Bench bench = await StartWithToolAsync();
+        await bench.Host.ExecuteCodeAsync("M83");
+
+        string reply = await MoveAsync(bench, "G1 E1:2 F600");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError(CodeErrors.ArrayTooLong('E')));
+            Assert.That(Extruded(bench), Is.Zero);
+        });
+    }
+
+    /// <summary>Under M83, M221 scales each printing move's amount, and leaves an extruder-only move alone</summary>
+    /// <remarks>
+    /// RRF truth: as under M82, the factor applies only to a move that also moves an axis. Seen on the emulation bench:
+    /// under M83 with M221 S50, G1 X10 E10 extrudes 5 mm and G1 E10 after it 10 mm
+    /// </remarks>
+    [Test]
+    public async Task UnderM83TheExtrusionFactorScalesEachPrintingMove()
+    {
+        await using Bench bench = await StartWithToolAsync(Machines.Xye.Homed);
+        await bench.Host.ExecuteCodeAsync("M83");
+        await bench.Host.ExecuteCodeAsync("M221 S50");
+
+        await MoveAsync(bench, "G1 X10 E10 F600");
+        float afterPrinting = Extruded(bench);
+        await MoveAsync(bench, "G1 E10");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterPrinting, Is.EqualTo(5.0f).Within(1e-2f), "half of the printing move's 10");
+            Assert.That(Extruded(bench), Is.EqualTo(15.0f).Within(1e-2f), "and all of the extruder-only move's");
+        });
+    }
+
+    /// <summary>Under M83 with M200, an E value is a volume</summary>
+    /// <remarks>Seen on the emulation bench: under M83 with M200 D1.75, G1 E2.405 extrudes 1 mm</remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task UnderM83WithM200AnEValueIsAVolume()
+    {
+        await using Bench bench = await StartWithToolAsync();
+        await bench.Host.ExecuteCodeAsync("M83");
+        await bench.Host.ExecuteCodeAsync("M200 D1.75");
+
+        await MoveAsync(bench, "G1 E2.405 F600");
+
+        Assert.That(Extruded(bench), Is.EqualTo(1.0f).Within(1e-2f));
+    }
+
     /// <summary>Under G20, an E value is in inches</summary>
     /// <remarks>RRF truth: the E value goes through ConvertDistance. Seen on the emulation bench: under M83 and G20, G1 E1 extrudes 25.4 mm</remarks>
     [Test]
@@ -400,6 +458,39 @@ public class M82M83Tests : BenchFixture
         await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/job.gcode", "the job to end");
 
         Assert.That(reported, Is.EqualTo(8.0).Within(1e-2), "5, less 2, plus 5");
+    }
+
+    /// <summary>In a job, extrusion in a macro is left out of the extrusion the job reports</summary>
+    /// <remarks>
+    /// RRF truth: rawExtruderTotal counts only moves that are not in a macro, as the slicer did not ask for those. Here the
+    /// job extrudes 5 mm, calls a macro that extrudes 10, and extrudes 5 more, so it reports 10. The job waits at its end in
+    /// a loop so that it is still printing when the value is read. The emulation bench does not run jobs here, so this
+    /// rests on the source
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task InAJobExtrusionInAMacroIsLeftOutOfTheReport()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.OneTool, Machines.Xye.Homed, "global hold = true\nglobal at = 0\n")
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteSys("purge.g", "G1 E10 F600\n");
+                                                 sd.WriteGCode("job.gcode",
+                                                     "M83\nG1 X10 E5 F600\nM98 P\"purge.g\"\nG1 X20 E5\nM400\nset global.at = 1\nwhile global.hold && iterations < 100000\n  set global.at = 1\n");
+                                             })
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/job.gcode\"");
+        await bench.Host.WaitForGlobalAsync("at", 1);
+        double reported = await bench.Host.SettledNumberAsync(model => model.Job.RawExtrusion, 10.0, 1e-2);
+        await bench.Host.ExecuteCodeAsync("set global.hold = false", CodeChannel.Telnet);
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/job.gcode", "the job to end");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reported, Is.EqualTo(10.0).Within(1e-2), "the job's 5 and 5, not the macro's 10");
+            Assert.That(Extruded(bench), Is.EqualTo(20.0f).Within(1e-2f), "though all 20 mm were extruded");
+        });
     }
 
     /// <summary>An M83 left at the end of a job is the mode the next job starts in</summary>
