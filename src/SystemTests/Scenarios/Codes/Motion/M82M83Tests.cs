@@ -6,10 +6,18 @@ using System.Threading.Tasks;
 using DuetAPI;
 using DuetAPI.ObjectModel;
 using NUnit.Framework;
+using static System.FormattableString;
 
 namespace SystemTests.Scenarios.Codes.Motion;
 
 /// <summary>M82 and M83, absolute and relative extrusion</summary>
+/// <remarks>
+/// RRF truth (GCodes2.cpp case 82/83, 3.7-dev): each sets drivesRelative in the input's machine state, which a macro
+/// copies on entry and drops on exit. LoadExtrusionAndFeedrateFromGCode takes an E value as a distance under M83 and as a
+/// target from the virtual extruder position under M82, after converting it from inches and before the volumetric and
+/// M221 factors; several E values are refused under M82. MacroStateTests covers config.g's mode reaching every input and
+/// a macro's mode not reaching its caller; G92Tests covers G92 E; G90G91Tests covers G91 leaving the extruder alone
+/// </remarks>
 [TestFixture]
 [GCode("M82", "M83")]
 public class M82M83Tests : BenchFixture
@@ -64,5 +72,283 @@ public class M82M83Tests : BenchFixture
         await bench.Host.ExecuteCodeAsync("M400");
         Assert.That(bench.CanMaster.ScheduledExtrusion(Machines.EDriver), Is.EqualTo(4 * Machines.EStepsPerMm).Within(1e-2f),
                     "M82 makes G1 E2 an absolute target, so repeating it extrudes nothing more (RRF GCodes2.cpp case 82)");
+    }
+
+    /// <summary>A bench with one extruder on a selected tool, and cold extrusion allowed</summary>
+    private static Task<Bench> StartWithToolAsync(params ConfigPart[] extra)
+        => Bench.StartAsync([Machines.Xye, Machines.OneTool, .. extra]);
+
+    /// <summary>Send a code and wait for the moves it queued to finish</summary>
+    private static async Task<string> MoveAsync(Bench bench, string code)
+    {
+        string reply = await bench.Host.ExecuteCodeAsync(code);
+        await bench.Host.ExecuteCodeAsync("M400");
+        return reply;
+    }
+
+    /// <summary>The net extrusion sent for the extruder, mm</summary>
+    private static float Extruded(Bench bench, byte driver = Machines.EDriver)
+        => bench.CanMaster.ScheduledExtrusion(driver) / Machines.EStepsPerMm;
+
+    /// <summary>Whether an input's extrusion is relative</summary>
+    private static async Task<bool> DrivesRelativeAsync(Bench bench, CodeChannel channel)
+    {
+        int index = await bench.Host.InputIndexAsync(channel);
+        return await bench.Host.ReadModelAsync(model => model.Inputs[index]!.DrivesRelative);
+    }
+
+    /// <summary>Each input has its own mode: M83 on one leaves the others absolute</summary>
+    /// <remarks>
+    /// RRF truth: drivesRelative lives in each GCodeBuffer's machine state. The emulation bench sends every step on one
+    /// channel, so this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task EachInputHasItsOwnMode()
+    {
+        await using Bench bench = await StartWithToolAsync();
+
+        await bench.Host.ExecuteCodeAsync("M83", CodeChannel.Telnet);
+        await MoveAsync(bench, "G1 E5 F600");
+        await MoveAsync(bench, "G1 E5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await DrivesRelativeAsync(bench, CodeChannel.Telnet), Is.True, "Telnet is relative");
+            Assert.That(await DrivesRelativeAsync(bench, CodeChannel.HTTP), Is.False, "HTTP is not");
+            Assert.That(Extruded(bench), Is.EqualTo(5.0f).Within(1e-2f), "HTTP's two E5 were absolute");
+        });
+    }
+
+    /// <summary>A macro starts in its caller's mode</summary>
+    /// <remarks>Seen on the emulation bench: under M83, a macro of G1 E5 extrudes 5 mm</remarks>
+    [Test]
+    public async Task AMacroStartsInItsCallersMode()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.OneTool)
+                                             .WithSd(sd => sd.WriteSys("e5.g", "G1 E5 F600\n"))
+                                             .StartAsync();
+        await bench.Host.ExecuteCodeAsync("M83");
+
+        await MoveAsync(bench, "M98 P\"e5.g\"");
+        await MoveAsync(bench, "M98 P\"e5.g\"");
+
+        Assert.That(Extruded(bench), Is.EqualTo(10.0f).Within(1e-2f), "each macro's E5 was relative");
+    }
+
+    /// <summary>M83 in a macro ends with the macro</summary>
+    /// <remarks>
+    /// Seen on the emulation bench: under M82, after a macro of M83, inputs[].drivesRelative is false. MacroStateTests
+    /// covers the reverse, M82 in a macro under M83
+    /// </remarks>
+    [Test]
+    public async Task M83InAMacroEndsWithTheMacro()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.OneTool)
+                                             .WithSd(sd => sd.WriteSys("rel.g", "M83\n"))
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M98 P\"rel.g\"");
+        bool relative = await DrivesRelativeAsync(bench, CodeChannel.HTTP);
+        await MoveAsync(bench, "G1 E5 F600");
+        await MoveAsync(bench, "G1 E5");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(relative, Is.False);
+            Assert.That(Extruded(bench), Is.EqualTo(5.0f).Within(1e-2f), "the two E5 were absolute");
+        });
+    }
+
+    /// <summary>After M82, a target counts from where the relative moves before it left the extruder</summary>
+    /// <remarks>
+    /// RRF truth: relative moves add to the virtual extruder position too. Seen on the emulation bench: after M83 G1 E5,
+    /// M82 G1 E7 extrudes 2 mm more, 7 in all
+    /// </remarks>
+    [Test]
+    public async Task AfterM82ATargetCountsFromWhereRelativeMovesLeftIt()
+    {
+        await using Bench bench = await StartWithToolAsync();
+        await bench.Host.ExecuteCodeAsync("M83");
+        await MoveAsync(bench, "G1 E5 F600");
+        await bench.Host.ExecuteCodeAsync("M82");
+
+        await MoveAsync(bench, "G1 E7");
+
+        Assert.That(Extruded(bench), Is.EqualTo(7.0f).Within(1e-2f));
+    }
+
+    /// <summary>Under M82, a target below the extruder's position retracts</summary>
+    /// <remarks>Seen on the emulation bench: under M82, G1 E7 then G1 E3 leaves the extruder at 3</remarks>
+    [Test]
+    public async Task UnderM82ATargetBelowThePositionRetracts()
+    {
+        await using Bench bench = await StartWithToolAsync();
+        await bench.Host.ExecuteCodeAsync("M82");
+
+        await MoveAsync(bench, "G1 E7 F600");
+        await MoveAsync(bench, "G1 E3");
+
+        Assert.That(Extruded(bench), Is.EqualTo(3.0f).Within(1e-2f), "7 out and 4 back");
+    }
+
+    /// <summary>M82 and M83 take no parameters: an E after them extrudes nothing</summary>
+    /// <remarks>Seen on the emulation bench: M83 E5 makes the input relative and the extruder does not move</remarks>
+    [TestCase("M83 E5")]
+    [TestCase("M82 E5")]
+    public async Task AnELetterAfterTheCodeExtrudesNothing(string code)
+    {
+        await using Bench bench = await StartWithToolAsync();
+
+        string reply = await MoveAsync(bench, code);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(Extruded(bench), Is.Zero);
+        });
+    }
+
+    /// <summary>M82.1 and M83.1 are not supported, and leave the mode as it was</summary>
+    /// <remarks>Seen on the emulation bench: under M83, M83.1 and M82.1 each warn "Command is not supported" and the input stays relative</remarks>
+    [TestCase("M82.1")]
+    [TestCase("M83.1")]
+    public async Task TheFractionalFormsAreNotSupported(string code)
+    {
+        await using Bench bench = await StartWithToolAsync();
+        await bench.Host.ExecuteCodeAsync("M83");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync(code), Reply.IsWarning("Command is not supported"));
+            Assert.That(await DrivesRelativeAsync(bench, CodeChannel.HTTP), Is.True);
+        });
+    }
+
+    /// <summary>A tool with two extruders, each given its own drive on the driver board</summary>
+    private static readonly string TwoExtruderTool = Invariant(
+        $"M584 E{Expansion.Driver(Machines.DriverBoard, Machines.EDriver)}:{Expansion.Driver(Machines.DriverBoard, Machines.ADriver)}\nM92 E{Machines.EStepsPerMm}:{Machines.EStepsPerMm}\nM563 P0 D0:1\nT0");
+
+    /// <summary>Several E values are refused under M82, and nothing is extruded</summary>
+    /// <remarks>
+    /// RRF truth: "multiple E parameters in G1 commands are not supported in absolute extrusion mode". Seen on the
+    /// emulation bench with a two-extruder tool: under M82, G1 E1:1 is refused. Only the refusal is checked, as the wording
+    /// is G1's
+    /// </remarks>
+    [Test]
+    public async Task SeveralEValuesAreRefusedUnderM82()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, TwoExtruderTool);
+        await bench.Host.ExecuteCodeAsync("M82");
+
+        string reply = await MoveAsync(bench, "G1 E1:1 F600");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(Extruded(bench, Machines.EDriver), Is.Zero);
+            Assert.That(Extruded(bench, Machines.ADriver), Is.Zero);
+        });
+    }
+
+    /// <summary>Under M83, several E values drive each extruder by its own amount</summary>
+    /// <remarks>Seen on the emulation bench with a two-extruder tool: under M83, G1 E1:2 moves the first extruder 1 mm and the second 2 mm</remarks>
+    [Test]
+    public async Task UnderM83SeveralEValuesDriveEachExtruder()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, TwoExtruderTool);
+        await bench.Host.ExecuteCodeAsync("M83");
+
+        string reply = await MoveAsync(bench, "G1 E1:2 F600");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(Extruded(bench, Machines.EDriver), Is.EqualTo(1.0f).Within(1e-2f));
+            Assert.That(Extruded(bench, Machines.ADriver), Is.EqualTo(2.0f).Within(1e-2f));
+        });
+    }
+
+    /// <summary>Under G20, an E value is in inches</summary>
+    /// <remarks>RRF truth: the E value goes through ConvertDistance. Seen on the emulation bench: under M83 and G20, G1 E1 extrudes 25.4 mm</remarks>
+    [Test]
+    public async Task UnderG20AnEValueIsInInches()
+    {
+        await using Bench bench = await StartWithToolAsync();
+        await bench.Host.ExecuteCodeAsync("M83");
+        await bench.Host.ExecuteCodeAsync("G20");
+
+        await MoveAsync(bench, "G1 E1 F100");
+
+        Assert.That(Extruded(bench), Is.EqualTo(25.4f).Within(1e-2f));
+    }
+
+    /// <summary>Under M82, M221 scales the amount each printing move extrudes, not the target</summary>
+    /// <remarks>
+    /// RRF truth: the target is measured in the values the code gives, and the factor is applied to the difference, and
+    /// only for a move that also moves an axis (applyM220M221). Seen on the emulation bench: under M82 with M221 S50,
+    /// G1 E10 alone extrudes 10 mm, and G1 X10 E20 then G1 X20 E30 extrude 5 mm each
+    /// </remarks>
+    [Test]
+    public async Task UnderM82TheExtrusionFactorScalesTheAmount()
+    {
+        await using Bench bench = await StartWithToolAsync(Machines.Xye.Homed);
+        await bench.Host.ExecuteCodeAsync("M82");
+        await bench.Host.ExecuteCodeAsync("M221 S50");
+
+        await MoveAsync(bench, "G1 E10 F600");
+        float afterEOnly = Extruded(bench);
+        await MoveAsync(bench, "G1 X10 E20");
+        float afterFirst = Extruded(bench);
+        await MoveAsync(bench, "G1 X20 E30");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterEOnly, Is.EqualTo(10.0f).Within(1e-2f), "an extruder-only move is not scaled");
+            Assert.That(afterFirst, Is.EqualTo(15.0f).Within(1e-2f), "a printing move extrudes half of the 10 to its target");
+            Assert.That(Extruded(bench), Is.EqualTo(20.0f).Within(1e-2f), "and so does the next");
+        });
+    }
+
+    /// <summary>Under M82 with M200, an E target is a volume</summary>
+    /// <remarks>
+    /// RRF truth: volumetricExtrusionFactors turn mm³ into mm of filament. Seen on the emulation bench: under M82 with
+    /// M200 D1.75, G1 E2.405 extrudes 1 mm, the filament's cross section being 2.405 mm²
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task UnderM82WithM200AnETargetIsAVolume()
+    {
+        await using Bench bench = await StartWithToolAsync();
+        await bench.Host.ExecuteCodeAsync("M82");
+        await bench.Host.ExecuteCodeAsync("M200 D1.75");
+
+        await MoveAsync(bench, "G1 E2.405 F600");
+
+        Assert.That(Extruded(bench), Is.EqualTo(1.0f).Within(1e-2f));
+    }
+
+    /// <summary>An M83 left at the end of a job is the mode the next job starts in</summary>
+    /// <remarks>
+    /// RRF truth: StartPrinting does not reset drivesRelative, and the job's input keeps its machine state between jobs.
+    /// Slicers set the mode at the start of a job. The emulation bench does not run jobs here, so this rests on the source
+    /// </remarks>
+    [Test]
+    public async Task AJobStartsInTheModeTheLastJobLeft()
+    {
+        await using Bench bench = await Bench.With(Machines.Xye, Machines.OneTool)
+                                             .WithSd(sd =>
+                                             {
+                                                 sd.WriteGCode("first.gcode", "M83\n");
+                                                 sd.WriteGCode("second.gcode", "G1 E5 F600\nG1 E5\n");
+                                             })
+                                             .StartAsync();
+
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/first.gcode\"");
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/first.gcode", "the first job to end");
+        await bench.Host.ExecuteCodeAsync("M32 \"0:/gcodes/second.gcode\"");
+        await bench.Host.WaitForModelAsync(model => model.Job.LastFileName, "0:/gcodes/second.gcode", "the second job to end");
+        await bench.Host.ExecuteCodeAsync("M400");
+
+        Assert.That(Extruded(bench), Is.EqualTo(10.0f).Within(1e-2f), "the second job's two E5 were relative");
     }
 }
