@@ -89,6 +89,18 @@ public class M208Tests : BenchFixture
         Assert.That(await bench.Host.ExecuteCodeAsync("M208"), Reply.IsSuccess("Axis limits (mm) X-1.23:5.68, Y"));
     }
 
+    /// <summary>A limit just below zero is reported as -0.00</summary>
+    /// <remarks>RRF truth: %.2f keeps the sign. Seen on the emulation bench: after M208 X-0.001:5 the report starts "X-0.00:5.00"</remarks>
+    [Test]
+    public async Task ALimitJustBelowZeroIsReportedWithItsSign()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+
+        await bench.Host.ExecuteCodeAsync("M208 X-0.001:5");
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M208"), Reply.IsSuccess("Axis limits (mm) X-0.00:5.00, Y"));
+    }
+
     /// <summary>S1 with two values still sets both limits</summary>
     /// <remarks>RRF truth: two values set both whatever S is. Seen on the emulation bench: M208 X0:200 S1 set both</remarks>
     [Test]
@@ -503,6 +515,34 @@ public class M208Tests : BenchFixture
         {
             Assert.That(reply, Reply.IsError());
             Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.Zero, "X did not move");
+        });
+    }
+
+    /// <summary>With M564 S1, the limits hold the machine position, with the workplace offset added</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove limits the coordinates after the workplace offset is added. Seen on the emulation bench:
+    /// with G10 L2 P1 X20 and G54, after M208 X0:30, G1 X15 (machine 35) is refused and G1 X5 reaches machine 25.
+    /// G53Tests covers the same for a tool offset
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task TheLimitsHoldTheMachinePositionWithAWorkplaceOffset()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G10 L2 P1 X20");
+        await bench.Host.ExecuteCodeAsync("G54");
+        await bench.Host.ExecuteCodeAsync("M208 X0:30");
+
+        string beyond = await MoveAsync(bench, "G1 X15 F6000");
+        int stepsAfterBeyond = bench.CanMaster.ScheduledSteps(Machines.XDriver);
+        string inside = await MoveAsync(bench, "G1 X5");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(beyond, Reply.IsError(), "machine X 35 is past the limit");
+            Assert.That(stepsAfterBeyond, Is.Zero, "and X did not move");
+            Assert.That(inside, Reply.IsEmpty, "machine X 25 is inside it");
+            Assert.That(await MachinePositionAsync(bench, 0, 25.0), Is.EqualTo(25.0).Within(1e-3));
         });
     }
 
