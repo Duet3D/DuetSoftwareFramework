@@ -297,6 +297,31 @@ public class G90G91Tests : BenchFixture
         });
     }
 
+    /// <summary>Under G20, each relative step is converted from inches once</summary>
+    /// <remarks>
+    /// RRF truth: GetDistance converts the coordinate to mm before DoStraightMove adds it to the user position, or for an H
+    /// move to the raw coordinates. Seen on the emulation bench: under G20 and G91, two G1 X1 end at 50.8 mm, and a G1 H2
+    /// X1 after them at 76.2 mm
+    /// </remarks>
+    [Test]
+    public async Task UnderG20EachRelativeStepIsInInches()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("G20");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        await MoveAsync(bench, "G1 X1 F100");
+        await MoveAsync(bench, "G1 X1");
+        double afterTwo = await MachinePositionAsync(bench, 0, 50.8);
+        await MoveAsync(bench, "G1 H2 X1");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(afterTwo, Is.EqualTo(50.8).Within(1e-2), "two 1 inch steps");
+            Assert.That(await MachinePositionAsync(bench, 0, 76.2), Is.EqualTo(76.2).Within(1e-2), "and a third as an H move");
+        });
+    }
+
     /// <summary>A G1 H move is relative under G91 too</summary>
     /// <remarks>
     /// RRF truth: an H move adds a relative coordinate to the raw coordinates. Seen on the emulation bench: under G91,
