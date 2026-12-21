@@ -2,6 +2,8 @@ using System.Threading.Tasks;
 using DuetAPI;
 using DuetAPI.ObjectModel;
 using NUnit.Framework;
+using static System.FormattableString;
+using static SystemTests.Scenarios.Codes.Probes.ProbeSetup;
 
 namespace SystemTests.Scenarios.Codes.Motion;
 
@@ -319,6 +321,120 @@ public class G90G91Tests : BenchFixture
         {
             Assert.That(afterTwo, Is.EqualTo(50.8).Within(1e-2), "two 1 inch steps");
             Assert.That(await MachinePositionAsync(bench, 0, 76.2), Is.EqualTo(76.2).Within(1e-2), "and a third as an H move");
+        });
+    }
+
+    /// <summary>A relative step is scaled once by M579</summary>
+    /// <remarks>
+    /// RRF truth: the step is added to the user position, which the axis scale factor then scales. Seen on the emulation
+    /// bench: with M579 X2, G91 G1 X5 from 0 goes to machine 10, user 5
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ARelativeStepIsScaledOnceByM579()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M579 X2");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        await MoveAsync(bench, "G1 X5 F6000");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-2));
+            Assert.That(await bench.Host.ReadModelAsync(model => model.Move.Axes[0].UserPosition), Is.EqualTo(5.0f).Within(1e-2f));
+        });
+    }
+
+    /// <summary>Under G20, a relative step of a rotary axis is in degrees, while a linear axis on the same line is in inches</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove reads a rotary axis with GetFValue and a linear one with GetDistance. Seen on the emulation
+    /// bench: under G20 and G91, G1 A1 turns A to 1 degree, and G1 X1 A1 after it ends at X25.4 and A2
+    /// </remarks>
+    [Test]
+    public async Task UnderG20ARelativeRotaryStepIsInDegrees()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.RotaryA, "G92 X0 Y0 Z0 A0");
+        await bench.Host.ExecuteCodeAsync("G20");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        await MoveAsync(bench, "G1 A1 F100");
+        double aAfterOne = await MachinePositionAsync(bench, 3, 1.0);
+        await MoveAsync(bench, "G1 X1 A1");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(aAfterOne, Is.EqualTo(1.0).Within(1e-2), "1 degree, not 25.4");
+            Assert.That(await MachinePositionAsync(bench, 0, 25.4), Is.EqualTo(25.4).Within(1e-2), "X took 1 inch");
+            Assert.That(await MachinePositionAsync(bench, 3, 2.0), Is.EqualTo(2.0).Within(1e-2), "and A another degree");
+        });
+    }
+
+    /// <summary>A straight probe's target is relative under G91</summary>
+    /// <remarks>
+    /// RRF truth: GCodes::StraightProbe adds the target to the user position under G91. Seen on the emulation bench: under
+    /// G91 from Z10, G38.3 Z-5 with the probe never triggering ends at Z5
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AStraightProbesTargetIsRelativeUnderG91()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, ProbeLine, "G92 X0 Y0 Z10");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        string reply = await MoveAsync(bench, "G38.3 Z-5 F300");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await MachinePositionAsync(bench, 2, 5.0), Is.EqualTo(5.0).Within(1e-2), "not -5");
+        });
+    }
+
+    /// <summary>G30 P takes its X and Y as absolute positions, even under G91</summary>
+    /// <remarks>
+    /// RRF truth: ExecuteG30 reads the point's X and Y with GetFValue and does not look at axesRelative. Seen on the
+    /// emulation bench: under G91 from X5, G30 P0 X10 Y20 Z-99999 probes at X10 Y20
+    /// </remarks>
+    [Test]
+    public async Task G30PTakesAbsolutePositionsUnderG91()
+    {
+        const float startZ = 6.5f, bed = 4.0f;
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, $"{ProbeLine} H5 F300 T600\nG31 K0 Z1.5 P500");
+        await bench.Host.ExecuteCodeAsync(Invariant($"G92 X5 Y0 Z{startZ}"));
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        int before = bench.CanMaster.ScheduledMoves().Count;
+        string reply = await TapBedAsync(bench, bench.Host.ExecuteCodeAsync("G30 P0 X10 Y20 Z-99999", timeoutMs: 60_000), before, startZ, _ => bed);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsNotError);
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-2), "X10, not 15");
+            Assert.That(await MachinePositionAsync(bench, 1, 20.0), Is.EqualTo(20.0).Within(1e-2));
+        });
+    }
+
+    /// <summary>An arc's end is relative under G91</summary>
+    /// <remarks>
+    /// RRF truth: DoArcMove adds the end coordinates to the start under G91; I and J are always relative. Seen on the
+    /// emulation bench: from X10 Y25 under G91, G2 X20 Y0 I10 J0 ends at X30 Y25
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AnArcsEndIsRelativeUnderG91()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await MoveAsync(bench, "G1 X10 Y25 F6000");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        string reply = await MoveAsync(bench, "G2 X20 Y0 I10 J0");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await MachinePositionAsync(bench, 0, 30.0), Is.EqualTo(30.0).Within(1e-2));
+            Assert.That(await MachinePositionAsync(bench, 1, 25.0), Is.EqualTo(25.0).Within(1e-2));
         });
     }
 
