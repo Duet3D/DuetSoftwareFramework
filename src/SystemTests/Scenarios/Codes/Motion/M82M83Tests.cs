@@ -268,6 +268,31 @@ public class M82M83Tests : BenchFixture
         });
     }
 
+    /// <summary>Under M82, a mixing tool splits each move's difference from the last target by its mix</summary>
+    /// <remarks>
+    /// RRF truth: the requested amount, the difference under M82, is multiplied by each drive's mix. Seen on the emulation
+    /// bench with a two-extruder tool mixed 0.5:0.5: under M82, G1 E4 moves each extruder 2 mm, and G1 E2 then takes 1 mm
+    /// back from each. Retraction under M82 is covered by G10G11RetractionTests
+    /// </remarks>
+    [Test]
+    public async Task UnderM82AMixingToolSplitsTheDifference()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xye, TwoExtruderTool, "M567 P0 E0.5:0.5");
+        await bench.Host.ExecuteCodeAsync("M82");
+
+        await MoveAsync(bench, "G1 E4 F600");
+        (float, float) afterFour = (Extruded(bench, Machines.EDriver), Extruded(bench, Machines.ADriver));
+        await MoveAsync(bench, "G1 E2");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterFour.Item1, Is.EqualTo(2.0f).Within(1e-2f), "half of E4 to the first extruder");
+            Assert.That(afterFour.Item2, Is.EqualTo(2.0f).Within(1e-2f), "and half to the second");
+            Assert.That(Extruded(bench, Machines.EDriver), Is.EqualTo(1.0f).Within(1e-2f), "E2 took half of the 2 back from the first");
+            Assert.That(Extruded(bench, Machines.ADriver), Is.EqualTo(1.0f).Within(1e-2f), "and from the second");
+        });
+    }
+
     /// <summary>Under G20, an E value is in inches</summary>
     /// <remarks>RRF truth: the E value goes through ConvertDistance. Seen on the emulation bench: under M83 and G20, G1 E1 extrudes 25.4 mm</remarks>
     [Test]
