@@ -350,6 +350,162 @@ public class M208Tests : BenchFixture
         });
     }
 
+    /// <summary>M208 sets several axes in one code</summary>
+    /// <remarks>Seen on the emulation bench: M208 X-1:1 Y-2:2 sets both, and the report is "X-1.00:1.00, Y-2.00:2.00, ..."</remarks>
+    [Test]
+    public async Task OneCodeSetsSeveralAxes()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz);
+
+        Assert.That(await bench.Host.ExecuteCodeAsync("M208 X-1:1 Y-2:2"), Reply.IsEmpty);
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await LimitsAsync(bench, 0), Is.EqualTo((-1.0f, 1.0f)));
+            Assert.That(await LimitsAsync(bench, 1), Is.EqualTo((-2.0f, 2.0f)));
+        });
+    }
+
+    /// <summary>A hidden axis is in the report, and M208 sets its limits</summary>
+    /// <remarks>
+    /// RRF truth: the report and the loop run over every axis, hidden ones included (numTotalAxes). Seen on the emulation
+    /// bench: with U hidden by M584 P3 the report ends ", U0.00:200.00", and M208 U0:50 sets its maximum. G1 does not move a
+    /// hidden axis, so whether moves hold it to the limits cannot be seen
+    /// </remarks>
+    [Test]
+    public async Task AHiddenAxisIsReportedAndSet()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyzu, "M584 P3");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(await bench.Host.ExecuteCodeAsync("M208"), Reply.IsSuccess(Invariant($", U0.00:{Machines.XyMax:F2}")));
+            Assert.That(await bench.Host.ExecuteCodeAsync("M208 U0:50"), Reply.IsEmpty);
+            Assert.That(await LimitsAsync(bench, Machines.UAxis), Is.EqualTo((0.0f, 50.0f)));
+        });
+    }
+
+    /// <summary>With M564 S1, an axis left beyond a lowered limit does not hold back a move of another axis</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove limits only the axes the move names. Seen on the emulation bench: at X50, after M208 X0:30,
+    /// G1 Y1 runs and X stays at 50
+    /// </remarks>
+    [Test]
+    public async Task AnAxisBeyondALoweredLimitDoesNotHoldBackAnotherAxis()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
+        await MoveAsync(bench, "G1 X50 F6000");
+        await bench.Host.ExecuteCodeAsync("M208 X0:30");
+
+        string reply = await MoveAsync(bench, "G1 Y1");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await MachinePositionAsync(bench, 1, 1.0), Is.EqualTo(1.0).Within(1e-3), "Y moved");
+            Assert.That(await MachinePositionAsync(bench, 0, 50.0), Is.EqualTo(50.0).Within(1e-3), "X stayed where it was");
+        });
+    }
+
+    /// <summary>With M564 S1, an axis left beyond a lowered limit may not go further out, short of the limit</summary>
+    /// <remarks>Seen on the emulation bench: at X50, after M208 X0:30, G1 X40 is refused and X stays at 50</remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AnAxisBeyondALoweredLimitCannotMoveShortOfIt()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
+        await MoveAsync(bench, "G1 X50 F6000");
+        await bench.Host.ExecuteCodeAsync("M208 X0:30");
+
+        string reply = await MoveAsync(bench, "G1 X40");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(await MachinePositionAsync(bench, 0, 50.0), Is.EqualTo(50.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>With M564 S1, an axis left beyond a lowered limit may move back inside it</summary>
+    /// <remarks>Seen on the emulation bench: at X50, after M208 X0:30, G1 X10 reaches 10</remarks>
+    [Test]
+    public async Task AnAxisBeyondALoweredLimitCanMoveBackInside()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
+        await MoveAsync(bench, "G1 X50 F6000");
+        await bench.Host.ExecuteCodeAsync("M208 X0:30");
+
+        string reply = await MoveAsync(bench, "G1 X10");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(await MachinePositionAsync(bench, 0, 10.0), Is.EqualTo(10.0).Within(1e-3));
+        });
+    }
+
+    /// <summary>With M564 S1, a target up to 0.02 mm past a limit is accepted as it is</summary>
+    /// <remarks>
+    /// RRF truth: Kinematics::LimitPositionFromAxis allows AxisRoundingError, 0.02 mm, past each limit, for the rounding of
+    /// homing through motor steps, and leaves such a target unchanged. Seen on the emulation bench: after M208 X0:30, G1
+    /// X30.015 is accepted and X ends at 2401 steps, 30.0125 mm
+    /// </remarks>
+    [Test]
+    public async Task ATargetWithinTheRoundingAllowanceIsAccepted()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M208 X0:30");
+
+        string reply = await MoveAsync(bench, "G1 X30.015 F6000");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsEmpty);
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.EqualTo(2401), "30.015 mm to the nearest step, not 30");
+        });
+    }
+
+    /// <summary>With M564 S1, a target more than 0.02 mm past a limit is refused</summary>
+    /// <remarks>Seen on the emulation bench: after M208 X0:30, G1 X30.05 is refused</remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task ATargetBeyondTheRoundingAllowanceIsRefused()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0", Machines.Xyz.Homed);
+        await bench.Host.ExecuteCodeAsync("M208 X0:30");
+
+        string reply = await MoveAsync(bench, "G1 X30.05 F6000");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.Zero, "X did not move");
+        });
+    }
+
+    /// <summary>With M564 S1 R0, a relative move past a limit is refused rather than stopped at it</summary>
+    /// <remarks>
+    /// RRF truth: a clamped move is an error unless it is relative and M564 R is 1. Seen on the emulation bench: at X50 with
+    /// M208 X0:50 and M564 R0, G91 G1 X10 is "target position outside machine limits" and X stays at 50. Here X starts at
+    /// 0 and G91 G1 X100 would end past the limit
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task WithM564R0ARelativeMovePastALimitIsRefused()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, "M564 S1 H0 R0", Machines.Xyz.Homed);
+
+        await bench.Host.ExecuteCodeAsync("M208 X0:50");
+        await bench.Host.ExecuteCodeAsync("G91");
+        string reply = await MoveAsync(bench, "G1 X100 F6000");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(reply, Reply.IsError());
+            Assert.That(bench.CanMaster.ScheduledSteps(Machines.XDriver), Is.Zero, "X did not move");
+        });
+    }
+
     /// <summary>A move queued before M208 keeps its target</summary>
     /// <remarks>
     /// RRF truth: the limits are applied as a move is read, so a move already queued is not changed by M208. The timeline
