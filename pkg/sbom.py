@@ -197,23 +197,22 @@ def read_deb(path: Path) -> Deb:
 
 @dataclass(frozen=True)
 class Requirement:
-    """A package of a Depends field, with the version range it accepts in vers syntax"""
+    """A package of a Depends field with the lowest version it accepts, if it names one"""
     name: str
-    range: str
+    minimum: str | None
 
 
 def depends(deb: Deb) -> list[Requirement]:
-    operators = {'<<': '<', '<=': '<=', '=': '=', '>=': '>=', '>>': '>'}
-    constraints: dict[str, list[str]] = {}
+    minimums: dict[str, str | None] = {}
     for item in filter(None, (i.strip() for i in deb.fields.get('Depends', '').split(','))):
         match = re.fullmatch(r'([a-z0-9][a-z0-9.+-]*)(?::[a-z0-9-]+)?\s*(?:\(\s*(<<|<=|=|>=|>>)\s*([^\s)]+)\s*\))?', item)
         if not match:
             raise SbomError(f'{deb.path.name}: cannot read the dependency "{item}", alternatives are not supported')
         name, operator, version = match.groups()
-        constraints.setdefault(name, [])
-        if operator:
-            constraints[name].append(f'{operators[operator]}{version}')
-    return [Requirement(name, 'vers:deb/' + ('|'.join(c) if c else '*')) for name, c in constraints.items()]
+        minimums.setdefault(name, None)
+        if operator in ('>=', '='):
+            minimums[name] = version
+    return [Requirement(name, minimum) for name, minimum in minimums.items()]
 
 
 def copyright_licences(deb: Deb) -> list[tuple[str, str]]:
@@ -488,11 +487,13 @@ def generate(sbom: Sbom) -> dict[str, object]:
             if requirement.name in names:
                 contained.add(names[requirement.name].ref)
             elif requirement.name == 'reprapfirmware':
-                contained.add(sbom.add(external_component(requirement, DUET3D, 'duet3d', RRF_SBOM.format(version=sbom.version)), external=True))
+                contained.add(sbom.add(external_component(requirement, sbom.version, DUET3D, 'duet3d', RRF_SBOM.format(version=sbom.version)), external=True))
             elif requirement.name.startswith('duet'):
                 raise SbomError(f'{deb.path.name} depends on {requirement.name}, which was not built')
+            elif requirement.minimum is None:
+                raise SbomError(f'{deb.path.name} depends on {requirement.name} without a minimum version, which TR-03183-2 needs as its version')
             else:
-                contained.add(sbom.add(external_component(requirement, DEBIAN, 'debian', None), external=True))
+                contained.add(sbom.add(external_component(requirement, requirement.minimum, DEBIAN, 'debian', None), external=True))
 
         if deb.name == 'duetwebcontrol':
             contained.add(sbom.add(webcontrol_component(deb, sbom.version), external=True))
@@ -567,15 +568,16 @@ def deb_component(deb: Deb, licence: str) -> dict[str, object]:
     }
 
 
-def external_component(requirement: Requirement, creator: dict[str, object], namespace: str, bom: str | None) -> dict[str, object]:
-    """A dependency the environment provides: TR-03183-2 needs it identified but not described"""
+def external_component(requirement: Requirement, version: str, creator: dict[str, object], namespace: str, bom: str | None) -> dict[str, object]:
+    """A dependency the environment provides: TR-03183-2 needs it identified but not described, with the
+    minimum version it requires as its version"""
     component: dict[str, object] = {
         'type': 'library' if requirement.name.startswith('lib') else 'application',
         'bom-ref': f'{namespace}:{requirement.name}',
         'supplier': creator,
         'manufacturer': creator,
         'name': requirement.name,
-        'versionRange': requirement.range,
+        'version': version,
         'isExternal': True,
         'purl': f'pkg:deb/{namespace}/{requirement.name}',
         'properties': properties([('duet3d:sbom:kind', 'external')]),
@@ -649,9 +651,7 @@ def tr03183_check(bom: dict[str, object]) -> list[str]:
     for c in components:
         props = {p['name']: p['value'] for p in c.get('properties', [])}  # type: ignore[union-attr, index]
         kind = props.get('duet3d:sbom:kind')
-        missing = [f for f in ('name',) if not c.get(f)]
-        if not c.get('version') and not c.get('versionRange'):
-            missing.append('version')
+        missing = [f for f in ('name', 'version') if not c.get(f)]
         if not has_contact(c.get('manufacturer')):
             missing.append('creator with a URL or email address (manufacturer)')
         if kind in ('file', 'deb'):

@@ -3,7 +3,7 @@ Version: DSFVER
 Section: electronics
 Priority: standard
 Architecture: TARGET_ARCH
-Depends: duetpluginservice (= DSFVER), duettools (= DSFVER), openssl, unattended-upgrades
+Depends: duetpluginservice (= DSFVER), duettools (= DSFVER), openssl (>= 3.0.20), unattended-upgrades (>= 2.9.1)
 Recommends: proftpd, ssh, telnetd, dnsmasq, hostapd, wpasupplicant
 Maintainer: Duet3D Packaging Authority <pkg@duet3d.com>
 Homepage: https://pkg.duet3d.com
