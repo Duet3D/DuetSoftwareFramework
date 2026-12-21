@@ -438,6 +438,59 @@ public class G90G91Tests : BenchFixture
         });
     }
 
+    /// <summary>G1 R goes to the saved position plus the value given, even under G91</summary>
+    /// <remarks>
+    /// RRF truth: DoStraightMove takes a restore point before it looks at axesRelative. Seen on the emulation bench: with
+    /// G60 S1 saved at X10 Y5 and the head at X20 Y15, under G91, G1 R1 X0 goes to X10 and leaves Y at 15, and G1 R1 X0 Y0
+    /// then brings Y to 5
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task G1RIgnoresG91()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await MoveAsync(bench, "G1 X10 Y5 F6000");
+        await bench.Host.ExecuteCodeAsync("G60 S1");
+        await MoveAsync(bench, "G1 X20 Y15");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        await MoveAsync(bench, "G1 R1 X0");
+        double x = await MachinePositionAsync(bench, 0, 10.0);
+        double yAfterX = await MachinePositionAsync(bench, 1, 15.0);
+        await MoveAsync(bench, "G1 R1 X0 Y0");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(x, Is.EqualTo(10.0).Within(1e-2), "X went to the saved 10, not 20 + 0");
+            Assert.That(yAfterX, Is.EqualTo(15.0).Within(1e-2), "Y, not named, stayed");
+            Assert.That(await MachinePositionAsync(bench, 1, 5.0), Is.EqualTo(5.0).Within(1e-2), "named, Y went to the saved 5");
+        });
+    }
+
+    /// <summary>A helical arc's extra axis is relative under G91 too</summary>
+    /// <remarks>
+    /// RRF truth: DoArcMove adds each axis outside the arc's plane to the user position under G91. Seen on the emulation
+    /// bench: from X10 Y25 Z0 under G91, G2 X20 Y0 Z3 I10 J0 ends at Z3, and G2 X-20 Y0 Z3 I-10 J0 after it at Z6
+    /// </remarks>
+    [Test]
+    [Category("KnownGap")]
+    public async Task AHelicalArcsZIsRelativeUnderG91()
+    {
+        await using Bench bench = await Bench.StartAsync(Machines.Xyz, Machines.Xyz.Homed);
+        await MoveAsync(bench, "G1 X10 Y25 F6000");
+        await bench.Host.ExecuteCodeAsync("G91");
+
+        await MoveAsync(bench, "G2 X20 Y0 Z3 I10 J0");
+        double zAfterOne = await MachinePositionAsync(bench, 2, 3.0);
+        await MoveAsync(bench, "G2 X-20 Y0 Z3 I-10 J0");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(zAfterOne, Is.EqualTo(3.0).Within(1e-2));
+            Assert.That(await MachinePositionAsync(bench, 2, 6.0), Is.EqualTo(6.0).Within(1e-2));
+        });
+    }
+
     /// <summary>A G1 H move is relative under G91 too</summary>
     /// <remarks>
     /// RRF truth: an H move adds a relative coordinate to the raw coordinates. Seen on the emulation bench: under G91,
