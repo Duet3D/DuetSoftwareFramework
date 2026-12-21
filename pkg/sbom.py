@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import fnmatch
 import hashlib
 import json
 import os
@@ -213,6 +214,22 @@ def depends(deb: Deb) -> list[Requirement]:
         if operator:
             constraints[name].append(f'{operators[operator]}{version}')
     return [Requirement(name, 'vers:deb/' + ('|'.join(c) if c else '*')) for name, c in constraints.items()]
+
+
+def copyright_licences(deb: Deb) -> list[tuple[str, str]]:
+    """The Files patterns of a package's DEP-5 copyright file with their licences, in file order, as the
+    last pattern matching a file decides its licence"""
+    path = f'/usr/share/doc/{deb.name}/copyright'
+    file = next((f for f in deb.files if f.path == path), None)
+    if file is None:
+        raise SbomError(f'{deb.path.name} has no {path}')
+    patterns: list[tuple[str, str]] = []
+    for paragraph in re.split(r'\n\s*\n', file.content.decode()):
+        fields = control_fields(paragraph)
+        if 'Files' in fields:
+            licence = spdx(fields['License'].split('\n')[0].strip())
+            patterns += [(pattern, licence) for pattern in fields['Files'].split()]
+    return patterns
 
 
 def executable(file: DebFile) -> bool:
@@ -435,9 +452,11 @@ def generate(sbom: Sbom) -> dict[str, object]:
     library_refs: dict[str, str] = {}
     library_files: dict[str, set[str]] = {}
 
+    mismatches: list[str] = []
     for deb in sbom.debs:
         contained: set[str] = set()
         licences = {DSF_LICENCE}
+        stated = copyright_licences(deb)
         for file in deb.files:
             if not executable(file):
                 continue
@@ -460,6 +479,10 @@ def generate(sbom: Sbom) -> dict[str, object]:
                 raise SbomError(f'{deb.path.name}: no .deps.json and no file of pkg/ accounts for the executable {file.path}')
             contained.add(file_ref)
             licences.add(licence)
+            if not file.path.startswith('DEBIAN/'):
+                declared = next((l for p, l in reversed(stated) if fnmatch.fnmatch(file.path.lstrip('/'), p)), None)
+                if declared != licence:
+                    mismatches.append(f'{deb.path.name}: {file.path} is {licence}, its copyright file says {declared or "nothing"}')
 
         for requirement in depends(deb):
             if requirement.name in names:
@@ -475,6 +498,9 @@ def generate(sbom: Sbom) -> dict[str, object]:
             contained.add(sbom.add(webcontrol_component(deb, sbom.version), external=True))
 
         sbom.add(deb_component(deb, all_of(licences)), contained)
+    if mismatches:
+        raise SbomError('the copyright files of the packages do not match the licences of their files, update pkg/deb/copyright:\n  '
+                        + '\n  '.join(mismatches[:30]) + (f'\n  and {len(mismatches) - 30} more' if len(mismatches) > 30 else ''))
 
     for key, ref in library_refs.items():
         library = publish.libraries[key]

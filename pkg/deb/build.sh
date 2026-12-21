@@ -11,6 +11,16 @@ source $PACKAGER_DIR/../common/common.functions
 
 mkdir -p $DEST_DIR
 
+# Builds a package from its staging directory with its own copyright file or the shared one
+build_deb() {
+	local name=$(basename $1)
+	name=${name%%_*}
+	local copyright=$PACKAGER_DIR/copyright/$name
+	[ -f $copyright ] || copyright=$PACKAGER_DIR/copyright/default
+	install -D -m 644 $copyright $1/usr/share/doc/$name/copyright
+	dpkg-deb --build -Zxz $1 $DEST_DIR
+}
+
 pkg_progs() {
 	echo "- Packaging programs..."
 
@@ -24,27 +34,27 @@ pkg_progs() {
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetcontrolserver_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetcontrolserver_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetcontrolserver_$dsfver/DEBIAN/changelog
-	dpkg-deb --build -Zxz $DEST_DIR/duetcontrolserver_$dsfver $DEST_DIR
+	build_deb $DEST_DIR/duetcontrolserver_$dsfver
 
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetwebserver_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetwebserver_$dsfver/DEBIAN/control
-	dpkg-deb --build -Zxz $DEST_DIR/duetwebserver_$dsfver $DEST_DIR
+	build_deb $DEST_DIR/duetwebserver_$dsfver
 
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetpluginservice_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetpluginservice_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetpluginservice_$dsfver/DEBIAN/changelog
-	dpkg-deb --build -Zxz $DEST_DIR/duetpluginservice_$dsfver $DEST_DIR
+	build_deb $DEST_DIR/duetpluginservice_$dsfver
 
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duettools_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duettools_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duettools_$dsfver/DEBIAN/changelog
-	dpkg-deb --build -Zxz $DEST_DIR/duettools_$dsfver $DEST_DIR
+	build_deb $DEST_DIR/duettools_$dsfver
 
 	if [ $AOT -eq 0 ] ; then
 		sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetruntime_$dsfver/DEBIAN/control
 		sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetruntime_$dsfver/DEBIAN/control
 		sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetruntime_$dsfver/DEBIAN/changelog
-		dpkg-deb --build -Zxz $DEST_DIR/duetruntime_$dsfver $DEST_DIR
+		build_deb $DEST_DIR/duetruntime_$dsfver
 	fi
 }
 
@@ -54,7 +64,7 @@ pkg_plugins() {
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetpimanagementplugin_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetpimanagementplugin_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetpimanagementplugin_$dsfver/DEBIAN/changelog
-	dpkg-deb --build -Zxz $DEST_DIR/duetpimanagementplugin_$dsfver $DEST_DIR
+	build_deb $DEST_DIR/duetpimanagementplugin_$dsfver
 }
 
 pkg_sd() {
@@ -62,7 +72,7 @@ pkg_sd() {
 
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetsd_$sdver/DEBIAN/control
 	sed -i "s/SDVER/$sdver/g" $DEST_DIR/duetsd_$sdver/DEBIAN/control
-	dpkg-deb --build -Zxz $DEST_DIR/duetsd_$sdver $DEST_DIR
+	build_deb $DEST_DIR/duetsd_$sdver
 }
 
 pkg_dwc() {
@@ -70,7 +80,7 @@ pkg_dwc() {
 
 	sed -i "s/TARGET_ARCH/$TARGET_ARCH/g" $DEST_DIR/duetwebcontrol_$dwcver/DEBIAN/control
 	sed -i "s/DWCVER/$(echo $dwcver | sed -e 's/-/~/g')/g" $DEST_DIR/duetwebcontrol_$dwcver/DEBIAN/control
-	dpkg-deb --build -Zxz $DEST_DIR/duetwebcontrol_$dwcver $DEST_DIR
+	build_deb $DEST_DIR/duetwebcontrol_$dwcver
 }
 
 pkg_meta() {
@@ -87,7 +97,7 @@ pkg_meta() {
 	sed -i "s/SDVER/$(echo $sdver | sed -e 's/-/~/g')/g" $DEST_DIR/duetsoftwareframework_$dsfver/DEBIAN/control
 	sed -i "s/DWCVER/$(echo $dwcver | sed -e 's/-/~/g')/g" $DEST_DIR/duetsoftwareframework_$dsfver/DEBIAN/control
 	sed -i "s/DSFVER/$(echo $dsfver | sed -e 's/-/~/g')/g" $DEST_DIR/duetsoftwareframework_$dsfver/DEBIAN/changelog
-	dpkg-deb --build -Zxz $DEST_DIR/duetsoftwareframework_$dsfver $DEST_DIR/
+	build_deb $DEST_DIR/duetsoftwareframework_$dsfver
 }
 
 make_package progs
