@@ -112,16 +112,7 @@ namespace DuetWebServer.Services
                         }
 
                         // Initialize HTTP endpoints
-                        lock (modelProvider.Endpoints)
-                        {
-                            modelProvider.Endpoints.Clear();
-                            foreach (HttpEndpoint ep in model.SBC!.DSF.HttpEndpoints)
-                            {
-                                string fullPath = (ep.Namespace == HttpEndpoint.RepRapFirmwareNamespace) ? $"{ep.EndpointType}/rr_{ep.Path}" : $"{ep.EndpointType}/machine/{ep.Namespace}/{ep.Path}";
-                                modelProvider.Endpoints[fullPath] = ep;
-                                logger.LogInformation("Registered HTTP endpoint {endpoint}", fullPath);
-                            }
-                        }
+                        RegisterEndpoints(model);
 
                         // Keep track of the web directory
                         _commandConnection = commandConnection;
@@ -165,21 +156,11 @@ namespace DuetWebServer.Services
                                 }
                             }
 
-                            // Check if the HTTP sessions have changed and rebuild them on demand
+                            // Check if the HTTP endpoints have changed and rebuild them on demand
                             if (jsonPatch.RootElement.TryGetProperty("sbc", out _))
                             {
                                 logger.LogInformation("New number of custom HTTP endpoints: {numEndpoints}", model.SBC!.DSF.HttpEndpoints.Count);
-
-                                lock (modelProvider.Endpoints)
-                                {
-                                    modelProvider.Endpoints.Clear();
-                                    foreach (HttpEndpoint ep in model.SBC!.DSF.HttpEndpoints)
-                                    {
-                                        string fullPath = $"{ep.EndpointType}/machine/{ep.Namespace}/{ep.Path}";
-                                        modelProvider.Endpoints[fullPath] = ep;
-                                        logger.LogInformation("Registered HTTP {endpoint} endpoint via /machine/{namespace}/{path}", ep.EndpointType, ep.Namespace, ep.Path);
-                                    }
-                                }
+                                RegisterEndpoints(model);
                             }
                         }
                         while (!cancellationToken.IsCancellationRequested);
@@ -195,6 +176,24 @@ namespace DuetWebServer.Services
             catch (OperationCanceledException)
             {
                 // suppressed
+            }
+        }
+
+        /// <summary>
+        /// Rebuild the list of custom HTTP endpoints from the object model
+        /// </summary>
+        /// <param name="model">Object model to read the endpoints from</param>
+        private void RegisterEndpoints(ObjectModel model)
+        {
+            lock (modelProvider.Endpoints)
+            {
+                modelProvider.Endpoints.Clear();
+                foreach (HttpEndpoint ep in model.SBC!.DSF.HttpEndpoints)
+                {
+                    string fullPath = (ep.Namespace == HttpEndpoint.RepRapFirmwareNamespace) ? $"{ep.EndpointType}/rr_{ep.Path}" : $"{ep.EndpointType}/machine/{ep.Namespace}/{ep.Path}";
+                    modelProvider.Endpoints[fullPath] = ep;
+                    logger.LogInformation("Registered HTTP endpoint {endpoint}", fullPath);
+                }
             }
         }
 

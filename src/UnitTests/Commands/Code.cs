@@ -291,6 +291,31 @@ namespace UnitTests.Commands
         }
 
         [Test]
+        public void ParseInvalidDriverIds()
+        {
+            string[] invalid = ["M584 E", "M584 X0: Y1", "M584 E0::1", "M569 P1.256", "M915 P127.0", "M584 X256"];
+            foreach (string line in invalid)
+            {
+                Assert.Throws<CodeParserException>(() => _ = new DuetAPI.Commands.Code(line), line);
+                Assert.ThrowsAsync<CodeParserException>(async () =>
+                {
+                    using MemoryStream memoryStream = new(Encoding.UTF8.GetBytes(line));
+                    await DuetAPI.Commands.Code.ParseAsync(memoryStream, new DuetAPI.Commands.Code(), new CodeParserBuffer(128, true));
+                }, line);
+            }
+        }
+
+        [Test]
+        public void ParseM38()
+        {
+            foreach (DuetAPI.Commands.Code code in Parse("M38 \"0:/gcodes/my file.g\""))
+            {
+                Assert.That(code.MajorNumber, Is.EqualTo(38));
+                Assert.That(code.GetUnprecedentedString(), Is.EqualTo("0:/gcodes/my file.g"));
+            }
+        }
+
+        [Test]
         public void ParseM574()
         {
             foreach (DuetAPI.Commands.Code code in Parse("M574 Y2 S1 P\"io1.in\";comment"))

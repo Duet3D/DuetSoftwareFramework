@@ -128,7 +128,7 @@ namespace DuetControlServer.Codes.Handlers
                         }
 
                         bool itemFound = false;
-                        foreach (string file in Directory.EnumerateFileSystemEntries(physicalDirectory))
+                        foreach (string file in Directory.EnumerateFileSystemEntries(physicalDirectory).Order(StringComparer.Ordinal))
                         {
                             string filename = Path.GetFileName(file);
                             if (maxSize > 0 && result.Length + filename.Length + 3 > maxSize)
@@ -400,6 +400,10 @@ namespace DuetControlServer.Codes.Handlers
 
                         try
                         {
+                            if (!File.Exists(physicalFile))
+                            {
+                                return new Message(MessageType.Error, $"Failed to delete file {file}: file not found");
+                            }
                             File.Delete(physicalFile);
                             return new Message();
                         }
@@ -449,11 +453,17 @@ namespace DuetControlServer.Codes.Handlers
                             catch (Exception e) when (e is not MissingParameterException and not InvalidParameterTypeException)
                             {
                                 _logger.Debug(e, "Failed to return file information");
-                                return new Message(MessageType.Success, ((code.ExplicitLineNumber != null) ? $"{{\"line\":{code.ExplicitLineNumber},\"err\":1,\"fileName:" : "{\"err\":1,\"fileName:") + JsonSerializer.Serialize(virtualFilename, JsonHelper.DefaultJsonOptions) + "}");
+                                return new Message(MessageType.Success, ((code.ExplicitLineNumber != null) ? $"{{\"line\":{code.ExplicitLineNumber},\"err\":1,\"fileName\":" : "{\"err\":1,\"fileName\":") + JsonSerializer.Serialize(virtualFilename, JsonHelper.DefaultJsonOptions) + "}");
                             }
                         }
                         else
                         {
+                            if (code.MinorNumber > 0)
+                            {
+                                // only plain M36 reports the file being printed when no file is given
+                                throw new MissingParameterException('P');
+                            }
+
                             using (await Provider.AccessReadOnlyAsync(code.CancellationToken))
                             {
                                 if (Provider.Get.Job.File.FileName != null)

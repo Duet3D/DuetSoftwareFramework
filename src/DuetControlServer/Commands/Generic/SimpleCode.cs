@@ -191,9 +191,9 @@ namespace DuetControlServer.Commands
                     }
                 }
             }
-            catch (CodeParserException cpe)
+            catch (Exception e) when (e is CodeParserException or ArgumentException)
             {
-                result.Append(MessageType.Error, cpe.Message);
+                result.Append(MessageType.Error, e.Message);
                 using (await Model.Provider.AccessReadOnlyAsync())
                 {
                     // Repetier or other host servers expect an "ok" after error messages

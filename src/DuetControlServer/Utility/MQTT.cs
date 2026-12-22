@@ -26,6 +26,15 @@ namespace DuetControlServer.Utility
                 return new Message(MessageType.Error, "MQTT client is still connected");
             }
 
+            // RRF takes none of these as an empty string. S is left out, an empty topic clears the subscription here
+            foreach (char letter in "CUKWT")
+            {
+                if (code.TryGetString(letter, out string? value) && value.Length == 0)
+                {
+                    return new Message(MessageType.Error, "expected a non-empty string");
+                }
+            }
+
             // Basic client options
             _clientOptionsBuilder = new MqttClientOptionsBuilder();
             if (code.TryGetString('C', out string? clientId))

@@ -52,39 +52,54 @@ namespace DuetAPI.Utility
             string[] segments = value!.Split('.');
             if (segments.Length == 1)
             {
-                if (ushort.TryParse(segments[0], out ushort port))
-                {
-                    Port = port;
-                }
-                else
-                {
-                    throw new ArgumentException($"Failed to parse driver number");
-                }
+                Port = ParsePort(segments[0]);
             }
             else if (segments.Length == 2)
             {
-                if (ushort.TryParse(segments[0], out ushort board))
-                {
-                    Board = board;
-                }
-                else
+                if (!ushort.TryParse(segments[0], out ushort board))
                 {
                     throw new ArgumentException($"Failed to parse board number");
                 }
-
-                if (ushort.TryParse(segments[1], out ushort port))
+                if (board > MaxBoard)
                 {
-                    Port = port;
+                    throw new ArgumentException("Board number out of range");
                 }
-                else
-                {
-                    throw new ArgumentException($"Failed to parse driver number");
-                }
+                Board = board;
+                Port = ParsePort(segments[1]);
             }
             else
             {
                 throw new ArgumentException($"Invalid driver value {value}");
             }
+        }
+
+        /// <summary>
+        /// Highest board address RepRapFirmware accepts in a driver ID
+        /// </summary>
+        private const int MaxBoard = 126;
+
+        /// <summary>
+        /// Highest driver number RepRapFirmware accepts in a driver ID
+        /// </summary>
+        private const int MaxPort = 255;
+
+        /// <summary>
+        /// Parse the driver number of a driver ID
+        /// </summary>
+        /// <param name="value">String value</param>
+        /// <returns>Driver number</returns>
+        /// <exception cref="ArgumentException">Driver number could not be parsed or is out of range</exception>
+        private static int ParsePort(string value)
+        {
+            if (!ushort.TryParse(value, out ushort port))
+            {
+                throw new ArgumentException("Failed to parse driver number");
+            }
+            if (port > MaxPort)
+            {
+                throw new ArgumentException("Driver number out of range");
+            }
+            return port;
         }
 
         /// <summary>

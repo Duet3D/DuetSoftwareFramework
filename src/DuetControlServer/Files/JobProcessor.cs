@@ -96,6 +96,11 @@ namespace DuetControlServer.Files
         public static bool IsFileSelected => _file is not null;
 
         /// <summary>
+        /// Indicates if the file being printed has been forked to a second stream
+        /// </summary>
+        public static bool IsForked => _file2 is not null;
+
+        /// <summary>
         /// Indicates if a print is live
         /// </summary>
         public static bool IsProcessing { get; private set; }
@@ -342,7 +347,7 @@ namespace DuetControlServer.Files
 
             // Notify RepRapFirmware and start processing the file in the background
             _logger.Info("Selected file {0}", file.FileName);
-            return await SPI.Interface.SetPrintFileInfo();
+            return await SPI.Interface.SetPrintFileInfo(info);
         }
 
         /// <summary>
@@ -618,9 +623,9 @@ namespace DuetControlServer.Files
                         if (IsPaused || (file.Channel == CodeChannel.File ? _resumePending : _resumePending2))
                         {
                             // Adjust the file position
-                            long newFilePosition = _pausePosition ?? currentFilePosition;
-                            await SetFilePosition(file.Channel == CodeChannel.File ? 0 : 1, newFilePosition);
-                            _logger.Info("Job on {0} has been paused at byte {1}, reason {2}", file.Channel, (_pausePosition == null) ? $"{newFilePosition} (no fpos from firmware)" : newFilePosition.ToString(), _pauseReason);
+                            currentFilePosition = _pausePosition ?? currentFilePosition;
+                            await SetFilePosition(file.Channel == CodeChannel.File ? 0 : 1, currentFilePosition);
+                            _logger.Info("Job on {0} has been paused at byte {1}, reason {2}", file.Channel, _pausePosition is null ? $"{currentFilePosition} (no fpos from firmware)" : currentFilePosition.ToString(), _pauseReason);
 
                             // Wait for the print to be resumed unless that already happened while we were still draining
                             IsProcessing = false;
@@ -662,6 +667,41 @@ namespace DuetControlServer.Files
         }
 
         /// <summary>
+        /// Wait for the firmware to stop the print after it has been told that the job file is complete.
+        /// The firmware has the last word on that: a pause that starts before it gets there leaves the job paused at the end of the file,
+        /// from where it can still be resumed or cancelled, so the job file must remain selected until the firmware reports that it is no longer printing
+        /// </summary>
+        /// <returns>Asynchronous task</returns>
+        private static async Task WaitForFirmwareToStopPrint()
+        {
+            do
+            {
+                await Updater.WaitForFullUpdate(Program.CancellationToken);
+                using (await LockAsync())
+                {
+                    if (IsAborted)
+                    {
+                        break;
+                    }
+
+                    // No file task is left that could process a resume request
+                    if (IsPaused)
+                    {
+                        IsProcessing = false;
+                    }
+                }
+
+                using (await Provider.AccessReadOnlyAsync())
+                {
+                    if (Provider.Get.Job.Duration is null)
+                    {
+                        break;
+                    }
+                }
+            } while (true);
+        }
+
+        /// <summary>
         /// Perform actual print jobs
         /// </summary>
         public static async Task Run()
@@ -687,8 +727,10 @@ namespace DuetControlServer.Files
                 {
                     _logger.Info("Starting file print");
 
-                    // The file input reader always starts un-forked, mirroring RRF's ExecuteAll at the start of a print
+                    // The file input reader always starts un-forked and on motion system 0, mirroring RRF at the start of a print.
+                    // A job that was cancelled may have left another motion system selected
                     Codes.Processor.SetFileStreamsForked(false);
+                    Codes.Processor.SetCommandedQueue(CodeChannel.File, 0);
 
                     // Start the main job
                     Task fileTask = DoFilePrint(_file);
@@ -733,6 +775,17 @@ namespace DuetControlServer.Files
                     // Notify RRF
                     try
                     {
+                        if (!isCancelled && !isAborted)
+                        {
+                            await SPI.Interface.StopPrint(PrintStoppedReason.NormalCompletion);
+                            await WaitForFirmwareToStopPrint();
+                            using (await LockAsync())
+                            {
+                                isCancelled = IsCancelled;
+                                isAborted = IsAborted;
+                            }
+                        }
+
                         if (isCancelled)
                         {
                             // Prints are cancelled by M0/M1/M2 which is processed by RRF
@@ -745,7 +798,6 @@ namespace DuetControlServer.Files
                         }
                         else
                         {
-                            await SPI.Interface.StopPrint(PrintStoppedReason.NormalCompletion);
                             _logger.Info("Finished job file");
                         }
                     }

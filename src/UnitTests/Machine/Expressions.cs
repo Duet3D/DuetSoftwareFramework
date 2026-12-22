@@ -78,6 +78,10 @@ namespace UnitTests.Machine
             result = await DuetControlServer.Model.Expressions.Evaluate(code, false);
             Assert.That(result, Is.EqualTo("{\"hello\" ^ (\"there\" +12345)}"));
 
+            code = new DuetControlServer.Commands.Code("echo \"\", \"a \"\"quoted, text\"\"\", volumes[0].freeSpace");
+            result = await DuetControlServer.Model.Expressions.Evaluate(code, false);
+            Assert.That(result, Is.EqualTo("\"\" \"a \"\"quoted, text\"\"\" 12345"));
+
             DuetControlServer.Model.Expressions.CustomFunctions.Add("fileexists", async (CodeChannel channel, string functionName, object[] vals) =>
             {
                 Assert.That(functionName, Is.EqualTo("fileexists"));

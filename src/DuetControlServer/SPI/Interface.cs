@@ -80,6 +80,7 @@ namespace DuetControlServer.SPI
         // Print handling
         private static readonly AsyncLock _printStateLock = new();
         private static TaskCompletionSource? _setPrintInfoRequest;
+        private static GCodeFileInfo? _setPrintInfoFile;
         private static PrintStoppedReason _stopPrintReason;
         private static TaskCompletionSource? _stopPrintRequest;
 
@@ -380,12 +381,14 @@ namespace DuetControlServer.SPI
         /// <summary>
         /// Update the print file info in the firmware
         /// </summary>
+        /// <param name="info">Information about the selected file</param>
         /// <returns>Task that completes when the print file info has been sent</returns>
         /// <remarks>
-        /// The returned task must not be awaited while the job processor is locked, because the SPI task that completes it takes that lock too
+        /// The returned task must not be awaited while the job processor is locked, because the SPI task that completes it takes that lock too.
+        /// The info is passed on rather than read from the object model, because an RRF update can reset the model's job file at any time
         /// </remarks>
         /// <exception cref="InvalidOperationException">Not connected over SPI</exception>
-        public static async Task<Task> SetPrintFileInfo()
+        public static async Task<Task> SetPrintFileInfo(GCodeFileInfo info)
         {
             Program.CancellationToken.ThrowIfCancellationRequested();
             if (Settings.NoSpi)
@@ -395,6 +398,7 @@ namespace DuetControlServer.SPI
 
             using (await _printStateLock.LockAsync(Program.CancellationToken))
             {
+                _setPrintInfoFile = info;
                 _setPrintInfoRequest ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 return _setPrintInfoRequest.Task;
             }
@@ -679,6 +683,26 @@ namespace DuetControlServer.SPI
             {
                 await _channels[channel].AbortAllFilesAsync();
             }
+
+            // Aborting a job channel aborts the job, and a forked job has a second stream. Its buffered codes are never answered
+            // once the firmware has stopped reading the job, so the job would not end unless that channel is aborted as well
+            if (channel is CodeChannel.File or CodeChannel.File2)
+            {
+                bool isForked;
+                using (await JobProcessor.LockAsync())
+                {
+                    isForked = JobProcessor.IsForked;
+                }
+
+                if (isForked)
+                {
+                    CodeChannel otherChannel = (channel == CodeChannel.File) ? CodeChannel.File2 : CodeChannel.File;
+                    using (await _channels[otherChannel].LockAsync())
+                    {
+                        await _channels[otherChannel].AbortAllFilesAsync();
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -754,11 +778,12 @@ namespace DuetControlServer.SPI
                 bool printStopped = false;
                 using (_printStateLock.Lock(Program.CancellationToken))
                 {
-                    if (_setPrintInfoRequest is not null && DataTransfer.WritePrintFileInfo(Model.Provider.Get.Job.File))
+                    if (_setPrintInfoRequest is not null && DataTransfer.WritePrintFileInfo(_setPrintInfoFile!))
                     {
                         // The packet providing file info has be sent first because it includes a time_t value that must reside on a 64-bit boundary!
                         _setPrintInfoRequest.SetResult();
                         _setPrintInfoRequest = null;
+                        _setPrintInfoFile = null;
                     }
                     else
                     {
@@ -1743,6 +1768,7 @@ namespace DuetControlServer.SPI
                 {
                     _setPrintInfoRequest.SetCanceled();
                     _setPrintInfoRequest = null;
+                    _setPrintInfoFile = null;
                 }
                 if (_stopPrintRequest is not null)
                 {
@@ -1839,6 +1865,7 @@ namespace DuetControlServer.SPI
                 {
                     _setPrintInfoRequest.SetCanceled();
                     _setPrintInfoRequest = null;
+                    _setPrintInfoFile = null;
                 }
                 if (_stopPrintRequest is not null)
                 {

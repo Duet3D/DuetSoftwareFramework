@@ -97,8 +97,16 @@ namespace DuetControlServer.Codes.Handlers
 
             // Get the first line of the file
             string resolvedPath = await Files.FilePath.ToPhysicalAsync(filePath);
-            using StreamReader reader = File.OpenText(resolvedPath);
-            string firstLine = await reader.ReadLineAsync() ?? string.Empty;
+            string firstLine;
+            try
+            {
+                using StreamReader reader = File.OpenText(resolvedPath);
+                firstLine = await reader.ReadLineAsync() ?? string.Empty;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new ArgumentException("fileRead function: failed to open file");
+            }
 
             // Read the requested contents
             int i = 0, tokenStart = 0;

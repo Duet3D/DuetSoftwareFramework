@@ -186,9 +186,9 @@ namespace DuetControlServer.IPC.Processors
                                                     }
                                                 }
                                             }
-                                            catch (CodeParserException cpe)
+                                            catch (Exception e) when (e is CodeParserException or ArgumentException)
                                             {
-                                                await streamWriter.WriteLineAsync("Error: " + cpe.Message);
+                                                await streamWriter.WriteLineAsync("Error: " + e.Message);
                                                 using (await Model.Provider.AccessReadOnlyAsync())
                                                 {
                                                     // Repetier or other host servers expect an "ok" after error messages
