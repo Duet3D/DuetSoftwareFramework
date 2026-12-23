@@ -712,19 +712,35 @@ namespace DuetControlServer.SPI.Channel
         }
 
         /// <summary>
+        /// Whether RRF holds the movement lock for a request that has not been unlocked yet
+        /// </summary>
+        private bool _isMovementLocked;
+
+        /// <summary>
         /// Called when a resource has been locked
         /// </summary>
         public void ResourceLocked()
         {
             foreach (State state in Stack)
             {
-                if (state.LockRequests.TryDequeue(out LockRequest? item))
+                if (state.LockRequests.TryPeek(out LockRequest? item))
                 {
-                    item.Resolve(true);
+                    if (item.IsLockRequest)
+                    {
+                        state.LockRequests.Dequeue();
+                        item.Resolve(true);
+                        _isMovementLocked = true;
+                    }
                     return;
                 }
             }
-            _logger.Error("Received a lock confirmation for a non-existent request!");
+
+            if (!_isMovementLocked)
+            {
+                // The request was cancelled while RRF was still waiting for the movement to stop. Nobody else would release this lock
+                _logger.Debug("Releasing lock of a cancelled request");
+                CurrentState.LockRequests.Enqueue(new LockRequest(false));
+            }
         }
 
         /// <summary>
@@ -779,6 +795,7 @@ namespace DuetControlServer.SPI.Channel
                 {
                     lockRequest.Resolve(true);
                     CurrentState.LockRequests.Dequeue();
+                    _isMovementLocked = false;
                     // Resources unlocked; carry on
                 }
                 else
@@ -1351,6 +1368,7 @@ namespace DuetControlServer.SPI.Channel
             BufferedCodes.Clear();
             BytesBuffered = 0;
             _suppressEmptyReply = true;
+            _isMovementLocked = false;
 
             // Clear codes that are still pending but have not been fed into the SPI interface yet
             Code.CancelPending(Channel);
