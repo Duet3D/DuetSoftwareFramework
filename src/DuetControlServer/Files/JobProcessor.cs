@@ -825,13 +825,13 @@ public class JobProcessor : BackgroundService, IAsyncDiagnostics
                         await secondFileTask;
                     }
 
-                    // Get the last print result
+                    // Get the last print result. The files stop early if the application shuts down, so the job must not be reported as finished then
                     bool isCancelled, isAborted, isSimulating, updateSimulatedTime;
                     string physicalFileName;
                     using (await LockAsync(stoppingToken))
                     {
                         isCancelled = IsCancelled;
-                        isAborted = IsAborted;
+                        isAborted = IsAborted || _lifetime.ApplicationStopping.IsCancellationRequested;
                         isSimulating = IsSimulating;
                         updateSimulatedTime = UpdateSimulatedTime;
                         physicalFileName = _file.FilePath.Physical;

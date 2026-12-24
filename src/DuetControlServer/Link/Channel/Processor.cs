@@ -117,6 +117,32 @@ public sealed class Processor
     private bool _allFilesAborted;
 
     /// <summary>
+    /// Last request that RRF must have accepted before anything else is sent on this channel
+    /// </summary>
+    private Protocol.SbcRequests.Request _unconfirmedRequest;
+
+    /// <summary>
+    /// Number of transfers to complete before the unconfirmed request is known to be accepted
+    /// </summary>
+    /// <remarks>
+    /// Both sides send at the same time, so the transfer that delivers a request still brings data from before RRF knew about it
+    /// and only the one after that tells if RRF needs it again
+    /// </remarks>
+    private int _transfersUntilConfirmed;
+
+    /// <summary>
+    /// Whether RRF may still send requests from before it knew about the abort
+    /// </summary>
+    private bool IsAbortUnknownToFirmware => _allFilesAborted ||
+        (_transfersUntilConfirmed > 0 && _unconfirmedRequest == Protocol.SbcRequests.Request.InvalidateChannel &&
+            (_transfersUntilConfirmed > 1 || _linkAdapter.IsBeingResent(_unconfirmedRequest)));
+
+    /// <summary>
+    /// Whether RRF holds the movement lock for a request that has not been unlocked yet
+    /// </summary>
+    private bool _isMovementLocked;
+
+    /// <summary>
     /// Stack of the different channel states
     /// </summary>
     public Stack<StackState> Stack { get; } = new();
@@ -480,6 +506,11 @@ public sealed class Processor
     private volatile bool _isWaitingForAcknowledgment;
 
     /// <summary>
+    /// Whether the current job is forked, so that both job channels are executing it
+    /// </summary>
+    public bool IsJobForked => _jobProcessor.NumJobStreams > 1;
+
+    /// <summary>
     /// Get a flush task
     /// </summary>
     /// <param name="state">Stack item</param>
@@ -793,9 +824,14 @@ public sealed class Processor
             }
         }
 
-        // Cancel pending codes and requests
+        // Cancel pending codes and requests. RRF may have executed some of the buffered codes already,
+        // so those are only cancelled when no more replies to them can arrive
         _allFilesAborted = _linkAdapter.ProtocolVersion >= 3;
-        InvalidateRegular();
+        if (!_allFilesAborted)
+        {
+            CancelBufferedCodes();
+        }
+        InvalidatePending();
     }
 
     /// <summary>
@@ -805,13 +841,24 @@ public sealed class Processor
     {
         foreach (StackState state in Stack)
         {
-            if (state.LockRequests.TryDequeue(out LockMovementRequest? item))
+            if (state.LockRequests.TryPeek(out LockMovementRequest? item))
             {
-                item.Resolve(true);
+                if (item.IsLockRequest)
+                {
+                    state.LockRequests.Dequeue();
+                    item.Resolve(true);
+                    _isMovementLocked = true;
+                }
                 return;
             }
         }
-        _logger.LogError("Received a lock confirmation for a non-existent request!");
+
+        if (!_isMovementLocked)
+        {
+            // The request was cancelled while RRF was still waiting for the movement to stop. Nobody else would release this lock
+            _logger.LogDebug("Releasing lock of a cancelled request");
+            CurrentState.LockRequests.Enqueue(new LockMovementRequest(false));
+        }
     }
 
     /// <summary>
@@ -842,6 +889,21 @@ public sealed class Processor
     }
 
     /// <summary>
+    /// Hold back everything else on this channel until RRF has accepted the given request
+    /// </summary>
+    /// <param name="request">Request that has just been written</param>
+    private void WaitForConfirmation(Protocol.SbcRequests.Request request)
+    {
+        _unconfirmedRequest = request;
+        _transfersUntilConfirmed = 2;
+    }
+
+    /// <summary>
+    /// Called when the emergency stop has been written
+    /// </summary>
+    public void EmergencyStopWritten() => WaitForConfirmation(Protocol.SbcRequests.Request.EmergencyStop);
+
+    /// <summary>
     /// Process pending requests on this channel
     /// </summary>
     public void Spin()
@@ -850,7 +912,40 @@ public sealed class Processor
         ResolveCommentCodes();
         ResolvePendingReplies();
 
-        // 2. Lock/Unlock requests
+        // 2. Abort requests (must come before lock requests, else codes that are yet to be cancelled could wait for a lock)
+        if (_allFilesAborted)
+        {
+            if (_linkAdapter.WriteInvalidateChannel(Channel))
+            {
+                _allFilesAborted = false;
+                WaitForConfirmation(Protocol.SbcRequests.Request.InvalidateChannel);
+            }
+            return;
+        }
+
+        if (_transfersUntilConfirmed > 0)
+        {
+            if (_linkAdapter.IsBeingResent(_unconfirmedRequest))
+            {
+                _transfersUntilConfirmed = 2;
+                return;
+            }
+
+            _transfersUntilConfirmed--;
+            if (_transfersUntilConfirmed > 0)
+            {
+                return;
+            }
+
+            if (_unconfirmedRequest == Protocol.SbcRequests.Request.InvalidateChannel)
+            {
+                // The codes that are left have not been executed
+                CancelBufferedCodes();
+                PendingReplies.Clear();
+            }
+        }
+
+        // 3. Lock/Unlock requests
         if (CurrentState.LockRequests.TryPeek(out LockMovementRequest? lockRequest))
         {
             if (lockRequest.IsLockRequest)
@@ -866,18 +961,11 @@ public sealed class Processor
             {
                 lockRequest.Resolve(true);
                 CurrentState.LockRequests.Dequeue();
-                // Resources unlocked; carry on
-            }
-            else
-            {
-                return;
-            }
-        }
+                _isMovementLocked = false;
 
-        // 3. Abort requests
-        if (_allFilesAborted)
-        {
-            _allFilesAborted = !_linkAdapter.WriteInvalidateChannel(Channel);
+                // A late unlock would release the locks of the following codes
+                WaitForConfirmation(Protocol.SbcRequests.Request.Unlock);
+            }
             return;
         }
 
@@ -917,6 +1005,10 @@ public sealed class Processor
                             {
                                 _logger.LogDebug("==> Unfinished starting code: {Code}", startCode);
                             }
+
+                            // RRF must close the macro before it gets codes from the file that called it
+                            WaitForConfirmation(Protocol.SbcRequests.Request.MacroCompleted);
+                            return;
                         }
                     }
                     else
@@ -1104,6 +1196,14 @@ public sealed class Processor
             return true;
         }
 
+        // Codes are dropped before RRF knows about an emergency stop, and it is never told when this application shuts down
+        if (_lifetime.ApplicationStopping.IsCancellationRequested ||
+            (_transfersUntilConfirmed > 0 && _unconfirmedRequest == Protocol.SbcRequests.Request.EmergencyStop))
+        {
+            _logger.LogDebug("Discarding late reply (flags {Flags}): '{Reply}'", flags, reply);
+            return true;
+        }
+
         // Unless this message comes from the file or code queue it is out-of-order...
         if (Channel != CodeChannel.Queue)
         {
@@ -1198,6 +1298,12 @@ public sealed class Processor
     /// </summary>
     public void WaitForAcknowledgement()
     {
+        // RRF drops this message box when it receives the abort
+        if (IsAbortUnknownToFirmware)
+        {
+            return;
+        }
+
         // Message box requests are not meant for comment codes, resolve them separately
         ResolveCommentCodes();
 
@@ -1227,6 +1333,12 @@ public sealed class Processor
     /// </summary>
     public void MacroFileClosed()
     {
+        // The abort has already removed this macro
+        if (IsAbortUnknownToFirmware)
+        {
+            return;
+        }
+
         Code? startCode = CurrentState.StartCode;
         if (startCode is not null)
         {
@@ -1247,6 +1359,12 @@ public sealed class Processor
     /// </summary>
     public void MessageAcknowledged()
     {
+        // The abort has already removed this message box
+        if (IsAbortUnknownToFirmware)
+        {
+            return;
+        }
+
         if (CurrentState.WaitingForAcknowledgement)
         {
             _logger.LogDebug("Message acknowledged");
@@ -1279,6 +1397,12 @@ public sealed class Processor
     /// <param name="fromCode">Request comes from a real G/M/T-code</param>
     public void DoMacroFile(string virtualFile, bool fromCode)
     {
+        // RRF drops this macro request when it receives the abort
+        if (IsAbortUnknownToFirmware)
+        {
+            return;
+        }
+
         // Macro requests are not meant for comment codes, resolve them separately
         ResolveCommentCodes();
 
@@ -1361,6 +1485,15 @@ public sealed class Processor
     /// </summary>
     public void InvalidateRegular()
     {
+        CancelBufferedCodes();
+        InvalidatePending();
+    }
+
+    /// <summary>
+    /// Cancel the codes that have been sent to RRF
+    /// </summary>
+    private void CancelBufferedCodes()
+    {
         foreach (Code bufferedCode in BufferedCodes)
         {
             _codeProcessor.CancelCode(bufferedCode);
@@ -1368,6 +1501,16 @@ public sealed class Processor
         BufferedCodes.Clear();
         BytesBuffered = 0;
 
+        // The next code must not get an incomplete reply to one of these
+        _lastPartialMessage = null;
+        _lastPartialMessageType = MessageTypeFlags.NoDestinationMessage;
+    }
+
+    /// <summary>
+    /// Invalidate codes and requests that have not been sent to RRF yet
+    /// </summary>
+    private void InvalidatePending()
+    {
         foreach (StackState state in Stack)
         {
             if (!state.WaitingForAcknowledgement && (state.File is not MacroFile macro || macro.IsPausable))
@@ -1443,10 +1586,15 @@ public sealed class Processor
         }
         BufferedCodes.Clear();
         BytesBuffered = 0;
+        PendingReplies.Clear();
+        _lastPartialMessage = null;
+        _lastPartialMessageType = MessageTypeFlags.NoDestinationMessage;
         _waitingForPrintCompletion = false;
+        _isMovementLocked = false;
 
         // Clear codes that are still pending but have not been fed into the SPI interface yet
         _codeProcessor.CancelPending(Channel);
         _allFilesAborted = false;
+        _transfersUntilConfirmed = 0;
     }
 }

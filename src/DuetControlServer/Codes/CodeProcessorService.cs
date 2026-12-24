@@ -1,4 +1,5 @@
 
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,5 +14,16 @@ namespace DuetControlServer.Codes;
 public class CodeProcessorService(CodeProcessor codeProcessor) : BackgroundService
 {
     /// <inheritdoc />
-    protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.WhenAll(codeProcessor.Processors.Value.Select(processor => processor.ExecuteAsync()));
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        stoppingToken.Register(codeProcessor.StopPipelines);
+        try
+        {
+            await Task.WhenAll(codeProcessor.Processors.Value.Select(processor => processor.ExecuteAsync()));
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // expected on shutdown
+        }
+    }
 }

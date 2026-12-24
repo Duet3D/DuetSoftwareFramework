@@ -203,6 +203,13 @@ public interface ILinkAdapter
     void ResendPacket(PacketHeader packet, out Protocol.SbcRequests.Request sbcRequest);
 
     /// <summary>
+    /// Check if a packet with the given request is resent in the next transfer
+    /// </summary>
+    /// <param name="sbcRequest">Request to check</param>
+    /// <returns>Whether the firmware asked for it again</returns>
+    bool IsBeingResent(Protocol.SbcRequests.Request sbcRequest);
+
+    /// <summary>
     /// Write another segment of the IAP binary
     /// </summary>
     /// <param name="stream">IAP binary</param>

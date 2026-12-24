@@ -786,6 +786,13 @@ public class USB : IDiagnostics, ILinkAdapter
     }
 
     /// <summary>
+    /// Check if a packet with the given request is resent in the next transfer
+    /// </summary>
+    /// <param name="sbcRequest">Request to check</param>
+    /// <returns>Whether the firmware asked for it again</returns>
+    public bool IsBeingResent(Protocol.SbcRequests.Request sbcRequest) => _packetsBeingResent.Contains(sbcRequest);
+
+    /// <summary>
     /// Request an emergency stop
     /// </summary>
     /// <returns>True if the packet could be written</returns>

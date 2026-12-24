@@ -50,6 +50,25 @@ public sealed class CodeProcessor(Expressions expressions, Model.ObjectModel mod
     public readonly Lazy<ChannelProcessor[]> Processors = new(() => [.. Enum.GetValues<CodeChannel>().Select(channel => ActivatorUtilities.CreateInstance<ChannelProcessor>(serviceProvider, channel)) ]);
 
     /// <summary>
+    /// Cancellation source for the pipelines
+    /// </summary>
+    private readonly CancellationTokenSource _pipelineCts = new();
+
+    /// <summary>
+    /// Token that is triggered when the pipelines stop processing codes
+    /// </summary>
+    /// <remarks>
+    /// This comes after the application lifetime starts to stop. Services shutting down before the code processor
+    /// still wait for their codes, and a cancelled code only completes when it reaches the last stage
+    /// </remarks>
+    public CancellationToken PipelinesStopping => _pipelineCts.Token;
+
+    /// <summary>
+    /// Stop processing codes
+    /// </summary>
+    public void StopPipelines() => _pipelineCts.Cancel();
+
+    /// <summary>
     /// Get diagnostics from every channel processor
     /// </summary>
     /// <param name="builder">String builder to write to</param>

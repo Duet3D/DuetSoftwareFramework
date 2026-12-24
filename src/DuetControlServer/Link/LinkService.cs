@@ -245,6 +245,9 @@ public sealed class LinkService(
         // requests, so the open files must not be closed before this call
         await base.StopAsync(stoppingToken);
 
+        // Cancel codes that got here while the transfer thread was shutting down, nothing else would complete them
+        await linkInterface.InvalidateAsync(stoppingToken);
+
         // Close all the files
         foreach (var kv in _openFiles)
         {
@@ -375,6 +378,16 @@ public sealed class LinkService(
                 {
                     InvalidateCodes();
                     emergencyStopWritten = linkAdapter.WriteEmergencyStop();
+                    if (emergencyStopWritten)
+                    {
+                        foreach (Channel.Processor channel in channels)
+                        {
+                            using (channel.Lock())
+                            {
+                                channel.EmergencyStopWritten();
+                            }
+                        }
+                    }
                     skipChannels = true;
                 }
             }
@@ -542,9 +555,9 @@ public sealed class LinkService(
         {
             case Request.ResendPacket:
                 linkAdapter.ResendPacket(packet, out Protocol.SbcRequests.Request sbcRequest);
-                if (sbcRequest != Protocol.SbcRequests.Request.LockAllMovementSystemsAndWaitForStandstill)
+                if (sbcRequest is not Protocol.SbcRequests.Request.LockAllMovementSystemsAndWaitForStandstill and not Protocol.SbcRequests.Request.InvalidateChannel)
                 {
-                    // It's expected that RRF will need a moment to lock the movement but report other resend requests
+                    // It's expected that RRF will need a moment to lock the movement or to send its last replies but report other resend requests
                     logger.LogWarning("Resending packet #{Id} (request {Request})", packet.Id, sbcRequest);
                 }
                 break;
